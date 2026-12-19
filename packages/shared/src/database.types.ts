@@ -1,0 +1,900 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type Database = {
+  public: {
+    Tables: {
+      app_settings: {
+        Row: {
+          key: string;
+          updated_at: string;
+          value: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          updated_at?: string;
+          value: NonNullable<Json>;
+        };
+        Update: {
+          key?: string;
+          updated_at?: string;
+          value?: NonNullable<Json>;
+        };
+        Relationships: [];
+      };
+      courier_day_passes: {
+        Row: {
+          amount_egp: number;
+          courier_id: string;
+          created_at: string;
+          id: string;
+          method: Database['public']['Enums']['payment_method'];
+          pass_date: string;
+          recorded_by: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_egp: number;
+          courier_id: string;
+          created_at?: string;
+          id?: string;
+          method?: Database['public']['Enums']['payment_method'];
+          pass_date: string;
+          recorded_by?: string | null;
+        };
+        Update: {
+          amount_egp?: number;
+          courier_id?: string;
+          created_at?: string;
+          id?: string;
+          method?: Database['public']['Enums']['payment_method'];
+          pass_date?: string;
+          recorded_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courier_day_passes_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'courier_day_passes_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      courier_locations: {
+        Row: {
+          courier_id: string;
+          location: unknown;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          location: unknown;
+          updated_at?: string;
+        };
+        Update: {
+          courier_id?: string;
+          location?: unknown;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courier_locations_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: true;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      couriers: {
+        Row: {
+          created_at: string;
+          id: string;
+          is_available: boolean;
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
+          status: Database['public']['Enums']['courier_status'];
+          zone_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id: string;
+          is_available?: boolean;
+          license_path?: string | null;
+          national_id_path?: string | null;
+          plate_number?: string;
+          status?: Database['public']['Enums']['courier_status'];
+          zone_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          is_available?: boolean;
+          license_path?: string | null;
+          national_id_path?: string | null;
+          plate_number?: string;
+          status?: Database['public']['Enums']['courier_status'];
+          zone_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'couriers_id_fkey';
+            columns: ['id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'couriers_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      location_pings: {
+        Row: {
+          courier_id: string;
+          id: number;
+          location: unknown;
+          order_id: string;
+          recorded_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          id?: never;
+          location: unknown;
+          order_id: string;
+          recorded_at?: string;
+        };
+        Update: {
+          courier_id?: string;
+          id?: never;
+          location?: unknown;
+          order_id?: string;
+          recorded_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'location_pings_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'location_pings_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_contacts: {
+        Row: {
+          customer_name: string;
+          customer_phone: string;
+          order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          customer_name?: string;
+          customer_phone: string;
+          order_id: string;
+        };
+        Update: {
+          customer_name?: string;
+          customer_phone?: string;
+          order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_contacts_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_events: {
+        Row: {
+          actor_id: string | null;
+          created_at: string;
+          id: number;
+          order_id: string;
+          status: Database['public']['Enums']['order_status'];
+        };
+        ComputedFields: never;
+        Insert: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          order_id: string;
+          status: Database['public']['Enums']['order_status'];
+        };
+        Update: {
+          actor_id?: string | null;
+          created_at?: string;
+          id?: never;
+          order_id?: string;
+          status?: Database['public']['Enums']['order_status'];
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_events_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_events_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      orders: {
+        Row: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          accepted_at?: string | null;
+          cancelled_at?: string | null;
+          courier_id?: string | null;
+          delivered_at?: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id?: string;
+          note?: string;
+          order_value_egp?: number;
+          picked_up_at?: string | null;
+          requested_at?: string;
+          shop_id: string;
+          status?: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        Update: {
+          accepted_at?: string | null;
+          cancelled_at?: string | null;
+          courier_id?: string | null;
+          delivered_at?: string | null;
+          delivery_fee_egp?: number;
+          dropoff_address?: string;
+          dropoff_location?: unknown;
+          id?: string;
+          note?: string;
+          order_value_egp?: number;
+          picked_up_at?: string | null;
+          requested_at?: string;
+          shop_id?: string;
+          status?: Database['public']['Enums']['order_status'];
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'orders_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'orders_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      profiles: {
+        Row: {
+          created_at: string;
+          full_name: string;
+          id: string;
+          phone: string | null;
+          role: Database['public']['Enums']['user_role'];
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          full_name?: string;
+          id: string;
+          phone?: string | null;
+          role: Database['public']['Enums']['user_role'];
+        };
+        Update: {
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          phone?: string | null;
+          role?: Database['public']['Enums']['user_role'];
+        };
+        Relationships: [];
+      };
+      shops: {
+        Row: {
+          address_text: string;
+          category: string;
+          created_at: string;
+          id: string;
+          location: unknown;
+          name: string;
+          owner_id: string;
+          phone: string | null;
+          status: Database['public']['Enums']['shop_status'];
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address_text?: string;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          location: unknown;
+          name: string;
+          owner_id: string;
+          phone?: string | null;
+          status?: Database['public']['Enums']['shop_status'];
+          zone_id: string;
+        };
+        Update: {
+          address_text?: string;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          location?: unknown;
+          name?: string;
+          owner_id?: string;
+          phone?: string | null;
+          status?: Database['public']['Enums']['shop_status'];
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shops_owner_id_fkey';
+            columns: ['owner_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shops_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      subscriptions: {
+        Row: {
+          amount_egp: number;
+          created_at: string;
+          ends_on: string;
+          id: string;
+          method: Database['public']['Enums']['payment_method'];
+          recorded_by: string | null;
+          shop_id: string;
+          starts_on: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_egp: number;
+          created_at?: string;
+          ends_on: string;
+          id?: string;
+          method: Database['public']['Enums']['payment_method'];
+          recorded_by?: string | null;
+          shop_id: string;
+          starts_on: string;
+        };
+        Update: {
+          amount_egp?: number;
+          created_at?: string;
+          ends_on?: string;
+          id?: string;
+          method?: Database['public']['Enums']['payment_method'];
+          recorded_by?: string | null;
+          shop_id?: string;
+          starts_on?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscriptions_recorded_by_fkey';
+            columns: ['recorded_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'subscriptions_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      zones: {
+        Row: {
+          boundary: unknown;
+          created_at: string;
+          id: string;
+          is_active: boolean;
+          name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          boundary?: unknown;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name: string;
+        };
+        Update: {
+          boundary?: unknown;
+          created_at?: string;
+          id?: string;
+          is_active?: boolean;
+          name?: string;
+        };
+        Relationships: [];
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      accept_order: {
+        Args: { p_order: string };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_set_courier_status: {
+        Args: { p_courier: string; p_status: Database['public']['Enums']['courier_status'] };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_available: boolean;
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
+          status: Database['public']['Enums']['courier_status'];
+          zone_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'couriers';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_set_shop_status: {
+        Args: { p_shop: string; p_status: Database['public']['Enums']['shop_status'] };
+        Returns: {
+          address_text: string;
+          category: string;
+          created_at: string;
+          id: string;
+          location: unknown;
+          name: string;
+          owner_id: string;
+          phone: string | null;
+          status: Database['public']['Enums']['shop_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'shops';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      advance_order: {
+        Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
+      can_see_order: { Args: { p_order: string }; Returns: boolean };
+      cancel_order: {
+        Args: { p_order: string };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
+      courier_serves_my_shop: { Args: { p_courier: string }; Returns: boolean };
+      create_order: {
+        Args: {
+          p_customer_name?: string;
+          p_customer_phone: string;
+          p_delivery_fee: number;
+          p_dropoff_address: string;
+          p_dropoff_lat: number;
+          p_dropoff_lng: number;
+          p_note?: string;
+          p_order_value?: number;
+        };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
+      nearby_available_couriers: {
+        Args: { p_order: string; p_radius_m?: number };
+        Returns: {
+          courier_id: string;
+          distance_m: number;
+        }[];
+      };
+      purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
+      record_day_pass: {
+        Args: {
+          p_amount: number;
+          p_courier: string;
+          p_date?: string;
+          p_method?: Database['public']['Enums']['payment_method'];
+        };
+        Returns: {
+          amount_egp: number;
+          courier_id: string;
+          created_at: string;
+          id: string;
+          method: Database['public']['Enums']['payment_method'];
+          pass_date: string;
+          recorded_by: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'courier_day_passes';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      record_subscription_payment: {
+        Args: {
+          p_amount: number;
+          p_ends_on: string;
+          p_method: Database['public']['Enums']['payment_method'];
+          p_shop: string;
+          p_starts_on: string;
+        };
+        Returns: {
+          amount_egp: number;
+          created_at: string;
+          ends_on: string;
+          id: string;
+          method: Database['public']['Enums']['payment_method'];
+          recorded_by: string | null;
+          shop_id: string;
+          starts_on: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'subscriptions';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      register_courier: {
+        Args: { p_plate: string; p_zone: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_available: boolean;
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
+          status: Database['public']['Enums']['courier_status'];
+          zone_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'couriers';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      register_shop: {
+        Args: {
+          p_address: string;
+          p_category: string;
+          p_lat: number;
+          p_lng: number;
+          p_name: string;
+          p_phone?: string;
+          p_zone: string;
+        };
+        Returns: {
+          address_text: string;
+          category: string;
+          created_at: string;
+          id: string;
+          location: unknown;
+          name: string;
+          owner_id: string;
+          phone: string | null;
+          status: Database['public']['Enums']['shop_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'shops';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_courier_availability: {
+        Args: { p_available: boolean };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_available: boolean;
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
+          status: Database['public']['Enums']['courier_status'];
+          zone_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'couriers';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      setting_int: { Args: { p_key: string }; Returns: number };
+      shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
+      shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
+      update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
+    };
+    Enums: {
+      courier_status: 'pending' | 'approved' | 'suspended';
+      order_status: 'requested' | 'accepted' | 'picked_up' | 'delivered' | 'cancelled';
+      payment_method: 'cash' | 'vodafone_cash' | 'instapay' | 'paymob';
+      shop_status: 'pending' | 'active' | 'suspended';
+      user_role: 'shop' | 'courier' | 'admin';
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+};
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, 'public'>];
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    keyof (DefaultSchema['Tables'] & DefaultSchema['Views']) | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+      Row: infer R;
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
+    ? (DefaultSchema['Tables'] & DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R;
+      }
+      ? R
+      : never
+    : never;
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Insert: infer I;
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I;
+      }
+      ? I
+      : never
+    : never;
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    keyof DefaultSchema['Tables'] | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+      Update: infer U;
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+    ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U;
+      }
+      ? U
+      : never
+    : never;
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    keyof DefaultSchema['Enums'] | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+    ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+    : never;
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    keyof DefaultSchema['CompositeTypes'] | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals;
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+    ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+    : never;
+
+export const Constants = {
+  public: {
+    Enums: {
+      courier_status: ['pending', 'approved', 'suspended'],
+      order_status: ['requested', 'accepted', 'picked_up', 'delivered', 'cancelled'],
+      payment_method: ['cash', 'vodafone_cash', 'instapay', 'paymob'],
+      shop_status: ['pending', 'active', 'suspended'],
+      user_role: ['shop', 'courier', 'admin'],
+    },
+  },
+} as const;

@@ -1,0 +1,69 @@
+-- Local-only stand-in for the parts of Supabase our migrations rely on.
+-- Real Supabase projects already have all of this; never apply it there.
+
+create role anon nologin noinherit;
+create role authenticated nologin noinherit;
+create role service_role nologin noinherit bypassrls;
+
+create schema if not exists extensions;
+create extension if not exists postgis schema extensions;
+create extension if not exists pgtap schema extensions;
+grant usage on schema extensions to public;
+alter database postgres set search_path = "$user", public, extensions;
+
+create schema auth;
+grant usage on schema auth to anon, authenticated, service_role;
+
+create table auth.users (
+  id uuid primary key default gen_random_uuid(),
+  phone text unique,
+  email text unique,
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create function auth.uid() returns uuid
+language sql stable as $$
+  select nullif(
+    coalesce(
+      current_setting('request.jwt.claim.sub', true),
+      (current_setting('request.jwt.claims', true)::jsonb ->> 'sub')
+    ), '')::uuid
+$$;
+
+-- Supabase's default privileges on public: API roles get everything,
+-- so every migration must revoke what it does not want exposed.
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+-- Test helpers
+create schema tests;
+grant usage on schema tests to public;
+
+create function tests.create_user(p_phone text, p_role text default 'shop')
+returns uuid language plpgsql security definer as $$
+declare v_id uuid;
+begin
+  insert into auth.users (phone, raw_user_meta_data)
+  values (p_phone, jsonb_build_object('role', p_role, 'full_name', 'User ' || p_phone))
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create function tests.login_as(p_user uuid) returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user::text, true);
+  execute 'set local role authenticated';
+end $$;
+
+create function tests.logout() returns void
+language plpgsql as $$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claim.sub', '', true);
+end $$;
+
+grant execute on all functions in schema tests to public;

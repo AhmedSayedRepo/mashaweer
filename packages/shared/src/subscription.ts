@@ -1,0 +1,23 @@
+export const SUBSCRIPTION_WARNING_DAYS = 5;
+
+export type SubscriptionState =
+  | { kind: 'none' }
+  | { kind: 'active' }
+  | { kind: 'ending_soon'; daysLeft: number }
+  | { kind: 'expired' };
+
+/** Today's date in Cairo as YYYY-MM-DD (matches public.cairo_today() in the database). */
+export function cairoToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(now);
+}
+
+const DAY_MS = 86_400_000;
+
+/** endsOn is inclusive (the subscription still works on that day). */
+export function subscriptionState(endsOn: string | null, today: string = cairoToday()): SubscriptionState {
+  if (!endsOn) return { kind: 'none' };
+  const daysLeft = Math.round((Date.parse(endsOn) - Date.parse(today)) / DAY_MS) + 1;
+  if (daysLeft <= 0) return { kind: 'expired' };
+  if (daysLeft <= SUBSCRIPTION_WARNING_DAYS) return { kind: 'ending_soon', daysLeft };
+  return { kind: 'active' };
+}

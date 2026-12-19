@@ -1,0 +1,21 @@
+/** Arabic (Egyptian) messages for the error codes raised by our Postgres functions. */
+export const ERROR_MESSAGES_AR: Record<string, string> = {
+  not_a_shop_account: 'الحساب ده مش حساب محل.',
+  not_a_courier_account: 'الحساب ده مش حساب طيار.',
+  shop_not_active: 'المحل لسه مستني موافقة الإدارة أو موقوف.',
+  subscription_inactive: 'اشتراك المحل منتهي. كلّم الإدارة عشان تجدّده.',
+  courier_not_approved: 'حسابك لسه مستني موافقة الإدارة.',
+  day_pass_required: 'لازم تدفع رسوم النهارده الأول عشان تشتغل.',
+  order_already_taken: 'طيار تاني قبل الأوردر ده قبلك.',
+  order_not_found: 'الأوردر ده مش موجود.',
+  order_cannot_be_cancelled: 'مينفعش تلغي الأوردر بعد ما الطيار استلمه.',
+  invalid_status_transition: 'مينفعش تغيّر حالة الأوردر بالترتيب ده.',
+  admin_only: 'العملية دي للإدارة بس.',
+};
+
+const GENERIC = 'حصلت مشكلة. جرّب تاني.';
+
+export function errorMessageAr(error: { message?: string } | null | undefined): string {
+  const code = error?.message?.trim();
+  return (code && ERROR_MESSAGES_AR[code]) || GENERIC;
+}
