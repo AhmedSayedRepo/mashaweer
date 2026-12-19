@@ -1,1 +1,41 @@
 # مشاوير (Mashaweer)
+
+طيارين بموتوسيكلات لتوصيل أوردرات المحلات، بنبدأ في حدائق الأهرام.
+
+| المجلد | إيه هو |
+|---|---|
+| `apps/courier` | تطبيق الطيار (Expo / React Native) |
+| `apps/shop` | تطبيق المحل (Expo / React Native) |
+| `apps/admin` | لوحة الأدمن (Next.js) |
+| `packages/shared` | أنواع الداتابيز، التحقق من رقم الموبايل، رسائل الأخطاء بالعربي |
+| `packages/mobile` | الحاجات المشتركة بين التطبيقين: الدخول بالموبايل، Supabase، المكونات |
+| `supabase/migrations` | الجداول والصلاحيات (RLS) والدوال |
+| `supabase/tests` | اختبارات الداتابيز (pgTAP) |
+| `docs/qa` | سيناريوهات الاختبار اليدوي لكل مرحلة |
+
+## الأوامر
+
+```bash
+pnpm install
+pnpm test          # unit tests
+pnpm typecheck
+pnpm lint
+pnpm test:db       # database tests: needs postgres-16 + postgis + pgtap (see .github/workflows/ci.yml)
+pnpm db:types      # regenerate packages/shared/src/database.types.ts after changing migrations
+```
+
+### تشغيل التطبيقات
+
+```bash
+cp apps/courier/.env.example apps/courier/.env   # fill the staging Supabase URL + publishable key
+pnpm --filter courier start                      # scan the QR code with Expo Go
+cp apps/admin/.env.example apps/admin/.env.local
+pnpm --filter admin dev
+```
+
+## قواعد مهمة
+
+- كل جدول عليه RLS. التطبيقات بتقرا بس من الجداول، وأي كتابة مهمة بتعدّي على دالة في الداتابيز (`create_order`, `accept_order`, ...).
+- أي تغيير في الداتابيز = migration جديدة في `supabase/migrations` + اختبار في `supabase/tests` + `pnpm db:types`.
+- الأدمن بيتعمل يدوي (مش من التسجيل): `update public.profiles set role = 'admin' where id = '<user id>';`
+- الخطة التقنية: https://claude.ai/artifact/JjbVZsjWvB9uErFGUCbbUE

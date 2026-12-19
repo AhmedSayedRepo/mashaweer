@@ -1,0 +1,78 @@
+'use server';
+
+import { errorMessageAr } from '@mashaweer/shared';
+import type { Enums } from '@mashaweer/shared';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getSupabase, requireAdmin } from '@/lib/supabase';
+
+export type ActionState = { error?: string; ok?: string };
+
+export async function signIn(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await getSupabase();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: String(form.get('email') ?? ''),
+    password: String(form.get('password') ?? ''),
+  });
+  if (error) return { error: 'الإيميل أو كلمة السر غلط.' };
+  redirect('/');
+}
+
+export async function signOut() {
+  const supabase = await getSupabase();
+  await supabase.auth.signOut();
+  redirect('/login');
+}
+
+async function adminClient() {
+  const { supabase, isAdmin } = await requireAdmin();
+  if (!isAdmin) throw new Error('admin_only');
+  return supabase;
+}
+
+export async function setShopStatus(shopId: string, status: Enums<'shop_status'>) {
+  const supabase = await adminClient();
+  await supabase.rpc('admin_set_shop_status', { p_shop: shopId, p_status: status });
+  revalidatePath('/');
+}
+
+export async function setCourierStatus(courierId: string, status: Enums<'courier_status'>) {
+  const supabase = await adminClient();
+  await supabase.rpc('admin_set_courier_status', { p_courier: courierId, p_status: status });
+  revalidatePath('/');
+}
+
+export async function recordSubscription(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const amount = Number(form.get('amount'));
+  const startsOn = String(form.get('starts_on') ?? '');
+  const endsOn = String(form.get('ends_on') ?? '');
+  if (!(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.' };
+  if (endsOn < startsOn) return { error: 'تاريخ النهاية قبل البداية.' };
+  const { error } = await supabase.rpc('record_subscription_payment', {
+    p_shop: String(form.get('shop_id')),
+    p_amount: amount,
+    p_starts_on: startsOn,
+    p_ends_on: endsOn,
+    p_method: String(form.get('method')) as Enums<'payment_method'>,
+  });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/');
+  return { ok: 'اتسجّل الاشتراك.' };
+}
+
+export async function recordDayPass(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const amount = Number(form.get('amount'));
+  if (!(amount >= 0)) return { error: 'اكتب المبلغ.' };
+  const { error } = await supabase.rpc('record_day_pass', {
+    p_courier: String(form.get('courier_id')),
+    p_amount: amount,
+    p_method: String(form.get('method')) as Enums<'payment_method'>,
+  });
+  if (error) {
+    return { error: error.code === '23505' ? 'رسوم النهارده متسجّلة للطيار ده قبل كده.' : errorMessageAr(error) };
+  }
+  revalidatePath('/');
+  return { ok: 'اتسجّلت رسوم النهارده.' };
+}
