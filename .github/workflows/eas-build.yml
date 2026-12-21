@@ -5,7 +5,7 @@ name: Android APK (EAS Build)
 #
 # Runs when:
 #   - started by hand: Actions -> "Android APK (EAS Build)" -> Run workflow (pick an app), or
-#   - a pushed commit's message contains [apk] (both apps) or [apk shop] / [apk courier].
+#   - a pushed commit's first line contains [apk] (both apps) or [apk shop] / [apk courier].
 # Builds are counted against the Expo free plan's monthly allowance, so it never runs on every push.
 # Needs the repository secret EXPO_TOKEN (the same one the Expo preview workflow uses).
 #
@@ -39,6 +39,8 @@ jobs:
           INPUT_APP: ${{ inputs.app }}
           MSG: ${{ github.event.head_commit.message }}
         run: |
+          # Only the first line of the commit message counts.
+          MSG=$(printf '%s' "$MSG" | head -1)
           if [ "$EVENT" = "workflow_dispatch" ]; then
             case "$INPUT_APP" in
               shop) apps='["shop"]' ;;
