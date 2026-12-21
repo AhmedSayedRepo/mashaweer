@@ -1,0 +1,42 @@
+import { getSupabase } from '@mashaweer/mobile';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
+import * as Device from 'expo-device';
+import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
+import { Platform } from 'react-native';
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
+/**
+ * Registers this phone for order notifications. Returns false where push can't work:
+ * Expo Go on Android (since SDK 53), simulators, or when the courier says no.
+ */
+export async function registerForPush(): Promise<boolean> {
+  if (!Device.isDevice || Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
+  try {
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('orders', {
+        name: 'الأوردرات',
+        importance: AndroidImportance.MAX,
+        sound: 'default',
+        vibrationPattern: [0, 400, 200, 400],
+      });
+    }
+    let { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
+    if (status !== 'granted') return false;
+    const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
+    const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    const { error } = await getSupabase().rpc('register_push_token', { p_token: token });
+    return !error;
+  } catch {
+    return false;
+  }
+}

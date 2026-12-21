@@ -1,0 +1,63 @@
+import type { Enums } from './database.types';
+
+export type OrderStatus = Enums<'order_status'>;
+
+/** How each order status reads in the apps and the dashboard. */
+export const ORDER_STATUS_AR: Record<OrderStatus, string> = {
+  requested: 'مستني طيار',
+  accepted: 'الطيار جاي يستلم',
+  picked_up: 'في الطريق للعميل',
+  delivered: 'اتسلّم',
+  cancelled: 'اتلغى',
+};
+
+/** An order that nobody accepted for this long is flagged to the admin. */
+export const STALE_ORDER_SECONDS = 180;
+
+export function isStaleOrder(status: OrderStatus, requestedAt: string, now: number = Date.now()): boolean {
+  return status === 'requested' && now - new Date(requestedAt).getTime() >= STALE_ORDER_SECONDS * 1000;
+}
+
+/** "350 م" under a kilometre, otherwise "2.4 كم". */
+export function formatDistanceAr(meters: number | null | undefined): string {
+  if (meters == null || !Number.isFinite(meters)) return '';
+  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} م`;
+  return `${(meters / 1000).toFixed(1)} كم`;
+}
+
+/** 25 -> "25 جنيه", 12.5 -> "12.5 جنيه". */
+export function formatEgp(value: number | string | null | undefined): string {
+  const n = Number(value ?? 0);
+  return `${Number.isInteger(n) ? n : n.toFixed(2).replace(/0$/, '')} جنيه`;
+}
+
+/** Minutes since a time, in Egyptian Arabic: "دلوقتي", "من دقيقة", "من 5 دقايق", "من ساعة و 10 دقايق". */
+export function minutesAgoAr(iso: string, now: number = Date.now()): string {
+  const mins = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
+  if (mins < 1) return 'دلوقتي';
+  const part = (n: number) => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${n} دقايق` : `${n} دقيقة`);
+  if (mins < 60) return `من ${part(mins)}`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const hours = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
+  return m ? `من ${hours} و ${part(m)}` : `من ${hours}`;
+}
+
+/**
+ * Reads coordinates out of what a shop might paste for the customer's location: "29.97, 31.08",
+ * or a Google Maps link carrying them (…/@29.97,31.08,17z, ?q=29.97,31.08, ?ll=…).
+ * Short links (maps.app.goo.gl) carry no coordinates and return null.
+ */
+export function parseLatLng(input: string): { lat: number; lng: number } | null {
+  const text = input.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/٫/g, '.');
+  const patterns = [/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/, /[?&](?:q|ll|query|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/i, /^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/];
+  for (const p of patterns) {
+    const m = p.exec(text);
+    if (m) {
+      const lat = Number(m[1]);
+      const lng = Number(m[2]);
+      if (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) return { lat, lng };
+    }
+  }
+  return null;
+}

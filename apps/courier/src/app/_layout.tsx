@@ -1,3 +1,5 @@
+// Registers the background location task before anything can fire it.
+import '../lib/tracking';
 import { AuthProvider, Loading, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';

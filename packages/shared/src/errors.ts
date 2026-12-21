@@ -11,6 +11,12 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   order_cannot_be_cancelled: 'مينفعش تلغي الأوردر بعد ما الطيار استلمه.',
   invalid_status_transition: 'مينفعش تغيّر حالة الأوردر بالترتيب ده.',
   admin_only: 'العملية دي للإدارة بس.',
+  courier_not_available: 'ابدأ الوردية الأول عشان تقبل أوردرات.',
+  account_has_records: 'الحساب ده متسجّل عليه محل أو طيار، فمينفعش نغيّر نوعه.',
+  cannot_change_admin: 'مينفعش تغيّر نوع حساب أدمن.',
+  user_not_found: 'الحساب ده مش موجود.',
+  invalid_push_token: 'مقدرناش نفعّل الإشعارات.',
+  not_signed_in: 'لازم تسجّل دخول الأول.',
 };
 
 const GENERIC = 'حصلت مشكلة. جرّب تاني.';

@@ -1,7 +1,13 @@
-import { Button, Loading, Screen, StatusNote, signOut, useMyProfile } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, signOut, useAuth, useMyProfile } from '@mashaweer/mobile';
+import { errorMessageAr } from '@mashaweer/shared';
 import { Redirect } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { type BoardOrder, useCourierBoard } from '../lib/board';
+import { registerForPush } from '../lib/push';
+import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
 import { CourierHome } from '../screens/CourierHome';
-import { useMyCourier } from '../useMyCourier';
+import { CourierWork, NamePrompt } from '../screens/CourierWork';
+import { type MyCourier, useMyCourier } from '../useMyCourier';
 
 export default function Home() {
   const { profile, loading: profileLoading } = useMyProfile();
@@ -21,5 +27,103 @@ export default function Home() {
   }
 
   if (!courier) return <Redirect href="/register" />;
-  return <CourierHome courier={courier} onRefresh={refresh} onSignOut={signOut} />;
+  return <CourierScreen courier={courier} refresh={refresh} />;
+}
+
+function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () => void }) {
+  const { session } = useAuth();
+  const approved = courier.status === 'approved';
+  const [onShift, setOnShift] = useState(courier.is_available);
+  const [tracking, setTracking] = useState<TrackingMode | null>(null);
+  const [pushReady, setPushReady] = useState(false);
+  const [shiftBusy, setShiftBusy] = useState(false);
+  const [busyOrder, setBusyOrder] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const { items: board, reload } = useCourierBoard(approved);
+  const hasActive = (board ?? []).some((o) => o.mine);
+
+  // Track while on shift or while carrying an order; register for push once approved.
+  const shouldTrack = approved && (onShift || hasActive);
+  useEffect(() => {
+    if (!shouldTrack) {
+      stopTracking();
+      return;
+    }
+    let live = true;
+    startTracking().then((mode) => live && setTracking(mode));
+    return () => {
+      live = false;
+    };
+  }, [shouldTrack]);
+
+  useEffect(() => {
+    if (approved) registerForPush().then(setPushReady);
+  }, [approved]);
+
+  async function toggleShift() {
+    setShiftBusy(true);
+    setError('');
+    const { data, error: err } = await getSupabase().rpc('set_courier_availability', { p_available: !onShift });
+    setShiftBusy(false);
+    if (err) return setError(errorMessageAr(err));
+    setOnShift(data.is_available);
+    reload();
+  }
+
+  async function accept(id: string) {
+    setBusyOrder(id);
+    setError('');
+    const { error: err } = await getSupabase().rpc('accept_order', { p_order: id });
+    setBusyOrder(null);
+    if (err) setError(errorMessageAr(err));
+    reload();
+  }
+
+  async function advance(o: BoardOrder) {
+    setBusyOrder(o.id);
+    setError('');
+    const next = o.status === 'accepted' ? 'picked_up' : 'delivered';
+    const { error: err } = await getSupabase().rpc('advance_order', { p_order: o.id, p_status: next });
+    setBusyOrder(null);
+    if (err) setError(errorMessageAr(err));
+    reload();
+  }
+
+  async function saveName(name: string) {
+    const { error: err } = await getSupabase().from('profiles').update({ full_name: name }).eq('id', session!.user.id);
+    if (err) return errorMessageAr(err);
+    refresh();
+    return null;
+  }
+
+  async function leave() {
+    await stopTracking();
+    if (onShift) await getSupabase().rpc('set_courier_availability', { p_available: false });
+    await signOut();
+  }
+
+  return (
+    <CourierHome
+      courier={courier}
+      onRefresh={refresh}
+      onSignOut={leave}
+      namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
+      work={
+        <CourierWork
+          onShift={onShift}
+          tracking={tracking}
+          pushReady={pushReady}
+          shiftBusy={shiftBusy}
+          onToggleShift={toggleShift}
+          error={error}
+          board={board}
+          busyOrder={busyOrder}
+          onAccept={accept}
+          onAdvance={advance}
+          onCall={callPhone}
+          onDirections={openDirections}
+        />
+      }
+    />
+  );
 }

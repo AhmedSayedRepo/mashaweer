@@ -1,0 +1,120 @@
+import { Body, Button, ErrorText, Field, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import type { BoardOrder } from '../lib/board';
+import type { TrackingMode } from '../lib/tracking';
+import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
+
+type Props = {
+  onShift: boolean;
+  tracking: TrackingMode | null;
+  pushReady: boolean;
+  shiftBusy: boolean;
+  onToggleShift: () => void;
+  error: string;
+  board: BoardOrder[] | null;
+  busyOrder: string | null;
+  onAccept: (id: string) => void;
+  onAdvance: (o: BoardOrder) => void;
+  onCall: (phone: string) => void;
+  onDirections: (lat: number, lng: number) => void;
+};
+
+/** The approved courier's working screen: shift switch, the order in hand, then open orders. */
+export function CourierWork(p: Props) {
+  const mine = (p.board ?? []).filter((o) => o.mine);
+  const open = (p.board ?? []).filter((o) => !o.mine);
+  return (
+    <View style={{ gap: space[4] }}>
+      <Panel>
+        <View style={styles.shiftRow}>
+          <View style={[styles.dot, { backgroundColor: p.onShift ? colors.success : colors.muted }]} />
+          <Text testID="shift-state" style={styles.shiftText}>
+            {p.onShift ? 'إنت في الوردية' : 'إنت خارج الوردية'}
+          </Text>
+        </View>
+        {p.onShift && p.tracking === 'foreground' ? (
+          <Body muted>خلي التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة هيشتغل في نسخة الـ APK.</Body>
+        ) : null}
+        {p.onShift && p.tracking === 'denied' ? (
+          <Body muted>مفيش إذن للموقع. افتح الإعدادات واسمح لمشاوير بالموقع عشان المحلات تتابعك.</Body>
+        ) : null}
+        {p.onShift && !p.pushReady ? <Body muted>الإشعارات مش شغالة هنا، فخلي الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
+        <Button
+          testID="toggle-shift"
+          variant={p.onShift ? 'secondary' : 'primary'}
+          title={p.onShift ? 'إنهاء الوردية' : 'ابدأ الوردية'}
+          onPress={p.onToggleShift}
+          loading={p.shiftBusy}
+        />
+      </Panel>
+
+      <ErrorText>{p.error}</ErrorText>
+
+      {mine.map((o) => (
+        <ActiveOrderCard
+          key={o.id}
+          order={o}
+          busy={p.busyOrder === o.id}
+          onAdvance={() => p.onAdvance(o)}
+          onCallShop={() => o.shop_phone && p.onCall(o.shop_phone)}
+          onCallCustomer={() => o.customer_phone && p.onCall(o.customer_phone)}
+          onDirectionsShop={() => p.onDirections(o.shop_lat, o.shop_lng)}
+          onDirectionsCustomer={() => p.onDirections(o.dropoff_lat, o.dropoff_lng)}
+        />
+      ))}
+
+      {p.onShift ? (
+        <View style={{ gap: space[3] }}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            أوردرات مستنية طيار {open.length ? `(${open.length})` : ''}
+          </Text>
+          {p.board === null ? <Body muted>بنحمّل…</Body> : null}
+          {p.board !== null && open.length === 0 ? (
+            <StatusNote tone="info" title="مفيش أوردرات دلوقتي">
+              أول ما محل في منطقتك يطلب طيار هيظهر هنا.
+            </StatusNote>
+          ) : null}
+          {open.map((o) => (
+            <OpenOrderCard key={o.id} order={o} busy={p.busyOrder === o.id} onAccept={() => p.onAccept(o.id)} />
+          ))}
+        </View>
+      ) : mine.length === 0 ? (
+        <StatusNote tone="info" title="ابدأ الوردية عشان تشوف الأوردرات">
+          لازم تكون دافع رسوم النهارده.
+        </StatusNote>
+      ) : null}
+    </View>
+  );
+}
+
+/** Asks for the courier's name when it is missing (accounts registered before names existed). */
+export function NamePrompt({ onSave }: { onSave: (name: string) => Promise<string | null> }) {
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <Panel title="اسمك">
+      <Field testID="name-input" label="اسمك بالكامل" placeholder="زي: محمود سيد" value={name} onChangeText={setName} hint="المحلات هتشوف اسمك لما تقبل أوردراتهم." />
+      <ErrorText>{error}</ErrorText>
+      <Button
+        title="احفظ الاسم"
+        loading={busy}
+        onPress={async () => {
+          if (name.trim().length < 2) return setError('اكتب اسمك.');
+          setBusy(true);
+          const err = await onSave(name.trim());
+          setBusy(false);
+          if (err) setError(err);
+        }}
+      />
+    </Panel>
+  );
+}
+
+const styles = StyleSheet.create({
+  shiftRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  dot: { width: 12, height: 12, borderRadius: 6 },
+  shiftText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  heading: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+});
