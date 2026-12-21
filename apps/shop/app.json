@@ -51,6 +51,15 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "ahmedmashaweer",
+    "extra": {
+      "eas": {
+        "projectId": "6ee5dfbb-d36a-43d9-a042-2496d14459b6"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6ee5dfbb-d36a-43d9-a042-2496d14459b6"
     }
   }
 }
