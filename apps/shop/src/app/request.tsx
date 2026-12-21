@@ -1,8 +1,15 @@
-import { getSupabase } from '@mashaweer/mobile';
+import { getSupabase, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone, parseLatLng, toWesternDigits } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import type { Point } from '../screens/maps';
 import { RequestCourier, type RequestForm } from '../screens/RequestCourier';
+
+async function loadShopPoint(): Promise<Point | null> {
+  const { data } = await getSupabase().rpc('my_shop_location');
+  const row = data?.[0];
+  return row?.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : null;
+}
 
 const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', fee: '25', orderValue: '', location: '', note: '' };
 
@@ -10,7 +17,8 @@ export default function Request() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const pin = form.location.trim() ? parseLatLng(form.location) : null;
+  const [pin, setPin] = useState<Point | null>(null);
+  const { data: shop } = useLoad(loadShopPoint);
 
   async function submit() {
     const phone = normalizeEgyptPhone(form.customerPhone);
@@ -39,8 +47,18 @@ export default function Request() {
   return (
     <RequestCourier
       form={form}
-      onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-      pinFound={form.location.trim() ? !!pin : null}
+      onChange={(patch) => {
+        setForm((f) => ({ ...f, ...patch }));
+        // A pasted link moves the pin to where it points.
+        if (patch.location !== undefined) {
+          const found = parseLatLng(patch.location);
+          if (found) setPin(found);
+        }
+      }}
+      pinFound={form.location.trim() ? !!parseLatLng(form.location) : null}
+      shop={shop ?? null}
+      pin={pin}
+      onPick={setPin}
       error={error}
       busy={busy}
       onSubmit={submit}

@@ -1,0 +1,20 @@
+import { getSupabase, useLoad } from '@mashaweer/mobile';
+import { router } from 'expo-router';
+import { SubscriptionDetails, type Payment } from '../screens/SubscriptionDetails';
+
+async function loadPayments(userId: string): Promise<Payment[]> {
+  const supabase = getSupabase();
+  const { data: shop } = await supabase.from('shops').select('id').eq('owner_id', userId).maybeSingle();
+  if (!shop) return [];
+  const { data } = await supabase
+    .from('subscriptions')
+    .select('id, amount_egp, starts_on, ends_on, method')
+    .eq('shop_id', shop.id)
+    .order('ends_on', { ascending: false });
+  return data ?? [];
+}
+
+export default function Subscription() {
+  const { data } = useLoad(loadPayments);
+  return <SubscriptionDetails payments={data} onBack={() => router.back()} />;
+}

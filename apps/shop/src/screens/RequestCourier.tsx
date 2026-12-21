@@ -1,5 +1,6 @@
 import { Body, Button, ErrorText, Field, Panel, Screen, Title, space } from '@mashaweer/mobile';
 import { View } from 'react-native';
+import { DropoffPicker, MapKey, type Point } from './maps';
 
 export type RequestForm = {
   address: string;
@@ -15,13 +16,17 @@ type Props = {
   form: RequestForm;
   onChange: (patch: Partial<RequestForm>) => void;
   pinFound: boolean | null;
+  /** The shop's own point; without it (still loading) the map is left out. */
+  shop: Point | null;
+  pin: Point | null;
+  onPick: (p: Point | null) => void;
   error: string;
   busy: boolean;
   onSubmit: () => void;
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'مشاوير', sub: 'للمحلات', action: { label: 'رجوع', onPress: onBack } }}>
       <View style={{ gap: space[2] }}>
@@ -32,17 +37,27 @@ export function RequestCourier({ form, onChange, pinFound, error, busy, onSubmit
         <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01xxxxxxxxx" keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         <Field label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
+      </Panel>
+      <Panel title="مكان العميل (اختياري)">
+        {shop ? (
+          <>
+            <Body muted>{pin ? 'تقدر تسحب الدبوس الأحمر لو محتاج تعدّله.' : 'دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
+            <DropoffPicker shop={shop} pin={pin} onPick={onPick} />
+            <MapKey items={[['shop', 'المحل'], ['customer', 'العميل']]} />
+            {pin ? <Button variant="quiet" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
+          </>
+        ) : null}
         <Field
-          label="لوكيشن العميل (اختياري)"
-          placeholder="الصق لينك جوجل ماب أو الإحداثيات"
+          label="أو الصق لوكيشن العميل"
+          placeholder="لينك جوجل ماب أو الإحداثيات"
           ltr
           value={form.location}
           onChangeText={(v) => onChange({ location: v })}
           hint={
             pinFound === false
-              ? 'مش لاقيين إحداثيات في اللينك ده. اللينكات القصيرة (maps.app.goo.gl) مش بتشتغل لسه، فالطيار هيعتمد على العنوان.'
+              ? 'مش لاقيين إحداثيات في اللينك ده. اللينكات القصيرة (maps.app.goo.gl) مش بتشتغل لسه، فحط الدبوس على الخريطة.'
               : pinFound
-                ? 'تمام، الطيار هيقدر يفتح الطريق للعميل.'
+                ? 'تمام، الدبوس اتحط على مكان اللينك.'
                 : 'لو العميل بعتلك لوكيشن على واتساب، افتحه وانسخ اللينك.'
           }
         />

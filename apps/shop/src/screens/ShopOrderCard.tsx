@@ -16,10 +16,10 @@ type Props = {
   busy: boolean;
   onCancel: () => void;
   onCallCourier: () => void;
-  onShowCourier: () => void;
+  onTrack: () => void;
 };
 
-export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onShowCourier }: Props) {
+export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack }: Props) {
   const tone = TONE[order.status];
   const live = order.status === 'accepted' || order.status === 'picked_up';
   return (
@@ -54,13 +54,12 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onShowCour
               <Button variant="secondary" title="اتصل بالطيار" onPress={onCallCourier} />
             </View>
           ) : null}
-          {order.courier_lat != null ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="الطيار فين؟" onPress={onShowCourier} />
-            </View>
-          ) : null}
+          <View style={styles.flex}>
+            <Button testID={`track-${order.id}`} variant="secondary" title="الطيار فين؟" onPress={onTrack} />
+          </View>
         </View>
       ) : null}
+      {order.status === 'requested' ? <Button variant="secondary" title="شوف على الخريطة" onPress={onTrack} /> : null}
       {order.status === 'requested' || order.status === 'accepted' ? (
         <Button variant="quiet" title="إلغاء الأوردر" onPress={onCancel} loading={busy} />
       ) : null}

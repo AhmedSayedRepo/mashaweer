@@ -715,6 +715,13 @@ export type Database = {
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
+      my_shop_location: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          lat: number;
+          lng: number;
+        }[];
+      };
       nearby_available_couriers: {
         Args: { p_order: string; p_radius_m?: number };
         Returns: {
@@ -904,6 +911,28 @@ export type Database = {
         }[];
       };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
+      shop_order_map: {
+        Args: { p_order: string };
+        Returns: {
+          accepted_at: string;
+          courier_lat: number;
+          courier_lng: number;
+          courier_name: string;
+          courier_phone: string;
+          courier_plate: string;
+          courier_seen_at: string;
+          delivered_at: string;
+          dropoff_address: string;
+          dropoff_lat: number;
+          dropoff_lng: number;
+          id: string;
+          picked_up_at: string;
+          requested_at: string;
+          shop_lat: number;
+          shop_lng: number;
+          status: Database['public']['Enums']['order_status'];
+        }[];
+      };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };

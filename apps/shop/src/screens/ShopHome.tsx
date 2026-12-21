@@ -22,9 +22,10 @@ type Props = {
   today?: string;
   onRequest?: () => void;
   orders?: ReactNode;
+  onSubscription?: () => void;
 };
 
-export function ShopHome({ shop, subscription, onRefresh, onSignOut, today, onRequest, orders }: Props) {
+export function ShopHome({ shop, subscription, onRefresh, onSignOut, today, onRequest, orders, onSubscription }: Props) {
   const status = STATUS[shop.status];
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   return (
@@ -66,6 +67,7 @@ export function ShopHome({ shop, subscription, onRefresh, onSignOut, today, onRe
             ) : null}
           </>
         )}
+        {onSubscription ? <Button testID="open-subscription" variant="quiet" title="تفاصيل الاشتراك والدفعات" onPress={onSubscription} /> : null}
       </Panel>
 
       <Panel title="بيانات المحل">
