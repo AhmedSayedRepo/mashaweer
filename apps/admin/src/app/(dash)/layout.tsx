@@ -1,0 +1,58 @@
+import { LogOut } from 'lucide-react';
+import { requireAdmin } from '@/lib/supabase';
+import { getNetwork } from '@/lib/data';
+import { subscriptionState } from '@mashaweer/shared';
+import { signOut } from '../actions';
+import { Nav } from './nav';
+
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const { user, isAdmin } = await requireAdmin();
+  if (!user || !isAdmin) {
+    return (
+      <main className="center-screen">
+        <div className="sign-plaque sign-plaque-lg">
+          <span className="sign-word">مشاوير</span>
+        </div>
+        <h1>الحساب ده مش أدمن</h1>
+        <p className="muted">
+          اتدخل بـ <bdi dir="ltr">{user?.email}</bdi>. لو المفروض يبقى أدمن، اطلب تفعيله من صاحب المشروع.
+        </p>
+        <form action={signOut}>
+          <button className="btn btn-quiet">خروج</button>
+        </form>
+      </main>
+    );
+  }
+
+  const net = await getNetwork();
+  const pendingShops = net.shops.filter((s) => s.status === 'pending').length;
+  const pendingCouriers = net.couriers.filter((c) => c.status === 'pending').length;
+  const subsDue = net.shops.filter(
+    (s) => s.status === 'active' && subscriptionState(net.latestSub.get(s.id) ?? null, net.today).kind !== 'active',
+  ).length;
+  const unpaid = net.couriers.filter((c) => c.status === 'approved' && !net.paidToday.has(c.id)).length;
+
+  return (
+    <div className="shell">
+      <aside className="rail">
+        <div className="sign-plaque">
+          <span className="sign-word">مشاوير</span>
+          <span className="sign-sub">لوحة الإدارة</span>
+        </div>
+        <Nav counts={{ '/': pendingShops + pendingCouriers + subsDue + unpaid, '/shops': pendingShops, '/couriers': pendingCouriers }} />
+        <div className="rail-account">
+          <bdi dir="ltr" className="rail-email" title={user.email}>
+            {user.email}
+          </bdi>
+          <form action={signOut}>
+            <button className="rail-logout">
+              <LogOut aria-hidden="true" size={16} />
+              خروج
+            </button>
+          </form>
+        </div>
+      </aside>
+      <main className="content">{children}</main>
+    </div>
+  );
+}

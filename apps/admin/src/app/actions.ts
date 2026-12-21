@@ -33,13 +33,13 @@ async function adminClient() {
 export async function setShopStatus(shopId: string, status: Enums<'shop_status'>) {
   const supabase = await adminClient();
   await supabase.rpc('admin_set_shop_status', { p_shop: shopId, p_status: status });
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
 }
 
 export async function setCourierStatus(courierId: string, status: Enums<'courier_status'>) {
   const supabase = await adminClient();
   await supabase.rpc('admin_set_courier_status', { p_courier: courierId, p_status: status });
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
 }
 
 export async function recordSubscription(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -59,7 +59,7 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
     p_method: String(form.get('method')) as Enums<'payment_method'>,
   });
   if (error) return { error: errorMessageAr(error), values };
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
   return { ok: 'اتسجّل الاشتراك.' };
 }
 
@@ -75,6 +75,6 @@ export async function recordDayPass(_prev: ActionState, form: FormData): Promise
   if (error) {
     return { error: error.code === '23505' ? 'رسوم النهارده متسجّلة للطيار ده قبل كده.' : errorMessageAr(error) };
   }
-  revalidatePath('/');
+  revalidatePath('/', 'layout');
   return { ok: 'اتسجّلت رسوم النهارده.' };
 }

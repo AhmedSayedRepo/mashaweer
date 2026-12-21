@@ -1,0 +1,117 @@
+import { Ban, Check } from 'lucide-react';
+import { getNetwork } from '@/lib/data';
+import { subscriptionView } from '@/lib/format';
+import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
+import { ExpandableRow } from '@/components/disclosure';
+import { ListFilters, matches } from '@/components/filters';
+import { toLocalEgyptPhone } from '@mashaweer/shared';
+import { setShopStatus } from '../../actions';
+import { SubscriptionForm } from '../../forms';
+
+type Params = Promise<{ status?: string; q?: string }>;
+
+export default async function ShopsPage({ searchParams }: { searchParams: Params }) {
+  const { status = 'all', q = '' } = await searchParams;
+  const net = await getNetwork();
+  const all = net.shops;
+  const count = (s: string) => all.filter((x) => x.status === s).length;
+  const rows = all.filter(
+    (s) =>
+      (status === 'all' || s.status === status) &&
+      matches(q, s.name, s.category, s.address_text, s.profiles?.phone && toLocalEgyptPhone(s.profiles.phone)),
+  );
+
+  return (
+    <>
+      <PageHeader title="المحلات" meta={`${all.length} محل مسجّل`} />
+      <LoadError show={!!net.error} />
+      <ListFilters
+        base="/shops"
+        status={status}
+        q={q}
+        searchLabel="دوّر باسم المحل أو رقمه"
+        tabs={[
+          { value: 'all', label: 'الكل', count: all.length },
+          { value: 'pending', label: 'مستني موافقة', count: count('pending') },
+          { value: 'active', label: 'مفعّل', count: count('active') },
+          { value: 'suspended', label: 'موقوف', count: count('suspended') },
+        ]}
+      />
+      <div className="panel table-panel">
+        <table className="data">
+          <thead>
+            <tr>
+              <th scope="col">المحل</th>
+              <th scope="col">المنطقة</th>
+              <th scope="col">الموبايل</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">الاشتراك</th>
+              <th scope="col">
+                <span className="sr-only">إجراءات</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => {
+              const st = SHOP_STATUS[s.status];
+              const sub = subscriptionView(net.latestSub.get(s.id), net.today);
+              return (
+                <ExpandableRow
+                  key={s.id}
+                  colSpan={6}
+                  label="سجّل اشتراك"
+                  panel={<SubscriptionForm shopId={s.id} shopName={s.name} />}
+                  cells={
+                    <>
+                      <td data-label="المحل">
+                        <strong className="row-title">{s.name}</strong>
+                        <div className="muted row-sub">
+                          {[s.category, s.address_text].filter(Boolean).join(' · ')}
+                        </div>
+                      </td>
+                      <td data-label="المنطقة">
+                        <ZoneSign name={s.zones?.name} />
+                      </td>
+                      <td data-label="الموبايل">
+                        <Phone value={s.profiles?.phone} />
+                      </td>
+                      <td data-label="الحالة">
+                        <Badge tone={st.tone}>{st.label}</Badge>
+                      </td>
+                      <td data-label="الاشتراك">
+                        <Badge tone={sub.tone}>{sub.label}</Badge>
+                      </td>
+                    </>
+                  }
+                  actions={
+                    <form className="actions">
+                      {s.status !== 'active' && (
+                        <button className="btn btn-quiet btn-sm" formAction={setShopStatus.bind(null, s.id, 'active')}>
+                          <Check aria-hidden="true" size={16} />
+                          فعّل
+                        </button>
+                      )}
+                      {s.status !== 'suspended' && (
+                        <button className="btn btn-danger btn-sm" formAction={setShopStatus.bind(null, s.id, 'suspended')}>
+                          <Ban aria-hidden="true" size={16} />
+                          أوقف
+                        </button>
+                      )}
+                    </form>
+                  }
+                />
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <p className="table-empty">
+            {all.length === 0
+              ? 'لسه مفيش محلات. أول ما محل يسجّل من تطبيق المحل هيظهر هنا.'
+              : 'مفيش محلات بالفلتر ده. جرّب "الكل" أو امسح البحث.'}
+          </p>
+        )}
+      </div>
+    </>
+  );
+}

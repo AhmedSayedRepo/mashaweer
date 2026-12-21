@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@mashaweer/shared';
 import { cookies } from 'next/headers';
+import { cache } from 'react';
 
 export function supabaseEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -28,10 +29,10 @@ export async function getSupabase() {
 }
 
 /** Returns the signed-in user if they are an admin, otherwise null. */
-export async function requireAdmin() {
+export const requireAdmin = cache(async () => {
   const supabase = await getSupabase();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { supabase, user: null, isAdmin: false } as const;
   const { data: profile } = await supabase.from('profiles').select('role').eq('id', auth.user.id).maybeSingle();
   return { supabase, user: auth.user, isAdmin: profile?.role === 'admin' } as const;
-}
+});

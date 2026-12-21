@@ -6,12 +6,34 @@ import { signIn, type ActionState } from '../actions';
 export default function LoginPage() {
   const [state, action, pending] = useActionState<ActionState, FormData>(signIn, {});
   return (
-    <form action={action} className="login">
-      <h1>مشاوير - الإدارة</h1>
-      <input name="email" type="email" placeholder="الإيميل" required autoComplete="email" dir="ltr" />
-      <input name="password" type="password" placeholder="كلمة السر" required autoComplete="current-password" dir="ltr" />
-      {state.error && <p className="error">{state.error}</p>}
-      <button disabled={pending}>{pending ? '...' : 'دخول'}</button>
-    </form>
+    <main className="login">
+      <div className="sign-plaque sign-plaque-lg">
+        <span className="sign-word">مشاوير</span>
+        <span className="sign-sub">لوحة الإدارة</span>
+      </div>
+      <form action={action} className="panel login-form">
+        <h1>تسجيل الدخول</h1>
+        <div className="field">
+          <label className="field-label" htmlFor="email">
+            الإيميل
+          </label>
+          <input id="email" name="email" type="email" required autoComplete="email" dir="ltr" />
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="password">
+            كلمة السر
+          </label>
+          <input id="password" name="password" type="password" required autoComplete="current-password" dir="ltr" />
+        </div>
+        {state.error && (
+          <p role="alert" className="form-msg form-msg-bad">
+            {state.error}
+          </p>
+        )}
+        <button className="btn btn-primary btn-block" disabled={pending}>
+          {pending ? 'بيدخل…' : 'دخول'}
+        </button>
+      </form>
+    </main>
   );
 }

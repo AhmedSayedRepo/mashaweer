@@ -1,7 +1,7 @@
 'use client';
 
 import { cairoToday } from '@mashaweer/shared';
-import { useActionState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { recordDayPass, recordSubscription, type ActionState } from './actions';
 
 const METHODS = [
@@ -10,16 +10,51 @@ const METHODS = [
   ['instapay', 'InstaPay'],
 ] as const;
 
-function MethodSelect({ value = 'cash' }: { value?: string }) {
+function MethodPicker({ value = 'cash' }: { value?: string }) {
   return (
-    <select name="method" defaultValue={value}>
-      {METHODS.map(([v, label]) => (
-        <option key={v} value={v}>
-          {label}
-        </option>
-      ))}
-    </select>
+    <fieldset className="field segmented">
+      <legend className="field-label">طريقة الدفع</legend>
+      <div className="segmented-options">
+        {METHODS.map(([v, label]) => (
+          <label key={v}>
+            <input type="radio" name="method" value={v} defaultChecked={v === value} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
+}
+
+function AmountField({ value, step }: { value: string | number; step: number }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label className="field-label" htmlFor={id}>
+        المبلغ
+      </label>
+      <div className="input-affix">
+        <input id={id} name="amount" type="number" inputMode="numeric" min={0} step={step} defaultValue={value} required />
+        <span aria-hidden="true">ج.م</span>
+      </div>
+    </div>
+  );
+}
+
+function Feedback({ state }: { state: ActionState }) {
+  if (state.error)
+    return (
+      <p role="alert" className="form-msg form-msg-bad">
+        {state.error}
+      </p>
+    );
+  if (state.ok)
+    return (
+      <p role="status" className="form-msg form-msg-ok">
+        {state.ok}
+      </p>
+    );
+  return null;
 }
 
 function addDays(iso: string, days: number) {
@@ -28,34 +63,112 @@ function addDays(iso: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function SubscriptionForm({ shopId }: { shopId: string }) {
+/** A month is 30 days counting the first day: 21 Dec -> 19 Jan. */
+const MONTH_DAYS = 29;
+
+export function SubscriptionForm({ shopId, shopName }: { shopId: string; shopName: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(recordSubscription, {});
   const today = cairoToday();
   const v = state.values;
   return (
-    <form action={action} className="inline" key={JSON.stringify(state)}>
+    <SubscriptionFields
+      key={JSON.stringify(state)}
+      action={action}
+      pending={pending}
+      state={state}
+      shopId={shopId}
+      shopName={shopName}
+      initial={{
+        amount: v?.amount ?? '2500',
+        starts: v?.starts_on ?? today,
+        ends: v?.ends_on ?? addDays(today, MONTH_DAYS),
+        method: v?.method,
+      }}
+    />
+  );
+}
+
+function SubscriptionFields({
+  action,
+  pending,
+  state,
+  shopId,
+  shopName,
+  initial,
+}: {
+  action: (form: FormData) => void;
+  pending: boolean;
+  state: ActionState;
+  shopId: string;
+  shopName: string;
+  initial: { amount: string; starts: string; ends: string; method?: string };
+}) {
+  const [starts, setStarts] = useState(initial.starts);
+  const [ends, setEnds] = useState(initial.ends);
+  const [endsTouched, setEndsTouched] = useState(initial.ends !== addDays(initial.starts, MONTH_DAYS));
+  const startsId = useId();
+  const endsId = useId();
+  return (
+    <form action={action} className="record-form" aria-label={`اشتراك ${shopName}`}>
       <input type="hidden" name="shop_id" value={shopId} />
-      <input name="amount" type="number" min={0} step="50" defaultValue={v?.amount ?? 2500} style={{ width: 90 }} aria-label="المبلغ" />
-      <input name="starts_on" type="date" defaultValue={v?.starts_on ?? today} aria-label="من" />
-      <input name="ends_on" type="date" defaultValue={v?.ends_on ?? addDays(today, 29)} aria-label="لحد" />
-      <MethodSelect value={v?.method} />
-      <button disabled={pending}>سجّل اشتراك</button>
-      {state.error && <span className="error">{state.error}</span>}
-      {state.ok && <span className="ok">{state.ok}</span>}
+      <AmountField value={initial.amount} step={50} />
+      <div className="field">
+        <label className="field-label" htmlFor={startsId}>
+          من
+        </label>
+        <input
+          id={startsId}
+          name="starts_on"
+          type="date"
+          required
+          value={starts}
+          onChange={(e) => {
+            setStarts(e.target.value);
+            if (!endsTouched && e.target.value) setEnds(addDays(e.target.value, MONTH_DAYS));
+          }}
+        />
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor={endsId}>
+          لحد (آخر يوم شغّال)
+        </label>
+        <input
+          id={endsId}
+          name="ends_on"
+          type="date"
+          required
+          min={starts || undefined}
+          value={ends}
+          onChange={(e) => {
+            setEnds(e.target.value);
+            setEndsTouched(true);
+          }}
+        />
+      </div>
+      <MethodPicker value={initial.method} />
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيتسجّل…' : 'سجّل الاشتراك'}
+        </button>
+        <Feedback state={state} />
+      </div>
     </form>
   );
 }
 
-export function DayPassForm({ courierId }: { courierId: string }) {
+export function DayPassForm({ courierId, courierName }: { courierId: string; courierName: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(recordDayPass, {});
   return (
-    <form action={action} className="inline">
+    <form action={action} className="record-form record-form-compact" aria-label={`رسوم النهارده: ${courierName}`}>
       <input type="hidden" name="courier_id" value={courierId} />
-      <input name="amount" type="number" min={0} step="5" defaultValue={50} style={{ width: 70 }} aria-label="المبلغ" />
-      <MethodSelect />
-      <button disabled={pending}>سجّل رسوم النهارده</button>
-      {state.error && <span className="error">{state.error}</span>}
-      {state.ok && <span className="ok">{state.ok}</span>}
+      <AmountField value={50} step={5} />
+      <MethodPicker />
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيتسجّل…' : 'سجّل الرسوم'}
+        </button>
+        <Feedback state={state} />
+      </div>
     </form>
   );
 }
