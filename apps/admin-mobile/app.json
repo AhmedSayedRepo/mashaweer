@@ -47,6 +47,13 @@
       "policy": "appVersion"
     },
     "owner": "ahmedmashaweer",
-    "extra": {}
+    "extra": {
+      "eas": {
+        "projectId": "94b829ba-7770-428e-9def-721a9748d744"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/94b829ba-7770-428e-9def-721a9748d744"
+    }
   }
 }
