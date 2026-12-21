@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tight-leading",
+        "value": "*",
+        "files": [
+          "apps/landing/src/index.html"
+        ],
+        "createdAt": "2026-12-21T15:23:10.341Z",
+        "reason": "Claude: tight leading is only on single-line sign plaques and display numerals (.plaque 1.15, .way .big 1.05, .bigzone 1.15), per DESIGN.md display 1.1; body text is 1.55-1.75"
+      }
+    ]
+  }
+}
