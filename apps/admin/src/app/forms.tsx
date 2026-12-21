@@ -3,7 +3,7 @@
 import { cairoToday } from '@mashaweer/shared';
 import { useActionState, useId, useState } from 'react';
 import { formatDate } from '@/lib/format';
-import { recordDayPass, recordSubscription, type ActionState } from './actions';
+import { assignOrder, recordDayPass, recordSubscription, type ActionState } from './actions';
 
 const METHODS = [
   ['cash', 'كاش'],
@@ -189,6 +189,33 @@ export function DayPassForm({ courierId, courierName }: { courierId: string; cou
         </button>
         <Feedback state={state} />
       </div>
+    </form>
+  );
+}
+
+export type CourierOption = { id: string; label: string; hint?: string };
+
+/** Picks a courier for an order nobody accepted. Options come sorted, best first. */
+export function AssignForm({ orderId, options }: { orderId: string; options: CourierOption[] }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(assignOrder.bind(null, orderId), {});
+  const id = useId();
+  if (!options.length) return <p className="muted assign-empty">مفيش طيارين مفعّلين تديهم الأوردر.</p>;
+  return (
+    <form action={action} className="assign-form">
+      <label className="sr-only" htmlFor={id}>
+        الطيار
+      </label>
+      <select id={id} name="courier_id" defaultValue={options[0]!.id} disabled={pending}>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.hint ? `${o.label} · ${o.hint}` : o.label}
+          </option>
+        ))}
+      </select>
+      <button className="btn btn-primary btn-sm" disabled={pending}>
+        {pending ? 'بيتسجّل…' : 'اديله الأوردر'}
+      </button>
+      <Feedback state={state} />
     </form>
   );
 }

@@ -1,0 +1,55 @@
+import { Body, Button, ErrorText, Panel, colors, font, space } from '@mashaweer/mobile';
+import { Text, View } from 'react-native';
+import type { DocKind, DocSource } from '../lib/docs';
+
+const DOCS: { kind: DocKind; title: string }[] = [
+  { kind: 'national_id', title: 'البطاقة (الوش)' },
+  { kind: 'license', title: 'رخصة الموتوسيكل' },
+];
+
+type Props = {
+  uploaded: Record<DocKind, boolean>;
+  busy: DocKind | null;
+  error: string;
+  onPick: (kind: DocKind, source: DocSource) => void;
+};
+
+/** Pending couriers send their ID and licence photos for the admin to check. */
+export function CourierDocs({ uploaded, busy, error, onPick }: Props) {
+  const done = uploaded.national_id && uploaded.license;
+  return (
+    <Panel title="الأوراق">
+      <Body muted>
+        {done ? 'الصور وصلت للإدارة. لو عايز تغيّر صورة، صوّرها تاني.' : 'صوّر البطاقة ورخصة الموتوسيكل في مكان منوّر، والكلام يبان واضح.'}
+      </Body>
+      {DOCS.map(({ kind, title }) => (
+        <View key={kind} style={{ gap: space[2], paddingTop: space[2] }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={{ fontFamily: font.semibold, fontSize: 15, color: colors.ink }}>{title}</Text>
+            <Text
+              testID={`doc-${kind}-state`}
+              style={{ fontFamily: font.medium, fontSize: 13, color: uploaded[kind] ? colors.success : colors.warning }}
+            >
+              {uploaded[kind] ? 'اترفعت ✓' : 'لسه'}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flex: 1 }}>
+              <Button
+                testID={`doc-${kind}-camera`}
+                title={uploaded[kind] ? 'صوّر تاني' : 'صوّر'}
+                variant={uploaded[kind] ? 'secondary' : 'primary'}
+                loading={busy === kind}
+                onPress={() => onPick(kind, 'camera')}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="من الصور" variant="quiet" disabled={busy !== null} onPress={() => onPick(kind, 'library')} />
+            </View>
+          </View>
+        </View>
+      ))}
+      <ErrorText>{error}</ErrorText>
+    </Panel>
+  );
+}

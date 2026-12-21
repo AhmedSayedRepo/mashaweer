@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { registerForPush } from '../lib/push';
 import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
+import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
+import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt } from '../screens/CourierWork';
 import { type MyCourier, useMyCourier } from '../useMyCourier';
@@ -39,6 +41,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const [shiftBusy, setShiftBusy] = useState(false);
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [docBusy, setDocBusy] = useState<DocKind | null>(null);
+  const [docError, setDocError] = useState('');
   const { items: board, reload } = useCourierBoard(approved);
   const hasActive = (board ?? []).some((o) => o.mine);
 
@@ -96,6 +100,15 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     return null;
   }
 
+  async function uploadDoc(kind: DocKind, source: DocSource) {
+    setDocBusy(kind);
+    setDocError('');
+    const err = await pickAndUploadDoc(kind, source);
+    setDocBusy(null);
+    if (err) setDocError(err);
+    else refresh();
+  }
+
   async function leave() {
     await stopTracking();
     if (onShift) await getSupabase().rpc('set_courier_availability', { p_available: false });
@@ -108,6 +121,14 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       onRefresh={refresh}
       onSignOut={leave}
       namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
+      docs={
+        <CourierDocs
+          uploaded={{ national_id: !!courier.national_id_path, license: !!courier.license_path }}
+          busy={docBusy}
+          error={docError}
+          onPick={uploadDoc}
+        />
+      }
       work={
         <CourierWork
           onShift={onShift}

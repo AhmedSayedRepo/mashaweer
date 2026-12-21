@@ -4,6 +4,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { OrderItem } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
+import { courierOptions } from '@/lib/couriers';
 import { formatWeekday, subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { InlineDisclosure } from '@/components/disclosure';
@@ -12,6 +13,7 @@ import { DayPassForm, SubscriptionForm } from '../forms';
 
 export default async function Today() {
   const net = await getNetwork();
+  const assign = courierOptions(net);
   const { shops, couriers, today, latestSub, paidToday, unregistered } = net;
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
@@ -87,10 +89,10 @@ export default async function Today() {
               <h2 id="stale-h">
                 أوردرات محدش قبلها من 3 دقايق <span className="count">{stale.length}</span>
               </h2>
-              <p className="muted">كلّم الطيارين المتاحين في المنطقة، أو كلّم المحل.</p>
+              <p className="muted">كلّم طيار قريب واديله الأوردر من هنا، أو كلّم المحل.</p>
               <ul className="items">
                 {stale.map((o) => (
-                  <OrderItem key={o.id} order={o} now={now} />
+                  <OrderItem key={o.id} order={o} now={now} assign={assign} />
                 ))}
               </ul>
             </section>
@@ -125,8 +127,15 @@ export default async function Today() {
                   <li key={c.id} className="item">
                     <div className="item-main">
                       <span className="item-kind">طيار</span>
-                      <strong>{c.profiles?.full_name || 'من غير اسم'}</strong>
+                      <Link href={`/couriers/${c.id}`}>
+                        <strong>{c.profiles?.full_name || 'من غير اسم'}</strong>
+                      </Link>
                       {c.plate_number && <span className="muted">لوحة {c.plate_number}</span>}
+                      {c.national_id_path && c.license_path ? (
+                        <Badge tone="ok">الأوراق كاملة</Badge>
+                      ) : (
+                        <Badge tone="warn">الأوراق ناقصة</Badge>
+                      )}
                     </div>
                     <div className="item-meta">
                       <ZoneSign name={c.zones?.name} />
