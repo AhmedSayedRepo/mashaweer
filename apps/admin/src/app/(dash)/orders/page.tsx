@@ -1,4 +1,5 @@
 import { getNetwork } from '@/lib/data';
+import { courierOptions } from '@/lib/couriers';
 import { LoadError, PageHeader } from '@/components/ui';
 import { ListFilters } from '@/components/filters';
 import { AutoRefresh } from '@/components/auto-refresh';
@@ -11,6 +12,7 @@ const OPEN = new Set(['requested', 'accepted', 'picked_up']);
 export default async function OrdersPage({ searchParams }: { searchParams: Params }) {
   const { status = 'open', q = '' } = await searchParams;
   const net = await getNetwork();
+  const assign = courierOptions(net);
   // A server component renders once per request, so reading the clock here is fine.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
@@ -45,7 +47,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Param
         {rows.length ? (
           <ul className="items">
             {rows.map((o) => (
-              <OrderItem key={o.id} order={o} now={now} />
+              <OrderItem key={o.id} order={o} now={now} assign={assign} />
             ))}
           </ul>
         ) : (

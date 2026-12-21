@@ -1,0 +1,128 @@
+import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { Ban, Check } from 'lucide-react';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { setShopStatus } from '@/app/actions';
+import { SubscriptionForm } from '@/app/forms';
+import { InlineDisclosure } from '@/components/disclosure';
+import { OrderItem } from '@/components/orders';
+import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
+import { loadShop } from '@/lib/data';
+import { formatDate, subscriptionView } from '@/lib/format';
+import { cairoToday } from '@mashaweer/shared';
+
+export default async function ShopPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { shop: s, subs, orders, customers, error } = await loadShop(id);
+  if (!s && !error) notFound();
+  if (!s) return <LoadError show />;
+  const st = SHOP_STATUS[s.status];
+  const sub = subscriptionView(subs[0]?.ends_on, cairoToday());
+  const delivered = orders.filter((o) => o.status === 'delivered').length;
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+
+  return (
+    <>
+      <p className="crumbs">
+        <Link href="/shops">المحلات</Link> / {s.name}
+      </p>
+      <PageHeader title={s.name} meta={`محل من ${formatDate(s.created_at.slice(0, 10))}`}>
+        <form className="actions">
+          {s.status !== 'active' && (
+            <button className="btn btn-primary btn-sm" formAction={setShopStatus.bind(null, s.id, 'active')}>
+              <Check aria-hidden="true" size={16} />
+              فعّل المحل
+            </button>
+          )}
+          {s.status !== 'suspended' && (
+            <button className="btn btn-danger btn-sm" formAction={setShopStatus.bind(null, s.id, 'suspended')}>
+              <Ban aria-hidden="true" size={16} />
+              أوقف
+            </button>
+          )}
+        </form>
+      </PageHeader>
+      <LoadError show={!!error} />
+
+      <div className="detail-grid">
+        <section className="panel" aria-labelledby="info-h">
+          <h2 id="info-h">البيانات</h2>
+          <dl className="facts">
+            <div>
+              <dt>الحالة</dt>
+              <dd>
+                <Badge tone={st.tone}>{st.label}</Badge>
+              </dd>
+            </div>
+            <div>
+              <dt>الموبايل</dt>
+              <dd>
+                <Phone value={s.profiles?.phone ?? s.phone} />
+              </dd>
+            </div>
+            <div>
+              <dt>النوع</dt>
+              <dd>{s.category}</dd>
+            </div>
+            <div>
+              <dt>المنطقة</dt>
+              <dd>
+                <ZoneSign name={s.zones?.name} />
+              </dd>
+            </div>
+            <div>
+              <dt>العنوان</dt>
+              <dd>{s.address_text || '—'}</dd>
+            </div>
+            <div>
+              <dt>عملاء في الدفتر</dt>
+              <dd className="num">{customers}</dd>
+            </div>
+            <div>
+              <dt>اتسلّم (آخر 30 أوردر)</dt>
+              <dd className="num">{delivered}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="panel" aria-labelledby="subs-h">
+          <h2 id="subs-h">
+            الاشتراك <Badge tone={sub.tone}>{sub.label}</Badge>
+          </h2>
+          <InlineDisclosure label="سجّل اشتراك">
+            <SubscriptionForm shopId={s.id} shopName={s.name} />
+          </InlineDisclosure>
+          {subs.length ? (
+            <ul className="ledger">
+              {subs.map((x) => (
+                <li key={x.id}>
+                  <span>
+                    {formatDate(x.starts_on)} لحد {formatDate(x.ends_on)}
+                  </span>
+                  <span className="muted">{PAYMENT_METHOD_AR[x.method] ?? x.method}</span>
+                  <strong className="num">{formatEgp(x.amount_egp)}</strong>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">مفيش اشتراكات متسجّلة.</p>
+          )}
+        </section>
+      </div>
+
+      <section className="panel" aria-labelledby="orders-h">
+        <h2 id="orders-h">آخر الأوردرات</h2>
+        {orders.length ? (
+          <ul className="items">
+            {orders.map((o) => (
+              <OrderItem key={o.id} order={o} now={now} />
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">لسه مطلبش أوردرات.</p>
+        )}
+      </section>
+    </>
+  );
+}

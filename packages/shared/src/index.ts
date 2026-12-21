@@ -6,3 +6,4 @@ export * from './tokens';
 export * from './orders';
 export * from './history';
 export * from './customers';
+export * from './report';

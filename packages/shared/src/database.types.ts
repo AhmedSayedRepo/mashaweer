@@ -646,6 +646,65 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_assign_order: {
+        Args: { p_courier: string; p_order: string };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          track_token: string;
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      admin_map_couriers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          active_order: string;
+          courier_id: string;
+          full_name: string;
+          has_day_pass: boolean;
+          is_available: boolean;
+          lat: number;
+          lng: number;
+          phone: string;
+          plate_number: string;
+          seen_at: string;
+          zone_name: string;
+        }[];
+      };
+      admin_map_orders: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          courier_id: string;
+          dropoff_address: string;
+          dropoff_lat: number;
+          dropoff_lng: number;
+          order_id: string;
+          requested_at: string;
+          shop_lat: number;
+          shop_lng: number;
+          shop_name: string;
+          status: Database['public']['Enums']['order_status'];
+        }[];
+      };
+      admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_set_courier_status: {
         Args: { p_courier: string; p_status: Database['public']['Enums']['courier_status'] };
         Returns: {
@@ -1014,6 +1073,25 @@ export type Database = {
       };
       set_courier_availability: {
         Args: { p_available: boolean };
+        Returns: {
+          created_at: string;
+          id: string;
+          is_available: boolean;
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
+          status: Database['public']['Enums']['courier_status'];
+          zone_id: string | null;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'couriers';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
+      set_my_courier_doc: {
+        Args: { p_kind: string; p_path: string };
         Returns: {
           created_at: string;
           id: string;

@@ -18,6 +18,8 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   invalid_push_token: 'مقدرناش نفعّل الإشعارات.',
   not_signed_in: 'لازم تسجّل دخول الأول.',
   customer_not_found: 'العميل ده مش موجود.',
+  invalid_range: 'اختار فترة صح (البداية قبل النهاية، ومش أكتر من سنة).',
+  invalid_document: 'مقدرناش نحفظ الصورة. جرّب تاني.',
   too_many_rows: 'الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.',
 };
 

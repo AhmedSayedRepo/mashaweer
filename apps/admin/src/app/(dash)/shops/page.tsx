@@ -1,4 +1,5 @@
 import { Ban, Check } from 'lucide-react';
+import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
@@ -64,7 +65,9 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                   cells={
                     <>
                       <td data-label="المحل">
-                        <strong className="row-title">{s.name}</strong>
+                        <Link href={`/shops/${s.id}`} className="row-title">
+                          {s.name}
+                        </Link>
                         <div className="muted row-sub">
                           {[s.category, s.address_text].filter(Boolean).join(' · ')}
                         </div>
