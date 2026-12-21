@@ -1,0 +1,7 @@
+{
+  "name": "@mashaweer/landing",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "qrcode": "^1.5.4" }
+}
