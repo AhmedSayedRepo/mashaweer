@@ -1,14 +1,12 @@
 import { getSupabase, useLoad } from '@mashaweer/mobile';
 import type { Tables } from '@mashaweer/shared';
 
-type ShopWithSubscription = {
-  shop: Tables<'shops'>;
-  subscription: Pick<Tables<'subscriptions'>, 'starts_on' | 'ends_on'> | null;
-};
+export type MyShop = Tables<'shops'> & { zone: { name: string } | null };
+export type MySubscription = Pick<Tables<'subscriptions'>, 'starts_on' | 'ends_on'>;
 
-async function loadShop(userId: string): Promise<ShopWithSubscription | null> {
+async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: MySubscription | null } | null> {
   const supabase = getSupabase();
-  const { data: shop } = await supabase.from('shops').select('*').eq('owner_id', userId).maybeSingle();
+  const { data: shop } = await supabase.from('shops').select('*, zone:zones(name)').eq('owner_id', userId).maybeSingle();
   if (!shop) return null;
   const { data: subscription } = await supabase
     .from('subscriptions')

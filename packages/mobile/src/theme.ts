@@ -1,13 +1,32 @@
+import { color, fontSize, radius, space } from '@mashaweer/shared';
+
+/**
+ * The street-sign design system for the Expo apps. Values come from @mashaweer/shared/tokens,
+ * the same source as the admin's CSS variables; see DESIGN.md.
+ */
 export const colors = {
-  brand: '#E8590C',
-  brandDark: '#C2410C',
-  text: '#1F2937',
-  muted: '#6B7280',
-  border: '#D1D5DB',
-  background: '#FFFFFF',
-  surface: '#F9FAFB',
-  danger: '#B91C1C',
-  success: '#15803D',
+  ...color,
+  /** Kept for older call sites: the brand colour is the petrol enamel now. */
+  brand: color.sign,
+  text: color.ink,
+  border: color.lineStrong,
+  background: color.ground,
 };
 
-export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
+export const spacing = { xs: space[1], sm: space[2], md: space[4], lg: space[6], xl: space[8] };
+export { fontSize, radius, space };
+
+/**
+ * Readex Pro is loaded as four static weights (see useAppFonts). On Android a custom family ignores
+ * fontWeight, so pick the weight through the family name. 650 (bold) maps to SemiBold on mobile.
+ */
+export const font = {
+  regular: 'ReadexPro_400Regular',
+  medium: 'ReadexPro_500Medium',
+  semibold: 'ReadexPro_600SemiBold',
+  bold: 'ReadexPro_600SemiBold',
+  heavy: 'ReadexPro_700Bold',
+} as const;
+
+/** Smallest comfortable touch target. */
+export const touch = 48;

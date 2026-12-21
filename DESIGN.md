@@ -305,3 +305,10 @@ The shop and courier apps import the same objects: `import { color, space, radiu
 - **Numerals:** set `fontVariant: ['tabular-nums']` on any number.
 - **RTL:** the apps are Arabic first; enable RTL with `I18nManager` and use start/end props (`paddingStart`, `marginEnd`) rather than left/right. Wrap phones and plates so they stay LTR.
 - **Touch:** raise the 40px control height to at least 48dp on mobile; keep radius and colour assignments identical to the admin.
+
+### In the code
+
+- `packages/mobile/src/theme.ts` re-exports the tokens for React Native (`colors`, `space`, `radius`, `fontSize`), maps each weight to its loaded Readex Pro face (`font.regular` ... `font.heavy`), and sets `touch = 48`. `useAppFonts()` (fonts.ts) loads the four faces in each app's root layout.
+- `packages/mobile/src/ui.tsx` holds the kit: `Screen` with a `sign` prop (the petrol `SignHeader` bar every screen hangs from, with an optional `action` such as خروج and a `tagline` for the taller sign-in bar), `Title`, `Body`, `Panel` (white card with a tinted heading band), `StatusNote` (info / success / warning / danger), `InfoRow`, `ZoneSign`, `Plate`, `Field` (`ltr` for phones and codes), `Button` (`primary`, `secondary`, `quiet`), `ErrorText`, `Loading`.
+- `ZonePicker` shows zones as street plaques; the chosen one turns petrol with a white keyline.
+- Leave `textAlign` unset on Arabic text so it follows the reading direction on both native RTL and web. Draw coloured edges as a child `View` in a row, not with `borderStartWidth`, so they land on the start side everywhere.

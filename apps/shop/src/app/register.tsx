@@ -1,14 +1,12 @@
-import { Body, Button, ErrorText, Field, Screen, Title, ZonePicker, getSupabase } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { ShopRegister, type ShopForm } from '../screens/ShopRegister';
 
 export default function Register() {
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('');
-  const [phone, setPhone] = useState('');
-  const [address, setAddress] = useState('');
+  const [form, setForm] = useState<ShopForm>({ name: '', category: '', phone: '', address: '' });
   const [zone, setZone] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
@@ -34,6 +32,7 @@ export default function Register() {
   }
 
   async function submit() {
+    const { name, category, phone, address } = form;
     if (!name.trim()) return setError('اكتب اسم المحل.');
     const shopPhone = phone.trim() ? normalizeEgyptPhone(phone) : null;
     if (phone.trim() && !shopPhone) return setError('رقم تليفون المحل مش صحيح.');
@@ -57,41 +56,16 @@ export default function Register() {
   }
 
   return (
-    <Screen>
-      <Title>سجّل محلك</Title>
-      <Body muted>بعد التسجيل الإدارة هتكلمك تتفقوا على الاشتراك وتفعّل الحساب.</Body>
-      <Field testID="shop-name" label="اسم المحل" value={name} onChangeText={setName} />
-      <Field
-        testID="shop-category"
-        label="نوع النشاط"
-        placeholder="صيدلية، سوبر ماركت، مطعم..."
-        value={category}
-        onChangeText={setCategory}
-      />
-      <Field
-        testID="shop-phone"
-        label="تليفون المحل (اختياري)"
-        keyboardType="phone-pad"
-        value={phone}
-        onChangeText={setPhone}
-      />
-      <Field
-        testID="shop-address"
-        label="العنوان"
-        placeholder="الشارع، علامة مميزة"
-        value={address}
-        onChangeText={setAddress}
-      />
-      <Button
-        testID="use-location"
-        variant="secondary"
-        title={coords ? 'اتحدد المكان ✓ (اضغط تاني لو اتحركت)' : 'حدد مكان المحل من موبايلي'}
-        onPress={useCurrentLocation}
-        loading={locating}
-      />
-      <ZonePicker value={zone} onChange={setZone} />
-      <ErrorText>{error}</ErrorText>
-      <Button testID="register-submit" title="سجّل المحل" onPress={submit} loading={busy} />
-    </Screen>
+    <ShopRegister
+      form={form}
+      onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+      located={!!coords}
+      locating={locating}
+      onLocate={useCurrentLocation}
+      zonePicker={<ZonePicker value={zone} onChange={setZone} />}
+      error={error}
+      busy={busy}
+      onSubmit={submit}
+    />
   );
 }
