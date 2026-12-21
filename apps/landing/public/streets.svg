@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="640" viewBox="0 0 640 640" fill="none" stroke="#fff" stroke-linecap="round">
+  <!-- An abstract neighbourhood street plan, drawn for the login backdrop. Tiles seamlessly. -->
+  <g stroke-opacity=".11" stroke-width="10">
+    <path d="M0 150 H640"/>
+    <path d="M0 470 H640"/>
+    <path d="M200 0 V640"/>
+    <path d="M500 0 V640"/>
+  </g>
+  <g stroke-opacity=".07" stroke-width="5">
+    <path d="M0 60 H200 M200 250 H500 M0 330 H200 M500 330 H640 M200 400 H500 M0 560 H640"/>
+    <path d="M90 150 V470 M350 0 V150 M350 470 V640 M420 150 V470 M580 150 V470"/>
+    <path d="M200 150 C 260 210, 300 210, 350 250"/>
+    <path d="M500 470 C 540 520, 600 540, 640 560"/>
+    <path d="M0 560 C 40 540, 100 520, 140 470"/>
+  </g>
+  <g stroke-opacity=".05" stroke-width="2.5">
+    <path d="M0 105 H200 M30 0 V150 M140 0 V150 M260 0 V150 M440 0 V150 M500 90 H640 M560 0 V150"/>
+    <path d="M0 230 H90 M0 400 H90 M90 270 H200 M260 150 V250 M300 330 H420 M420 290 H500 M500 230 H580 M580 400 H640"/>
+    <path d="M30 470 V640 M140 520 V640 M200 520 H350 M260 470 V640 M420 470 V560 M440 600 H640 M560 560 V640"/>
+  </g>
+  <circle cx="350" cy="250" r="18" stroke-opacity=".1" stroke-width="5"/>
+</svg>
