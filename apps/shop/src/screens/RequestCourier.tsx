@@ -1,5 +1,6 @@
 import { Body, Button, ErrorText, Field, Panel, Screen, Title, space } from '@mashaweer/mobile';
 import { View } from 'react-native';
+import type { ReactNode } from 'react';
 import { DropoffPicker, MapKey, type Point } from './maps';
 
 export type RequestForm = {
@@ -20,13 +21,15 @@ type Props = {
   shop: Point | null;
   pin: Point | null;
   onPick: (p: Point | null) => void;
+  /** Saved customers matching the phone or name being typed. */
+  suggestions?: ReactNode;
   error: string;
   busy: boolean;
   onSubmit: () => void;
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, suggestions, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'مشاوير', sub: 'للمحلات', action: { label: 'رجوع', onPress: onBack } }}>
       <View style={{ gap: space[2] }}>
@@ -34,9 +37,10 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, er
         <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       </View>
       <Panel title="العميل">
-        <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
-        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01xxxxxxxxx" keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="اكتب الرقم، ولو العميل محفوظ هيظهر تحت" keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         <Field label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
+        {suggestions}
+        <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
       </Panel>
       <Panel title="مكان العميل (اختياري)">
         {shop ? (

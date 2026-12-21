@@ -59,7 +59,14 @@ export default function Home() {
           onTrack={() => router.push({ pathname: '/track/[id]', params: { id: o.id } })}
         />
       ))}
-      <Button testID="open-history" variant="quiet" title="سجل الأوردرات" onPress={() => router.push('/history')} />
+      <View style={{ flexDirection: 'row', gap: space[2] }}>
+        <View style={{ flex: 1 }}>
+          <Button testID="open-history" variant="secondary" title="سجل الأوردرات" onPress={() => router.push('/history')} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button testID="open-customers" variant="secondary" title="العملاء" onPress={() => router.push('/customers')} />
+        </View>
+      </View>
     </View>
   ) : null;
 

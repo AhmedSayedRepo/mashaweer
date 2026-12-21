@@ -17,6 +17,8 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   user_not_found: 'الحساب ده مش موجود.',
   invalid_push_token: 'مقدرناش نفعّل الإشعارات.',
   not_signed_in: 'لازم تسجّل دخول الأول.',
+  customer_not_found: 'العميل ده مش موجود.',
+  too_many_rows: 'الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.',
 };
 
 const GENERIC = 'حصلت مشكلة. جرّب تاني.';

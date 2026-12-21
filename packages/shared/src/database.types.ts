@@ -380,6 +380,57 @@ export type Database = {
           },
         ];
       };
+      shop_customers: {
+        Row: {
+          address: string;
+          created_at: string;
+          id: string;
+          last_order_at: string | null;
+          lat: number | null;
+          lng: number | null;
+          name: string;
+          orders_count: number;
+          phone: string;
+          shop_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          address?: string;
+          created_at?: string;
+          id?: string;
+          last_order_at?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          name?: string;
+          orders_count?: number;
+          phone: string;
+          shop_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string;
+          created_at?: string;
+          id?: string;
+          last_order_at?: string | null;
+          lat?: number | null;
+          lng?: number | null;
+          name?: string;
+          orders_count?: number;
+          phone?: string;
+          shop_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shop_customers_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shops: {
         Row: {
           address_text: string;
@@ -712,7 +763,9 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
+      import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
       my_shop_location: {
@@ -729,6 +782,7 @@ export type Database = {
           distance_m: number;
         }[];
       };
+      owns_shop: { Args: { p_shop: string }; Returns: boolean };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
       record_day_pass: {
         Args: {
@@ -826,6 +880,18 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      remember_customer: {
+        Args: {
+          p_address: string;
+          p_counts: boolean;
+          p_lat: number;
+          p_lng: number;
+          p_name: string;
+          p_phone: string;
+          p_shop: string;
+        };
+        Returns: undefined;
       };
       request_courier: {
         Args: {
@@ -936,6 +1002,10 @@ export type Database = {
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
+      update_shop_customer: {
+        Args: { p_address: string; p_customer: string; p_lat?: number; p_lng?: number; p_name: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       courier_status: 'pending' | 'approved' | 'suspended';
