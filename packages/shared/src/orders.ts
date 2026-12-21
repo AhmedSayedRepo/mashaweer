@@ -61,3 +61,24 @@ export function parseLatLng(input: string): { lat: number; lng: number } | null 
   }
   return null;
 }
+
+/** Public page where the end customer follows an order (apps/landing, /t/<token>). */
+export const TRACK_BASE_URL = 'https://mashaweer-landing.vercel.app/t/';
+
+/** The WhatsApp text a shop sends its customer by hand (the same words as Mashaweer's automatic template). */
+export function trackMessageAr(o: { status: string; customer_name?: string | null; shop_name: string; courier_name?: string | null; track_token: string }): string {
+  const hello = o.customer_name?.trim() ? `أهلاً ${o.customer_name.trim()}` : 'أهلاً بحضرتك';
+  const courier = o.courier_name?.trim() ? `الطيار ${o.courier_name.trim().split(/\s+/)[0]}` : 'الطيار';
+  const line =
+    o.status === 'picked_up'
+      ? `طلبك من ${o.shop_name} خرج مع ${courier} وفي الطريق ليك.`
+      : o.status === 'accepted'
+        ? `${courier} رايح ${o.shop_name} يستلم طلبك.`
+        : `طلبك من ${o.shop_name} بيتجهّز.`;
+  return `${hello}، ${line}\nتابع الطلب من هنا: ${TRACK_BASE_URL}${o.track_token}`;
+}
+
+/** wa.me link that opens WhatsApp on the customer's chat with the text ready. */
+export function whatsAppLink(phoneE164: string, text: string): string {
+  return `https://wa.me/${phoneE164.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;
+}

@@ -17,9 +17,11 @@ type Props = {
   onCancel: () => void;
   onCallCourier: () => void;
   onTrack: () => void;
+  onShare: () => void;
+  sharing?: boolean;
 };
 
-export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack }: Props) {
+export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, onShare, sharing }: Props) {
   const tone = TONE[order.status];
   const live = order.status === 'accepted' || order.status === 'picked_up';
   return (
@@ -60,6 +62,9 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack }:
         </View>
       ) : null}
       {order.status === 'requested' ? <Button variant="secondary" title="شوف على الخريطة" onPress={onTrack} /> : null}
+      {order.customer_phone ? (
+        <Button testID={`share-${order.id}`} variant="secondary" title="ابعت لينك التتبع للعميل (واتساب)" onPress={onShare} loading={sharing} />
+      ) : null}
       {order.status === 'requested' || order.status === 'accepted' ? (
         <Button variant="quiet" title="إلغاء الأوردر" onPress={onCancel} loading={busy} />
       ) : null}

@@ -55,7 +55,7 @@ export function parseCustomersCsv(text: string): { customers: ImportedCustomer[]
   const rows = parseCsv(text);
   if (rows.length === 0) return { customers: [], skipped: 0 };
 
-  const header = rows[0].map(norm);
+  const header = (rows[0] ?? []).map(norm);
   const find = (names: readonly string[]) => header.findIndex((h) => names.includes(h));
   let phoneCol = find(HEADERS.phone);
   let nameCol = find(HEADERS.name);
@@ -68,7 +68,7 @@ export function parseCustomersCsv(text: string): { customers: ImportedCustomer[]
     let best = -1;
     let bestHits = 0;
     for (let c = 0; c < width; c++) {
-      const hits = rows.filter((r) => r[c] && normalizeEgyptPhone(r[c])).length;
+      const hits = rows.filter((r) => normalizeEgyptPhone(r[c] ?? '')).length;
       if (hits > bestHits) {
         best = c;
         bestHits = hits;

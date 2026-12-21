@@ -25,3 +25,17 @@ html = html.replace(/\{\{(\w+)\}\}/g, (m, k) => {
 });
 await writeFile(new URL('public/index.html', here), html);
 console.log('wrote public/index.html');
+
+// The customer's tracking page (/t/<token>, see vercel.json). The publishable key is meant to be public;
+// the page can only call public_order_track.
+const track = (await readFile(new URL('src/track.html', here), 'utf8')).replace(/\{\{(\w+)\}\}/g, (m, k) => {
+  const v = {
+    TOKENS: cssVariables(),
+    SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
+    SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
+  }[k];
+  if (v === undefined) throw new Error(`Unknown placeholder ${m}`);
+  return v;
+});
+await writeFile(new URL('public/track.html', here), track);
+console.log('wrote public/track.html');

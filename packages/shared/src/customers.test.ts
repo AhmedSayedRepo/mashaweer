@@ -22,12 +22,12 @@ describe('parseCustomersCsv', () => {
   });
   it('reads English headers and Arabic digits', () => {
     const { customers } = parseCustomersCsv('Customer Name,Phone,Address\nAli,٠١١١١١١١١١١,Street 5');
-    expect(customers[0]).toEqual({ phone: '+201111111111', name: 'Ali', address: 'Street 5' });
+    expect(customers[0]!).toEqual({ phone: '+201111111111', name: 'Ali', address: 'Street 5' });
   });
   it('finds the phone column without headers', () => {
     const { customers } = parseCustomersCsv('منى,01234567890,شارع 9\nعلي,01111111111,شارع 5');
     expect(customers.map((c) => c.name)).toEqual(['منى', 'علي']);
-    expect(customers[1].address).toBe('شارع 5');
+    expect(customers[1]!.address).toBe('شارع 5');
   });
   it('keeps the last row for a repeated phone', () => {
     const { customers } = parseCustomersCsv('name,phone\nA,01234567890\nB,+201234567890');
@@ -45,12 +45,12 @@ describe('searchCustomers', () => {
   ];
   it('matches local or international digits', () => {
     expect(searchCustomers(list, '0123')).toHaveLength(1);
-    expect(searchCustomers(list, '+20111')[0].name).toBe('Ali');
-    expect(searchCustomers(list, '٠١١١')[0].name).toBe('Ali');
+    expect(searchCustomers(list, '+20111')[0]!.name).toBe('Ali');
+    expect(searchCustomers(list, '٠١١١')[0]!.name).toBe('Ali');
   });
   it('matches names and addresses', () => {
-    expect(searchCustomers(list, 'من')[0].phone).toBe('+201234567890');
-    expect(searchCustomers(list, 'street')[0].name).toBe('Ali');
+    expect(searchCustomers(list, 'من')[0]!.phone).toBe('+201234567890');
+    expect(searchCustomers(list, 'street')[0]!.name).toBe('Ali');
   });
   it('returns nothing for an empty query', () => {
     expect(searchCustomers(list, ' ')).toEqual([]);

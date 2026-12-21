@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تابع طلبك · مشاوير</title>
+<meta name="theme-color" content="#0A5677">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{--color-sign: #0A5677;--color-sign-deep: #073F58;--color-sign-tint: #E5F1F6;--color-on-sign: #FFFFFF;--color-on-sign-muted: #BFD9E5;--color-sign-keyline: rgba(255,255,255,0.55);--color-ink: #10232B;--color-ink-soft: #31454D;--color-muted: #586A71;--color-line: #D5DFE3;--color-line-strong: #B3C3CA;--color-ground: #F1F5F6;--color-surface: #FFFFFF;--color-success: #137A3F;--color-success-bg: #E6F4EC;--color-warning: #9A5B00;--color-warning-bg: #FDF2DE;--color-danger: #B3261E;--color-danger-bg: #FBEAE8;--space-1: 4px;--space-2: 8px;--space-3: 12px;--space-4: 16px;--space-5: 20px;--space-6: 24px;--space-8: 32px;--space-10: 40px;--space-12: 48px;--radius-xs: 4px;--radius-sm: 6px;--radius-md: 8px;--radius-lg: 12px;--radius-pill: 999px;--text-xs: 0.75rem;--text-sm: 0.8125rem;--text-md: 0.875rem;--text-lg: 1rem;--text-xl: 1.1875rem;--text-2xl: 1.4375rem;--text-3xl: 1.75rem;}
+@font-face{font-family:'Readex Pro Variable';font-style:normal;font-display:swap;font-weight:160 700;
+  src:url(/fonts/readex-pro-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Readex Pro Variable';font-style:normal;font-display:swap;font-weight:160 700;
+  src:url(/fonts/readex-pro-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+*{box-sizing:border-box}
+body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6}
+header{background:var(--color-sign);color:var(--color-on-sign);padding:14px 20px;display:flex;align-items:baseline;gap:10px}
+header b{font-size:1.25rem;letter-spacing:0}
+header span{color:var(--color-on-sign-muted);font-size:.875rem}
+main{max-width:640px;margin:0 auto;padding:20px;display:grid;gap:16px}
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:8px}
+h1{margin:0;font-size:1.5rem;line-height:1.3}
+.muted{color:var(--color-muted);margin:0}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;align-items:center;color:var(--color-muted)}
+.steps li::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid var(--color-line-strong);flex:none}
+.steps li.done{color:var(--color-ink)}
+.steps li.done::before{background:var(--color-sign);border-color:var(--color-sign)}
+.steps li.now{color:var(--color-ink);font-weight:600}
+.steps li.now::before{border-color:var(--color-sign);box-shadow:0 0 0 4px var(--color-sign-tint)}
+#map{height:340px;border-radius:var(--radius-lg);border:1px solid var(--color-line);display:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign);color:var(--color-on-sign)}
+.note{border-inline-start:4px solid var(--color-warning);background:var(--color-warning-bg);padding:10px 12px;border-radius:var(--radius-sm)}
+.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px 20px 24px}
+</style>
+</head>
+<body>
+<header><b>مشاوير</b><span>تابع طلبك</span></header>
+<main>
+  <section class="card" aria-live="polite">
+    <h1 id="title">بنحمّل طلبك…</h1>
+    <p class="muted" id="sub"></p>
+  </section>
+  <div id="map" role="img" aria-label="مكان الطيار على الخريطة"></div>
+  <p class="muted" id="key" hidden><span style="color:#0A5677">●</span> المحل&nbsp;&nbsp; <span style="color:#C0392B">●</span> إنت&nbsp;&nbsp; <span style="color:#137A3F">●</span> الطيار</p>
+  <p class="muted" id="seen"></p>
+  <section class="card" id="stepsCard" hidden>
+    <ol class="steps" id="steps"></ol>
+  </section>
+  <section class="card" id="shopCard" hidden>
+    <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
+    <a class="btn" id="call" href="#">اتصل بالمحل</a>
+  </section>
+</main>
+<footer>التوصيل بطيارين مشاوير في حدائق الأهرام</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://xsruopliktoktcixeeqe.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ';
+  const token = (location.pathname.match(/\/t\/([0-9a-f]{32})/) || [])[1] || new URLSearchParams(location.search).get('t');
+  const $ = (id) => document.getElementById(id);
+  let map, markers = {}, fitted = '';
+
+  const STEPS = [
+    ['requested', 'المحل طلب طيار'],
+    ['accepted', 'الطيار رايح يستلم من المحل'],
+    ['picked_up', 'الطيار استلم طلبك وجاي'],
+    ['delivered', 'وصل'],
+  ];
+  const TITLE = {
+    requested: 'طلبك بيتجهّز', accepted: 'الطيار رايح يستلم طلبك', picked_up: 'طلبك في الطريق ليك',
+    delivered: 'طلبك وصل', cancelled: 'الطلب اتلغى',
+  };
+
+  function ago(iso) {
+    const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+    return m < 1 ? 'دلوقتي' : m === 1 ? 'من دقيقة' : m === 2 ? 'من دقيقتين' : m <= 10 ? `من ${m} دقايق` : `من ${m} دقيقة`;
+  }
+  function pin(color) {
+    return L.divIcon({ className: '', html: `<div class="pin" style="background:${color}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+  }
+  function place(key, lat, lng, color, label) {
+    if (lat == null || lng == null) { if (markers[key]) { markers[key].remove(); delete markers[key]; } return null; }
+    if (!markers[key]) markers[key] = L.marker([lat, lng], { icon: pin(color), title: label }).addTo(map).bindTooltip(label);
+    else markers[key].setLatLng([lat, lng]);
+    return [lat, lng];
+  }
+
+  function render(o) {
+    $('title').textContent = TITLE[o.status] || '';
+    const courier = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
+    $('sub').textContent = o.status === 'picked_up' ? `${courier} معاه طلبك من ${o.shop_name}.`
+      : o.status === 'accepted' ? `${courier} رايح ${o.shop_name} يستلم طلبك.`
+      : o.status === 'delivered' ? `من ${o.shop_name}. بالهنا والشفا.`
+      : o.status === 'cancelled' ? `${o.shop_name} لغى الطلب. كلّمهم لو عندك سؤال.`
+      : `${o.shop_name} طلب طيار، وأول ما واحد يقبل هتلاقيه هنا.`;
+
+    const idx = STEPS.findIndex(([s]) => s === o.status);
+    $('steps').innerHTML = '';
+    if (o.status !== 'cancelled') {
+      STEPS.forEach(([, label], i) => {
+        const li = document.createElement('li');
+        li.textContent = label;
+        li.className = i < idx ? 'done' : i === idx ? (o.status === 'delivered' ? 'done' : 'now') : '';
+        $('steps').appendChild(li);
+      });
+      $('stepsCard').hidden = false;
+    } else $('stepsCard').hidden = true;
+
+    if (o.shop_phone) {
+      $('call').href = 'tel:' + o.shop_phone;
+      $('shopCard').hidden = false;
+    }
+
+    const live = o.status === 'accepted' || o.status === 'picked_up';
+    $('map').style.display = live || o.status === 'requested' ? 'block' : 'none';
+    if ($('map').style.display === 'block' && window.L) {
+      if (!map) {
+        map = L.map('map', { zoomControl: true, attributionControl: true }).setView([o.shop_lat, o.shop_lng], 15);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+      }
+      const pts = [
+        place('shop', o.shop_lat, o.shop_lng, '#0A5677', 'المحل'),
+        place('home', o.dropoff_lat, o.dropoff_lng, '#C0392B', 'إنت'),
+        place('courier', live ? o.courier_lat : null, live ? o.courier_lng : null, '#137A3F', 'الطيار'),
+      ].filter(Boolean);
+      const key = pts.map((p) => p.map((n) => n.toFixed(4)).join()).join('|');
+      if (key !== fitted && pts.length) { fitted = key; pts.length > 1 ? map.fitBounds(pts, { padding: [40, 40] }) : map.setView(pts[0], 15); }
+    }
+    $('key').hidden = $('map').style.display !== 'block';
+    $('seen').textContent = live && o.courier_seen_at ? `آخر مكان للطيار ${ago(o.courier_seen_at)}` : '';
+    return live || o.status === 'requested';
+  }
+
+  async function load() {
+    if (!token) { $('title').textContent = 'اللينك ده ناقص'; return false; }
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_order_track`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token }),
+      });
+      const rows = await res.json();
+      if (!Array.isArray(rows) || !rows.length) {
+        $('title').textContent = 'اللينك ده مش شغال';
+        $('sub').textContent = 'يمكن الطلب خلص من أكتر من يوم، أو اللينك ناقص حرف.';
+        return false;
+      }
+      return render(rows[0]);
+    } catch {
+      $('sub').textContent = 'مش قادرين نوصل دلوقتي. هنحاول تاني لوحدنا.';
+      return true;
+    }
+  }
+
+  (async function loop() {
+    const again = await load();
+    if (again) setTimeout(loop, 10000);
+  })();
+})();
+</script>
+</body>
+</html>

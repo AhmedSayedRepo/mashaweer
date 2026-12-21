@@ -267,6 +267,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         ComputedFields: never;
@@ -285,6 +286,7 @@ export type Database = {
           requested_at?: string;
           shop_id: string;
           status?: Database['public']['Enums']['order_status'];
+          track_token?: string;
           zone_id: string;
         };
         Update: {
@@ -302,6 +304,7 @@ export type Database = {
           requested_at?: string;
           shop_id?: string;
           status?: Database['public']['Enums']['order_status'];
+          track_token?: string;
           zone_id?: string;
         };
         Relationships: [
@@ -324,6 +327,57 @@ export type Database = {
             columns: ['zone_id'];
             isOneToOne: false;
             referencedRelation: 'zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      outbound_messages: {
+        Row: {
+          channel: string;
+          created_at: string;
+          error: string | null;
+          id: string;
+          order_id: string;
+          params: NonNullable<Json>;
+          provider_id: string | null;
+          sent_at: string | null;
+          status: Database['public']['Enums']['message_status'];
+          template: string;
+          to_phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id: string;
+          params?: NonNullable<Json>;
+          provider_id?: string | null;
+          sent_at?: string | null;
+          status?: Database['public']['Enums']['message_status'];
+          template: string;
+          to_phone: string;
+        };
+        Update: {
+          channel?: string;
+          created_at?: string;
+          error?: string | null;
+          id?: string;
+          order_id?: string;
+          params?: NonNullable<Json>;
+          provider_id?: string | null;
+          sent_at?: string | null;
+          status?: Database['public']['Enums']['message_status'];
+          template?: string;
+          to_phone?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'outbound_messages_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
             referencedColumns: ['id'];
           },
         ];
@@ -582,6 +636,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         SetofOptions: {
@@ -664,6 +719,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         SetofOptions: {
@@ -692,6 +748,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         SetofOptions: {
@@ -754,6 +811,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         SetofOptions: {
@@ -783,6 +841,27 @@ export type Database = {
         }[];
       };
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
+      public_order_track: {
+        Args: { p_token: string };
+        Returns: {
+          accepted_at: string;
+          cancelled_at: string;
+          courier_lat: number;
+          courier_lng: number;
+          courier_name: string;
+          courier_seen_at: string;
+          delivered_at: string;
+          dropoff_lat: number;
+          dropoff_lng: number;
+          picked_up_at: string;
+          requested_at: string;
+          shop_lat: number;
+          shop_lng: number;
+          shop_name: string;
+          shop_phone: string;
+          status: Database['public']['Enums']['order_status'];
+        }[];
+      };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
       record_day_pass: {
         Args: {
@@ -919,6 +998,7 @@ export type Database = {
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
+          track_token: string;
           zone_id: string;
         };
         SetofOptions: {
@@ -952,6 +1032,7 @@ export type Database = {
         };
       };
       setting_int: { Args: { p_key: string }; Returns: number };
+      setting_text: { Args: { p_key: string }; Returns: string };
       shop_board: {
         Args: { p_limit?: number };
         Returns: {
@@ -999,6 +1080,17 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      shop_order_share: {
+        Args: { p_order: string };
+        Returns: {
+          courier_name: string;
+          customer_name: string;
+          customer_phone: string;
+          shop_name: string;
+          status: Database['public']['Enums']['order_status'];
+          track_token: string;
+        }[];
+      };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
@@ -1009,6 +1101,7 @@ export type Database = {
     };
     Enums: {
       courier_status: 'pending' | 'approved' | 'suspended';
+      message_status: 'pending' | 'sent' | 'failed' | 'not_configured';
       order_status: 'requested' | 'accepted' | 'picked_up' | 'delivered' | 'cancelled';
       payment_method: 'cash' | 'vodafone_cash' | 'instapay' | 'paymob';
       shop_status: 'pending' | 'active' | 'suspended';
@@ -1124,6 +1217,7 @@ export const Constants = {
   public: {
     Enums: {
       courier_status: ['pending', 'approved', 'suspended'],
+      message_status: ['pending', 'sent', 'failed', 'not_configured'],
       order_status: ['requested', 'accepted', 'picked_up', 'delivered', 'cancelled'],
       payment_method: ['cash', 'vodafone_cash', 'instapay', 'paymob'],
       shop_status: ['pending', 'active', 'suspended'],
