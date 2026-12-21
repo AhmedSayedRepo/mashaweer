@@ -30,12 +30,12 @@ export const color = {
 /** 4px base spacing scale. */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
 
-export const radius = { sm: 6, md: 8, lg: 12, pill: 999 } as const;
+export const radius = { xs: 4, sm: 6, md: 8, lg: 12, pill: 999 } as const;
 
 /** Type scale (px). Ratio ~1.15, product UI. */
 export const fontSize = { xs: 12, sm: 13, md: 14, lg: 16, xl: 19, '2xl': 23, '3xl': 28 } as const;
 
-export const fontWeight = { regular: 400, medium: 500, bold: 650 } as const;
+export const fontWeight = { regular: 400, medium: 500, semibold: 600, bold: 650, heavy: 700 } as const;
 
 /** Readex Pro covers Arabic and Latin with one design. Self-hosted on web, bundled with expo-font on mobile. */
 export const fontFamily = { ui: 'Readex Pro Variable' } as const;

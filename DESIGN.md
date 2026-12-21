@@ -1,0 +1,307 @@
+---
+name: Mashaweer
+description: Cairo enamel street signs. Enamel-blue shell, white lettering, navy ink on a cool pale ground; shared by admin, shop, and courier apps.
+colors:
+  sign: "#163E8C"
+  sign-deep: "#0F2E6B"
+  sign-tint: "#E8EEF9"
+  on-sign: "#FFFFFF"
+  on-sign-muted: "#C9D6EE"
+  sign-keyline: "rgba(255,255,255,0.55)"
+  ink: "#0E1A33"
+  ink-soft: "#33405A"
+  muted: "#5B6780"
+  line: "#D8DEE8"
+  line-strong: "#B7C1D1"
+  ground: "#F2F4F8"
+  surface: "#FFFFFF"
+  success: "#137A3F"
+  success-bg: "#E6F4EC"
+  warning: "#9A5B00"
+  warning-bg: "#FDF2DE"
+  danger: "#B3261E"
+  danger-bg: "#FBEAE8"
+typography:
+  display:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "28px"
+    fontWeight: 700
+    lineHeight: 1.1
+  headline:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "23px"
+    fontWeight: 650
+    lineHeight: 1.25
+  title:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.35
+  numeral:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "19px"
+    fontWeight: 650
+    lineHeight: 1.2
+    fontFeature: "tnum"
+  body:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.55
+  label:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.4
+  caption:
+    fontFamily: "Readex Pro Variable, system-ui, Segoe UI, Tahoma, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1.4
+rounded:
+  sm: "6px"
+  md: "8px"
+  lg: "12px"
+  pill: "999px"
+spacing:
+  "1": "4px"
+  "2": "8px"
+  "3": "12px"
+  "4": "16px"
+  "5": "20px"
+  "6": "24px"
+  "8": "32px"
+  "10": "40px"
+  "12": "48px"
+components:
+  button-primary:
+    backgroundColor: "{colors.sign}"
+    textColor: "{colors.on-sign}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "40px"
+  button-primary-hover:
+    backgroundColor: "{colors.sign-deep}"
+  button-quiet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "40px"
+  button-danger:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.md}"
+    padding: "0 16px"
+    height: "40px"
+  button-danger-hover:
+    backgroundColor: "{colors.danger-bg}"
+  button-sm:
+    padding: "0 12px"
+    height: "34px"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 12px"
+    height: "40px"
+  sign-plaque:
+    backgroundColor: "{colors.sign}"
+    textColor: "{colors.on-sign}"
+    typography: "{typography.headline}"
+    rounded: "{rounded.md}"
+    padding: "12px 22px 11px"
+  zone-sign:
+    backgroundColor: "{colors.sign}"
+    textColor: "{colors.on-sign}"
+    typography: "{typography.caption}"
+    padding: "4px 12px 5px"
+  num-plate:
+    backgroundColor: "{colors.sign}"
+    textColor: "{colors.on-sign}"
+    typography: "{typography.numeral}"
+    rounded: "{rounded.sm}"
+    padding: "4px 10px 5px"
+  panel:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+  panel-header:
+    backgroundColor: "{colors.sign-tint}"
+    textColor: "{colors.sign-deep}"
+    typography: "{typography.title}"
+    padding: "12px 20px"
+  nav-item:
+    textColor: "{colors.on-sign}"
+    rounded: "{rounded.md}"
+    padding: "0 12px"
+    height: "44px"
+  nav-item-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.sign}"
+  tab-active:
+    backgroundColor: "{colors.sign}"
+    textColor: "{colors.on-sign}"
+    rounded: "{rounded.sm}"
+  badge-ok:
+    backgroundColor: "{colors.success-bg}"
+    textColor: "{colors.success}"
+    rounded: "{rounded.pill}"
+    padding: "2px 10px"
+  badge-warn:
+    backgroundColor: "{colors.warning-bg}"
+    textColor: "{colors.warning}"
+    rounded: "{rounded.pill}"
+    padding: "2px 10px"
+  badge-bad:
+    backgroundColor: "{colors.danger-bg}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.pill}"
+    padding: "2px 10px"
+---
+
+# Design System: Mashaweer
+
+Token source of truth: `packages/shared/src/tokens.ts`. The admin receives it as CSS variables (`cssVariables()` injected in `apps/admin/src/app/layout.tsx`: `--color-sign`, `--space-4`, `--radius-md`, `--text-md`); the Expo apps import the same objects as numbers. Change a value there, never in a stylesheet.
+
+## Overview
+
+**Creative North Star: "The Street Sign You Work Under"**
+
+Mashaweer is set the way Cairo signs its streets: deep enamel blue plates with white lettering and a thin white keyline inset from the edge. The blue is the shell and the voice of action; work happens on white panels laid on a cool, pale blue-grey ground, written in navy ink. Places and counts are not labels, they are plaques: a zone is a small blue street sign, a total is a house-number plate, a page title is a sign hung over the work.
+
+The interface is dense, calm product UI, Arabic and right to left first. One family (Readex Pro) carries Arabic and Latin; weight, not size, separates names and numbers from everything else. Colour beyond blue only ever means state.
+
+**Key Characteristics:**
+- Enamel-blue shell with a white inset keyline; white panels on a cool pale ground.
+- Zones, counts, and page titles rendered as miniature sign plaques.
+- Blue is the only action colour; green, amber, red are reserved for state.
+- One typeface, compact 1.15 ramp, tabular numerals everywhere numbers live.
+- Flat: depth comes from tone and the keyline, never shadow.
+
+## Colors
+
+A single saturated enamel blue against cool, low-chroma neutrals, with three muted state pairs.
+
+### Primary
+- **Enamel Blue** (sign): the shell (rail), primary buttons, links, focus rings, selected tabs and segmented options, and every plaque.
+- **Night Enamel** (sign-deep): hover and pressed on blue; the brand plaque inside the rail; panel-header lettering.
+- **Enamel Wash** (sign-tint): selected and open rows, inline record panels, panel headers, text selection.
+- **Sign White** (on-sign) and **Faded Lettering** (on-sign-muted): primary and secondary lettering on blue.
+- **Sign Keyline** (sign-keyline): the white inset frame of every plaque and the rail.
+
+### Neutral
+- **Navy Ink** (ink): body text and row titles.
+- **Soft Ink** (ink-soft): secondary text, field labels, metadata.
+- **Slate Muted** (muted): placeholders, table headers, empty states, captions. Never for anything the operator must act on.
+- **Hairline** (line) and **Strong Hairline** (line-strong): panel borders and row dividers; input and quiet-button strokes.
+- **Cool Ground** (ground): page background, table header band, neutral count chips.
+- **Panel White** (surface): work panels, inputs, quiet buttons.
+
+### State
+- **Paid Green** (success / success-bg), **Due Amber** (warning / warning-bg), **Stop Red** (danger / danger-bg): status badges, form messages, availability dots, pending counts (amber), error banners. Always the pair: tinted background with its own dark text.
+
+### Named Rules
+**The Blue Speaks Rule.** Enamel blue is the only colour that means "act" or "this is a place". Never use green or red for a primary button; state colours describe, they do not invite.
+
+**The State-Only Rule.** Green, amber, and red appear only on status: badges, counts awaiting action, messages. No decorative use, no state colour on large surfaces.
+
+## Typography
+
+**Display Font:** Readex Pro Variable (with system-ui, Segoe UI, Tahoma)
+**Body Font:** same family
+
+**Character:** One humanist family that draws Arabic and Latin as one design, so mixed lines (names, phones, InstaPay) sit on the same colour and weight.
+
+### Hierarchy
+- **Display** (700, 28px, 1.1): the مشاوير word on the large standalone plaque (login, not-admin screens).
+- **Headline** (650, 23px, 1.25): page titles, set inside the page sign plaque.
+- **Title** (600, 16px, 1.35): panel headings.
+- **Numeral** (650, 19px, tabular): house-number plates in the summary strip.
+- **Body** (400, 14px, 1.55): all running text and table cells; row titles at 600.
+- **Label** (500, 13px): field labels, tab text, table headers, small buttons.
+- **Caption** (500, 12px): zone signs, badges, counts, sign subtitles.
+
+### Named Rules
+**The Heavy-for-Names Rule.** Weight 600 and above is for names, numbers, titles, and the active state. Body copy stays at 400; nothing uses weight for decoration.
+
+**The Tabular Rule.** Every number (tables, counts, money, dates, phones) is tabular. Phones and emails are isolated LTR inside RTL text.
+
+## Layout
+
+Right-side rail (240px, RTL start) plus a content column capped at 1180px with 32px padding; sections stack on a 20px gap. Spacing is the 4px scale in the frontmatter; rows use 12px vertical by 16-20px horizontal, panels 20px inset.
+
+The Today view: page sign, a four-cell summary strip divided by hairlines, then attention panels as lists with the action at the row end. List views: filter tabs and search on one line above a full-width table panel. Recording money opens inline under its row on the wash (sign-tint), never in a modal.
+
+Breakpoints: at 1100px the record form reflows to three columns; at 820px the rail becomes a top bar (plaque, logout, then a three-up nav row), the summary goes 2x2, attention rows wrap meta under the name, and tables become one card per row with each cell labelled from its column name. Minimum interactive height 34px (small), 40px (default), 44px (nav).
+
+## Elevation & Depth
+
+Flat. There are no shadows anywhere in the system. Depth is tonal: blue shell over pale ground, white panels with a 1px hairline, wash tint for whatever is open or selected, and the white keyline that makes a blue area read as a sign.
+
+### Named Rules
+**The Enamel Is Flat Rule.** Nothing floats. If a surface needs to stand out, change its tone or give it a keyline; never add box-shadow.
+
+## Shapes
+
+Gently rounded, sign-like rectangles. Panels 12px, buttons, inputs, nav items and plaques 8px, tabs and number plates 6px, small text plaques (zone sign, row-kind tag, licence plate) a tighter 4px, counts and badges pill. The keyline is the signature form: a 1-1.5px white `outline` inset 2.5-7px from the edge (scaled to the plaque), or a 1.5px border inset 6px on the rail. Licence plates are the inverse: a 1.5px ink border on white.
+
+## Components
+
+### Buttons
+Compact and solid.
+- **Shape:** 8px radius, 40px tall (34px small), weight 600.
+- **Primary:** enamel blue with white text; hover goes to night enamel.
+- **Quiet:** white with a strong-hairline stroke and ink text; hover turns stroke and text blue.
+- **Danger:** white, hairline stroke, red text; hover fills with the red tint and a red stroke. Destructive actions are never solid red.
+- **States:** 160ms ease-out colour transitions; focus is a 2px blue outline offset 2px (white on the rail); disabled 55% opacity.
+
+### Badges and Counts
+- **Status badge:** pill, 12px/500, a 6px current-colour dot, state pair colours. Neutral (none/info) uses ground with soft ink.
+- **Count chip:** pill, 22px line, 12px/650 tabular; neutral in panels, amber in the rail nav where it means "needs action".
+
+### Cards / Containers
+- **Panel:** white, 1px hairline, 12px radius, no shadow. Its heading band is the wash with night-enamel lettering and a count chip.
+- **Inline panel:** the wash, full row width, holding the record form.
+
+### Inputs / Fields
+- **Style:** white, 1px strong hairline, 8px radius, 40px tall, tabular numerals; label above at 13px/500 soft ink; unit suffix (ج.م) inside the field end.
+- **Focus:** 2px blue outline with a blue border. Hover darkens the stroke to muted.
+- **Segmented choice** (payment method): bordered white track, the checked option a solid blue 6px-radius chip.
+- **Messages:** 13px/500 in success or danger; error banners use the danger pair at 8px radius.
+
+### Navigation
+- **Rail:** the blue sign itself, keyline inset 6px. Items 44px, white text with an 18px line icon; hover is 10% white; current page becomes a white chip with blue text at 650. Account and logout pinned at the bottom.
+- **Tabs:** a white bordered track; current tab solid blue with white text.
+
+### Sign Plaques (signature)
+- **Brand / page sign:** blue (night enamel inside the rail), keyline inset, word in display or headline weight with an optional faded subtitle. Page titles are always a page sign.
+- **Zone sign:** a 4px-radius blue plaque with caption lettering. Every zone name is shown this way, never as plain text.
+- **Number plate:** a 6px-radius blue plaque holding a summary count, next to its label.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** read every value from `tokens.ts`; add a token there before using a new value.
+- **Do** render zones as zone signs, page titles as page signs, and summary totals as number plates.
+- **Do** keep blue for action and place, and the state pairs for status only.
+- **Do** record money inline under the row, with the computed period echoed back before the submit button.
+- **Do** isolate phones, emails, plates, and dates as LTR runs inside RTL text, in tabular numerals.
+
+### Don't:
+- **Don't** add shadows or floating cards; depth is tone and keyline.
+- **Don't** use green, amber, or red for primary actions or decoration, and don't bring back the retired orange (#E8590C).
+- **Don't** introduce a second typeface or a system display face; Readex Pro carries everything.
+- **Don't** put small labels or kickers above headings; the plaque is the heading.
+- **Don't** use solid red buttons; destructive actions are outlined and turn red only on hover.
+
+## Expo Apps: Consuming tokens.ts
+
+The shop and courier apps import the same objects: `import { color, space, radius, fontSize, fontWeight } from '@mashaweer/shared'`.
+
+- **Numbers are px.** `space`, `radius`, and `fontSize` are plain numbers; pass them straight to `StyleSheet.create` (`padding: space[4]`, `borderRadius: radius.md`, `fontSize: fontSize.md`). Do not use the `rem` values; those exist only in `cssVariables()` for the web.
+- **Colours** are strings and work as-is, including `color.signKeyline` (rgba).
+- **Font:** load Readex Pro with `expo-font` (e.g. `@expo-google-fonts/readex-pro`) before first render. Android does not reliably drive a variable font's weight axis, so load static weights (400, 500, 600, 700) and map each weight to its loaded family name; `fontFamily.ui` is the web family name only. The token weight 650 has no static cut; use the 600 face for 650 on mobile. React Native `fontWeight` takes strings, so convert if used.
+- **Keyline:** React Native has no `outline`. Draw it as an absolutely positioned inner `View` with `borderWidth: 1` (1.5 on large plaques), `borderColor: color.signKeyline`, inset 3-6px, and a radius equal to the plaque radius minus the inset.
+- **Numerals:** set `fontVariant: ['tabular-nums']` on any number.
+- **RTL:** the apps are Arabic first; enable RTL with `I18nManager` and use start/end props (`paddingStart`, `marginEnd`) rather than left/right. Wrap phones and plates so they stay LTR.
+- **Touch:** raise the 40px control height to at least 48dp on mobile; keep radius and colour assignments identical to the admin.
