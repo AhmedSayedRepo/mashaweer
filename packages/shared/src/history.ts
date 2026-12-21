@@ -1,0 +1,71 @@
+import { cairoToday } from './subscription';
+
+type Finished = {
+  status: string;
+  requested_at: string;
+  delivered_at?: string | null;
+  cancelled_at?: string | null;
+  delivery_fee_egp: number;
+  order_value_egp: number;
+};
+
+export type HistoryDay<T> = {
+  /** Cairo date, YYYY-MM-DD. */
+  day: string;
+  delivered: number;
+  cancelled: number;
+  /** Delivery fees of the delivered orders (what the couriers earned from this shop). */
+  fees: number;
+  /** Order values the couriers collected on delivered orders. */
+  collected: number;
+  orders: T[];
+};
+
+const ACTIVE = new Set(['requested', 'accepted', 'picked_up']);
+
+export function isActiveOrder(status: string): boolean {
+  return ACTIVE.has(status);
+}
+
+/** Finished orders (delivered or cancelled) grouped by the Cairo day they ended, newest day first. */
+export function groupOrdersByDay<T extends Finished>(orders: T[]): HistoryDay<T>[] {
+  const days = new Map<string, HistoryDay<T>>();
+  for (const o of orders) {
+    if (o.status !== 'delivered' && o.status !== 'cancelled') continue;
+    const ended = (o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at;
+    const day = cairoToday(new Date(ended));
+    let d = days.get(day);
+    if (!d) {
+      d = { day, delivered: 0, cancelled: 0, fees: 0, collected: 0, orders: [] };
+      days.set(day, d);
+    }
+    d.orders.push(o);
+    if (o.status === 'delivered') {
+      d.delivered += 1;
+      d.fees += Number(o.delivery_fee_egp) || 0;
+      d.collected += Number(o.order_value_egp) || 0;
+    } else {
+      d.cancelled += 1;
+    }
+  }
+  return [...days.values()].sort((a, b) => (a.day < b.day ? 1 : -1));
+}
+
+const DAY_MS = 86_400_000;
+
+/** "النهارده" / "امبارح" for the two latest days; null for older days (show the date instead). */
+export function relativeDayAr(day: string, today: string = cairoToday()): string | null {
+  const diff = Math.round((Date.parse(today) - Date.parse(day)) / DAY_MS);
+  if (diff === 0) return 'النهارده';
+  if (diff === 1) return 'امبارح';
+  return null;
+}
+
+/** Time of day in Cairo, like "3:05 م". */
+export function cairoTimeAr(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso));
+  } catch {
+    return iso.slice(11, 16);
+  }
+}

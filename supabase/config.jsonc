@@ -497,5 +497,10 @@
       // and column/key alignment. Set to "null" to emit raw, unformatted SQL.
       // "format_options": "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}",
     }
+  },
+
+  // Called by the database (pg_net) with no user JWT; it only sends rows that are still pending.
+  "functions": {
+    "send-whatsapp": { "verify_jwt": false }
   }
 }

@@ -21,3 +21,10 @@ export function subscriptionState(endsOn: string | null, today: string = cairoTo
   if (daysLeft <= SUBSCRIPTION_WARNING_DAYS) return { kind: 'ending_soon', daysLeft };
   return { kind: 'active' };
 }
+
+export const PAYMENT_METHOD_AR: Record<string, string> = {
+  cash: 'كاش',
+  vodafone_cash: 'فودافون كاش',
+  instapay: 'InstaPay',
+  paymob: 'أونلاين',
+};

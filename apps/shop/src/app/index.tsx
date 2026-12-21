@@ -1,8 +1,8 @@
-import { Body, Button, Loading, Screen, StatusNote, callPhone, colors, font, fontSize, getSupabase, openDirections, signOut, space, useMyProfile } from '@mashaweer/mobile';
-import { errorMessageAr } from '@mashaweer/shared';
+import { Body, Button, Loading, Screen, StatusNote, callPhone, colors, font, fontSize, getSupabase, signOut, space, useMyProfile } from '@mashaweer/mobile';
+import { errorMessageAr, isActiveOrder, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 import { useShopOrders } from '../lib/orders';
 import { ShopHome } from '../screens/ShopHome';
 import { ShopOrderCard } from '../screens/ShopOrderCard';
@@ -14,6 +14,7 @@ export default function Home() {
   const active = shop?.status === 'active';
   const { items: orders, reload } = useShopOrders(!!active);
   const [busy, setBusy] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [error, setError] = useState('');
 
   if (profileLoading || loading) return <Loading />;
@@ -40,24 +41,45 @@ export default function Home() {
     reload();
   }
 
+  const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;
+  async function share(id: string) {
+    setSharing(id);
+    setError('');
+    const { data, error: err } = await getSupabase().rpc('shop_order_share', { p_order: id });
+    setSharing(null);
+    const row = data?.[0];
+    if (err || !row?.customer_phone) return setError(err ? errorMessageAr(err) : 'مفيش رقم للعميل في الأوردر ده.');
+    Linking.openURL(whatsAppLink(row.customer_phone, trackMessageAr(row))).catch(() => setError('واتساب مش متسطّب على الموبايل ده.'));
+  }
+
   const list = active ? (
     <View style={{ gap: space[3] }}>
       <Text accessibilityRole="header" style={{ fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink }}>
-        الأوردرات
+        الأوردرات الشغالة
       </Text>
       {error ? <StatusNote tone="danger" title={error} /> : null}
-      {orders === null ? <Body muted>بنحمّل…</Body> : null}
-      {orders?.length === 0 ? <Body muted>لسه مفيش أوردرات. أول ما تطلب طيار هيظهر هنا وتتابعه.</Body> : null}
-      {orders?.map((o) => (
+      {current === null ? <Body muted>بنحمّل…</Body> : null}
+      {current?.length === 0 ? <Body muted>مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هيظهر هنا وتتابعه.</Body> : null}
+      {current?.map((o) => (
         <ShopOrderCard
           key={o.id}
           order={o}
           busy={busy === o.id}
           onCancel={() => cancel(o.id)}
           onCallCourier={() => o.courier_phone && callPhone(o.courier_phone)}
-          onShowCourier={() => o.courier_lat != null && o.courier_lng != null && openDirections(o.courier_lat, o.courier_lng)}
+          onTrack={() => router.push({ pathname: '/track/[id]', params: { id: o.id } })}
+          onShare={() => share(o.id)}
+          sharing={sharing === o.id}
         />
       ))}
+      <View style={{ flexDirection: 'row', gap: space[2] }}>
+        <View style={{ flex: 1 }}>
+          <Button testID="open-history" variant="secondary" title="سجل الأوردرات" onPress={() => router.push('/history')} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button testID="open-customers" variant="secondary" title="العملاء" onPress={() => router.push('/customers')} />
+        </View>
+      </View>
     </View>
   ) : null;
 
@@ -71,6 +93,7 @@ export default function Home() {
       }}
       onSignOut={signOut}
       onRequest={() => router.push('/request')}
+      onSubscription={() => router.push('/subscription')}
       orders={list}
     />
   );

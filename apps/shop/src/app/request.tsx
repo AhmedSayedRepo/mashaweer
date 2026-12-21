@@ -1,8 +1,17 @@
-import { getSupabase } from '@mashaweer/mobile';
-import { errorMessageAr, normalizeEgyptPhone, parseLatLng, toWesternDigits } from '@mashaweer/shared';
+import { getSupabase, useLoad } from '@mashaweer/mobile';
+import { errorMessageAr, normalizeEgyptPhone, parseLatLng, searchCustomers, toLocalEgyptPhone, toWesternDigits } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { type Customer, useCustomers } from '../lib/customers';
+import { CustomerSuggestions } from '../screens/CustomerSuggestions';
+import type { Point } from '../screens/maps';
 import { RequestCourier, type RequestForm } from '../screens/RequestCourier';
+
+async function loadShopPoint(): Promise<Point | null> {
+  const { data } = await getSupabase().rpc('my_shop_location');
+  const row = data?.[0];
+  return row?.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : null;
+}
 
 const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', fee: '25', orderValue: '', location: '', note: '' };
 
@@ -10,7 +19,19 @@ export default function Request() {
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const pin = form.location.trim() ? parseLatLng(form.location) : null;
+  const [pin, setPin] = useState<Point | null>(null);
+  const { data: shop } = useLoad(loadShopPoint);
+  const { customers } = useCustomers();
+  // Suggest from whichever of phone/name the shop is typing; stop once a saved customer is picked.
+  const [query, setQuery] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
+  const matches = customers && !picked ? searchCustomers(customers, query) : [];
+
+  function pick(c: Customer) {
+    setPicked(c.id);
+    setForm((f) => ({ ...f, customerPhone: toLocalEgyptPhone(c.phone), customerName: c.name, address: c.address || f.address }));
+    if (c.lat != null && c.lng != null) setPin({ lat: c.lat, lng: c.lng });
+  }
 
   async function submit() {
     const phone = normalizeEgyptPhone(form.customerPhone);
@@ -39,8 +60,23 @@ export default function Request() {
   return (
     <RequestCourier
       form={form}
-      onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-      pinFound={form.location.trim() ? !!pin : null}
+      onChange={(patch) => {
+        setForm((f) => ({ ...f, ...patch }));
+        if (patch.customerPhone !== undefined || patch.customerName !== undefined) {
+          setQuery(patch.customerPhone ?? patch.customerName ?? '');
+          setPicked(null);
+        }
+        // A pasted link moves the pin to where it points.
+        if (patch.location !== undefined) {
+          const found = parseLatLng(patch.location);
+          if (found) setPin(found);
+        }
+      }}
+      pinFound={form.location.trim() ? !!parseLatLng(form.location) : null}
+      shop={shop ?? null}
+      pin={pin}
+      onPick={setPin}
+      suggestions={<CustomerSuggestions matches={matches} onPick={pick} />}
       error={error}
       busy={busy}
       onSubmit={submit}

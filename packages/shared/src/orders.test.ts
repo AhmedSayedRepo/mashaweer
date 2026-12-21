@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isStaleOrder, minutesAgoAr, parseLatLng } from './orders';
+import { formatDistanceAr, formatEgp, isStaleOrder, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -43,5 +43,20 @@ describe('parseLatLng', () => {
   it('gives up on short links and text', () => {
     expect(parseLatLng('https://maps.app.goo.gl/abc')).toBeNull();
     expect(parseLatLng('شارع 9')).toBeNull();
+  });
+});
+
+describe('trackMessageAr', () => {
+  const base = { shop_name: 'صيدلية الهرم', track_token: 'abc', customer_name: 'منى', courier_name: 'محمود علي' };
+  it('says the order is out with the courier once picked up', () => {
+    expect(trackMessageAr({ ...base, status: 'picked_up' })).toBe(
+      'أهلاً منى، طلبك من صيدلية الهرم خرج مع الطيار محمود وفي الطريق ليك.\nتابع الطلب من هنا: https://mashaweer-landing.vercel.app/t/abc',
+    );
+  });
+  it('works without names', () => {
+    expect(trackMessageAr({ ...base, status: 'requested', customer_name: '', courier_name: null })).toMatch(/^أهلاً بحضرتك، طلبك من صيدلية الهرم بيتجهّز\./);
+  });
+  it('builds a wa.me link without the plus', () => {
+    expect(whatsAppLink('+201234567890', 'a b')).toBe('https://wa.me/201234567890?text=a%20b');
   });
 });
