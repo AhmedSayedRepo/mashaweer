@@ -1,4 +1,4 @@
-import { cairoToday } from '@mashaweer/shared';
+import { cairoToday, toLocalEgyptPhone } from '@mashaweer/shared';
 import { requireAdmin } from '@/lib/supabase';
 import { setCourierStatus, setShopStatus, signOut } from './actions';
 import { DayPassForm, SubscriptionForm } from './forms';
@@ -63,7 +63,7 @@ export default async function Dashboard() {
                   </div>
                 </td>
                 <td>{s.zones?.name}</td>
-                <td dir="ltr">{s.profiles?.phone}</td>
+                <td dir="ltr">{s.profiles?.phone && toLocalEgyptPhone(s.profiles.phone)}</td>
                 <td>
                   <span className={`badge ${s.status}`}>{SHOP_STATUS[s.status]}</span>
                 </td>
@@ -105,7 +105,7 @@ export default async function Dashboard() {
                 <td>
                   <strong>{c.profiles?.full_name || 'بدون اسم'}</strong>
                   <div className="muted">
-                    <span dir="ltr">{c.profiles?.phone}</span> · {c.plate_number}
+                    <span dir="ltr">{c.profiles?.phone && toLocalEgyptPhone(c.profiles.phone)}</span> · {c.plate_number}
                   </div>
                 </td>
                 <td>{c.zones?.name}</td>

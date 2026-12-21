@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getSupabase, requireAdmin } from '@/lib/supabase';
 
-export type ActionState = { error?: string; ok?: string };
+export type ActionState = { error?: string; ok?: string; values?: Record<string, string> };
 
 export async function signIn(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await getSupabase();
@@ -47,8 +47,10 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
   const amount = Number(form.get('amount'));
   const startsOn = String(form.get('starts_on') ?? '');
   const endsOn = String(form.get('ends_on') ?? '');
-  if (!(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.' };
-  if (endsOn < startsOn) return { error: 'تاريخ النهاية قبل البداية.' };
+  // React resets the form after every action, so hand back what the admin typed.
+  const values = { amount: String(form.get('amount') ?? ''), starts_on: startsOn, ends_on: endsOn, method: String(form.get('method') ?? 'cash') };
+  if (!(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.', values };
+  if (endsOn < startsOn) return { error: 'تاريخ النهاية قبل البداية.', values };
   const { error } = await supabase.rpc('record_subscription_payment', {
     p_shop: String(form.get('shop_id')),
     p_amount: amount,
@@ -56,7 +58,7 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
     p_ends_on: endsOn,
     p_method: String(form.get('method')) as Enums<'payment_method'>,
   });
-  if (error) return { error: errorMessageAr(error) };
+  if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/');
   return { ok: 'اتسجّل الاشتراك.' };
 }

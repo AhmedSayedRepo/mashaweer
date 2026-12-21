@@ -10,9 +10,9 @@ const METHODS = [
   ['instapay', 'InstaPay'],
 ] as const;
 
-function MethodSelect() {
+function MethodSelect({ value = 'cash' }: { value?: string }) {
   return (
-    <select name="method" defaultValue="cash">
+    <select name="method" defaultValue={value}>
       {METHODS.map(([v, label]) => (
         <option key={v} value={v}>
           {label}
@@ -31,13 +31,14 @@ function addDays(iso: string, days: number) {
 export function SubscriptionForm({ shopId }: { shopId: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(recordSubscription, {});
   const today = cairoToday();
+  const v = state.values;
   return (
-    <form action={action} className="inline">
+    <form action={action} className="inline" key={JSON.stringify(state)}>
       <input type="hidden" name="shop_id" value={shopId} />
-      <input name="amount" type="number" min={0} step="50" defaultValue={2500} style={{ width: 90 }} aria-label="المبلغ" />
-      <input name="starts_on" type="date" defaultValue={today} aria-label="من" />
-      <input name="ends_on" type="date" defaultValue={addDays(today, 29)} aria-label="لحد" />
-      <MethodSelect />
+      <input name="amount" type="number" min={0} step="50" defaultValue={v?.amount ?? 2500} style={{ width: 90 }} aria-label="المبلغ" />
+      <input name="starts_on" type="date" defaultValue={v?.starts_on ?? today} aria-label="من" />
+      <input name="ends_on" type="date" defaultValue={v?.ends_on ?? addDays(today, 29)} aria-label="لحد" />
+      <MethodSelect value={v?.method} />
       <button disabled={pending}>سجّل اشتراك</button>
       {state.error && <span className="error">{state.error}</span>}
       {state.ok && <span className="ok">{state.ok}</span>}
