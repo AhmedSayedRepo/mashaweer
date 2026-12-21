@@ -1,0 +1,485 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:00:00Z",
+  "title": "Design System: Mashaweer",
+  "extensions": {
+    "colorMeta": {
+      "sign": {
+        "role": "primary",
+        "displayName": "Petrol Enamel",
+        "canonical": "oklch(42.8% 0.086 234)",
+        "tonalRamp": [
+          "#000710",
+          "#002333",
+          "#0F425B",
+          "#246585",
+          "#5388A5",
+          "#83ABC3",
+          "#B3CFE1",
+          "#E0F2FD"
+        ]
+      },
+      "sign-deep": {
+        "role": "primary",
+        "displayName": "Night Petrol",
+        "canonical": "oklch(34.7% 0.069 234)",
+        "tonalRamp": [
+          "#00070E",
+          "#08222F",
+          "#1D4255",
+          "#34647E",
+          "#5D869E",
+          "#8AAABD",
+          "#B8CEDC",
+          "#E3F1FA"
+        ]
+      },
+      "sign-tint": {
+        "role": "primary",
+        "displayName": "Enamel Wash",
+        "canonical": "oklch(95.1% 0.014 224)",
+        "tonalRamp": [
+          "#040607",
+          "#1B2022",
+          "#373E42",
+          "#565F64",
+          "#798286",
+          "#9FA6A9",
+          "#C6CBCE",
+          "#ECEFF0"
+        ]
+      },
+      "on-sign": {
+        "role": "primary",
+        "displayName": "Sign White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "on-sign-muted": {
+        "role": "primary",
+        "displayName": "Faded Lettering",
+        "canonical": "oklch(87.0% 0.032 227)",
+        "tonalRamp": [
+          "#020709",
+          "#162126",
+          "#2F4047",
+          "#4B616C",
+          "#70848D",
+          "#98A8AF",
+          "#C1CDD2",
+          "#E9F0F3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Petrol Ink",
+        "canonical": "oklch(24.4% 0.029 227)",
+        "tonalRamp": [
+          "#030609",
+          "#172126",
+          "#314046",
+          "#4D616A",
+          "#71848C",
+          "#99A7AE",
+          "#C2CCD1",
+          "#E9F0F3"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Soft Ink",
+        "canonical": "oklch(37.7% 0.029 225)",
+        "tonalRamp": [
+          "#030608",
+          "#172125",
+          "#314046",
+          "#4D6169",
+          "#71848B",
+          "#99A7AD",
+          "#C2CDD1",
+          "#E9F0F2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "canonical": "oklch(51.2% 0.024 223)",
+        "tonalRamp": [
+          "#030608",
+          "#182124",
+          "#333F44",
+          "#506167",
+          "#748389",
+          "#9BA7AC",
+          "#C3CCD0",
+          "#EAF0F2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(89.7% 0.012 224)",
+        "tonalRamp": [
+          "#040607",
+          "#1C2022",
+          "#383E41",
+          "#575F62",
+          "#7A8285",
+          "#A0A6A8",
+          "#C7CBCD",
+          "#ECEFF0"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "oklch(80.7% 0.020 226)",
+        "tonalRamp": [
+          "#040608",
+          "#192124",
+          "#353F43",
+          "#526066",
+          "#768388",
+          "#9CA6AB",
+          "#C5CCCF",
+          "#EBEFF1"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Cool Ground",
+        "canonical": "oklch(96.7% 0.004 214)",
+        "tonalRamp": [
+          "#050606",
+          "#1E2020",
+          "#3B3E3E",
+          "#5B5E5F",
+          "#7E8181",
+          "#A3A5A6",
+          "#C9CBCB",
+          "#EDEFEF"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Panel White",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "success": {
+        "role": "state",
+        "displayName": "Paid Green",
+        "canonical": "oklch(51.0% 0.128 152)",
+        "tonalRamp": [
+          "#001102",
+          "#002F11",
+          "#075027",
+          "#1C733E",
+          "#44965E",
+          "#76B787",
+          "#A5D8B1",
+          "#D5F9DD"
+        ]
+      },
+      "success-bg": {
+        "role": "state",
+        "displayName": "Paid Green Tint",
+        "canonical": "oklch(95.5% 0.018 161)",
+        "tonalRamp": [
+          "#080C0A",
+          "#212723",
+          "#3C4440",
+          "#59645E",
+          "#7A867F",
+          "#9EA8A2",
+          "#C3CBC7",
+          "#EAF0ED"
+        ]
+      },
+      "warning": {
+        "role": "state",
+        "displayName": "Due Amber",
+        "canonical": "oklch(53.1% 0.119 65)",
+        "tonalRamp": [
+          "#190600",
+          "#3B1C00",
+          "#613600",
+          "#8B5203",
+          "#AF7333",
+          "#CC9A68",
+          "#E9C19A",
+          "#FFE8CC"
+        ]
+      },
+      "warning-bg": {
+        "role": "state",
+        "displayName": "Due Amber Tint",
+        "canonical": "oklch(96.4% 0.029 83)",
+        "tonalRamp": [
+          "#0E0B06",
+          "#29241C",
+          "#484135",
+          "#696050",
+          "#8A8171",
+          "#ACA496",
+          "#CFC8BD",
+          "#F2EEE6"
+        ]
+      },
+      "danger": {
+        "role": "state",
+        "displayName": "Stop Red",
+        "canonical": "oklch(50.1% 0.178 29)",
+        "tonalRamp": [
+          "#220000",
+          "#4C0302",
+          "#7A1711",
+          "#AB2D24",
+          "#D25346",
+          "#ED8274",
+          "#FFAFA2",
+          "#FFDCD2"
+        ]
+      },
+      "danger-bg": {
+        "role": "state",
+        "displayName": "Stop Red Tint",
+        "canonical": "oklch(95.0% 0.019 26)",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2A2322",
+          "#493F3E",
+          "#6B5E5C",
+          "#8C7F7D",
+          "#AEA2A0",
+          "#D0C7C5",
+          "#F4EDEC"
+        ]
+      },
+      "sign-keyline": {
+        "role": "primary",
+        "displayName": "Sign Keyline",
+        "canonical": "rgba(255,255,255,0.55)",
+        "tonalRamp": [
+          "rgba(255,255,255,0.1)",
+          "rgba(255,255,255,0.18)",
+          "rgba(255,255,255,0.35)",
+          "rgba(255,255,255,0.55)",
+          "rgba(255,255,255,0.7)",
+          "rgba(255,255,255,0.8)",
+          "rgba(255,255,255,0.9)",
+          "rgba(255,255,255,1)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Brand word on the large standalone plaque."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page titles inside the page sign."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Panel headings."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Summary counts in number plates."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and table cells."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, tabs, table headers, small buttons."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Zone signs, badges, counts, sign subtitles."
+      }
+    },
+    "shadows": [],
+    "keylines": [
+      {
+        "name": "rail",
+        "value": "border: 1.5px solid var(--color-sign-keyline); inset: 6px; border-radius: 8px",
+        "purpose": "Frames the blue rail as a street sign."
+      },
+      {
+        "name": "plaque",
+        "value": "outline: 1.5px solid var(--color-sign-keyline); outline-offset: -6px",
+        "purpose": "Brand and page signs (-7px on the large plaque)."
+      },
+      {
+        "name": "plate-small",
+        "value": "outline: 1px solid var(--color-sign-keyline); outline-offset: -2.5px to -3px",
+        "purpose": "Zone signs and number plates."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "160ms ease-out",
+        "purpose": "Background and border colour on buttons and nav. Disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "record-form-reflow",
+        "value": "1100px"
+      },
+      {
+        "name": "rail-to-topbar",
+        "value": "820px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action colour: approve, record, save.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">سجّل الاشتراك</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:var(--radius-md,8px);font:inherit;font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}.ds-btn-primary{background:var(--color-sign,#0A5677);color:var(--color-on-sign,#fff)}.ds-btn-primary:hover{background:var(--color-sign-deep,#073F58)}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Secondary and cancel actions.",
+      "html": "<button class=\"ds-btn-quiet\">إلغاء</button>",
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--color-line-strong,#B3C3CA);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#10232B);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:border-color 160ms ease-out}.ds-btn-quiet:hover{border-color:var(--color-sign,#0A5677);color:var(--color-sign,#0A5677)}.ds-btn-quiet:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Suspend and destructive actions; outlined, red fill only on hover.",
+      "html": "<button class=\"ds-btn-danger\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/></svg>أوقف</button>",
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--color-line,#D5DFE3);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-danger,#B3261E);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn-danger:hover{background:var(--color-danger-bg,#FBEAE8);border-color:var(--color-danger,#B3261E)}.ds-btn-danger:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labelled field with an inline unit suffix.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">المبلغ</span><span class=\"ds-affix\"><input class=\"ds-input\" type=\"number\" value=\"2500\"><span>ج.م</span></span></label>",
+      "css": ".ds-field{display:grid;gap:6px;direction:rtl;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-field-label{font-size:13px;font-weight:500;color:var(--color-ink-soft,#31454D)}.ds-affix{position:relative;display:flex;align-items:center}.ds-affix span{position:absolute;inset-inline-end:12px;color:var(--color-muted,#586A71);font-size:13px}.ds-input{width:100%;min-height:40px;padding:0 12px;padding-inline-end:44px;border:1px solid var(--color-line-strong,#B3C3CA);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#10232B);font:inherit;font-variant-numeric:tabular-nums}.ds-input:hover{border-color:var(--color-muted,#586A71)}.ds-input:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:0;border-color:var(--color-sign,#0A5677)}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "The blue rail is the sign: keyline inset, white chip for the current page, amber counts for pending work.",
+      "html": "<nav class=\"ds-rail\" dir=\"rtl\"><a href=\"#\" aria-current=\"page\">النهارده<span class=\"ds-nav-count\">6</span></a><a href=\"#\">المحلات<span class=\"ds-nav-count\">1</span></a><a href=\"#\">الطيارين</a></nav>",
+      "css": ".ds-rail{position:relative;display:grid;gap:4px;width:240px;padding:20px 16px;background:var(--color-sign,#0A5677);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-rail::after{content:'';position:absolute;inset:6px;border:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));border-radius:8px;pointer-events:none}.ds-rail a{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--color-on-sign,#fff);text-decoration:none;font-weight:500;transition:background-color 160ms ease-out}.ds-rail a:hover{background:rgba(255,255,255,.1)}.ds-rail a:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-rail a[aria-current=page]{background:var(--color-surface,#fff);color:var(--color-sign,#0A5677);font-weight:650}.ds-nav-count{margin-inline-start:auto;min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-warning-bg,#FDF2DE);color:var(--color-warning,#9A5B00);font-size:12px;font-weight:650;line-height:22px;text-align:center}"
+    },
+    {
+      "name": "Status Badges",
+      "kind": "chip",
+      "refersTo": "badge-ok",
+      "description": "State pairs with a current-colour dot. Status only.",
+      "html": "<span class=\"ds-badge ds-ok\">مفعّل</span> <span class=\"ds-badge ds-warn\">مستني موافقة</span> <span class=\"ds-badge ds-bad\">موقوف</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-family:'Readex Pro Variable',system-ui,sans-serif;font-size:12px;font-weight:500;line-height:1.6}.ds-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}.ds-ok{background:var(--color-success-bg,#E6F4EC);color:var(--color-success,#137A3F)}.ds-warn{background:var(--color-warning-bg,#FDF2DE);color:var(--color-warning,#9A5B00)}.ds-bad{background:var(--color-danger-bg,#FBEAE8);color:var(--color-danger,#B3261E)}"
+    },
+    {
+      "name": "Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "White work panel with a wash heading band and count chip; flat.",
+      "html": "<section class=\"ds-panel\" dir=\"rtl\"><h2>طلبات انضمام <span class=\"ds-count\">2</span></h2><div class=\"ds-row\">سوبر ماركت الريحان</div><div class=\"ds-row\">مخبز النور</div></section>",
+      "css": ".ds-panel{background:var(--color-surface,#fff);border:1px solid var(--color-line,#D5DFE3);border-radius:12px;font-family:'Readex Pro Variable',system-ui,sans-serif;color:var(--color-ink,#10232B)}.ds-panel h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 20px;border-bottom:1px solid var(--color-line,#D5DFE3);border-radius:12px 12px 0 0;background:var(--color-sign-tint,#E5F1F6);color:var(--color-sign-deep,#073F58);font-size:16px;font-weight:600}.ds-count{min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-ground,#F1F5F6);color:var(--color-ink-soft,#31454D);font-size:12px;font-weight:650;line-height:22px;text-align:center}.ds-row{padding:12px 20px;font-weight:600}.ds-row+.ds-row{border-top:1px solid var(--color-line,#D5DFE3)}"
+    },
+    {
+      "name": "Sign Plaques",
+      "kind": "custom",
+      "refersTo": "sign-plaque",
+      "description": "Signature: page sign, zone sign, and number plate, each blue with an inset white keyline.",
+      "html": "<div dir=\"rtl\" class=\"ds-plaques\"><div class=\"ds-page-sign\"><span class=\"ds-word\">المحلات</span><span class=\"ds-sub\">5 محل مسجّل</span></div><span class=\"ds-zone\">حدائق الأهرام</span><span class=\"ds-num\">3</span></div>",
+      "css": ".ds-plaques{display:flex;align-items:center;gap:16px;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-page-sign{display:grid;gap:2px;padding:12px 22px 11px;border-radius:8px;background:var(--color-sign,#0A5677);color:#fff;outline:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-6px}.ds-word{font-size:23px;font-weight:700;line-height:1.1}.ds-sub{font-size:13px;color:var(--color-on-sign-muted,#BFD9E5)}.ds-zone{display:inline-block;padding:4px 12px 5px;border-radius:4px;background:var(--color-sign,#0A5677);color:#fff;font-size:12px;font-weight:500;line-height:1.4;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-2.5px}.ds-num{display:inline-block;min-width:2.1em;padding:4px 10px 5px;border-radius:6px;background:var(--color-sign,#0A5677);color:#fff;font-size:19px;font-weight:650;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-3px}"
+    },
+    {
+      "name": "Filter Tabs",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Status filter above list views; current tab solid blue.",
+      "html": "<nav class=\"ds-tabs\" dir=\"rtl\"><a href=\"#\" aria-current=\"page\">الكل 5</a><a href=\"#\">مستني موافقة 1</a><a href=\"#\">مفعّل 3</a></nav>",
+      "css": ".ds-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-line,#D5DFE3);border-radius:8px;background:var(--color-surface,#fff);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-tabs a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:6px;color:var(--color-ink-soft,#31454D);text-decoration:none;font-size:13px;font-weight:500}.ds-tabs a:hover{background:var(--color-ground,#F1F5F6)}.ds-tabs a:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}.ds-tabs a[aria-current=page]{background:var(--color-sign,#0A5677);color:#fff}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Street Sign You Work Under",
+    "overview": "Mashaweer is set the way Cairo signs its streets: deep enamel blue plates with white lettering and a thin white keyline inset from the edge. The blue is the shell and the voice of action; work happens on white panels laid on a cool, pale blue-grey ground, written in navy ink. Places and counts are not labels, they are plaques: a zone is a small blue street sign, a total is a house-number plate, a page title is a sign hung over the work.\n\nThe interface is dense, calm product UI, Arabic and right to left first. One family (Readex Pro) carries Arabic and Latin; weight, not size, separates names and numbers from everything else. Colour beyond blue only ever means state.",
+    "keyCharacteristics": [
+      "Enamel-blue shell with a white inset keyline; white panels on a cool pale ground.",
+      "Zones, counts, and page titles rendered as miniature sign plaques.",
+      "Blue is the only action colour; green, amber, red are reserved for state.",
+      "One typeface, compact 1.15 ramp, tabular numerals everywhere numbers live.",
+      "Flat: depth comes from tone and the keyline, never shadow."
+    ],
+    "rules": [
+      {
+        "name": "The Blue Speaks Rule",
+        "body": "Enamel blue is the only colour that means \"act\" or \"this is a place\". Never use green or red for a primary button; state colours describe, they do not invite.",
+        "section": "colors"
+      },
+      {
+        "name": "The State-Only Rule",
+        "body": "Green, amber, and red appear only on status: badges, counts awaiting action, messages. No decorative use, no state colour on large surfaces.",
+        "section": "colors"
+      },
+      {
+        "name": "The Heavy-for-Names Rule",
+        "body": "Weight 600 and above is for names, numbers, titles, and the active state. Body copy stays at 400; nothing uses weight for decoration.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number (tables, counts, money, dates, phones) is tabular. Phones and emails are isolated LTR inside RTL text.",
+        "section": "typography"
+      },
+      {
+        "name": "The Enamel Is Flat Rule",
+        "body": "Nothing floats. If a surface needs to stand out, change its tone or give it a keyline; never add box-shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do read every value from `tokens.ts`; add a token there before using a new value.",
+      "Do render zones as zone signs, page titles as page signs, and summary totals as number plates.",
+      "Do keep blue for action and place, and the state pairs for status only.",
+      "Do record money inline under the row, with the computed period echoed back before the submit button.",
+      "Do isolate phones, emails, plates, and dates as LTR runs inside RTL text, in tabular numerals."
+    ],
+    "donts": [
+      "Don't add shadows or floating cards; depth is tone and keyline.",
+      "Don't use green, amber, or red for primary actions or decoration, and don't bring back the retired orange (#E8590C).",
+      "Don't introduce a second typeface or a system display face; Readex Pro carries everything.",
+      "Don't put small labels or kickers above headings; the plaque is the heading.",
+      "Don't use solid red buttons; destructive actions are outlined and turn red only on hover."
+    ]
+  }
+}

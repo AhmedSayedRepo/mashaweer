@@ -1,7 +1,8 @@
-import { Body, Button, ErrorText, Field, Screen, Title, ZonePicker, getSupabase } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { CourierRegister } from '../screens/CourierRegister';
 
 export default function Register() {
   const [plate, setPlate] = useState('');
@@ -21,13 +22,13 @@ export default function Register() {
   }
 
   return (
-    <Screen>
-      <Title>سجّل كطيار</Title>
-      <Body muted>البيانات دي بتروح للإدارة تراجعها. صور البطاقة والرخصة هنطلبها في الخطوة الجاية.</Body>
-      <Field testID="plate-input" label="رقم الموتوسيكل" value={plate} onChangeText={setPlate} />
-      <ZonePicker value={zone} onChange={setZone} />
-      <ErrorText>{error}</ErrorText>
-      <Button testID="register-submit" title="سجّل" onPress={submit} loading={busy} />
-    </Screen>
+    <CourierRegister
+      plate={plate}
+      onPlate={setPlate}
+      zonePicker={<ZonePicker value={zone} onChange={setZone} />}
+      error={error}
+      busy={busy}
+      onSubmit={submit}
+    />
   );
 }

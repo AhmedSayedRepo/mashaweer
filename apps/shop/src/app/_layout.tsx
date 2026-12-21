@@ -1,4 +1,4 @@
-import { AuthProvider, Loading, useAuth } from '@mashaweer/mobile';
+import { AuthProvider, Loading, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -19,10 +19,12 @@ function RootStack() {
 }
 
 export default function RootLayout() {
+  const fontsReady = useAppFonts();
   return (
     <AuthProvider>
-      <StatusBar style="dark" />
-      <RootStack />
+      {/* Every screen hangs from the petrol sign bar, so the status bar text is white. */}
+      <StatusBar style="light" />
+      {fontsReady ? <RootStack /> : <Loading />}
     </AuthProvider>
   );
 }

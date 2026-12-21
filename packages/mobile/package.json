@@ -8,8 +8,10 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
+    "@expo-google-fonts/readex-pro": "*",
     "@react-native-async-storage/async-storage": "*",
     "@supabase/supabase-js": "^2",
+    "expo-font": "*",
     "expo-router": "*",
     "react": "*",
     "react-native": "*"

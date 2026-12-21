@@ -1,8 +1,10 @@
 import { getSupabase, useLoad } from '@mashaweer/mobile';
 import type { Tables } from '@mashaweer/shared';
 
-async function loadCourier(userId: string): Promise<Tables<'couriers'> | null> {
-  const { data } = await getSupabase().from('couriers').select('*').eq('id', userId).maybeSingle();
+export type MyCourier = Tables<'couriers'> & { zone: { name: string } | null };
+
+async function loadCourier(userId: string): Promise<MyCourier | null> {
+  const { data } = await getSupabase().from('couriers').select('*, zone:zones(name)').eq('id', userId).maybeSingle();
   return data;
 }
 

@@ -1,0 +1,76 @@
+import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote, Title, space } from '@mashaweer/mobile';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+
+export type ShopForm = { name: string; category: string; phone: string; address: string };
+
+type Props = {
+  form: ShopForm;
+  onChange: (patch: Partial<ShopForm>) => void;
+  located: boolean;
+  locating: boolean;
+  onLocate: () => void;
+  zonePicker: ReactNode;
+  error: string;
+  busy: boolean;
+  onSubmit: () => void;
+};
+
+export function ShopRegister({ form, onChange, located, locating, onLocate, zonePicker, error, busy, onSubmit }: Props) {
+  return (
+    <Screen sign={{ title: 'مشاوير', sub: 'للمحلات' }}>
+      <View style={{ gap: space[2] }}>
+        <Title>سجّل محلك</Title>
+        <Body muted>بعد التسجيل الإدارة هتكلمك تتفقوا على الاشتراك وتفعّل الحساب.</Body>
+      </View>
+
+      <Panel title="بيانات المحل">
+        <Field testID="shop-name" label="اسم المحل" value={form.name} onChangeText={(name) => onChange({ name })} />
+        <Field
+          testID="shop-category"
+          label="نوع النشاط"
+          placeholder="صيدلية، سوبر ماركت، مطعم..."
+          value={form.category}
+          onChangeText={(category) => onChange({ category })}
+        />
+        <Field
+          testID="shop-phone"
+          label="تليفون المحل (اختياري)"
+          hint="لو مختلف عن رقم موبايلك."
+          keyboardType="phone-pad"
+          ltr
+          value={form.phone}
+          onChangeText={(phone) => onChange({ phone })}
+        />
+      </Panel>
+
+      <Panel title="مكان المحل">
+        <Field
+          testID="shop-address"
+          label="العنوان"
+          placeholder="الشارع، علامة مميزة"
+          value={form.address}
+          onChangeText={(address) => onChange({ address })}
+        />
+        {located ? (
+          <StatusNote tone="success" title="اتحدد مكان المحل">
+            لو اتحركت من المحل، حدده تاني وإنت جوه.
+          </StatusNote>
+        ) : (
+          <Body muted>الطيار هيوصل للمكان ده، فحدده وإنت جوه المحل.</Body>
+        )}
+        <Button
+          testID="use-location"
+          variant="secondary"
+          title={located ? 'حدد المكان تاني' : 'حدد مكان المحل من موبايلي'}
+          onPress={onLocate}
+          loading={locating}
+        />
+        {zonePicker}
+      </Panel>
+
+      <ErrorText>{error}</ErrorText>
+      <Button testID="register-submit" title="سجّل المحل" onPress={onSubmit} loading={busy} />
+    </Screen>
+  );
+}
