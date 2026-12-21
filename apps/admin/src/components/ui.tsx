@@ -37,9 +37,9 @@ export const COURIER_STATUS = {
 export function PageHeader({ title, meta, children }: { title: string; meta?: ReactNode; children?: ReactNode }) {
   return (
     <header className="page-header">
-      <div>
-        <h1>{title}</h1>
-        {meta && <p className="page-meta">{meta}</p>}
+      <div className="sign-plaque page-sign">
+        <h1 className="sign-word">{title}</h1>
+        {meta && <p className="sign-sub">{meta}</p>}
       </div>
       {children}
     </header>

@@ -96,7 +96,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                   actions={
                     <form className="actions">
                       {c.status !== 'approved' && (
-                        <button className="btn btn-quiet btn-sm" formAction={setCourierStatus.bind(null, c.id, 'approved')}>
+                        <button className="btn btn-primary btn-sm" formAction={setCourierStatus.bind(null, c.id, 'approved')}>
                           <Check aria-hidden="true" size={16} />
                           وافق
                         </button>

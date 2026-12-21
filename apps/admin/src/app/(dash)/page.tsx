@@ -32,23 +32,29 @@ export default async function Today() {
 
       <dl className="summary">
         <div>
-          <dt>محلات مفعّلة</dt>
-          <dd className="num">{activeShops}</dd>
-        </div>
-        <div>
-          <dt>طيارين مفعّلين</dt>
-          <dd className="num">{approved.length}</dd>
-        </div>
-        <div>
-          <dt>متاحين دلوقتي</dt>
-          <dd className="num">{available}</dd>
-        </div>
-        <div>
-          <dt>دفعوا رسوم النهارده</dt>
-          <dd className="num">
-            {approved.length - unpaid.length}
-            <span className="summary-of"> من {approved.length}</span>
+          <dd>
+            <span className="num-plate">{activeShops}</span>
           </dd>
+          <dt>محلات مفعّلة</dt>
+        </div>
+        <div>
+          <dd>
+            <span className="num-plate">{approved.length}</span>
+          </dd>
+          <dt>طيارين مفعّلين</dt>
+        </div>
+        <div>
+          <dd>
+            <span className="num-plate">{available}</span>
+          </dd>
+          <dt>متاحين دلوقتي</dt>
+        </div>
+        <div>
+          <dd>
+            <span className="num-plate">{approved.length - unpaid.length}</span>
+            <span className="summary-of">من {approved.length}</span>
+          </dd>
+          <dt>دفعوا رسوم النهارده</dt>
         </div>
       </dl>
 

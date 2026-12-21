@@ -86,7 +86,7 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                   actions={
                     <form className="actions">
                       {s.status !== 'active' && (
-                        <button className="btn btn-quiet btn-sm" formAction={setShopStatus.bind(null, s.id, 'active')}>
+                        <button className="btn btn-primary btn-sm" formAction={setShopStatus.bind(null, s.id, 'active')}>
                           <Check aria-hidden="true" size={16} />
                           فعّل
                         </button>

@@ -2,6 +2,7 @@
 
 import { cairoToday } from '@mashaweer/shared';
 import { useActionState, useId, useState } from 'react';
+import { formatDate } from '@/lib/format';
 import { recordDayPass, recordSubscription, type ActionState } from './actions';
 
 const METHODS = [
@@ -61,6 +62,11 @@ function addDays(iso: string, days: number) {
   const d = new Date(`${iso}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
+}
+
+/** Days covered, counting both the first and the last day. */
+function daysBetween(from: string, to: string) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
 /** A month is 30 days counting the first day: 21 Dec -> 19 Jan. */
@@ -146,6 +152,20 @@ function SubscriptionFields({
         />
       </div>
       <MethodPicker value={initial.method} />
+      <p className="form-echo" aria-live="polite">
+        {starts && ends ? (
+          ends < starts ? (
+            <span className="form-msg-bad">تاريخ النهاية قبل البداية.</span>
+          ) : (
+            <>
+              الاشتراك من <strong>{formatDate(starts)}</strong> لحد <strong>{formatDate(ends)}</strong> (
+              {daysBetween(starts, ends)} يوم)
+            </>
+          )
+        ) : (
+          'اختار تاريخ البداية والنهاية.'
+        )}
+      </p>
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيتسجّل…' : 'سجّل الاشتراك'}

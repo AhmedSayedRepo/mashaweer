@@ -115,7 +115,7 @@ td,
 
 .zone-sign {
   display: inline-block;
-  padding: 3px 10px 4px;
+  padding: 4px 12px 5px;
   border-radius: 4px;
   background: var(--color-sign);
   color: var(--color-on-sign);
@@ -124,7 +124,39 @@ td,
   line-height: 1.4;
   white-space: nowrap;
   outline: 1px solid var(--color-sign-keyline);
+  outline-offset: -2.5px;
+}
+
+/* House-number plaque: counts set the way Cairo numbers its buildings. */
+.num-plate {
+  display: inline-block;
+  min-width: 2.1em;
+  padding: 4px 10px 5px;
+  border-radius: var(--radius-sm);
+  background: var(--color-sign);
+  color: var(--color-on-sign);
+  font-size: var(--text-xl);
+  font-weight: 650;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  outline: 1px solid var(--color-sign-keyline);
   outline-offset: -3px;
+}
+
+.page-sign {
+  justify-items: start;
+  margin: 0;
+  padding: 12px 22px 11px;
+  text-align: start;
+}
+
+.page-sign .sign-word {
+  font-size: var(--text-2xl);
+}
+
+.page-sign .sign-sub {
+  font-size: var(--text-sm);
 }
 
 /* ---------- Shell ---------- */
@@ -145,7 +177,16 @@ td,
   padding: var(--space-5) var(--space-4);
   background: var(--color-sign);
   color: var(--color-on-sign);
-  --color-focus: var(--color-on-sign);
+}
+
+/* The rail is the sign: a white keyline inset from its edge. */
+.rail::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1.5px solid var(--color-sign-keyline);
+  border-radius: var(--radius-md);
+  pointer-events: none;
 }
 
 .rail :focus-visible {
@@ -274,8 +315,11 @@ td,
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-sign-tint);
+  color: var(--color-sign-deep);
 }
 
 .count {
@@ -320,22 +364,29 @@ td,
   border-inline-start: 1px solid var(--color-line);
 }
 
+.summary > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .summary dt {
   font-size: var(--text-sm);
-  color: var(--color-muted);
+  color: var(--color-ink-soft);
+  font-weight: 500;
 }
 
 .summary dd {
-  margin: 2px 0 0;
-  font-size: var(--text-2xl);
-  font-weight: 650;
-  line-height: 1.2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
 }
 
 .summary-of {
-  font-size: var(--text-md);
-  font-weight: 400;
+  font-size: var(--text-sm);
   color: var(--color-muted);
+  white-space: nowrap;
 }
 
 .attention {
@@ -400,9 +451,9 @@ td,
 
 .inline-panel {
   grid-column: 1 / -1;
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-ground);
+  margin: var(--space-1) calc(-1 * var(--space-5)) calc(-1 * var(--space-3));
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  background: var(--color-sign-tint);
 }
 
 .empty {
@@ -452,6 +503,7 @@ td,
   text-decoration: none;
   font-size: var(--text-sm);
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .tabs a:hover {
@@ -482,7 +534,7 @@ td,
   pointer-events: none;
 }
 
-.search input {
+.search input[type='search'] {
   width: 100%;
   padding-inline-start: 36px;
 }
@@ -500,7 +552,7 @@ table.data {
 
 .data th {
   padding: var(--space-3) var(--space-4);
-  background: #f7f8fb;
+  background: var(--color-ground);
   border-bottom: 1px solid var(--color-line);
   color: var(--color-muted);
   font-size: var(--text-sm);
@@ -520,7 +572,7 @@ table.data {
 }
 
 .data tbody tr:hover > td {
-  background: #fafbfd;
+  background: color-mix(in srgb, var(--color-sign-tint) 40%, var(--color-surface));
 }
 
 .data tr.is-open > td {
@@ -824,13 +876,14 @@ input::placeholder {
 
 .record-form {
   display: grid;
-  grid-template-columns: 150px 170px 170px auto;
+  grid-template-columns: 150px 170px 170px max-content;
+  justify-content: start;
   align-items: end;
   gap: var(--space-4);
 }
 
 .record-form-compact {
-  grid-template-columns: 150px auto;
+  grid-template-columns: 150px max-content;
 }
 
 .form-submit {
@@ -839,6 +892,26 @@ input::placeholder {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
+}
+
+.form-echo {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  color: var(--color-ink-soft);
+}
+
+.form-echo strong {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+input[type='date']::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
 }
 
 .form-msg {
@@ -913,8 +986,7 @@ input::placeholder {
   }
 
   .rail {
-    position: sticky;
-    z-index: 10;
+    position: relative;
     height: auto;
     flex-direction: row;
     flex-wrap: wrap;
@@ -951,12 +1023,25 @@ input::placeholder {
   }
 
   .rail-nav ul {
-    display: flex;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .rail-nav a {
+    justify-content: center;
+    gap: 6px;
     min-height: 40px;
+    padding: 0 var(--space-2);
     white-space: nowrap;
+  }
+
+  .nav-count {
+    margin-inline-start: 0;
+  }
+
+  .tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
   }
 
   .content {
@@ -965,6 +1050,13 @@ input::placeholder {
 
   .summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
   }
 
   .summary > div:nth-child(3) {
