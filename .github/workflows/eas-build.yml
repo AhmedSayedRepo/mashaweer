@@ -1,0 +1,105 @@
+name: Android APK (EAS Build)
+
+# Builds installable Android APKs of the shop and courier apps on Expo's servers (free plan).
+# The install link (and a QR code) is on the build's page on expo.dev, and in this run's summary.
+#
+# Runs when:
+#   - started by hand: Actions -> "Android APK (EAS Build)" -> Run workflow (pick an app), or
+#   - a pushed commit's message contains [apk] (both apps) or [apk shop] / [apk courier].
+# Builds are counted against the Expo free plan's monthly allowance, so it never runs on every push.
+# Needs the repository secret EXPO_TOKEN (the same one the Expo preview workflow uses).
+#
+# The APK uses the "preview" update channel, so it picks up JavaScript-only changes from the
+# Expo preview workflow without a rebuild. A rebuild is needed only for native changes
+# (new native modules, permissions, icons, app.json plugins).
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app to build
+        type: choice
+        options: [both, shop, courier]
+        default: both
+  push:
+
+concurrency:
+  group: eas-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_APP: ${{ inputs.app }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            case "$INPUT_APP" in
+              shop) apps='["shop"]' ;;
+              courier) apps='["courier"]' ;;
+              *) apps='["shop","courier"]' ;;
+            esac
+          elif printf '%s' "$MSG" | grep -q '\[apk shop\]'; then apps='["shop"]'
+          elif printf '%s' "$MSG" | grep -q '\[apk courier\]'; then apps='["courier"]'
+          elif printf '%s' "$MSG" | grep -q '\[apk\]'; then apps='["shop","courier"]'
+          else apps='[]'
+          fi
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+          echo "Apps to build: $apps"
+
+  build:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check EXPO_TOKEN
+        if: env.EXPO_TOKEN == ''
+        run: |
+          echo "::error::The EXPO_TOKEN repository secret is not set."
+          exit 1
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build ${{ matrix.app }} APK
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          # --wait keeps this job open until Expo finishes, so the summary can show the install link.
+          npx -y eas-cli@28.5.0 build --platform android --profile preview \
+            --non-interactive --wait --json \
+            --message "$(git log -1 --pretty=%s | head -c 200)" > build.json
+          cat build.json
+          node -e '
+            const out = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
+            const b = Array.isArray(out) ? out[0] : out;
+            const { owner, slug } = require("./app.json").expo;
+            const page = `https://expo.dev/accounts/${owner}/projects/${slug}/builds/${b.id}`;
+            const apk = b.artifacts?.applicationArchiveUrl ?? b.artifacts?.buildUrl ?? "";
+            const lines = [
+              `### ${process.env.APP} APK: ${b.status}`,
+              `Build page (install link + QR code): ${page}`,
+              apk ? `Direct APK download: ${apk}` : "",
+              `Version ${b.appVersion} (build ${b.appBuildVersion}), runtime ${b.runtimeVersion}`,
+            ];
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.filter(Boolean).join("\n\n") + "\n");
+            console.log(lines.join("\n"));
+            if (b.status !== "FINISHED") process.exit(1);
+          '
+        env:
+          APP: ${{ matrix.app }}

@@ -11,7 +11,10 @@
     "@expo-google-fonts/readex-pro": "*",
     "@react-native-async-storage/async-storage": "*",
     "@supabase/supabase-js": "^2",
+    "expo-constants": "*",
+    "expo-device": "*",
     "expo-font": "*",
+    "expo-notifications": "*",
     "expo-router": "*",
     "react": "*",
     "react-native": "*"

@@ -19,7 +19,13 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.mashaweer.shop"
+      "package": "com.mashaweer.shop",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -42,6 +48,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "مشاوير محتاج مكان المحل عشان الطيارين القريبين يوصلوله."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A5677"
         }
       ]
     ],

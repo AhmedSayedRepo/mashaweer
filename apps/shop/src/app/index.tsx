@@ -1,7 +1,7 @@
-import { Body, Button, Loading, Screen, StatusNote, callPhone, colors, font, fontSize, getSupabase, signOut, space, useMyProfile } from '@mashaweer/mobile';
+import { Body, Button, Loading, Screen, StatusNote, callPhone, colors, font, fontSize, getSupabase, registerForPush, signOut, space, useMyProfile } from '@mashaweer/mobile';
 import { errorMessageAr, isActiveOrder, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useShopOrders } from '../lib/orders';
 import { ShopHome } from '../screens/ShopHome';
@@ -16,6 +16,11 @@ export default function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [error, setError] = useState('');
+
+  // Courier accepted / picked up / delivered alerts. Works in the APK, not in Expo Go.
+  useEffect(() => {
+    if (active) registerForPush();
+  }, [active]);
 
   if (profileLoading || loading) return <Loading />;
 

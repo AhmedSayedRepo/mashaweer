@@ -1,9 +1,9 @@
-import { getSupabase } from '@mashaweer/mobile';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
+import { getSupabase } from './supabase';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -15,8 +15,9 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Registers this phone for order notifications. Returns false where push can't work:
- * Expo Go on Android (since SDK 53), simulators, or when the courier says no.
+ * Registers this phone for order notifications (courier: new orders; shop: courier accepted,
+ * picked up, delivered). Returns false where push can't work: Expo Go on Android (since SDK 53),
+ * simulators, an APK built without Firebase (google-services.json), or when the user says no.
  */
 export async function registerForPush(): Promise<boolean> {
   if (!Device.isDevice || Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return false;
