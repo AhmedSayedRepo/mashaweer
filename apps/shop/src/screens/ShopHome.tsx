@@ -1,5 +1,6 @@
 import { Body, Button, InfoRow, Panel, Screen, StatusNote, Title, ZoneSign, daysAr, formatDate, space } from '@mashaweer/mobile';
 import { subscriptionState } from '@mashaweer/shared';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
@@ -9,7 +10,7 @@ const STATUS = {
     title: 'مستنيين تفعيل المحل',
     text: 'طلبك وصل للإدارة. هنكلمك نتفق على الاشتراك ونفعّل الحساب.',
   },
-  active: { tone: 'success', title: 'المحل مفعّل', text: 'طلب الطيار جاي في التحديث الجاي.' },
+  active: { tone: 'success', title: 'المحل مفعّل', text: 'تقدر تطلب طيار لأي أوردر.' },
   suspended: { tone: 'danger', title: 'حساب المحل موقوف', text: 'كلّم الإدارة عشان تعرف السبب وترجّع الحساب.' },
 } as const;
 
@@ -19,9 +20,11 @@ type Props = {
   onRefresh: () => void;
   onSignOut: () => void;
   today?: string;
+  onRequest?: () => void;
+  orders?: ReactNode;
 };
 
-export function ShopHome({ shop, subscription, onRefresh, onSignOut, today }: Props) {
+export function ShopHome({ shop, subscription, onRefresh, onSignOut, today, onRequest, orders }: Props) {
   const status = STATUS[shop.status];
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   return (
@@ -31,9 +34,15 @@ export function ShopHome({ shop, subscription, onRefresh, onSignOut, today }: Pr
         {shop.zone ? <ZoneSign name={shop.zone.name} /> : null}
       </View>
 
-      <StatusNote testID="shop-status" tone={status.tone} title={status.title}>
-        {status.text}
-      </StatusNote>
+      {shop.status === 'active' && onRequest && sub.kind !== 'expired' && sub.kind !== 'none' ? (
+        <Button testID="request-courier" title="اطلب طيار" onPress={onRequest} />
+      ) : (
+        <StatusNote testID="shop-status" tone={status.tone} title={status.title}>
+          {status.text}
+        </StatusNote>
+      )}
+
+      {orders}
 
       <Panel title="الاشتراك">
         {sub.kind === 'none' ? (

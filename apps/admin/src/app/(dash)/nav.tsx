@@ -1,11 +1,12 @@
 'use client';
 
-import { Bike, CalendarCheck, Store } from 'lucide-react';
+import { Bike, CalendarCheck, Package, Store } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const ITEMS = [
   { href: '/', label: 'النهارده', Icon: CalendarCheck },
+  { href: '/orders', label: 'الأوردرات', Icon: Package },
   { href: '/shops', label: 'المحلات', Icon: Store },
   { href: '/couriers', label: 'الطيارين', Icon: Bike },
 ] as const;

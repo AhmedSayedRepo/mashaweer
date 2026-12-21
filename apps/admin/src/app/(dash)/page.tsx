@@ -1,15 +1,22 @@
-import { Check, CircleCheckBig } from 'lucide-react';
+import { Bike, Check, CircleCheckBig, Store } from 'lucide-react';
+import { isStaleOrder } from '@mashaweer/shared';
+import { AutoRefresh } from '@/components/auto-refresh';
+import { OrderItem } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { formatWeekday, subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { InlineDisclosure } from '@/components/disclosure';
-import { setCourierStatus, setShopStatus } from '../actions';
+import { setCourierStatus, setShopStatus, setUserRole } from '../actions';
 import { DayPassForm, SubscriptionForm } from '../forms';
 
 export default async function Today() {
   const net = await getNetwork();
-  const { shops, couriers, today, latestSub, paidToday } = net;
+  const { shops, couriers, today, latestSub, paidToday, unregistered } = net;
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+  const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
+  const openOrders = net.orders.filter((o) => o.status === 'requested' || o.status === 'accepted' || o.status === 'picked_up').length;
 
   const pendingShops = shops.filter((s) => s.status === 'pending');
   const pendingCouriers = couriers.filter((c) => c.status === 'pending');
@@ -23,10 +30,11 @@ export default async function Today() {
   const activeShops = shops.filter((s) => s.status === 'active').length;
   const available = approved.filter((c) => c.is_available).length;
   const joinCount = pendingShops.length + pendingCouriers.length;
-  const nothingToDo = joinCount + subsDue.length + unpaid.length === 0;
+  const nothingToDo = joinCount + subsDue.length + unpaid.length + stale.length + unregistered.length === 0;
 
   return (
     <>
+      <AutoRefresh seconds={30} />
       <PageHeader title="النهارده" meta={formatWeekday(today)} />
       <LoadError show={!!net.error} />
 
@@ -51,6 +59,12 @@ export default async function Today() {
         </div>
         <div>
           <dd>
+            <span className="num-plate">{openOrders}</span>
+          </dd>
+          <dt>أوردرات شغالة</dt>
+        </div>
+        <div>
+          <dd>
             <span className="num-plate">{approved.length - unpaid.length}</span>
             <span className="summary-of">من {approved.length}</span>
           </dd>
@@ -68,6 +82,20 @@ export default async function Today() {
         </section>
       ) : (
         <div className="attention">
+          {stale.length > 0 && (
+            <section className="panel" aria-labelledby="stale-h">
+              <h2 id="stale-h">
+                أوردرات محدش قبلها من 3 دقايق <span className="count">{stale.length}</span>
+              </h2>
+              <p className="muted">كلّم الطيارين المتاحين في المنطقة، أو كلّم المحل.</p>
+              <ul className="items">
+                {stale.map((o) => (
+                  <OrderItem key={o.id} order={o} now={now} />
+                ))}
+              </ul>
+            </section>
+          )}
+
           {joinCount > 0 && (
             <section className="panel" aria-labelledby="join-h">
               <h2 id="join-h">
@@ -109,6 +137,38 @@ export default async function Today() {
                         <Check aria-hidden="true" size={16} />
                         وافق على الطيار
                       </button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {unregistered.length > 0 && (
+            <section className="panel" aria-labelledby="unreg-h">
+              <h2 id="unreg-h">
+                حسابات دخلت ومسجّلتش <span className="count">{unregistered.length}</span>
+              </h2>
+              <p className="muted">غالبا حد فتح التطبيق الغلط أول مرة. لو الرقم ده لطيار وداخل كمحل (أو العكس)، غيّر نوع الحساب وهو يسجّل من التطبيق الصح.</p>
+              <ul className="items">
+                {unregistered.map((p) => (
+                  <li key={p.id} className="item">
+                    <div className="item-main">
+                      <span className="item-kind">{p.role === 'shop' ? 'محل' : 'طيار'}</span>
+                      <Phone value={p.phone} />
+                    </div>
+                    <form className="item-action">
+                      {p.role === 'shop' ? (
+                        <button className="btn btn-quiet btn-sm" formAction={setUserRole.bind(null, p.id, 'courier')}>
+                          <Bike aria-hidden="true" size={16} />
+                          خليه طيار
+                        </button>
+                      ) : (
+                        <button className="btn btn-quiet btn-sm" formAction={setUserRole.bind(null, p.id, 'shop')}>
+                          <Store aria-hidden="true" size={16} />
+                          خليه محل
+                        </button>
+                      )}
                     </form>
                   </li>
                 ))}

@@ -37,6 +37,21 @@
           "supportsRTL": true,
           "forcesRTL": true
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "مشاوير بيستخدم موقعك عشان يوريك الأوردرات القريبة ويبعت مكانك للمحل وإنت شايل الأوردر.",
+          "locationAlwaysAndWhenInUsePermission": "مشاوير بيبعت موقعك وإنت في الوردية حتى والشاشة مقفولة، عشان المحل يتابع الأوردر.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0A5677"
+        }
       ]
     ],
     "experiments": {

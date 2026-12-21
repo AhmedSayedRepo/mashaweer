@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { formatDistanceAr, formatEgp, isStaleOrder, minutesAgoAr, parseLatLng } from './orders';
+
+const now = Date.parse('2026-12-21T12:00:00Z');
+
+describe('isStaleOrder', () => {
+  it('flags a requested order after 3 minutes', () => {
+    expect(isStaleOrder('requested', '2026-12-21T11:57:00Z', now)).toBe(true);
+    expect(isStaleOrder('requested', '2026-12-21T11:57:30Z', now)).toBe(false);
+  });
+  it('never flags an accepted order', () => {
+    expect(isStaleOrder('accepted', '2026-12-21T10:00:00Z', now)).toBe(false);
+  });
+});
+
+describe('formatting', () => {
+  it('formats distances', () => {
+    expect(formatDistanceAr(347)).toBe('350 م');
+    expect(formatDistanceAr(2380)).toBe('2.4 كم');
+    expect(formatDistanceAr(null)).toBe('');
+  });
+  it('formats money', () => {
+    expect(formatEgp(25)).toBe('25 جنيه');
+    expect(formatEgp('12.50')).toBe('12.5 جنيه');
+  });
+  it('says how long ago', () => {
+    expect(minutesAgoAr('2026-12-21T11:59:40Z', now)).toBe('دلوقتي');
+    expect(minutesAgoAr('2026-12-21T11:58:00Z', now)).toBe('من دقيقتين');
+    expect(minutesAgoAr('2026-12-21T11:55:00Z', now)).toBe('من 5 دقايق');
+    expect(minutesAgoAr('2026-12-21T10:50:00Z', now)).toBe('من ساعة و 10 دقايق');
+  });
+});
+
+describe('parseLatLng', () => {
+  it('reads plain coordinates, also with Arabic digits', () => {
+    expect(parseLatLng('29.9770, 31.0870')).toEqual({ lat: 29.977, lng: 31.087 });
+    expect(parseLatLng('٢٩٫٩٧٧, ٣١٫٠٨٧')).toEqual({ lat: 29.977, lng: 31.087 });
+  });
+  it('reads Google Maps links', () => {
+    expect(parseLatLng('https://www.google.com/maps/@29.9771,31.0871,17z')).toEqual({ lat: 29.9771, lng: 31.0871 });
+    expect(parseLatLng('https://maps.google.com/?q=29.98,31.09')).toEqual({ lat: 29.98, lng: 31.09 });
+  });
+  it('gives up on short links and text', () => {
+    expect(parseLatLng('https://maps.app.goo.gl/abc')).toBeNull();
+    expect(parseLatLng('شارع 9')).toBeNull();
+  });
+});

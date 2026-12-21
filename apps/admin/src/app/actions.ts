@@ -78,3 +78,16 @@ export async function recordDayPass(_prev: ActionState, form: FormData): Promise
   revalidatePath('/', 'layout');
   return { ok: 'اتسجّلت رسوم النهارده.' };
 }
+
+export async function cancelOrder(orderId: string) {
+  const supabase = await adminClient();
+  await supabase.rpc('cancel_order', { p_order: orderId });
+  revalidatePath('/', 'layout');
+}
+
+/** Fixes an account whose first login happened in the wrong app (see admin_set_user_role). */
+export async function setUserRole(userId: string, role: 'shop' | 'courier') {
+  const supabase = await adminClient();
+  await supabase.rpc('admin_set_user_role', { p_user: userId, p_role: role });
+  revalidatePath('/', 'layout');
+}

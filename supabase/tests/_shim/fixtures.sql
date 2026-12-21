@@ -38,11 +38,12 @@ begin
   values (v_shop, 2500, public.cairo_today() - 5, public.cairo_today() + 25, 'cash'),
          (v_shop2, 2500, public.cairo_today() - 5, public.cairo_today() + 25, 'cash');
 
-  insert into public.couriers (id, plate_number, zone_id, status) values
-    (v_c1, 'م ط 123', v_zone, 'approved'),
-    (v_c2, 'م ط 456', v_zone, 'approved'),
-    (v_cfar, 'م ط 789', v_zone, 'approved'),
-    (v_cother, 'ف ي 111', v_zone2, 'approved');
+  insert into public.couriers (id, plate_number, zone_id, status, is_available) values
+    (v_c1, 'م ط 123', v_zone, 'approved', true),
+    (v_c2, 'م ط 456', v_zone, 'approved', true),
+    (v_cfar, 'م ط 789', v_zone, 'approved', true),
+    (v_cother, 'ف ي 111', v_zone2, 'approved', true);
+  update public.profiles set full_name = 'محمود' where id = v_c1;
 
   insert into public.courier_day_passes (courier_id, pass_date, amount_egp)
   select unnest(array[v_c1, v_c2, v_cfar, v_cother]), public.cairo_today(), 50;

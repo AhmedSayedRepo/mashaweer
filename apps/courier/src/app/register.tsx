@@ -5,17 +5,23 @@ import { useState } from 'react';
 import { CourierRegister } from '../screens/CourierRegister';
 
 export default function Register() {
+  const [name, setName] = useState('');
   const [plate, setPlate] = useState('');
   const [zone, setZone] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function submit() {
+    if (name.trim().length < 2) return setError('اكتب اسمك.');
     if (!plate.trim()) return setError('اكتب رقم الموتوسيكل.');
     if (!zone) return setError('اختار المنطقة اللي هتشتغل فيها.');
     setBusy(true);
     setError('');
     const { error } = await getSupabase().rpc('register_courier', { p_plate: plate.trim(), p_zone: zone });
+    if (!error) {
+      const { data } = await getSupabase().auth.getUser();
+      if (data.user) await getSupabase().from('profiles').update({ full_name: name.trim() }).eq('id', data.user.id);
+    }
     setBusy(false);
     if (error) return setError(errorMessageAr(error));
     router.replace('/');
@@ -23,6 +29,8 @@ export default function Register() {
 
   return (
     <CourierRegister
+      name={name}
+      onName={setName}
       plate={plate}
       onPlate={setPlate}
       zonePicker={<ZonePicker value={zone} onChange={setZone} />}

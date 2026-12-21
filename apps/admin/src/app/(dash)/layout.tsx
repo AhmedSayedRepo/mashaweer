@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react';
 import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
-import { subscriptionState } from '@mashaweer/shared';
+import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
 import { signOut } from '../actions';
 import { Nav } from './nav';
 
@@ -31,6 +31,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     (s) => s.status === 'active' && subscriptionState(net.latestSub.get(s.id) ?? null, net.today).kind !== 'active',
   ).length;
   const unpaid = net.couriers.filter((c) => c.status === 'approved' && !net.paidToday.has(c.id)).length;
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
+  const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now)).length;
 
   return (
     <div className="shell">
@@ -39,7 +42,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <span className="sign-word">مشاوير</span>
           <span className="sign-sub">لوحة الإدارة</span>
         </div>
-        <Nav counts={{ '/': pendingShops + pendingCouriers + subsDue + unpaid, '/shops': pendingShops, '/couriers': pendingCouriers }} />
+        <Nav
+          counts={{
+            '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + net.unregistered.length,
+            '/orders': stale,
+            '/shops': pendingShops,
+            '/couriers': pendingCouriers,
+          }}
+        />
         <div className="rail-account">
           <bdi dir="ltr" className="rail-email" title={user.email}>
             {user.email}
