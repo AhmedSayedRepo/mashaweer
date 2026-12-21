@@ -27,7 +27,7 @@ Shops pay a fixed monthly subscription (2,000–3,000 EGP, any shop size) instea
 - Orders and live tracking exist in the database but are not in the admin yet.
 
 ## Brand Commitments
-- Name: مشاوير. Brand colour: enamel blue (#163E8C), from the Cairo street-sign direction Ahmed chose on 2026-12-21. It replaces the earlier orange (#E8590C); the shop and courier apps move to it when they adopt the shared tokens.
+- Name: مشاوير. Brand colour: petrol-blue enamel (#0A5677). Ahmed chose the Cairo street-sign direction on 2026-12-21, then picked the petrol shade over the first darker navy (#163E8C) the same day. It replaces the earlier orange (#E8590C); the shop and courier apps move to it when they adopt the shared tokens.
 - Voice: plain, friendly Egyptian Arabic ("مستني موافقة", "سجّل اشتراك").
 
 ## Evidence on Hand

@@ -6,47 +6,47 @@
     "colorMeta": {
       "sign": {
         "role": "primary",
-        "displayName": "Enamel Blue",
-        "canonical": "oklch(38.6% 0.138 262)",
+        "displayName": "Petrol Enamel",
+        "canonical": "oklch(42.8% 0.086 234)",
         "tonalRamp": [
-          "#010923",
-          "#0E234B",
-          "#223F78",
-          "#375EA8",
-          "#5781CD",
-          "#81A5E6",
-          "#ADCAFE",
-          "#DAF0FF"
+          "#000710",
+          "#002333",
+          "#0F425B",
+          "#246585",
+          "#5388A5",
+          "#83ABC3",
+          "#B3CFE1",
+          "#E0F2FD"
         ]
       },
       "sign-deep": {
         "role": "primary",
-        "displayName": "Night Enamel",
-        "canonical": "oklch(32.0% 0.113 262)",
+        "displayName": "Night Petrol",
+        "canonical": "oklch(34.7% 0.069 234)",
         "tonalRamp": [
-          "#020A1F",
-          "#122445",
-          "#28416F",
-          "#40609C",
-          "#6082C0",
-          "#88A5DB",
-          "#B2CAF5",
-          "#DDEFFF"
+          "#00070E",
+          "#08222F",
+          "#1D4255",
+          "#34647E",
+          "#5D869E",
+          "#8AAABD",
+          "#B8CEDC",
+          "#E3F1FA"
         ]
       },
       "sign-tint": {
         "role": "primary",
         "displayName": "Enamel Wash",
-        "canonical": "oklch(94.8% 0.016 263)",
+        "canonical": "oklch(95.1% 0.014 224)",
         "tonalRamp": [
-          "#0A0B0E",
-          "#23252A",
-          "#3F4249",
-          "#5D616A",
-          "#7E828C",
-          "#A1A5AD",
-          "#C6C9CF",
-          "#ECEEF3"
+          "#040607",
+          "#1B2022",
+          "#373E42",
+          "#565F64",
+          "#798286",
+          "#9FA6A9",
+          "#C6CBCE",
+          "#ECEFF0"
         ]
       },
       "on-sign": {
@@ -67,106 +67,106 @@
       "on-sign-muted": {
         "role": "primary",
         "displayName": "Faded Lettering",
-        "canonical": "oklch(87.4% 0.036 263)",
+        "canonical": "oklch(87.0% 0.032 227)",
         "tonalRamp": [
-          "#080B12",
-          "#202530",
-          "#3A4251",
-          "#576275",
-          "#788397",
-          "#9CA5B7",
-          "#C2C9D7",
-          "#E9EFF9"
+          "#020709",
+          "#162126",
+          "#2F4047",
+          "#4B616C",
+          "#70848D",
+          "#98A8AF",
+          "#C1CDD2",
+          "#E9F0F3"
         ]
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Navy Ink",
-        "canonical": "oklch(22.2% 0.052 263)",
+        "displayName": "Petrol Ink",
+        "canonical": "oklch(24.4% 0.029 227)",
         "tonalRamp": [
-          "#070B14",
-          "#1D2534",
-          "#374257",
-          "#53617D",
-          "#7483A0",
-          "#98A5BE",
-          "#BFCADE",
-          "#E7EFFE"
+          "#030609",
+          "#172126",
+          "#314046",
+          "#4D616A",
+          "#71848C",
+          "#99A7AE",
+          "#C2CCD1",
+          "#E9F0F3"
         ]
       },
       "ink-soft": {
         "role": "neutral",
         "displayName": "Soft Ink",
-        "canonical": "oklch(37.2% 0.048 264)",
+        "canonical": "oklch(37.7% 0.029 225)",
         "tonalRamp": [
-          "#070B14",
-          "#1E2533",
-          "#384256",
-          "#54617B",
-          "#75839E",
-          "#99A5BC",
-          "#C0C9DC",
-          "#E8EFFD"
+          "#030608",
+          "#172125",
+          "#314046",
+          "#4D6169",
+          "#71848B",
+          "#99A7AD",
+          "#C2CDD1",
+          "#E9F0F2"
         ]
       },
       "muted": {
         "role": "neutral",
         "displayName": "Slate Muted",
-        "canonical": "oklch(51.3% 0.042 265)",
+        "canonical": "oklch(51.2% 0.024 223)",
         "tonalRamp": [
-          "#080B13",
-          "#1F2531",
-          "#3A4253",
-          "#566178",
-          "#77829A",
-          "#9BA5BA",
-          "#C1C9DA",
-          "#E9EFFB"
+          "#030608",
+          "#182124",
+          "#333F44",
+          "#506167",
+          "#748389",
+          "#9BA7AC",
+          "#C3CCD0",
+          "#EAF0F2"
         ]
       },
       "line": {
         "role": "neutral",
         "displayName": "Hairline",
-        "canonical": "oklch(89.9% 0.015 261)",
+        "canonical": "oklch(89.7% 0.012 224)",
         "tonalRamp": [
-          "#0A0B0E",
-          "#232529",
-          "#3F4248",
-          "#5D6169",
-          "#7E838B",
-          "#A1A5AC",
-          "#C6C9CF",
-          "#ECEFF3"
+          "#040607",
+          "#1C2022",
+          "#383E41",
+          "#575F62",
+          "#7A8285",
+          "#A0A6A8",
+          "#C7CBCD",
+          "#ECEFF0"
         ]
       },
       "line-strong": {
         "role": "neutral",
         "displayName": "Strong Hairline",
-        "canonical": "oklch(80.8% 0.025 260)",
+        "canonical": "oklch(80.7% 0.020 226)",
         "tonalRamp": [
-          "#090B10",
-          "#21252C",
-          "#3C424C",
-          "#5A626F",
-          "#7A8391",
-          "#9EA6B1",
-          "#C4CAD3",
-          "#EAEFF6"
+          "#040608",
+          "#192124",
+          "#353F43",
+          "#526066",
+          "#768388",
+          "#9CA6AB",
+          "#C5CCCF",
+          "#EBEFF1"
         ]
       },
       "ground": {
         "role": "neutral",
         "displayName": "Cool Ground",
-        "canonical": "oklch(96.7% 0.006 265)",
+        "canonical": "oklch(96.7% 0.004 214)",
         "tonalRamp": [
-          "#0B0B0C",
-          "#242527",
-          "#414244",
-          "#606164",
-          "#818286",
-          "#A4A5A8",
-          "#C8C9CB",
-          "#EEEEF0"
+          "#050606",
+          "#1E2020",
+          "#3B3E3E",
+          "#5B5E5F",
+          "#7E8181",
+          "#A3A5A6",
+          "#C9CBCB",
+          "#EDEFEF"
         ]
       },
       "surface": {
@@ -363,7 +363,7 @@
       "refersTo": "button-primary",
       "description": "The one action colour: approve, record, save.",
       "html": "<button class=\"ds-btn ds-btn-primary\">سجّل الاشتراك</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:var(--radius-md,8px);font:inherit;font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:focus-visible{outline:2px solid var(--color-sign,#163E8C);outline-offset:2px}.ds-btn-primary{background:var(--color-sign,#163E8C);color:var(--color-on-sign,#fff)}.ds-btn-primary:hover{background:var(--color-sign-deep,#0F2E6B)}"
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid transparent;border-radius:var(--radius-md,8px);font:inherit;font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}.ds-btn-primary{background:var(--color-sign,#0A5677);color:var(--color-on-sign,#fff)}.ds-btn-primary:hover{background:var(--color-sign-deep,#073F58)}"
     },
     {
       "name": "Quiet Button",
@@ -371,7 +371,7 @@
       "refersTo": "button-quiet",
       "description": "Secondary and cancel actions.",
       "html": "<button class=\"ds-btn-quiet\">إلغاء</button>",
-      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--color-line-strong,#B7C1D1);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#0E1A33);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:border-color 160ms ease-out}.ds-btn-quiet:hover{border-color:var(--color-sign,#163E8C);color:var(--color-sign,#163E8C)}.ds-btn-quiet:focus-visible{outline:2px solid var(--color-sign,#163E8C);outline-offset:2px}"
+      "css": ".ds-btn-quiet{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--color-line-strong,#B3C3CA);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#10232B);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:border-color 160ms ease-out}.ds-btn-quiet:hover{border-color:var(--color-sign,#0A5677);color:var(--color-sign,#0A5677)}.ds-btn-quiet:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}"
     },
     {
       "name": "Danger Button",
@@ -379,7 +379,7 @@
       "refersTo": "button-danger",
       "description": "Suspend and destructive actions; outlined, red fill only on hover.",
       "html": "<button class=\"ds-btn-danger\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/></svg>أوقف</button>",
-      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--color-line,#D8DEE8);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-danger,#B3261E);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn-danger:hover{background:var(--color-danger-bg,#FBEAE8);border-color:var(--color-danger,#B3261E)}.ds-btn-danger:focus-visible{outline:2px solid var(--color-sign,#163E8C);outline-offset:2px}"
+      "css": ".ds-btn-danger{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border:1px solid var(--color-line,#D5DFE3);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-danger,#B3261E);font-family:'Readex Pro Variable',system-ui,sans-serif;font-weight:600;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn-danger:hover{background:var(--color-danger-bg,#FBEAE8);border-color:var(--color-danger,#B3261E)}.ds-btn-danger:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}"
     },
     {
       "name": "Text Field",
@@ -387,7 +387,7 @@
       "refersTo": "input",
       "description": "Labelled field with an inline unit suffix.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">المبلغ</span><span class=\"ds-affix\"><input class=\"ds-input\" type=\"number\" value=\"2500\"><span>ج.م</span></span></label>",
-      "css": ".ds-field{display:grid;gap:6px;direction:rtl;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-field-label{font-size:13px;font-weight:500;color:var(--color-ink-soft,#33405A)}.ds-affix{position:relative;display:flex;align-items:center}.ds-affix span{position:absolute;inset-inline-end:12px;color:var(--color-muted,#5B6780);font-size:13px}.ds-input{width:100%;min-height:40px;padding:0 12px;padding-inline-end:44px;border:1px solid var(--color-line-strong,#B7C1D1);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#0E1A33);font:inherit;font-variant-numeric:tabular-nums}.ds-input:hover{border-color:var(--color-muted,#5B6780)}.ds-input:focus-visible{outline:2px solid var(--color-sign,#163E8C);outline-offset:0;border-color:var(--color-sign,#163E8C)}"
+      "css": ".ds-field{display:grid;gap:6px;direction:rtl;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-field-label{font-size:13px;font-weight:500;color:var(--color-ink-soft,#31454D)}.ds-affix{position:relative;display:flex;align-items:center}.ds-affix span{position:absolute;inset-inline-end:12px;color:var(--color-muted,#586A71);font-size:13px}.ds-input{width:100%;min-height:40px;padding:0 12px;padding-inline-end:44px;border:1px solid var(--color-line-strong,#B3C3CA);border-radius:var(--radius-md,8px);background:var(--color-surface,#fff);color:var(--color-ink,#10232B);font:inherit;font-variant-numeric:tabular-nums}.ds-input:hover{border-color:var(--color-muted,#586A71)}.ds-input:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:0;border-color:var(--color-sign,#0A5677)}"
     },
     {
       "name": "Rail Navigation",
@@ -395,7 +395,7 @@
       "refersTo": "nav-item",
       "description": "The blue rail is the sign: keyline inset, white chip for the current page, amber counts for pending work.",
       "html": "<nav class=\"ds-rail\" dir=\"rtl\"><a href=\"#\" aria-current=\"page\">النهارده<span class=\"ds-nav-count\">6</span></a><a href=\"#\">المحلات<span class=\"ds-nav-count\">1</span></a><a href=\"#\">الطيارين</a></nav>",
-      "css": ".ds-rail{position:relative;display:grid;gap:4px;width:240px;padding:20px 16px;background:var(--color-sign,#163E8C);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-rail::after{content:'';position:absolute;inset:6px;border:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));border-radius:8px;pointer-events:none}.ds-rail a{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--color-on-sign,#fff);text-decoration:none;font-weight:500;transition:background-color 160ms ease-out}.ds-rail a:hover{background:rgba(255,255,255,.1)}.ds-rail a:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-rail a[aria-current=page]{background:var(--color-surface,#fff);color:var(--color-sign,#163E8C);font-weight:650}.ds-nav-count{margin-inline-start:auto;min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-warning-bg,#FDF2DE);color:var(--color-warning,#9A5B00);font-size:12px;font-weight:650;line-height:22px;text-align:center}"
+      "css": ".ds-rail{position:relative;display:grid;gap:4px;width:240px;padding:20px 16px;background:var(--color-sign,#0A5677);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-rail::after{content:'';position:absolute;inset:6px;border:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));border-radius:8px;pointer-events:none}.ds-rail a{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--color-on-sign,#fff);text-decoration:none;font-weight:500;transition:background-color 160ms ease-out}.ds-rail a:hover{background:rgba(255,255,255,.1)}.ds-rail a:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-rail a[aria-current=page]{background:var(--color-surface,#fff);color:var(--color-sign,#0A5677);font-weight:650}.ds-nav-count{margin-inline-start:auto;min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-warning-bg,#FDF2DE);color:var(--color-warning,#9A5B00);font-size:12px;font-weight:650;line-height:22px;text-align:center}"
     },
     {
       "name": "Status Badges",
@@ -411,7 +411,7 @@
       "refersTo": "panel",
       "description": "White work panel with a wash heading band and count chip; flat.",
       "html": "<section class=\"ds-panel\" dir=\"rtl\"><h2>طلبات انضمام <span class=\"ds-count\">2</span></h2><div class=\"ds-row\">سوبر ماركت الريحان</div><div class=\"ds-row\">مخبز النور</div></section>",
-      "css": ".ds-panel{background:var(--color-surface,#fff);border:1px solid var(--color-line,#D8DEE8);border-radius:12px;font-family:'Readex Pro Variable',system-ui,sans-serif;color:var(--color-ink,#0E1A33)}.ds-panel h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 20px;border-bottom:1px solid var(--color-line,#D8DEE8);border-radius:12px 12px 0 0;background:var(--color-sign-tint,#E8EEF9);color:var(--color-sign-deep,#0F2E6B);font-size:16px;font-weight:600}.ds-count{min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-ground,#F2F4F8);color:var(--color-ink-soft,#33405A);font-size:12px;font-weight:650;line-height:22px;text-align:center}.ds-row{padding:12px 20px;font-weight:600}.ds-row+.ds-row{border-top:1px solid var(--color-line,#D8DEE8)}"
+      "css": ".ds-panel{background:var(--color-surface,#fff);border:1px solid var(--color-line,#D5DFE3);border-radius:12px;font-family:'Readex Pro Variable',system-ui,sans-serif;color:var(--color-ink,#10232B)}.ds-panel h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 20px;border-bottom:1px solid var(--color-line,#D5DFE3);border-radius:12px 12px 0 0;background:var(--color-sign-tint,#E5F1F6);color:var(--color-sign-deep,#073F58);font-size:16px;font-weight:600}.ds-count{min-width:24px;padding:0 7px;border-radius:999px;background:var(--color-ground,#F1F5F6);color:var(--color-ink-soft,#31454D);font-size:12px;font-weight:650;line-height:22px;text-align:center}.ds-row{padding:12px 20px;font-weight:600}.ds-row+.ds-row{border-top:1px solid var(--color-line,#D5DFE3)}"
     },
     {
       "name": "Sign Plaques",
@@ -419,7 +419,7 @@
       "refersTo": "sign-plaque",
       "description": "Signature: page sign, zone sign, and number plate, each blue with an inset white keyline.",
       "html": "<div dir=\"rtl\" class=\"ds-plaques\"><div class=\"ds-page-sign\"><span class=\"ds-word\">المحلات</span><span class=\"ds-sub\">5 محل مسجّل</span></div><span class=\"ds-zone\">حدائق الأهرام</span><span class=\"ds-num\">3</span></div>",
-      "css": ".ds-plaques{display:flex;align-items:center;gap:16px;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-page-sign{display:grid;gap:2px;padding:12px 22px 11px;border-radius:8px;background:var(--color-sign,#163E8C);color:#fff;outline:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-6px}.ds-word{font-size:23px;font-weight:700;line-height:1.1}.ds-sub{font-size:13px;color:var(--color-on-sign-muted,#C9D6EE)}.ds-zone{display:inline-block;padding:4px 12px 5px;border-radius:4px;background:var(--color-sign,#163E8C);color:#fff;font-size:12px;font-weight:500;line-height:1.4;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-2.5px}.ds-num{display:inline-block;min-width:2.1em;padding:4px 10px 5px;border-radius:6px;background:var(--color-sign,#163E8C);color:#fff;font-size:19px;font-weight:650;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-3px}"
+      "css": ".ds-plaques{display:flex;align-items:center;gap:16px;font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-page-sign{display:grid;gap:2px;padding:12px 22px 11px;border-radius:8px;background:var(--color-sign,#0A5677);color:#fff;outline:1.5px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-6px}.ds-word{font-size:23px;font-weight:700;line-height:1.1}.ds-sub{font-size:13px;color:var(--color-on-sign-muted,#BFD9E5)}.ds-zone{display:inline-block;padding:4px 12px 5px;border-radius:4px;background:var(--color-sign,#0A5677);color:#fff;font-size:12px;font-weight:500;line-height:1.4;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-2.5px}.ds-num{display:inline-block;min-width:2.1em;padding:4px 10px 5px;border-radius:6px;background:var(--color-sign,#0A5677);color:#fff;font-size:19px;font-weight:650;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;outline:1px solid var(--color-sign-keyline,rgba(255,255,255,.55));outline-offset:-3px}"
     },
     {
       "name": "Filter Tabs",
@@ -427,7 +427,7 @@
       "refersTo": "tab-active",
       "description": "Status filter above list views; current tab solid blue.",
       "html": "<nav class=\"ds-tabs\" dir=\"rtl\"><a href=\"#\" aria-current=\"page\">الكل 5</a><a href=\"#\">مستني موافقة 1</a><a href=\"#\">مفعّل 3</a></nav>",
-      "css": ".ds-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-line,#D8DEE8);border-radius:8px;background:var(--color-surface,#fff);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-tabs a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:6px;color:var(--color-ink-soft,#33405A);text-decoration:none;font-size:13px;font-weight:500}.ds-tabs a:hover{background:var(--color-ground,#F2F4F8)}.ds-tabs a:focus-visible{outline:2px solid var(--color-sign,#163E8C);outline-offset:2px}.ds-tabs a[aria-current=page]{background:var(--color-sign,#163E8C);color:#fff}"
+      "css": ".ds-tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--color-line,#D5DFE3);border-radius:8px;background:var(--color-surface,#fff);font-family:'Readex Pro Variable',system-ui,sans-serif}.ds-tabs a{display:inline-flex;align-items:center;min-height:34px;padding:0 12px;border-radius:6px;color:var(--color-ink-soft,#31454D);text-decoration:none;font-size:13px;font-weight:500}.ds-tabs a:hover{background:var(--color-ground,#F1F5F6)}.ds-tabs a:focus-visible{outline:2px solid var(--color-sign,#0A5677);outline-offset:2px}.ds-tabs a[aria-current=page]{background:var(--color-sign,#0A5677);color:#fff}"
     }
   ],
   "narrative": {

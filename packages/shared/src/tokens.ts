@@ -1,22 +1,22 @@
 /**
  * Mashaweer design tokens: one source for the admin (CSS variables) and the Expo apps (StyleSheet values).
- * World: Cairo enamel street signs. Enamel blue carries the shell and primary actions, white lettering on it,
- * navy ink on a cool pale ground. Green / amber / red are reserved for state.
+ * World: Cairo enamel street signs. Petrol-blue enamel carries the shell and primary actions, white lettering on it,
+ * deep petrol ink on a pale grey-teal ground. Green / amber / red are reserved for state.
  */
 export const color = {
-  sign: '#163E8C', // enamel blue: shell, primary buttons, links, focus
-  signDeep: '#0F2E6B', // pressed / hover on blue
-  signTint: '#E8EEF9', // selected rows, active nav on light ground
+  sign: '#0A5677', // petrol enamel: shell, primary buttons, links, focus
+  signDeep: '#073F58', // pressed / hover on blue
+  signTint: '#E5F1F6', // selected rows, active nav on light ground
   onSign: '#FFFFFF', // lettering on blue
-  onSignMuted: '#C9D6EE', // secondary lettering on blue
+  onSignMuted: '#BFD9E5', // secondary lettering on blue
   signKeyline: 'rgba(255,255,255,0.55)', // the white inset frame of a street sign
 
-  ink: '#0E1A33',
-  inkSoft: '#33405A',
-  muted: '#5B6780',
-  line: '#D8DEE8',
-  lineStrong: '#B7C1D1',
-  ground: '#F2F4F8',
+  ink: '#10232B',
+  inkSoft: '#31454D',
+  muted: '#586A71',
+  line: '#D5DFE3',
+  lineStrong: '#B3C3CA',
+  ground: '#F1F5F6',
   surface: '#FFFFFF',
 
   success: '#137A3F',

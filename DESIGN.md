@@ -1,19 +1,19 @@
 ---
 name: Mashaweer
-description: Cairo enamel street signs. Enamel-blue shell, white lettering, navy ink on a cool pale ground; shared by admin, shop, and courier apps.
+description: Cairo enamel street signs. Petrol-blue enamel shell, white lettering, deep petrol ink on a pale grey-teal ground; shared by admin, shop, and courier apps.
 colors:
-  sign: "#163E8C"
-  sign-deep: "#0F2E6B"
-  sign-tint: "#E8EEF9"
+  sign: "#0A5677"
+  sign-deep: "#073F58"
+  sign-tint: "#E5F1F6"
   on-sign: "#FFFFFF"
-  on-sign-muted: "#C9D6EE"
+  on-sign-muted: "#BFD9E5"
   sign-keyline: "rgba(255,255,255,0.55)"
-  ink: "#0E1A33"
-  ink-soft: "#33405A"
-  muted: "#5B6780"
-  line: "#D8DEE8"
-  line-strong: "#B7C1D1"
-  ground: "#F2F4F8"
+  ink: "#10232B"
+  ink-soft: "#31454D"
+  muted: "#586A71"
+  line: "#D5DFE3"
+  line-strong: "#B3C3CA"
+  ground: "#F1F5F6"
   surface: "#FFFFFF"
   success: "#137A3F"
   success-bg: "#E6F4EC"
@@ -167,7 +167,7 @@ Token source of truth: `packages/shared/src/tokens.ts`. The admin receives it as
 
 **Creative North Star: "The Street Sign You Work Under"**
 
-Mashaweer is set the way Cairo signs its streets: deep enamel blue plates with white lettering and a thin white keyline inset from the edge. The blue is the shell and the voice of action; work happens on white panels laid on a cool, pale blue-grey ground, written in navy ink. Places and counts are not labels, they are plaques: a zone is a small blue street sign, a total is a house-number plate, a page title is a sign hung over the work.
+Mashaweer is set the way Cairo signs its streets: deep petrol-blue enamel plates with white lettering and a thin white keyline inset from the edge. The blue is the shell and the voice of action; work happens on white panels laid on a pale grey-teal ground, written in deep petrol ink. Places and counts are not labels, they are plaques: a zone is a small blue street sign, a total is a house-number plate, a page title is a sign hung over the work.
 
 The interface is dense, calm product UI, Arabic and right to left first. One family (Readex Pro) carries Arabic and Latin; weight, not size, separates names and numbers from everything else. Colour beyond blue only ever means state.
 
@@ -180,17 +180,17 @@ The interface is dense, calm product UI, Arabic and right to left first. One fam
 
 ## Colors
 
-A single saturated enamel blue against cool, low-chroma neutrals, with three muted state pairs.
+A single petrol-blue enamel against cool, low-chroma neutrals, with three muted state pairs.
 
 ### Primary
-- **Enamel Blue** (sign): the shell (rail), primary buttons, links, focus rings, selected tabs and segmented options, and every plaque.
+- **Petrol Enamel** (sign): the shell (rail), primary buttons, links, focus rings, selected tabs and segmented options, and every plaque.
 - **Night Enamel** (sign-deep): hover and pressed on blue; the brand plaque inside the rail; panel-header lettering.
 - **Enamel Wash** (sign-tint): selected and open rows, inline record panels, panel headers, text selection.
 - **Sign White** (on-sign) and **Faded Lettering** (on-sign-muted): primary and secondary lettering on blue.
 - **Sign Keyline** (sign-keyline): the white inset frame of every plaque and the rail.
 
 ### Neutral
-- **Navy Ink** (ink): body text and row titles.
+- **Petrol Ink** (ink): body text and row titles.
 - **Soft Ink** (ink-soft): secondary text, field labels, metadata.
 - **Slate Muted** (muted): placeholders, table headers, empty states, captions. Never for anything the operator must act on.
 - **Hairline** (line) and **Strong Hairline** (line-strong): panel borders and row dividers; input and quiet-button strokes.
@@ -201,7 +201,7 @@ A single saturated enamel blue against cool, low-chroma neutrals, with three mut
 - **Paid Green** (success / success-bg), **Due Amber** (warning / warning-bg), **Stop Red** (danger / danger-bg): status badges, form messages, availability dots, pending counts (amber), error banners. Always the pair: tinted background with its own dark text.
 
 ### Named Rules
-**The Blue Speaks Rule.** Enamel blue is the only colour that means "act" or "this is a place". Never use green or red for a primary button; state colours describe, they do not invite.
+**The Blue Speaks Rule.** Petrol enamel is the only colour that means "act" or "this is a place". Never use green or red for a primary button; state colours describe, they do not invite.
 
 **The State-Only Rule.** Green, amber, and red appear only on status: badges, counts awaiting action, messages. No decorative use, no state colour on large surfaces.
 
@@ -250,7 +250,7 @@ Gently rounded, sign-like rectangles. Panels 12px, buttons, inputs, nav items an
 ### Buttons
 Compact and solid.
 - **Shape:** 8px radius, 40px tall (34px small), weight 600.
-- **Primary:** enamel blue with white text; hover goes to night enamel.
+- **Primary:** petrol enamel with white text; hover goes to night petrol.
 - **Quiet:** white with a strong-hairline stroke and ink text; hover turns stroke and text blue.
 - **Danger:** white, hairline stroke, red text; hover fills with the red tint and a red stroke. Destructive actions are never solid red.
 - **States:** 160ms ease-out colour transitions; focus is a 2px blue outline offset 2px (white on the rail); disabled 55% opacity.
