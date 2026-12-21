@@ -772,7 +772,7 @@ export type Database = {
         };
       };
       register_courier: {
-        Args: { p_full_name?: string; p_plate: string; p_zone: string };
+        Args: { p_plate: string; p_zone: string };
         Returns: {
           created_at: string;
           id: string;

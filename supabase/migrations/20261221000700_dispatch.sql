@@ -1,26 +1,8 @@
--- Phase 1: courier names, on-shift accepting, push tokens and notifications, live boards
+-- Phase 1: on-shift accepting, push tokens and notifications, live boards
 -- for the shop and courier apps, and the admin fix for an account created with the wrong type.
 
--- ------------------------------------------------------------ courier name
-drop function public.register_courier(text, uuid);
-create function public.register_courier(p_plate text, p_zone uuid, p_full_name text default null)
-returns public.couriers
-language plpgsql security definer set search_path = '' as $$
-declare v_courier public.couriers;
-begin
-  if not exists (select 1 from public.profiles where id = auth.uid() and role = 'courier') then
-    raise exception 'not_a_courier_account' using errcode = '42501';
-  end if;
-  if nullif(trim(coalesce(p_full_name, '')), '') is not null then
-    update public.profiles set full_name = trim(p_full_name) where id = auth.uid();
-  end if;
-  insert into public.couriers (id, plate_number, zone_id)
-  values (auth.uid(), coalesce(p_plate, ''), p_zone)
-  returning * into v_courier;
-  return v_courier;
-end $$;
-revoke execute on function public.register_courier(text, uuid, text) from anon, public;
-grant execute on function public.register_courier(text, uuid, text) to authenticated;
+-- Courier names: the app saves profiles.full_name (column update already granted) right
+-- after register_courier, so the registration function keeps its signature.
 
 -- ------------------------------------------------- accepting needs a shift
 create or replace function public.accept_order(p_order uuid) returns public.orders

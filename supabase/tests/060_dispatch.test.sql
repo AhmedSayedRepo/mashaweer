@@ -1,12 +1,12 @@
 begin;
-select plan(26);
+select plan(27);
 select tests.seed_world();
 
 -- Courier name at registration
 select tests.login_as(tests.create_user('+201000000015', 'courier'));
-select lives_ok(format($$ select public.register_courier('ق ر 1', %L, '  أحمد علي ') $$, tests.id('zone')),
-  'courier registers with a name');
-select is((select full_name from public.profiles where id = auth.uid()), 'أحمد علي', 'name is saved trimmed');
+select lives_ok(format($$ select public.register_courier('ق ر 1', %L) $$, tests.id('zone')), 'courier registers');
+select lives_ok($$ update public.profiles set full_name = 'أحمد علي' where id = auth.uid() $$, 'courier saves a name');
+select is((select full_name from public.profiles where id = auth.uid()), 'أحمد علي', 'name is saved');
 select tests.logout();
 
 -- request_courier without a pin uses the shop location

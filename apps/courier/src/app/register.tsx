@@ -17,7 +17,11 @@ export default function Register() {
     if (!zone) return setError('اختار المنطقة اللي هتشتغل فيها.');
     setBusy(true);
     setError('');
-    const { error } = await getSupabase().rpc('register_courier', { p_plate: plate.trim(), p_zone: zone, p_full_name: name.trim() });
+    const { error } = await getSupabase().rpc('register_courier', { p_plate: plate.trim(), p_zone: zone });
+    if (!error) {
+      const { data } = await getSupabase().auth.getUser();
+      if (data.user) await getSupabase().from('profiles').update({ full_name: name.trim() }).eq('id', data.user.id);
+    }
     setBusy(false);
     if (error) return setError(errorMessageAr(error));
     router.replace('/');
