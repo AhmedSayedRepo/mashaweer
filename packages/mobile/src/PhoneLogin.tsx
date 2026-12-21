@@ -1,4 +1,4 @@
-import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toWesternDigits } from '@mashaweer/shared';
+import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { getSupabase } from './supabase';
 import { Body, Button, ErrorText, Field, Screen, Title } from './ui';
@@ -75,11 +75,11 @@ export function PhoneLogin({ role, appTitle }: Props) {
   return (
     <Screen>
       <Title>اكتب الكود</Title>
-      <Body muted>بعتنا كود من 6 أرقام على {phone}</Body>
+      <Body muted>بعتنا كود من 6 أرقام على {`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Body>
       <Field
         testID="code-input"
         label="الكود"
-        placeholder="123456"
+        placeholder="••••••"
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"

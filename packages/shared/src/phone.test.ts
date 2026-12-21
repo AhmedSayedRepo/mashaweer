@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidOtp, normalizeEgyptPhone, toWesternDigits } from './phone';
+import { isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits } from './phone';
 
 describe('toWesternDigits', () => {
   it('converts Arabic-Indic and Persian digits', () => {
@@ -38,5 +38,15 @@ describe('isValidOtp', () => {
     expect(isValidOtp('12345')).toBe(false);
     expect(isValidOtp('1234567')).toBe(false);
     expect(isValidOtp('12a456')).toBe(false);
+  });
+});
+
+describe('toLocalEgyptPhone', () => {
+  it('shows E.164 numbers the way Egyptians write them', () => {
+    expect(toLocalEgyptPhone('+201000000011')).toBe('01000000011');
+    expect(toLocalEgyptPhone('201000000011')).toBe('01000000011');
+  });
+  it('leaves anything else as is', () => {
+    expect(toLocalEgyptPhone('+447700900123')).toBe('+447700900123');
   });
 });

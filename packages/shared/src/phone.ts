@@ -24,3 +24,9 @@ export function normalizeEgyptPhone(input: string): string | null {
 export function isValidOtp(code: string): boolean {
   return /^\d{6}$/.test(toWesternDigits(code.trim()));
 }
+
+/** +201012345678 or 201012345678 -> 01012345678 (how numbers are written in Egypt). Other input is returned as is. */
+export function toLocalEgyptPhone(e164: string): string {
+  const m = /^\+?20(1[0125]\d{8})$/.exec(e164);
+  return m ? `0${m[1]}` : e164;
+}
