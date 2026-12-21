@@ -191,7 +191,7 @@ grant execute on function public.unregister_push_token(text) to authenticated;
 do $$
 begin
   if exists (select 1 from pg_available_extensions where name = 'pg_net') then
-    create extension if not exists pg_net;
+    create extension if not exists pg_net with schema extensions;
   end if;
 end $$;
 
