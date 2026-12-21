@@ -280,8 +280,11 @@ td,
 
 .content {
   display: grid;
+  /* One column that may shrink below its content: wide tab rows scroll inside instead of widening the page. */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--space-5);
+  min-width: 0;
   width: 100%;
   max-width: 1180px;
   padding: var(--space-8) var(--space-8) var(--space-12);
@@ -1190,6 +1193,12 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   }
 
   .search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .search input[type='search'] {
+    min-width: 0;
     width: 100%;
   }
 
