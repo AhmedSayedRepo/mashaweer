@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "مشاوير طيار",
+    "slug": "mashaweer-courier",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mashaweer-courier",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.mashaweer.courier"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7ED",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mashaweer.courier"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#E8590C",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "ahmedmashaweer",
+    "extra": {
+      "eas": {
+        "projectId": "66088ac8-9c6b-4e7b-b03f-4199d7917d53"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/66088ac8-9c6b-4e7b-b03f-4199d7917d53"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "mashaweer",
+  "private": true,
+  "packageManager": "pnpm@10.20.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "test:db": "bash scripts/test-db.sh",
+    "db:types": "bash scripts/gen-types.sh"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3",
+    "supabase": "3.7.0"
+  }
+}

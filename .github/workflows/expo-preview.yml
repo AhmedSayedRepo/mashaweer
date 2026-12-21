@@ -1,0 +1,62 @@
+name: Expo preview (open in Expo Go)
+
+# Publishes the shop and courier apps as EAS Updates on the "preview" channel,
+# so they can be opened in Expo Go on a phone with no computer involved.
+# Needs the repository secret EXPO_TOKEN (expo.dev -> Account settings -> Access tokens).
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'apps/shop/**'
+      - 'apps/courier/**'
+      - 'packages/**'
+      - '.github/workflows/expo-preview.yml'
+
+concurrency:
+  group: expo-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [shop, courier]
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check EXPO_TOKEN
+        if: env.EXPO_TOKEN == ''
+        run: |
+          echo "::warning::EXPO_TOKEN secret is not set; skipping the Expo preview."
+          echo "SKIP=1" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        if: env.SKIP != '1'
+      - uses: pnpm/action-setup@v4
+        if: env.SKIP != '1'
+      - uses: actions/setup-node@v4
+        if: env.SKIP != '1'
+        with:
+          node-version: 22
+          cache: pnpm
+      - if: env.SKIP != '1'
+        run: pnpm install --frozen-lockfile
+      - name: Publish ${{ matrix.app }}
+        if: env.SKIP != '1'
+        working-directory: apps/${{ matrix.app }}
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message || 'manual run' }}
+        run: |
+          cp .env.example .env
+          set -a; . ./.env; set +a
+          npx -y eas-cli@28.5.0 update --channel preview --platform android \
+            --environment preview --non-interactive --message "$(echo "$COMMIT_MSG" | head -1)"
+          PROJECT_ID=$(node -e "console.log(require('./app.json').expo.extra.eas.projectId)")
+          LINK="exp://u.expo.dev/${PROJECT_ID}?channel-name=preview&runtime-version=1.0.0"
+          {
+            echo "### ${{ matrix.app }}"
+            echo "Open in Expo Go: \`${LINK}\`"
+            echo "Or open Expo Go (signed in to the same Expo account) and pick it under Projects."
+          } >> "$GITHUB_STEP_SUMMARY"

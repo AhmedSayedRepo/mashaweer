@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "مشاوير للمحلات",
+    "slug": "mashaweer-shop",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mashaweer-shop",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.mashaweer.shop"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7ED",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mashaweer.shop"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#E8590C",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "مشاوير محتاج مكان المحل عشان الطيارين القريبين يوصلوله."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "ahmedmashaweer",
+    "extra": {
+      "eas": {
+        "projectId": "6ee5dfbb-d36a-43d9-a042-2496d14459b6"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6ee5dfbb-d36a-43d9-a042-2496d14459b6"
+    }
+  }
+}
