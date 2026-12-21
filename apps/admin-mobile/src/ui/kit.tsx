@@ -1,0 +1,795 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { callPhone, colors, font, fontSize, radius, space, touch } from '@mashaweer/mobile';
+import { toLocalEgyptPhone } from '@mashaweer/shared';
+import type { ComponentProps, ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import type { Tone } from '../lib/format';
+
+export type IconName = ComponentProps<typeof Ionicons>['name'];
+
+/* ---------------------------------------------------------------- header */
+
+/** The petrol sign bar every screen hangs from: title on the reading-start side, one action on the other. */
+export function AppHeader({
+  title,
+  meta,
+  onBack,
+  action,
+}: {
+  title: string;
+  meta?: string;
+  onBack?: () => void;
+  action?: { icon: IconName; label: string; onPress: () => void };
+}) {
+  return (
+    <SafeAreaView edges={['top']} style={s.header}>
+      <View style={s.headerRow}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="رجوع"
+            onPress={onBack}
+            hitSlop={10}
+            style={s.headerIcon}
+          >
+            {/* RTL: "back" points to the right. */}
+            <Ionicons name="arrow-forward" size={22} color={colors.onSign} />
+          </Pressable>
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          {meta ? (
+            <Text style={s.headerMeta} numberOfLines={1}>
+              {meta}
+            </Text>
+          ) : null}
+        </View>
+        {action ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            onPress={action.onPress}
+            hitSlop={8}
+            style={({ pressed }) => [s.headerAction, pressed && { backgroundColor: colors.signDeep }]}
+          >
+            <Ionicons name={action.icon} size={18} color={colors.onSign} />
+            <Text style={s.headerActionText}>{action.label}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/** A scrolling screen body with pull to refresh. */
+export function Page({
+  children,
+  refreshing,
+  onRefresh,
+  padded = true,
+}: {
+  children: ReactNode;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  padded?: boolean;
+}) {
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.ground }}
+        contentContainerStyle={[padded && s.page]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={!!refreshing}
+              onRefresh={onRefresh}
+              colors={[colors.sign]}
+              tintColor={colors.sign}
+            />
+          ) : undefined
+        }
+      >
+        {children}
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+export function Spinner() {
+  return (
+    <View style={s.center}>
+      <ActivityIndicator size="large" color={colors.sign} accessibilityLabel="بنحمّل" />
+    </View>
+  );
+}
+
+/* --------------------------------------------------------------- panels */
+
+/** A white panel with a tinted heading band and an optional count plate. */
+export function Section({
+  title,
+  count,
+  hint,
+  children,
+  tone,
+}: {
+  title: string;
+  count?: number;
+  hint?: string;
+  children: ReactNode;
+  tone?: 'warn' | 'bad';
+}) {
+  return (
+    <View style={s.panel}>
+      <View
+        style={[
+          s.panelHead,
+          tone === 'bad' && { backgroundColor: colors.dangerBg },
+          tone === 'warn' && { backgroundColor: colors.warningBg },
+        ]}
+      >
+        <Text
+          accessibilityRole="header"
+          style={[
+            s.panelTitle,
+            tone === 'bad' && { color: colors.danger },
+            tone === 'warn' && { color: colors.warning },
+          ]}
+        >
+          {title}
+        </Text>
+        {count != null ? (
+          <View
+            style={[
+              s.count,
+              tone === 'bad' && { backgroundColor: colors.danger },
+              tone === 'warn' && { backgroundColor: colors.warning },
+            ]}
+          >
+            <Text style={s.countText}>{count}</Text>
+          </View>
+        ) : null}
+      </View>
+      {hint ? <Text style={s.panelHint}>{hint}</Text> : null}
+      <View>{children}</View>
+    </View>
+  );
+}
+
+/** One row of a list: a title line, detail lines, and buttons underneath. Tapping opens the detail. */
+export function Row({
+  kind,
+  title,
+  badge,
+  lines,
+  meta,
+  actions,
+  onPress,
+  testID,
+}: {
+  kind?: string;
+  title: string;
+  badge?: ReactNode;
+  lines?: (string | null | undefined | false)[];
+  meta?: ReactNode;
+  actions?: ReactNode;
+  onPress?: () => void;
+  testID?: string;
+}) {
+  const body = (
+    <View style={{ flex: 1, gap: space[1] }}>
+      <View style={s.rowTitleLine}>
+        {kind ? <Text style={s.kind}>{kind}</Text> : null}
+        <Text style={s.rowTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        {badge}
+      </View>
+      {(lines ?? []).filter(Boolean).map((l, i) => (
+        <Text key={i} style={s.rowLine} numberOfLines={2}>
+          {l as string}
+        </Text>
+      ))}
+      {meta ? <View style={s.rowMeta}>{meta}</View> : null}
+    </View>
+  );
+  return (
+    <View style={s.row} testID={testID}>
+      {onPress ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onPress}
+          style={({ pressed }) => [s.rowPress, pressed && { opacity: 0.6 }]}
+        >
+          {body}
+          {/* RTL: "open" points to the left. */}
+          <Ionicons name="chevron-back" size={18} color={colors.lineStrong} />
+        </Pressable>
+      ) : (
+        <View style={s.rowPress}>{body}</View>
+      )}
+      {actions ? <View style={s.rowActions}>{actions}</View> : null}
+    </View>
+  );
+}
+
+export function Empty({
+  icon = 'checkmark-done-circle-outline',
+  title,
+  children,
+}: {
+  icon?: IconName;
+  title: string;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={s.empty}>
+      <Ionicons name={icon} size={36} color={colors.success} />
+      <Text style={s.emptyTitle}>{title}</Text>
+      {children ? <Text style={s.emptyBody}>{children}</Text> : null}
+    </View>
+  );
+}
+
+export function LoadError({ show, onRetry }: { show: boolean; onRetry?: () => void }) {
+  if (!show) return null;
+  return (
+    <View style={[s.note, { backgroundColor: colors.dangerBg }]}>
+      <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
+      <Text style={[s.noteText, { color: colors.danger }]}>
+        مقدرناش نجيب آخر البيانات. اسحب لتحت عشان تحاول تاني.
+      </Text>
+      {onRetry ? <Btn small variant="quiet" title="حاول تاني" onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+export function Note({
+  tone = 'info',
+  children,
+}: {
+  tone?: 'info' | 'warn' | 'bad' | 'ok';
+  children: ReactNode;
+}) {
+  const c = {
+    info: [colors.sign, colors.signTint],
+    warn: [colors.warning, colors.warningBg],
+    bad: [colors.danger, colors.dangerBg],
+    ok: [colors.success, colors.successBg],
+  }[tone];
+  return (
+    <View style={[s.note, { backgroundColor: c[1] }]}>
+      <View style={[s.noteEdge, { backgroundColor: c[0] }]} />
+      <Text style={[s.noteText, { color: tone === 'info' ? colors.inkSoft : c[0] }]}>{children}</Text>
+    </View>
+  );
+}
+
+/* ----------------------------------------------------------------- bits */
+
+const BADGE: Record<Tone, [string, string]> = {
+  ok: [colors.success, colors.successBg],
+  warn: [colors.warning, colors.warningBg],
+  bad: [colors.danger, colors.dangerBg],
+  none: [colors.muted, colors.ground],
+};
+
+export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const [fg, bg] = BADGE[tone];
+  return (
+    <View style={[s.badge, { backgroundColor: bg }]}>
+      <Text style={[s.badgeText, { color: fg }]}>{children}</Text>
+    </View>
+  );
+}
+
+/** A count set like a house-number plate. */
+export function NumPlate({ value, small }: { value: number | string; small?: boolean }) {
+  return (
+    <View style={[s.numPlate, small && { paddingHorizontal: space[2] }]}>
+      <Text style={[s.numPlateText, small && { fontSize: fontSize.lg }]}>{value}</Text>
+    </View>
+  );
+}
+
+/** A grid of headline numbers. */
+export function Stats({
+  items,
+}: {
+  items: { label: string; value: number | string; of?: string; onPress?: () => void }[];
+}) {
+  return (
+    <View style={s.stats}>
+      {items.map((it) => (
+        <Pressable
+          key={it.label}
+          disabled={!it.onPress}
+          onPress={it.onPress}
+          style={({ pressed }) => [s.stat, pressed && { backgroundColor: colors.signTint }]}
+        >
+          <View style={s.statValue}>
+            <NumPlate value={it.value} />
+            {it.of ? <Text style={s.statOf}>{it.of}</Text> : null}
+          </View>
+          <Text style={s.statLabel}>{it.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+export function ZoneTag({ name }: { name?: string | null }) {
+  if (!name) return null;
+  return (
+    <View style={s.zone}>
+      <Text style={s.zoneText}>{name}</Text>
+    </View>
+  );
+}
+
+/** A phone number that dials when tapped. */
+export function PhoneLink({ value }: { value?: string | null }) {
+  if (!value) return null;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={`اتصل ${value}`}
+      onPress={() => callPhone(value)}
+      hitSlop={6}
+      style={s.phone}
+    >
+      <Ionicons name="call-outline" size={14} color={colors.sign} />
+      <Text style={s.phoneText}>{`\u2066${toLocalEgyptPhone(value)}\u2069`}</Text>
+    </Pressable>
+  );
+}
+
+/** Segmented choice, e.g. محلات | طيارين. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: { value: T; label: string; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[s.seg, style]} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[s.segItem, on && s.segItemOn]}
+          >
+            <Text style={[s.segText, on && { color: colors.onSign }]} numberOfLines={1}>
+              {o.label}
+              {o.count != null ? ` (${o.count})` : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Filter chips that scroll sideways. */
+export function Chips<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string; count?: number }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(o.value)}
+            style={[s.chip, on && s.chipOn]}
+          >
+            <Text style={[s.chipText, on && { color: colors.onSign }]}>
+              {o.label}
+              {o.count != null ? `  ${o.count}` : ''}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+export function Btn({
+  title,
+  onPress,
+  icon,
+  variant = 'primary',
+  small,
+  busy,
+  disabled,
+  testID,
+  grow,
+}: {
+  title: string;
+  onPress: () => void;
+  icon?: IconName;
+  variant?: 'primary' | 'quiet' | 'danger';
+  small?: boolean;
+  busy?: boolean;
+  disabled?: boolean;
+  testID?: string;
+  grow?: boolean;
+}) {
+  const fg = variant === 'primary' ? colors.onSign : variant === 'danger' ? colors.danger : colors.sign;
+  const off = disabled || busy;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.btn,
+        small && s.btnSmall,
+        grow && { flexGrow: 1 },
+        variant === 'quiet' && s.btnQuiet,
+        variant === 'danger' && s.btnDanger,
+        pressed && {
+          backgroundColor:
+            variant === 'primary'
+              ? colors.signDeep
+              : variant === 'danger'
+                ? colors.dangerBg
+                : colors.signTint,
+        },
+        off && { opacity: 0.55 },
+      ]}
+    >
+      {busy ? (
+        <ActivityIndicator color={fg} />
+      ) : (
+        <>
+          {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
+          <Text style={[s.btnText, small && { fontSize: fontSize.md }, { color: fg }]}>{title}</Text>
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** A form that slides up from the bottom (record a payment, assign an order). */
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <SafeAreaView edges={['bottom']} style={s.sheet}>
+          <View style={s.sheetHead}>
+            <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={2}>
+              {title}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="اقفل" onPress={onClose} hitSlop={10}>
+              <Ionicons name="close" size={24} color={colors.muted} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={s.sheetBody} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+export function Label({ children }: { children: ReactNode }) {
+  return <Text style={s.label}>{children}</Text>;
+}
+
+export function Muted({ children }: { children: ReactNode }) {
+  return <Text style={s.muted}>{children}</Text>;
+}
+
+export const kit = StyleSheet.create({
+  inline: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
+});
+
+const s = StyleSheet.create({
+  header: { backgroundColor: colors.sign },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingTop: space[2],
+    paddingBottom: space[3],
+    minHeight: 56,
+  },
+  headerIcon: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, color: colors.onSign },
+  headerMeta: { fontFamily: font.medium, fontSize: fontSize.sm, lineHeight: 18, color: colors.onSignMuted },
+  headerAction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
+    minHeight: 38,
+    paddingHorizontal: space[3],
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.signKeyline,
+  },
+  headerActionText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.onSign },
+
+  page: { padding: space[4], gap: space[4], paddingBottom: space[10] },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.ground,
+    padding: space[8],
+  },
+
+  panel: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+  },
+  panelHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[2],
+    backgroundColor: colors.signTint,
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+  },
+  panelTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep, flexShrink: 1 },
+  panelHint: {
+    fontFamily: font.regular,
+    fontSize: fontSize.sm,
+    lineHeight: 20,
+    color: colors.muted,
+    paddingHorizontal: space[4],
+    paddingTop: space[3],
+  },
+  count: {
+    minWidth: 26,
+    height: 26,
+    paddingHorizontal: space[2],
+    borderRadius: radius.sm,
+    backgroundColor: colors.sign,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  countText: {
+    fontFamily: font.heavy,
+    fontSize: fontSize.md,
+    color: colors.onSign,
+    fontVariant: ['tabular-nums'],
+  },
+
+  row: {
+    paddingHorizontal: space[4],
+    paddingVertical: space[3],
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    gap: space[3],
+  },
+  rowPress: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: space[2], flexWrap: 'wrap' },
+  kind: {
+    fontFamily: font.semibold,
+    fontSize: fontSize.xs,
+    color: colors.muted,
+    backgroundColor: colors.ground,
+    borderRadius: radius.xs,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
+  rowTitle: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, flexShrink: 1 },
+  rowLine: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.inkSoft },
+  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: 2 },
+  rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+
+  empty: { alignItems: 'center', gap: space[2], padding: space[6] },
+  emptyTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink, textAlign: 'center' },
+  emptyBody: {
+    fontFamily: font.regular,
+    fontSize: fontSize.md,
+    lineHeight: 22,
+    color: colors.muted,
+    textAlign: 'center',
+  },
+
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    borderRadius: radius.md,
+    overflow: 'hidden',
+    paddingEnd: space[3],
+  },
+  noteEdge: { width: 4, alignSelf: 'stretch' },
+  noteText: {
+    flex: 1,
+    fontFamily: font.medium,
+    fontSize: fontSize.md,
+    lineHeight: 21,
+    paddingVertical: space[3],
+  },
+
+  badge: { borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
+  badgeText: { fontFamily: font.semibold, fontSize: fontSize.xs, lineHeight: 18 },
+
+  numPlate: {
+    backgroundColor: colors.sign,
+    borderRadius: radius.sm,
+    paddingHorizontal: space[3],
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderColor: colors.signKeyline,
+  },
+  numPlateText: {
+    fontFamily: font.heavy,
+    fontSize: fontSize.xl,
+    color: colors.onSign,
+    fontVariant: ['tabular-nums'],
+    lineHeight: 28,
+  },
+
+  stats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    overflow: 'hidden',
+  },
+  stat: {
+    width: '50%',
+    padding: space[4],
+    gap: space[2],
+    borderColor: colors.line,
+    borderBottomWidth: 1,
+    borderEndWidth: 1,
+  },
+  statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  statOf: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
+  statLabel: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
+
+  zone: {
+    backgroundColor: colors.sign,
+    borderRadius: radius.xs,
+    paddingHorizontal: space[2],
+    paddingVertical: 1,
+  },
+  zoneText: { fontFamily: font.semibold, fontSize: fontSize.xs, color: colors.onSign, lineHeight: 18 },
+
+  phone: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28 },
+  phoneText: {
+    fontFamily: font.semibold,
+    fontSize: fontSize.md,
+    color: colors.sign,
+    fontVariant: ['tabular-nums'],
+  },
+
+  seg: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 3,
+    gap: 3,
+  },
+  segItem: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space[2],
+  },
+  segItemOn: { backgroundColor: colors.sign },
+  segText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.inkSoft },
+
+  chips: { gap: space[2], paddingVertical: 2 },
+  chip: {
+    minHeight: 36,
+    paddingHorizontal: space[3],
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: colors.sign, borderColor: colors.sign },
+  chipText: {
+    fontFamily: font.medium,
+    fontSize: fontSize.md,
+    color: colors.inkSoft,
+    fontVariant: ['tabular-nums'],
+  },
+
+  btn: {
+    flexDirection: 'row',
+    gap: space[2],
+    minHeight: touch,
+    paddingHorizontal: space[4],
+    borderRadius: radius.md,
+    backgroundColor: colors.sign,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnSmall: { minHeight: 38, paddingHorizontal: space[3] },
+  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong },
+  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
+  btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
+
+  scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    maxHeight: '88%',
+  },
+  sheetHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[3],
+    paddingHorizontal: space[4],
+    paddingVertical: space[4],
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  sheetTitle: { fontFamily: font.bold, fontSize: fontSize.xl, color: colors.ink, flex: 1 },
+  sheetBody: { padding: space[4], gap: space[4], paddingBottom: space[6] },
+
+  label: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  muted: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.muted },
+});

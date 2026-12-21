@@ -1,0 +1,176 @@
+import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
+import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { useState } from 'react';
+import { Linking, View } from 'react-native';
+import { setCourierStatus, type CourierDetail } from '../lib/data';
+import { courierName } from '../lib/format';
+import { DayPassSheet } from '../ui/forms';
+import {
+  AppHeader,
+  Badge,
+  Btn,
+  Empty,
+  kit,
+  Note,
+  Page,
+  PhoneLink,
+  Row,
+  Section,
+  Spinner,
+  ZoneTag,
+} from '../ui/kit';
+import { COURIER_STATUS } from './AccountsScreen';
+import { OrderRow } from './OrdersScreen';
+
+export function CourierDetailScreen({
+  data,
+  today,
+  now,
+  error,
+  onBack,
+  onChanged,
+  onOpenOrder,
+}: {
+  data: CourierDetail | null;
+  today: string;
+  now: number;
+  error?: boolean;
+  onBack: () => void;
+  onChanged: () => void;
+  onOpenOrder: (id: string) => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [actionError, setActionError] = useState('');
+  const c = data?.courier;
+
+  if (!data || !c) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+        <AppHeader title="طيار" onBack={onBack} />
+        {!data && !error ? (
+          <Spinner />
+        ) : (
+          <Page>
+            <Note tone="warn">{error ? 'مقدرناش نجيب بيانات الطيار.' : 'الطيار ده مش موجود.'}</Note>
+          </Page>
+        )}
+      </View>
+    );
+  }
+
+  const name = courierName(c);
+  const [label, tone] = COURIER_STATUS[c.status];
+  const paidToday = data.passes.some((p) => p.pass_date === today);
+  const docsOk = !!c.national_id_path && !!c.license_path;
+
+  async function change(status: 'approved' | 'suspended') {
+    setBusy(true);
+    setActionError('');
+    const err = await setCourierStatus(c!.id, status);
+    setBusy(false);
+    if (err) setActionError(err);
+    onChanged();
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <AppHeader title={name} meta={c.zones?.name ?? undefined} onBack={onBack} />
+      <Page>
+        <View style={kit.inline}>
+          <Badge tone={tone}>{label}</Badge>
+          {c.status === 'approved' ? (
+            <Badge tone={c.is_available ? 'ok' : 'none'}>{c.is_available ? 'متاح دلوقتي' : 'مش متاح'}</Badge>
+          ) : null}
+          {c.status === 'approved' ? (
+            <Badge tone={paidToday ? 'ok' : 'warn'}>{paidToday ? 'دفع النهارده' : 'ما دفعش النهارده'}</Badge>
+          ) : null}
+        </View>
+        {actionError ? <Note tone="bad">{actionError}</Note> : null}
+
+        <View style={kit.inline}>
+          {c.status !== 'approved' ? (
+            <Btn
+              grow
+              icon="checkmark"
+              title="وافق على الطيار"
+              busy={busy}
+              onPress={() => change('approved')}
+            />
+          ) : !paidToday ? (
+            <Btn grow icon="cash-outline" title="سجّل رسوم النهارده" onPress={() => setRecording(true)} />
+          ) : null}
+          {c.status === 'approved' ? (
+            <Btn
+              variant="danger"
+              icon="pause-circle-outline"
+              title="أوقف"
+              busy={busy}
+              onPress={() => change('suspended')}
+            />
+          ) : null}
+        </View>
+
+        <Section title="بيانات الطيار">
+          <View style={{ padding: 16, gap: 10 }}>
+            {c.plate_number ? <Plate value={c.plate_number} /> : null}
+            <InfoRow label="سجّل">{formatDate(c.created_at.slice(0, 10))}</InfoRow>
+            <View style={kit.inline}>
+              <ZoneTag name={c.zones?.name} />
+              <PhoneLink value={c.profiles?.phone} />
+            </View>
+          </View>
+        </Section>
+
+        <Section title="الأوراق">
+          <View style={{ padding: 16, gap: 10 }}>
+            {!docsOk ? <Note tone="warn">الطيار لسه ما رفعش كل الأوراق من التطبيق.</Note> : null}
+            <View style={kit.inline}>
+              <Btn
+                small
+                variant="quiet"
+                icon="card-outline"
+                title={data.docs.nationalId ? 'البطاقة' : 'البطاقة: مش مرفوعة'}
+                disabled={!data.docs.nationalId}
+                onPress={() => data.docs.nationalId && Linking.openURL(data.docs.nationalId)}
+              />
+              <Btn
+                small
+                variant="quiet"
+                icon="document-text-outline"
+                title={data.docs.license ? 'الرخصة' : 'الرخصة: مش مرفوعة'}
+                disabled={!data.docs.license}
+                onPress={() => data.docs.license && Linking.openURL(data.docs.license)}
+              />
+            </View>
+          </View>
+        </Section>
+
+        <Section title="رسوم الأيام" count={data.passes.length}>
+          {data.passes.length === 0 ? <Empty icon="cash-outline" title="مفيش رسوم متسجّلة" /> : null}
+          {data.passes.map((p) => (
+            <Row
+              key={p.id}
+              title={formatDate(p.pass_date)}
+              badge={<Badge tone="none">{PAYMENT_METHOD_AR[p.method] ?? p.method}</Badge>}
+              lines={[formatEgp(p.amount_egp)]}
+            />
+          ))}
+        </Section>
+
+        <Section title="آخر الأوردرات" count={data.orders.length}>
+          {data.orders.length === 0 ? <Empty icon="file-tray-outline" title="لسه مفيش أوردرات" /> : null}
+          {data.orders.map((o) => (
+            <OrderRow key={o.id} o={o} now={now} onPress={() => onOpenOrder(o.id)} />
+          ))}
+        </Section>
+      </Page>
+      <DayPassSheet
+        courier={{ id: c.id, name }}
+        open={recording}
+        onClose={() => setRecording(false)}
+        onDone={onChanged}
+      />
+    </View>
+  );
+}
