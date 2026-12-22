@@ -1,13 +1,38 @@
-import { Icon, colors, font, fontSize, radius, space, type IconName } from '@mashaweer/mobile';
+import { Button, Icon, colors, font, fontSize, radius, space, type IconName } from '@mashaweer/mobile';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useEffect, useRef, useState } from 'react';
-import { Easing, StyleSheet, Text, View } from 'react-native';
-import type { ComponentType } from 'react';
+import { Easing, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import type { ComponentType, ReactNode } from 'react';
 import MapView, { AnimatedRegion, Marker, MarkerAnimated, Polyline, type LatLng, type MapMarkerProps, type MapStyleElement } from 'react-native-maps';
 
 // MarkerAnimated takes an AnimatedRegion as its coordinate at runtime; its typings don't say so.
 const RiderMarker = MarkerAnimated as unknown as ComponentType<Omit<MapMarkerProps, 'coordinate'> & { coordinate: AnimatedRegion }>;
 
 export type Point = { lat: number; lng: number };
+
+/**
+ * On Android the map is Google Maps, which needs an API key built into the APK: without one the
+ * app closes as soon as a map opens. Expo Go brings its own key; an APK has one only when it was
+ * built with GOOGLE_MAPS_API_KEY (see app.config.js). Without it we show a fallback instead.
+ */
+export const mapsAvailable =
+  Platform.OS !== 'android' ||
+  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
+  Constants.expoConfig?.extra?.googleMaps === true;
+
+function openPlace(p: Point) {
+  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`).catch(() => {});
+}
+
+function MapOff({ children }: { children: ReactNode }) {
+  return (
+    <View testID="map-off" style={styles.off}>
+      <Icon name="map-marker-off-outline" color={colors.muted} size={28} />
+      <Text style={styles.offText}>الخريطة مش شغالة في النسخة دي لسه.</Text>
+      {children}
+    </View>
+  );
+}
 
 const toLatLng = (p: Point): LatLng => ({ latitude: p.lat, longitude: p.lng });
 // About 1.5 km across: a few streets around the shop.
@@ -135,7 +160,21 @@ export function useTrail(p: Point | null, max = 40): Point[] {
 }
 
 /** Tap (or drag the pin) to put the customer's door on the map. Starts on the shop. */
-export function DropoffPicker({ shop, pin, onPick }: { shop: Point; pin: Point | null; onPick: (p: Point) => void }) {
+export function DropoffPicker(props: { shop: Point; pin: Point | null; onPick: (p: Point) => void }) {
+  if (!mapsAvailable) {
+    return (
+      <MapOff>
+        <Text style={styles.offText}>
+          {props.pin ? 'مكان العميل اتحدد من اللينك.' : 'الصق لوكيشن العميل تحت، والطيار هيفتح الطريق ليه.'}
+        </Text>
+        {props.pin ? <Button variant="quiet" icon="map-search-outline" title="شوف المكان على خرايط جوجل" onPress={() => openPlace(props.pin!)} /> : null}
+      </MapOff>
+    );
+  }
+  return <DropoffPickerMap {...props} />;
+}
+
+function DropoffPickerMap({ shop, pin, onPick }: { shop: Point; pin: Point | null; onPick: (p: Point) => void }) {
   const map = useRef<MapView>(null);
   // A pin that arrives from a pasted link may be off screen: bring it into view.
   useEffect(() => {
@@ -159,7 +198,25 @@ export function DropoffPicker({ shop, pin, onPick }: { shop: Point; pin: Point |
 }
 
 /** Shop, customer and (while the order is live) the moving courier with the road behind them. */
-export function TrackMap({ shop, dropoff, courier, trail = [] }: { shop: Point; dropoff: Point | null; courier: Point | null; trail?: Point[] }) {
+type TrackProps = { shop: Point; dropoff: Point | null; courier: Point | null; trail?: Point[] };
+
+export function TrackMap(props: TrackProps) {
+  if (!mapsAvailable) {
+    return (
+      <MapOff>
+        {props.courier ? (
+          <Button icon="moped" title="مكان الطيار على خرايط جوجل" onPress={() => openPlace(props.courier!)} />
+        ) : null}
+        {props.dropoff ? (
+          <Button variant="secondary" icon="home-outline" title="مكان العميل على خرايط جوجل" onPress={() => openPlace(props.dropoff!)} />
+        ) : null}
+      </MapOff>
+    );
+  }
+  return <TrackMapView {...props} />;
+}
+
+function TrackMapView({ shop, dropoff, courier, trail = [] }: TrackProps) {
   const map = useRef<MapView>(null);
   const points = [shop, dropoff, courier].filter((p): p is Point => !!p);
   // Frame everything once, and again only when the set of things on the map changes (not on every step).
@@ -189,6 +246,7 @@ const KEY_ICON: Record<keyof typeof PIN, IconName> = { shop: 'storefront', custo
 
 /** What the marks on the map mean. */
 export function MapKey({ items }: { items: readonly (readonly [keyof typeof PIN, string])[] }) {
+  if (!mapsAvailable) return null;
   return (
     <View style={styles.key}>
       {items.map(([k, label]) => (
@@ -204,6 +262,16 @@ export function MapKey({ items }: { items: readonly (readonly [keyof typeof PIN,
 }
 
 const styles = StyleSheet.create({
+  off: {
+    alignItems: 'stretch',
+    gap: space[2],
+    padding: space[4],
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  offText: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft, textAlign: 'center' },
   frame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
   picker: { height: 260 },
   track: { height: 420 },
