@@ -1,18 +1,25 @@
-import { InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
 import { subscriptionState } from '@mashaweer/shared';
+import { useState } from 'react';
 import { View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
 type Props = {
   shop: MyShop;
   subscription: MySubscription | null;
-  onSubscription: () => void;
+  /** The owner's own: left out for an employee. */
+  onSubscription?: () => void;
+  onTeam?: () => void;
+  /** Only an employee can leave the shop. */
+  onLeave?: () => void;
+  error?: string;
   onSupport: () => void;
   onSignOut: () => void;
   today?: string;
 };
 
-export function ShopAccount({ shop, subscription, onSubscription, onSupport, onSignOut, today }: Props) {
+export function ShopAccount({ shop, subscription, onSubscription, onTeam, onLeave, error, onSupport, onSignOut, today }: Props) {
+  const [leaving, setLeaving] = useState(false);
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const subDetail =
     sub.kind === 'none' ? 'مفيش اشتراك لسه' : sub.kind === 'expired' ? 'خلص' : `ساري لحد ${formatDate(subscription!.ends_on)}`;
@@ -24,7 +31,10 @@ export function ShopAccount({ shop, subscription, onSubscription, onSupport, onS
       </View>
 
       <Menu>
-        <MenuRow testID="open-subscription" icon="card-account-details-outline" title="الاشتراك والدفعات" detail={subDetail} onPress={onSubscription} />
+        {onSubscription ? (
+          <MenuRow testID="open-subscription" icon="card-account-details-outline" title="الاشتراك والدفعات" detail={subDetail} onPress={onSubscription} />
+        ) : null}
+        {onTeam ? <MenuRow testID="open-team" icon="account-multiple-plus-outline" title="الموظفين" detail="ضيف حد يطلب طيارين معاك" onPress={onTeam} /> : null}
         <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
       </Menu>
 
@@ -33,7 +43,17 @@ export function ShopAccount({ shop, subscription, onSubscription, onSupport, onS
         <InfoRow label="العنوان">{shop.address_text}</InfoRow>
       </Panel>
 
+      {leaving ? (
+        <Panel title={`تسيب ${shop.name}؟`}>
+          <Body>مش هتشوف أوردرات المحل ولا عملاءه، ومش هترجع غير لما صاحب المحل يضيفك تاني.</Body>
+          <Button testID="leave-confirm" variant="danger" title="أيوه، سيب المحل" onPress={() => onLeave?.()} />
+          <Button variant="secondary" title="لأ، خليني" onPress={() => setLeaving(false)} />
+        </Panel>
+      ) : null}
+      <ErrorText>{error}</ErrorText>
+
       <Menu>
+        {onLeave ? <MenuRow testID="leave-shop" icon="store-remove-outline" title="سيب المحل" tone="danger" onPress={() => setLeaving(true)} /> : null}
         <MenuRow icon="logout" title="خروج" tone="danger" onPress={onSignOut} />
       </Menu>
       <VersionLine />

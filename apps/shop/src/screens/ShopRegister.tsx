@@ -11,14 +11,23 @@ type Props = {
   locating: boolean;
   onLocate: () => void;
   zonePicker: ReactNode;
+  /** Shops that added this number as an employee. */
+  invites: { id: string; shop_name: string }[];
+  onJoin: (id: string) => void;
   error: string;
   busy: boolean;
   onSubmit: () => void;
 };
 
-export function ShopRegister({ form, onChange, located, locating, onLocate, zonePicker, error, busy, onSubmit }: Props) {
+export function ShopRegister({ form, onChange, located, locating, onLocate, zonePicker, invites, onJoin, error, busy, onSubmit }: Props) {
   return (
     <Screen sign={{ title: 'مشاوير', sub: 'للمحلات' }}>
+      {invites.map((i) => (
+        <Panel key={i.id} title={`بتشتغل في ${i.shop_name}؟`}>
+          <Body muted>صاحب المحل ضاف رقمك. لو وافقت هتطلب طيارين وتتابع أوردرات المحل من هنا.</Body>
+          <Button testID="join-shop" title="أيوه، ادخل المحل" onPress={() => onJoin(i.id)} loading={busy} />
+        </Panel>
+      ))}
       <View style={{ gap: space[2] }}>
         <Title>سجّل محلك</Title>
         <Body muted>بعد التسجيل الإدارة هتكلمك تتفقوا على الاشتراك وتفعّل الحساب.</Body>

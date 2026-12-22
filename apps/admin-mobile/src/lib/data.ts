@@ -12,7 +12,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -27,18 +27,19 @@ export async function loadNetwork() {
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase.from('orders').select(ORDER_COLUMNS).order('requested_at', { ascending: false }).limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
+    supabase.from('shop_staff').select('user_id').not('user_id', 'is', null),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error;
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
   for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
   // Accounts that signed in but never registered: usually someone who opened the wrong app first.
-  const shopOwners = new Set((shops.data ?? []).map((s) => s.owner_id));
+  const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...(staff.data ?? []).map((s) => s.user_id)]);
   const courierIds = new Set((couriers.data ?? []).map((c) => c.id));
   const unregistered = (profiles.data ?? []).filter((p) =>
-    p.role === 'shop' ? !shopOwners.has(p.id) : !courierIds.has(p.id),
+    p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id),
   );
 
   return {
@@ -98,14 +99,14 @@ export async function loadShop(id: string) {
       .eq('shop_id', id)
       .order('requested_at', { ascending: false })
       .limit(30),
-    supabase.from('shop_customers').select('id', { count: 'exact', head: true }).eq('shop_id', id),
+    supabase.rpc('admin_shop_customer_count', { p_shop: id }),
   ]);
   if (shop.error ?? subs.error ?? orders.error) throw shop.error ?? subs.error ?? orders.error;
   return {
     shop: shop.data,
     subs: subs.data ?? [],
     orders: orders.data ?? [],
-    customers: customers.count ?? 0,
+    customers: customers.data ?? 0,
   };
 }
 export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;

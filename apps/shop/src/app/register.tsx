@@ -1,12 +1,20 @@
-import { ZonePicker, getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, logError, useAutoRefresh, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ShopRegister, type ShopForm } from '../screens/ShopRegister';
 
+async function loadInvites() {
+  const { data, error } = await getSupabase().rpc('my_shop_invites');
+  if (error) throw error;
+  return data;
+}
+
 export default function Register() {
   useHoldUpdate();
+  const { latest: invites, refresh } = useLoad(loadInvites);
+  useAutoRefresh(refresh);
   const [form, setForm] = useState<ShopForm>({ name: '', category: '', phone: '', address: '' });
   const [zone, setZone] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -57,8 +65,20 @@ export default function Register() {
     router.replace('/');
   }
 
+  async function join(id: string) {
+    setBusy(true);
+    setError('');
+    const { error } = await getSupabase().rpc('accept_shop_invite', { p_invite: id });
+    setBusy(false);
+    refresh();
+    if (error) return setError(errorMessageAr(error));
+    router.replace('/');
+  }
+
   return (
     <ShopRegister
+      invites={invites ?? []}
+      onJoin={join}
       form={form}
       onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
       located={!!coords}

@@ -14,8 +14,8 @@ export default async function SupportPage() {
   const closed = tickets.filter((t) => t.status !== 'open');
 
   const who = (t: (typeof tickets)[number]) => {
-    const shop = net.shops.find((s) => s.owner_id === t.user_id);
-    if (shop) return { name: shop.name, href: `/shops/${shop.id}` };
+    const shop = net.shops.find((s) => s.owner_id === t.user_id || s.id === net.employees.get(t.user_id));
+    if (shop) return { name: shop.owner_id === t.user_id ? shop.name : `موظف في ${shop.name}`, href: `/shops/${shop.id}` };
     const name = t.profiles?.full_name || 'من غير اسم';
     return { name, href: net.couriers.some((c) => c.id === t.user_id) ? `/couriers/${t.user_id}` : undefined };
   };

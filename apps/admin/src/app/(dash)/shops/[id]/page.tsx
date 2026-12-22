@@ -14,7 +14,7 @@ import { cairoToday } from '@mashaweer/shared';
 
 export default async function ShopPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { shop: s, subs, orders, customers, error } = await loadShop(id);
+  const { shop: s, subs, orders, customers, staff, error } = await loadShop(id);
   if (!s && !error) notFound();
   if (!s) return <LoadError show />;
   const st = SHOP_STATUS[s.status];
@@ -111,6 +111,21 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
           )}
         </section>
       </div>
+
+      {staff.length > 0 && (
+        <section className="panel" aria-labelledby="staff-h">
+          <h2 id="staff-h">الموظفين</h2>
+          <ul className="ledger">
+            {staff.map((e) => (
+              <li key={e.id}>
+                <span>{e.name}</span>
+                <Phone value={e.phone} />
+                <span className="muted">{e.user_id ? 'بيستخدم التطبيق' : 'لسه مدخلش'}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="panel" aria-labelledby="orders-h">
         <h2 id="orders-h">آخر الأوردرات</h2>

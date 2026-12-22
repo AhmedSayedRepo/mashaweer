@@ -35,6 +35,12 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   zone_exists: 'في منطقة تانية بنفس الاسم.',
   zone_not_found: 'المنطقة دي مش موجودة.',
   account_has_open_orders: 'الحساب عليه أوردر شغال. اقفل الأوردر الأول.',
+  invalid_staff: 'اكتب اسم الموظف ورقم موبايل مصري صح.',
+  staff_exists: 'الرقم ده متضاف في المحل خلاص.',
+  too_many_staff: 'أقصى عدد 10 موظفين للمحل.',
+  staff_not_found: 'الموظف ده مش موجود في المحل.',
+  invite_not_found: 'صاحب المحل شال رقمك. كلّمه يضيفك تاني.',
+  already_in_a_shop: 'إنت شغال في محل خلاص. سيبه الأول من «حسابي».',
   too_many_rows: 'الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.',
 };
 

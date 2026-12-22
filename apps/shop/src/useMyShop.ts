@@ -4,26 +4,21 @@ import type { Tables } from '@mashaweer/shared';
 export type MyShop = Tables<'shops'> & { zone: { name: string } | null };
 export type MySubscription = Pick<Tables<'subscriptions'>, 'starts_on' | 'ends_on'>;
 
-async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: MySubscription | null } | null> {
+async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: MySubscription | null; owner: boolean } | null> {
   const supabase = getSupabase();
-  const { data: shop, error } = await supabase.from('shops').select('*, zone:zones(name)').eq('owner_id', userId).maybeSingle();
+  // The shop they own, or the one they work in.
+  const { data: shop, error } = await supabase.rpc('my_shop').select('*, zone:zones(name)').maybeSingle();
   // Without this, no network would look like "not registered yet".
   if (error) throw error;
   if (!shop) return null;
-  const { data: subscription, error: subError } = await supabase
-    .from('subscriptions')
-    .select('starts_on, ends_on')
-    .eq('shop_id', shop.id)
-    .order('ends_on', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: subscription, error: subError } = await supabase.rpc('my_shop_subscription').maybeSingle();
   if (subError) throw subError;
-  return { shop, subscription };
+  return { shop, subscription, owner: shop.owner_id === userId };
 }
 
 export function useMyShop() {
   const { latest, refresh } = useLoad(loadShop);
   // The admin's approval or a new subscription shows without anyone pressing anything.
   useAutoRefresh(refresh);
-  return { shop: latest === undefined ? undefined : (latest?.shop ?? null), subscription: latest?.subscription ?? null, loading: latest === undefined, refresh };
+  return { shop: latest === undefined ? undefined : (latest?.shop ?? null), subscription: latest?.subscription ?? null, owner: latest?.owner ?? false, loading: latest === undefined, refresh };
 }

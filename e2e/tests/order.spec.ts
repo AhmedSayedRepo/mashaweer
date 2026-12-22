@@ -16,7 +16,7 @@ async function asServer(path: string, init: RequestInit = {}) {
 
 const phone = { viewport: { width: 390, height: 844 }, permissions: ['geolocation'] };
 const errors: string[] = [];
-let shop: Page, courier: Page, admin: Page;
+let shop: Page, courier: Page, admin: Page, employee: Page;
 const contexts: BrowserContext[] = [];
 
 test.describe.configure({ mode: 'serial' });
@@ -35,6 +35,7 @@ test.beforeAll(async ({ browser }) => {
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
+  employee = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
   courier = await open({ ...phone, geolocation: { latitude: 29.978, longitude: 31.087 } });
   admin = await open({ viewport: { width: 1280, height: 900 } });
   await admin.goto(`${ADMIN}/login`);
@@ -189,6 +190,51 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await admin.goto(`${ADMIN}/settings?zone=new`);
   await shot(admin, 'settings-phone');
   await admin.setViewportSize({ width: 1280, height: 900 });
+});
+
+test('an employee joins the shop, orders a courier, and is removed', async () => {
+  await shop.goto(SHOP);
+  await shop.getByRole('tab', { name: /حسابي/ }).click();
+  await shop.getByTestId('open-team').click();
+  await shop.getByTestId('staff-name').fill('سارة');
+  await shop.getByTestId('staff-phone').fill('01000000003');
+  await shop.getByTestId('staff-add').click();
+  await expect(shop.getByText('لسه مدخلش')).toBeVisible();
+
+  await signIn(employee, SHOP, '01000000003');
+  await expect(employee.getByText('بتشتغل في صيدلية الاختبار؟')).toBeVisible();
+  await shot(employee, 'employee-invite');
+  await employee.getByTestId('join-shop').click();
+  await employee.getByTestId('request-courier').click();
+  await employee.getByTestId('customer-phone-input').fill('01234567891');
+  await employee.getByTestId('address-input').fill('شارع 20، عمارة 1');
+  await employee.getByTestId('fee-input').fill('35');
+  await employee.getByTestId('request-submit').click();
+  await expect(shop.getByText('شغال معاك')).toBeVisible();
+  await shot(shop, 'shop-team');
+  await shop.goto(SHOP);
+  await expect(shop.getByText(/شارع 20/)).toBeVisible();
+
+  await employee.getByRole('tab', { name: /حسابي/ }).click();
+  await expect(employee.getByTestId('leave-shop')).toBeVisible();
+  await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
+  await expect(employee.getByTestId('open-team')).toHaveCount(0);
+  await shot(employee, 'employee-account');
+
+  await admin.goto(`${ADMIN}/shops`);
+  await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
+  await expect(admin.getByText('بيستخدم التطبيق')).toBeVisible();
+  await expect(admin.locator('dt:has-text("عملاء في الدفتر") + dd')).toHaveText('2');
+  await shot(admin, 'shop-staff');
+
+  await shop.getByRole('tab', { name: /حسابي/ }).click();
+  await shop.getByTestId('open-team').click();
+  await shop.getByTestId(/^staff-remove-201/).click();
+  await shop.getByTestId('staff-remove-confirm').click();
+  await expect(shop.getByText('شغال معاك')).toHaveCount(0);
+  // The employee's app notices by itself.
+  await expect(employee.getByTestId('shop-name')).toBeVisible();
+  await expect(employee.getByTestId('join-shop')).toHaveCount(0);
 });
 
 test('the admin draws a zone', async () => {
