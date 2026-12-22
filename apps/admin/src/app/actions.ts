@@ -254,6 +254,20 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return { error: 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
   }
+  // A shop's receipts, which carry its customers' names and numbers.
+  for (let from = 0; ; from += 1000) {
+    const { data: orders, error: ordersError } = await supabase
+      .from('orders')
+      .select('id, shops!inner(owner_id)')
+      .eq('shops.owner_id', userId)
+      .not('receipt_at', 'is', null)
+      .order('id')
+      .range(from, from + 999);
+    if (ordersError) return { error: errorMessageAr(ordersError) };
+    if (!orders.length) break;
+    const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
+    if (error) return { error: 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
+  }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
   if (error) return { error: errorMessageAr(error) };
   revalidatePath('/', 'layout');

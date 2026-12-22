@@ -73,7 +73,7 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "مشاوير محتاج الكاميرا عشان تصوّر البطاقة والرخصة.",
+          "cameraPermission": "مشاوير محتاج الكاميرا عشان تصوّر البطاقة والرخصة وريسيت الأوردر.",
           "photosPermission": false,
           "microphonePermission": false
         }

@@ -1,5 +1,5 @@
 import { ORDER_STATUS_AR, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
-import { XCircle } from 'lucide-react';
+import { ReceiptText, XCircle } from 'lucide-react';
 import type { Order } from '@/lib/data';
 import { cancelOrder } from '@/app/actions';
 import { AssignForm, CloseOrderForm, type CourierOption } from '@/app/forms';
@@ -37,6 +37,12 @@ export function OrderItem({ order, now, assign }: { order: Order; now: number; a
           <span>
             {courier.profiles?.full_name || 'طيار من غير اسم'} · <Phone value={courier.profiles?.phone} />
           </span>
+        )}
+        {order.receipt_at && (
+          <a className="receipt-link" href={`/orders/${order.id}/receipt`} target="_blank" rel="noreferrer">
+            <ReceiptText aria-hidden="true" size={16} />
+            صورة الريسيت
+          </a>
         )}
         {hasLostCourier(order, now) && <span>{seen ? `آخر مكان وصل ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}</span>}
       </div>

@@ -13,7 +13,7 @@ const qr = async (path) => (await QRCode.toString(SITE + path, { type: 'svg', ma
 const CONTACT = '';
 const values = {
   TOKENS: cssVariables(),
-  // Meant to be public: without an account it opens public_order_track, latest_apps and request_signup only.
+  // Meant to be public: without an account it opens public_order_track, the customer's location link, latest_apps and request_signup only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
   TILE_URL: JSON.stringify(MAP_TILES.url),
@@ -23,8 +23,8 @@ const values = {
   CONTACT: CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`,
 };
 
-// track is /t/<token> and get is /get/<app>, see vercel.json. Google Play asks for privacy.
-for (const page of ['index', 'track', 'get', 'privacy']) {
+// track is /t/<token>, location is /l/<token> and get is /get/<app>, see vercel.json. Google Play asks for privacy.
+for (const page of ['index', 'track', 'location', 'get', 'privacy']) {
   const html = (await readFile(new URL(`src/${page}.html`, here), 'utf8')).replace(/\{\{(\w+)\}\}/g, (m, k) => {
     if (!(k in values)) throw new Error(`Unknown placeholder ${m}`);
     return values[k];

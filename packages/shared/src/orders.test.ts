@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -93,5 +93,14 @@ describe('isLostCourier', () => {
   it('only looks at orders a courier is carrying', () => {
     for (const status of ['requested', 'delivered', 'cancelled'] as const)
       expect(isLostCourier({ status, accepted_at: at(60) }, at(60), now)).toBe(false);
+  });
+});
+
+describe('locationMessageAr', () => {
+  it('says who asks, what to press, and carries the link', () => {
+    const text = locationMessageAr({ customer_name: ' منى ', shop_name: 'صيدلية الهرم', token: 'abc' });
+    expect(text).toContain('أهلاً منى، معاك صيدلية الهرم');
+    expect(text).toContain('شارك موقعي');
+    expect(text.endsWith('/l/abc')).toBe(true);
   });
 });

@@ -24,4 +24,5 @@ export * from './UpdateBar';
 export * from './WhatsNew';
 export { useHoldUpdate } from './updates';
 export * from './Support';
+export * from './Receipt';
 export * from './ExitGuard';

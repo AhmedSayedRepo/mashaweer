@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, Screen } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { DropoffPicker, type Point } from './maps';
 
@@ -19,30 +19,60 @@ type Props = {
   /** The shop's own point; without it (still loading) the map is left out. */
   shop: Point | null;
   pin: Point | null;
+  /** A street to show on the map while there is no pin. */
+  look: Point | null;
   onPick: (p: Point | null) => void;
   /** Saved customers matching the phone or name being typed. */
   suggestions?: ReactNode;
+  /** The field they belong under. */
+  suggestUnder: 'phone' | 'name';
+  /** The number is a saved customer's, and the address came from the book. */
+  known: boolean;
+  /** Streets and places matching the address being typed. */
+  places?: ReactNode;
+  /** Asking the customer for their location by WhatsApp. */
+  ask: { state: 'idle' | 'waiting' | 'arrived'; busy: boolean; error: string; onAsk: () => void };
   error: string;
   busy: boolean;
   onSubmit: () => void;
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, suggestions, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPick, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'اطلب طيار', onBack }}>
       <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       <Panel title="العميل">
         <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو العميل محفوظ عندك، هيظهر تحت أول ما تكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
-        <Field label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
-        {suggestions}
+        {suggestUnder === 'phone' ? suggestions : null}
+        <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
+        {suggestUnder === 'name' ? suggestions : null}
+        {known ? <StatusNote testID="customer-known" tone="success" title="عميل محفوظ">{pin ? 'كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.' : 'كتبنا عنوانه. راجعه.'}</StatusNote> : null}
         <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
+        {places}
       </Panel>
       <Panel title="مكان العميل (اختياري)">
+        {ask.state === 'arrived' ? (
+          <StatusNote testID="location-arrived" tone="success" title="العميل بعت مكانه">
+            الدبوس على بابه، واتحفظ عندك للمرة الجاية.
+          </StatusNote>
+        ) : (
+          <>
+            {ask.state === 'waiting' ? (
+              <StatusNote testID="location-waiting" tone="info" title="مستنيين العميل يبعت مكانه">
+                مش لازم تستنى: اطلب الطيار، والمكان هيتضاف للأوردر أول ما العميل يبعته.
+              </StatusNote>
+            ) : (
+              <Body muted>مش عارف المكان بالظبط؟ ابعت للعميل لينك على واتساب، يدوس «شارك موقعي» والدبوس يتحط لوحده.</Body>
+            )}
+            <Button testID="ask-location" variant="secondary" icon="whatsapp" title={ask.state === 'waiting' ? 'ابعت اللينك تاني' : 'اطلب المكان من العميل'} onPress={ask.onAsk} loading={ask.busy} />
+            <ErrorText>{ask.error}</ErrorText>
+          </>
+        )}
         {shop ? (
           <>
-            <Body muted>{pin ? 'تقدر تسحب الدبوس الأحمر لو محتاج تعدّله.' : 'دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
-            <DropoffPicker shop={shop} pin={pin} onPick={onPick} />
+            <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو مش في مكانه بالظبط.' : 'أو دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
+            <DropoffPicker shop={shop} pin={pin} look={look} onPick={onPick} />
             {pin ? <Button variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
           </>
         ) : null}

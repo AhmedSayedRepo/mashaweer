@@ -513,6 +513,8 @@
   "functions": {
     "send-whatsapp": { "verify_jwt": false },
     // Checks GitHub's own signature instead (see the function).
-    "publish-apk": { "verify_jwt": false }
+    "publish-apk": { "verify_jwt": false },
+    // The customer has no account: the token in their link lets them in (see the function).
+    "order-receipt": { "verify_jwt": false }
   }
 }

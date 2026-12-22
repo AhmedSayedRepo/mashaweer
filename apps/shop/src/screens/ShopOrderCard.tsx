@@ -2,6 +2,7 @@ import { Action, Actions, Icon, Pill, colors, font, fontSize, radius, space } fr
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
+import { ReceiptLink } from './ReceiptLink';
 
 const TONE = {
   requested: 'warning',
@@ -55,6 +56,11 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : null}
       </Pressable>
 
+      {order.has_receipt ? (
+        <View style={styles.receipt}>
+          <ReceiptLink orderId={order.id} />
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <Actions>
           <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? 'الطيار فين؟' : 'الخريطة'} onPress={onTrack} />
@@ -78,5 +84,6 @@ const styles = StyleSheet.create({
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  receipt: { paddingHorizontal: space[4], paddingBottom: space[2] },
   actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
 });

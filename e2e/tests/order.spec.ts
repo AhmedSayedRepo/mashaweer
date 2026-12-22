@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
 
 const SHOP = 'http://127.0.0.1:4601';
 const COURIER = 'http://127.0.0.1:4602';
@@ -30,6 +30,17 @@ async function drawStreets(target: BrowserContext | Page) {
   await target.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: street }));
 }
 
+/** The customer's pages load Leaflet from unpkg: the tests give them the copy in the repo. */
+async function serveLeaflet(target: BrowserContext | Page) {
+  await target.route(/unpkg\.com\/leaflet/, (r) =>
+    r.fulfill({
+      contentType: r.request().url().endsWith('.css') ? 'text/css' : 'text/javascript',
+      headers: { 'access-control-allow-origin': '*' },
+      body: readFileSync(`../node_modules/leaflet/dist/${r.request().url().split('/').pop()}`),
+    }),
+  );
+}
+
 test.beforeAll(async ({ browser }) => {
   async function open(options: Parameters<typeof browser.newContext>[0]) {
     const context = await browser.newContext({ locale: 'ar-EG', timezoneId: 'Africa/Cairo', ...options });
@@ -42,7 +53,7 @@ test.beforeAll(async ({ browser }) => {
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
-  employee = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
+  employee = await open({ ...phone, geolocation: { latitude: 29.9712, longitude: 31.0921 } });
   courier = await open({ ...phone, geolocation: { latitude: 29.978, longitude: 31.087 } });
   admin = await open({ viewport: { width: 1280, height: 900 } });
   await admin.goto(`${ADMIN}/login`);
@@ -81,6 +92,16 @@ async function expectRoomForLabel(page: Page, testId: string) {
   expect(room).toBeGreaterThan(2);
 }
 
+/** A photo of a paper receipt, for the tests. */
+async function drawReceipt(browser: Browser) {
+  const page = await browser.newPage({ viewport: { width: 600, height: 800 } });
+  await page.setContent(`<body dir="rtl" style="margin:0;background:#8a7a66;font:28px sans-serif"><div style="background:#fff;margin:40px 70px;padding:30px;height:640px">
+    <h2 style="text-align:center">صيدلية الاختبار</h2><p>بانادول × 2 … 90 جنيه</p><p>فيتامين سي … 60 جنيه</p><hr><b>الإجمالي … 150 جنيه</b></div>`);
+  const photo = await page.screenshot();
+  await page.close();
+  return photo;
+}
+
 async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
@@ -106,8 +127,13 @@ test('an updated app says what is new, once', async () => {
 test('a shop and a courier register', async () => {
   await signIn(shop, SHOP, '01000000002');
   await shop.getByTestId('shop-name').fill('صيدلية الاختبار');
+  // The point is enough. What the shop types stays, and it can type nothing.
   await shop.getByTestId('shop-address').fill('شارع 3، عمارة 5');
   await shop.getByTestId('use-location').click();
+  await expect(shop.getByText('اتحدد مكان المحل')).toBeVisible();
+  await expect(shop.getByTestId('use-location')).toBeEnabled();
+  await expect(shop.getByTestId('shop-address')).toHaveValue('شارع 3، عمارة 5');
+  await shop.getByTestId('shop-address').fill('');
   await shop.getByTestId('zone-حدائق الأهرام').click();
   await expect(async () => {
     await shop.getByTestId('register-submit').click();
@@ -187,13 +213,7 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   const customer = await browser.newPage();
   await customer.setViewportSize({ width: 390, height: 844 });
   await drawStreets(customer);
-  await customer.route(/unpkg\.com\/leaflet/, (r) =>
-    r.fulfill({
-      contentType: r.request().url().endsWith('.css') ? 'text/css' : 'text/javascript',
-      headers: { 'access-control-allow-origin': '*' },
-      body: readFileSync(`../node_modules/leaflet/dist/${r.request().url().split('/').pop()}`),
-    }),
-  );
+  await serveLeaflet(customer);
   const street = customer.waitForRequest(/tile\.openstreetmap\.org/);
   await customer.goto(`${TRACK}/t/${order.track_token}`);
   await expect(customer.locator('#title')).toHaveText('الطيار رايح يستلم طلبك');
@@ -224,6 +244,39 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await admin.keyboard.press('Escape');
   await expect(admin.locator('.map-frame')).toHaveCSS('position', 'relative');
 
+  // The receipt: the courier photographs it, and everyone on the order can open it.
+  await expect(courier.getByTestId('advance-order')).toContainText('استلمت من غير ريسيت');
+  await courier.getByTestId('advance-order').scrollIntoViewIfNeeded();
+  await shot(courier, 'courier-receipt');
+  await expect(customer.locator('#receiptCard')).toBeHidden();
+  const receipt = courier.waitForEvent('filechooser');
+  await courier.getByTestId('receipt').click();
+  await (await receipt).setFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
+  await expect(courier.getByTestId('receipt-done')).toBeVisible();
+  await expect(courier.getByTestId('advance-order')).toContainText('استلمت الأوردر من المحل');
+  await courier.getByTestId('receipt-done').scrollIntoViewIfNeeded();
+  await shot(courier, 'courier-receipt-done');
+  await expect(shop.getByTestId(`receipt-${id}`)).toBeVisible();
+  await shop.getByTestId(`receipt-${id}`).scrollIntoViewIfNeeded();
+  await shot(shop, 'shop-order-receipt');
+  await shop.getByTestId(`receipt-${id}`).click();
+  await expect(shop.getByRole('button', { name: 'كبّرها في المتصفح' })).toBeVisible();
+  await expect(shop.getByTestId('receipt-photo')).toBeVisible();
+  // The photo fades in over the screen behind it.
+  await shop.waitForTimeout(500);
+  await shot(shop, 'shop-receipt');
+  await shop.getByTestId('receipt-done').click();
+  await expect(customer.locator('#receiptCard')).toBeVisible();
+  expect(await customer.locator('#receiptPhoto').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await shot(customer, 'customer-receipt');
+  await admin.goto(`${ADMIN}/orders`);
+  await shot(admin, 'orders-receipt');
+  const opened = await admin.request.get(`${ADMIN}${await admin.getByRole('link', { name: 'صورة الريسيت' }).getAttribute('href')}`);
+  expect(opened.headers()['content-type']).toBe('image/png');
+  // The address alone opens nothing.
+  expect((await fetch(`${API_URL}/storage/v1/object/public/order-receipts/${id}/receipt`)).ok).toBe(false);
+  expect((await fetch(`${API_URL}/functions/v1/order-receipt?t=${'0'.repeat(32)}`)).status).toBe(404);
+
   await courier.getByTestId('advance-order').click();
   await courier.getByTestId('delivery-code').fill(code === '0000' ? '1111' : '0000');
   await courier.getByTestId('advance-order').click();
@@ -245,6 +298,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await expect(shop.getByTestId(/^month-/)).toContainText('30');
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
+  await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
   await shot(shop, 'shop-history');
 
   await shop.getByTestId(/^complain-/).click();
@@ -290,6 +344,10 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await signIn(employee, SHOP, '01000000003');
   await expect(employee.getByText('بتشتغل في صيدلية الاختبار؟')).toBeVisible();
   await shot(employee, 'employee-invite');
+  // Someone with a shop of their own only marks where it is: the app writes what is near.
+  await employee.getByTestId('use-location').click();
+  await expect(employee.getByTestId('shop-address')).toHaveValue(/^قريب من ./);
+  await shot(employee, 'register-located');
   await employee.getByTestId('join-shop').click();
   await employee.getByTestId('request-courier').click();
   await employee.getByTestId('customer-phone-input').fill('01234567891');
@@ -323,6 +381,110 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   // The employee's app notices by itself.
   await expect(employee.getByTestId('shop-name')).toBeVisible();
   await expect(employee.getByTestId('join-shop')).toHaveCount(0);
+});
+
+test('the address writes itself: suggestions, a saved customer, and the customer who sends their location', async ({ browser }) => {
+  await shop.context().route(/wa\.me/, (r) => r.fulfill({ contentType: 'text/html', body: 'WhatsApp' }));
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  const map = shop.getByTestId('dropoff-map').frameLocator('iframe');
+
+  // Half a number lists who it could be, right under it. An address may be long.
+  const [saved] = await asServer('/rest/v1/shop_customers?phone=eq.%2B201234567890&select=id');
+  await asServer(`/rest/v1/shop_customers?id=eq.${saved.id}`, { method: 'PATCH', body: JSON.stringify({ name: 'منى عبد الرحمن' }) });
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('customer-phone-input').fill('012345');
+  await expect(shop.getByTestId('customer-+201234567890')).toContainText('منى عبد الرحمن');
+  const phoneBox = (await shop.getByTestId('customer-phone-input').boundingBox())!;
+  const nameBox = (await shop.getByTestId('customer-name-input').boundingBox())!;
+  const listBox = (await shop.getByTestId('customer-suggestions').boundingBox())!;
+  expect(listBox.y).toBeGreaterThan(phoneBox.y);
+  expect(listBox.y).toBeLessThan(nameBox.y);
+  await shot(shop, 'customer-list');
+
+  // A saved number brings its address and pin, and takes them away again.
+  await shop.getByTestId('customer-phone-input').fill('01234567890');
+  await expect(shop.getByTestId('customer-known')).toBeVisible();
+  await expect(shop.getByTestId('address-input')).toHaveValue('شارع 9، عمارة 12');
+  await expect(map.locator('.mk')).toHaveCount(2);
+  await shot(shop, 'address-known');
+  await shop.getByTestId('customer-phone-input').fill('01234567892');
+  await expect(shop.getByTestId('address-input')).toHaveValue('');
+  await expect(map.locator('.mk')).toHaveCount(1);
+
+  await shop.getByTestId('address-input').pressSequentially('جاردي');
+  await expect(shop.getByTestId('place-0')).toContainText('شارع جاردينيا');
+  await shot(shop, 'address-suggestions');
+  await shop.getByTestId('place-0').click();
+  await expect(shop.getByTestId('address-input')).toHaveValue('شارع جاردينيا، ');
+  await expect(shop.getByTestId('place-suggestions')).toHaveCount(0);
+  await expect(map.locator('.mk')).toHaveCount(1);
+  await shop.getByTestId('address-input').pressSequentially('عمارة 7');
+
+  const popup = shop.context().waitForEvent('page');
+  await shop.getByTestId('ask-location').click();
+  const chat = await popup;
+  await chat.waitForURL(/wa\.me/);
+  const text = new URL(chat.url()).searchParams.get('text')!;
+  expect(chat.url()).toContain('201234567892');
+  await chat.close();
+  await expect(shop.getByTestId('location-waiting')).toBeVisible();
+  await shot(shop, 'address-waiting');
+  // The order doesn't wait for the customer.
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByTestId('request-submit')).toHaveCount(0);
+  await expect(shop.getByText(/عمارة 7/)).toBeVisible();
+
+  const home = await browser.newContext({ ...phone, locale: 'ar-EG', geolocation: { latitude: 29.9712, longitude: 31.0921, accuracy: 12 } });
+  await drawStreets(home);
+  await serveLeaflet(home);
+  const customer = await home.newPage();
+  customer.on('pageerror', (e) => errors.push(e.message));
+  await customer.goto(`${TRACK}/l/${text.match(/\/l\/([0-9a-f]{32})/)![1]}`);
+  await expect(customer.locator('#sub')).toContainText('صيدلية الاختبار');
+  await shot(customer, 'location-ask');
+  await customer.getByRole('button', { name: 'شارك موقعي' }).click();
+  await expect(customer.locator('#map .mk')).toHaveCount(1);
+  await shot(customer, 'location-map');
+  await customer.getByRole('button', { name: 'ابعت المكان ده' }).click();
+  await expect(customer.locator('#title')).toHaveText('وصل، شكرًا!');
+  await shot(customer, 'location-done');
+  await customer.reload();
+  await expect(customer.locator('#title')).toHaveText('وصل، شكرًا!');
+
+  // It reached the order, and next time the form knows it.
+  await shop.getByRole('button', { name: 'الخريطة' }).first().click();
+  await expect(shop.getByTestId('track-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('customer-phone-input').fill('01234567892');
+  await expect(shop.getByTestId('address-input')).toHaveValue('شارع جاردينيا، عمارة 7');
+  await expect(map.locator('.mk')).toHaveCount(2);
+
+  // While the form is open the pin arrives by itself. This customer's phone refuses to say where it is.
+  await shop.getByTestId('customer-phone-input').fill('01234567893');
+  const second = shop.context().waitForEvent('page');
+  await shop.getByTestId('ask-location').click();
+  const again = await second;
+  await again.waitForURL(/wa\.me/);
+  const link = new URL(again.url()).searchParams.get('text')!.match(/\/l\/([0-9a-f]{32})/)![1];
+  await again.close();
+  await home.clearPermissions();
+  await customer.goto(`${TRACK}/l/${link}`);
+  await customer.getByRole('button', { name: 'شارك موقعي' }).click();
+  await expect(customer.locator('#error')).toBeVisible();
+  await expect(customer.locator('#send')).toBeDisabled();
+  await customer.locator('#map').click({ position: { x: 180, y: 200 } });
+  await shot(customer, 'location-by-hand');
+  await customer.getByRole('button', { name: 'ابعت المكان ده' }).click();
+  await expect(customer.locator('#title')).toHaveText('وصل، شكرًا!');
+  await expect(shop.getByTestId('location-arrived')).toBeVisible({ timeout: 15000 });
+  await expect(map.locator('.mk')).toHaveCount(2);
+  await shot(shop, 'address-arrived');
+  await home.close();
+  await shop.goto(SHOP);
+  await shop.getByRole('button', { name: 'إلغاء' }).first().click();
 });
 
 test('the admin draws a zone', async () => {

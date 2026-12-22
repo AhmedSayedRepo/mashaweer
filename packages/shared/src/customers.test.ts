@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCsv, parseCustomersCsv, searchCustomers } from './customers';
+import { parseCsv, parseCustomersCsv, searchCustomers, fillFromCustomer } from './customers';
 
 describe('parseCsv', () => {
   it('handles quotes, escaped quotes, CRLF and a BOM', () => {
@@ -54,5 +54,25 @@ describe('searchCustomers', () => {
   });
   it('returns nothing for an empty query', () => {
     expect(searchCustomers(list, ' ')).toEqual([]);
+  });
+});
+
+describe('fillFromCustomer', () => {
+  const none = { name: '', address: '', pin: null };
+  const mona = { name: 'منى', address: 'شارع 9', pin: { lat: 29.98, lng: 31.09 } };
+  const ali = { name: 'علي', address: 'شارع 5', pin: null };
+  it('fills an empty order', () => {
+    expect(fillFromCustomer(none, null, mona)).toEqual(mona);
+  });
+  it('takes the last customer out when the number changes', () => {
+    expect(fillFromCustomer({ ...mona, pin: { ...mona.pin } }, mona, null)).toEqual(none);
+    expect(fillFromCustomer(mona, mona, ali)).toEqual(ali);
+  });
+  it('keeps what the shop typed, and then not the pin of the saved address', () => {
+    expect(fillFromCustomer({ ...none, address: 'شارع 20' }, null, mona)).toEqual({ name: 'منى', address: 'شارع 20', pin: null });
+    expect(fillFromCustomer({ ...mona, address: 'شارع 9، الدور 3' }, mona, null)).toEqual({ ...none, address: 'شارع 9، الدور 3' });
+  });
+  it('replaces it when the shop chose the customer', () => {
+    expect(fillFromCustomer({ ...none, address: 'شا' }, null, mona, true)).toEqual(mona);
   });
 });
