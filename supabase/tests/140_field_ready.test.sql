@@ -19,7 +19,7 @@ select tests.login_as(tests.id('shop_owner'));
 select is((select length(track_token) from public.shop_order_share(tests.id('o1'))), 32, 'the shop still gets it to share');
 select tests.logout();
 select is((select count(*)::int from information_schema.columns c
-            where c.table_schema = 'public' and c.table_name = 'orders' and c.column_name <> 'track_token'
+            where c.table_schema = 'public' and c.table_name = 'orders' and c.column_name not in ('track_token', 'dropoff_location')
               and not has_column_privilege('authenticated', 'public.orders', c.column_name, 'select')), 0,
   'every other order column stays readable (RLS decides the rows)');
 

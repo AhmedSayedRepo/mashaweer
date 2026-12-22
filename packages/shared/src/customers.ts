@@ -113,3 +113,26 @@ export function searchCustomers<T extends Searchable>(list: T[], query: string, 
     })
     .slice(0, limit);
 }
+
+/** What the customer book puts in a new order. */
+export type CustomerFill = { name: string; address: string; pin: { lat: number; lng: number } | null };
+
+const samePin = (a: CustomerFill['pin'], b: CustomerFill['pin']) => a === b || (!!a && !!b && a.lat === b.lat && a.lng === b.lng);
+
+/**
+ * The order's fields when the customer changes. What came from the customer before (`last`) leaves with
+ * them, so nobody's order goes to someone else's address. What the shop typed itself stays, unless it
+ * chose the customer from the list (`chosen`).
+ */
+export function fillFromCustomer(now: CustomerFill, last: CustomerFill | null, next: CustomerFill | null, chosen = false): CustomerFill {
+  const mine: CustomerFill = {
+    name: last && now.name === last.name ? '' : now.name,
+    address: last && now.address === last.address ? '' : now.address,
+    pin: last && samePin(now.pin, last.pin) ? null : now.pin,
+  };
+  if (!next) return mine;
+  if (chosen) return { name: next.name || mine.name, address: next.address || mine.address, pin: next.pin ?? mine.pin };
+  // Another address than the saved one: the saved pin is not its door.
+  const elsewhere = !!mine.address.trim() && mine.address.trim() !== next.address;
+  return { name: mine.name || next.name, address: mine.address || next.address, pin: mine.pin ?? (elsewhere ? null : next.pin) };
+}

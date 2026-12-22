@@ -1,10 +1,26 @@
 import { getSupabase, useHoldUpdate, useLoad } from '@mashaweer/mobile';
-import { errorMessageAr, normalizeEgyptPhone, parseLatLng, searchCustomers, toLocalEgyptPhone, toWesternDigits } from '@mashaweer/shared';
+import {
+  type CustomerFill,
+  MAP_HOME,
+  type PlaceMatch,
+  applyPlace,
+  errorMessageAr,
+  fillFromCustomer,
+  normalizeEgyptPhone,
+  parseLatLng,
+  searchCustomers,
+  suggestPlaces,
+  toLocalEgyptPhone,
+  toWesternDigits,
+} from '@mashaweer/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
+import { useCustomerLocation } from '../lib/customer-location';
 import { type Customer, useCustomers } from '../lib/customers';
+import { usePlaces } from '../lib/places';
 import { CustomerSuggestions } from '../screens/CustomerSuggestions';
 import type { Point } from '../screens/maps';
+import { PlaceSuggestions } from '../screens/PlaceSuggestions';
 import { RequestCourier, type RequestForm } from '../screens/RequestCourier';
 
 async function loadShopPoint(): Promise<Point | null> {
@@ -25,17 +41,65 @@ export default function Request() {
   const { customers } = useCustomers();
   // Suggest from whichever of phone/name the shop is typing; stop once a saved customer is picked.
   const [query, setQuery] = useState('');
+  const [typing, setTyping] = useState<'phone' | 'name'>('phone');
   const [picked, setPicked] = useState<string | null>(null);
   const matches = customers && !picked ? searchCustomers(customers, query) : [];
 
-  function pick(c: Customer) {
-    setPicked(c.id);
-    setForm((f) => ({ ...f, customerPhone: toLocalEgyptPhone(c.phone), customerName: c.name, address: c.address || f.address }));
-    if (c.lat != null && c.lng != null) setPin({ lat: c.lat, lng: c.lng });
+  // What the customer book wrote in the form, to take it out again if the number changes.
+  const [filled, setFilled] = useState<CustomerFill | null>(null);
+  // A street that was chosen has no door yet: the map goes there and waits for the pin.
+  const [look, setLook] = useState<Point | null>(null);
+  // Empty once a suggestion is chosen, until the shop types again.
+  const [typedAddress, setTypedAddress] = useState('');
+  const addressQuery = useDeferredValue(typedAddress);
+  const places = usePlaces(customers);
+  const placeMatches = useMemo(() => suggestPlaces(places, addressQuery, shop ?? MAP_HOME), [places, addressQuery, shop]);
+
+  const phone = normalizeEgyptPhone(form.customerPhone);
+  const location = useCustomerLocation((from, p) => {
+    if (from === phone) setPin(p);
+  });
+  const asked = location.asked?.phone === phone ? location.asked : null;
+  const sent = location.asked?.point ?? null;
+  /** The pin, unless it is the door that another number's customer sent. */
+  const pinFor = (number: string | null) => (sent && number === location.asked?.phone ? sent : sent && pin?.lat === sent.lat && pin.lng === sent.lng ? null : pin);
+
+  function fill(c: Customer | null, chosen: boolean, customerPhone: string) {
+    const number = normalizeEgyptPhone(customerPhone);
+    const next = c && { name: c.name, address: c.address, pin: c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : null };
+    const now = { name: form.customerName, address: form.address, pin: pinFor(number) };
+    const result = fillFromCustomer(now, filled, next, chosen);
+    setForm((f) => ({ ...f, customerPhone, customerName: result.name, address: result.address }));
+    setPin(result.pin);
+    setFilled(next);
+    setPicked(c?.id ?? null);
+    setTypedAddress('');
+  }
+
+  function typePhone(customerPhone: string) {
+    const number = normalizeEgyptPhone(customerPhone);
+    const c = (number && customers?.find((x) => x.phone === number)) || null;
+    setQuery(customerPhone);
+    setTyping('phone');
+    if (c) return fill(c, false, customerPhone);
+    if (filled) return fill(null, false, customerPhone);
+    setPin(pinFor(number));
+    setForm((f) => ({ ...f, customerPhone }));
+    setPicked(null);
+  }
+
+  function pickPlace(p: PlaceMatch) {
+    setForm((f) => ({ ...f, address: applyPlace(f.address, p) }));
+    setTypedAddress('');
+    // The customer knows their door better than a name on the map.
+    if (asked?.point) return;
+    const point = { lat: p.lat, lng: p.lng };
+    const exact = p.kind === 'place' || p.kind === 'saved';
+    setPin(exact ? point : null);
+    setLook(exact ? null : point);
   }
 
   async function submit() {
-    const phone = normalizeEgyptPhone(form.customerPhone);
     const fee = Number(toWesternDigits(form.fee));
     const value = form.orderValue.trim() ? Number(toWesternDigits(form.orderValue)) : 0;
     if (form.address.trim().length < 5) return setError('اكتب عنوان التوصيل بالتفصيل.');
@@ -44,6 +108,9 @@ export default function Request() {
     if (!(value >= 0)) return setError('اكتب قيمة الأوردر بالأرقام.');
     setBusy(true);
     setError('');
+    // The customer may have answered in the last few seconds.
+    const late = pin ? null : await location.check();
+    const door = pin ?? (late?.phone === phone ? late.point : null);
     const { error: err } = await getSupabase().rpc('request_courier', {
       p_dropoff_address: form.address.trim(),
       p_customer_phone: phone,
@@ -51,7 +118,7 @@ export default function Request() {
       p_order_value: value,
       p_customer_name: form.customerName.trim(),
       p_note: form.note.trim(),
-      ...(pin ? { p_dropoff_lat: pin.lat, p_dropoff_lng: pin.lng } : {}),
+      ...(door ? { p_dropoff_lat: door.lat, p_dropoff_lng: door.lng } : {}),
     });
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
@@ -62,10 +129,13 @@ export default function Request() {
     <RequestCourier
       form={form}
       onChange={(patch) => {
+        if (patch.customerPhone !== undefined) return typePhone(patch.customerPhone);
         setForm((f) => ({ ...f, ...patch }));
-        if (patch.customerPhone !== undefined || patch.customerName !== undefined) {
-          setQuery(patch.customerPhone ?? patch.customerName ?? '');
-          setPicked(null);
+        if (patch.address !== undefined) setTypedAddress(patch.address);
+        // Correcting the name of a customer already found is not a search for another.
+        if (patch.customerName !== undefined && !picked) {
+          setQuery(patch.customerName);
+          setTyping('name');
         }
         // A pasted link moves the pin to where it points.
         if (patch.location !== undefined) {
@@ -77,7 +147,17 @@ export default function Request() {
       shop={shop ?? null}
       pin={pin}
       onPick={setPin}
-      suggestions={<CustomerSuggestions matches={matches} onPick={pick} />}
+      look={look}
+      suggestions={<CustomerSuggestions matches={matches} onPick={(c) => fill(c, true, toLocalEgyptPhone(c.phone))} />}
+      suggestUnder={typing}
+      known={!!filled?.address && form.address === filled.address}
+      places={<PlaceSuggestions matches={placeMatches} onPick={pickPlace} />}
+      ask={{
+        state: asked?.point ? 'arrived' : asked ? 'waiting' : 'idle',
+        busy: location.asking,
+        error: location.error,
+        onAsk: () => location.ask(phone, form.customerName),
+      }}
       error={error}
       busy={busy}
       onSubmit={submit}

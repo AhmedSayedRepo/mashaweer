@@ -9,14 +9,19 @@ select lives_ok($$ update public.profiles set full_name = 'أحمد علي' wher
 select is((select full_name from public.profiles where id = auth.uid()), 'أحمد علي', 'name is saved');
 select tests.logout();
 
+-- The apps can't read where an order goes from the table.
+create function tests.drop_points() returns table (dropoff_address text, dropoff_location extensions.geography, requested_at timestamptz)
+language sql security definer as $$ select dropoff_address, dropoff_location, requested_at from public.orders $$;
+grant execute on function tests.drop_points() to public;
+
 -- request_courier without a pin uses the shop location
 select tests.login_as(tests.id('shop_owner'));
 select lives_ok($$ select public.request_courier('شارع 9', '01234567890', 30) $$, 'shop requests a courier without a pin');
-select is((select extensions.st_astext(dropoff_location::extensions.geometry) from public.orders order by requested_at desc limit 1),
+select is((select extensions.st_astext(dropoff_location::extensions.geometry) from tests.drop_points() order by requested_at desc limit 1),
   'POINT(31.085 29.976)', 'drop-off falls back to the shop location');
 select lives_ok($$ select public.request_courier('شارع 10', '01234567890', 30, 0, '', '', 29.98, 31.09) $$,
   'shop requests a courier with a pin');
-select is((select extensions.st_astext(dropoff_location::extensions.geometry) from public.orders where dropoff_address = 'شارع 10'),
+select is((select extensions.st_astext(dropoff_location::extensions.geometry) from tests.drop_points() where dropoff_address = 'شارع 10'),
   'POINT(31.09 29.98)', 'pin is used when given');
 select is((select count(*)::int from public.shop_board()), 2, 'shop board lists the shop''s orders');
 select is((select customer_phone from public.shop_board() where dropoff_address = 'شارع 9'), '01234567890',

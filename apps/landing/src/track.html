@@ -106,6 +106,10 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       <span id="keyHome"><i style="background:#C0392B"><svg><use href="#i-home"/></svg></i>إنت</span>
       <span id="keyRider"><i style="background:#0A5677"><svg><use href="#i-moped"/></svg></i>الطيار</span>
     </p>
+    <section class="card" id="locationCard" hidden>
+      <p class="muted">الطيار معاه العنوان بس، من غير مكانك على الخريطة.</p>
+      <a class="btn" id="locationLink" href="#"><svg><use href="#i-gps"/></svg>شارك موقعي</a>
+    </section>
     <section class="card" id="riderCard" hidden>
       <div class="who">
         <div class="avatar"><svg><use href="#i-moped"/></svg></div>
@@ -226,6 +230,11 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     $('riderName').textContent = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
     $('seen').textContent = hasRider && o.courier_seen_at ? `آخر مكان ${ago(o.courier_seen_at)}` : live ? 'لسه مستنيين مكانه' : '';
 
+    // An order without a pin sits on the shop's own point.
+    const sameAsShop = o.dropoff_lat != null && Math.abs(o.dropoff_lat - o.shop_lat) < 1e-6 && Math.abs(o.dropoff_lng - o.shop_lng) < 1e-6;
+    $('locationCard').hidden = !(sameAsShop && (live || o.status === 'requested'));
+    $('locationLink').href = `/l/${token}`;
+
     const showMap = live || o.status === 'requested';
     $('mapbox').style.display = showMap ? 'block' : 'none';
     $('key').hidden = !showMap;
@@ -239,7 +248,6 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
         trail = L.polyline([], { color: '#0A5677', weight: 5, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(map);
         $('recenter').onclick = () => frame(Object.values(marks).map((m) => m.getLatLng()));
       }
-      const sameAsShop = o.dropoff_lat != null && Math.abs(o.dropoff_lat - o.shop_lat) < 1e-6 && Math.abs(o.dropoff_lng - o.shop_lng) < 1e-6;
       const pts = [
         place('shop', o.shop_lat, o.shop_lng, placeIcon('#0A5677', 'i-shop'), 'المحل'),
         place('home', sameAsShop ? null : o.dropoff_lat, sameAsShop ? null : o.dropoff_lng, placeIcon('#C0392B', 'i-home'), 'إنت'),
