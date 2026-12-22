@@ -30,7 +30,8 @@ on:
   push:
 
 concurrency:
-  group: eas-build-${{ github.ref }}
+  # A check or a push does not wait for a build that is running.
+  group: eas-build-${{ github.ref }}-${{ inputs.kind || 'push' }}-${{ inputs.app }}
   cancel-in-progress: false
 
 jobs:
