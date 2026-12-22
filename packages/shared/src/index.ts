@@ -8,3 +8,5 @@ export * from './history';
 export * from './customers';
 export * from './report';
 export * from './logging';
+export * from './support';
+export * from './zones';

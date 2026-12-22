@@ -127,6 +127,69 @@ export async function closeOrder(orderId: string, _prev: ActionState, form: Form
   return { ok: 'اتسجّل.' };
 }
 
+/** Distances are typed in km and the wait in minutes; the database keeps metres and seconds. */
+export async function saveSettings(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = { radius: String(form.get('radius')), wide: String(form.get('wide')), wait: String(form.get('wait')), code: String(form.get('code') ?? '') };
+  const { error } = await supabase.rpc('admin_save_settings', {
+    p_radius_m: Math.round(Number(values.radius) * 1000),
+    p_wide_radius_m: Math.round(Number(values.wide) * 1000),
+    p_widen_after_s: Math.round(Number(values.wait) * 60),
+    p_delivery_code: values.code === 'on',
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
+}
+
+export async function saveZone(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = { name: String(form.get('name') ?? ''), active: String(form.get('active') ?? '') };
+  const { error } = await supabase.rpc('admin_save_zone', {
+    // Null adds a zone, and a null border means none; the generated types don't know a function's argument may be null.
+    p_zone: (String(form.get('id') ?? '') || null) as string,
+    p_name: values.name,
+    p_active: values.active === 'on',
+    p_boundary: JSON.parse(String(form.get('boundary') || 'null')),
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  redirect('/settings');
+}
+
+export async function answerTicket(ticketId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const reply = String(form.get('reply') ?? '');
+  const { error } = await supabase.rpc('admin_answer_ticket', { p_ticket: ticketId, p_reply: reply, p_close: form.get('close') === 'yes' });
+  if (error) return { error: errorMessageAr(error), values: { reply } };
+  revalidatePath('/', 'layout');
+  return { ok: 'الرد اتبعت.' };
+}
+
+/** Erases an account for good (see admin_erase_user). The photos go first: afterwards nothing says where they are. */
+export async function eraseUser(userId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  if (String(form.get('confirm') ?? '').trim() !== 'امسح') return { error: 'اكتب كلمة «امسح» للتأكيد.' };
+  const { count, error: openError } = await supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['requested', 'accepted', 'picked_up'])
+    .eq('courier_id', userId);
+  if (openError) return { error: errorMessageAr(openError) };
+  if (count) return { error: errorMessageAr({ message: 'account_has_open_orders' }) };
+  const docs = supabase.storage.from('courier-docs');
+  const { data: files, error: listError } = await docs.list(userId);
+  if (listError) return { error: 'مقدرناش نوصل لصور الطيار. جرّب تاني.' };
+  if (files.length) {
+    const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
+    if (error || removed.length !== files.length) return { error: 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
+  }
+  const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return { ok: 'الحساب اتمسح.' };
+}
+
 const WRONG_CODE = 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.';
 
 function readCode(form: FormData) {

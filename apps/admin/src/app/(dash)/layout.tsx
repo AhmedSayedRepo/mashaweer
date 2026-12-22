@@ -43,6 +43,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const counts = {
     '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length,
+    '/support': net.openTickets,
     '/orders': stale + lost,
     '/shops': pendingShops + subsDue,
     '/couriers': pendingCouriers,

@@ -46,6 +46,7 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 .avatar svg{width:26px;height:26px;fill:#fff}
 .who b{display:block;font-size:1rem}
 .who small{color:var(--color-muted);font-size:.8125rem}
+.code{font-size:2rem;letter-spacing:.3em;line-height:1.2}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign-tint);color:var(--color-sign)}
 .btn svg{width:20px;height:20px;fill:currentColor}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:.8125rem;color:var(--color-ink-soft);margin:0}
@@ -99,6 +100,10 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
         <div class="avatar"><svg><use href="#i-moped"/></svg></div>
         <div><b id="riderName">الطيار</b><small id="seen"></small></div>
       </div>
+    </section>
+    <section class="card" id="codeCard" hidden>
+      <p class="muted">كود التسليم. قوله للطيار لما تستلم الطلب، مش قبل كده.</p>
+      <b class="code" id="code"></b>
     </section>
     <section class="card" id="shopCard" hidden>
       <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
@@ -182,6 +187,9 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     });
 
     if (o.shop_phone) { $('call').href = 'tel:' + o.shop_phone; $('shopCard').hidden = false; }
+
+    $('codeCard').hidden = !o.delivery_code;
+    $('code').textContent = o.delivery_code || '';
 
     const live = o.status === 'accepted' || o.status === 'picked_up';
     const hasRider = live && o.courier_lat != null && o.courier_lng != null;

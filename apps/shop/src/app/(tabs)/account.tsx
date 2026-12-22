@@ -6,5 +6,5 @@ import { ShopAccount } from '../../screens/ShopAccount';
 export default function Account() {
   const { shop, subscription } = useShop();
   if (!shop) return null;
-  return <ShopAccount shop={shop} subscription={subscription} onSubscription={() => router.push('/subscription')} onSignOut={signOut} />;
+  return <ShopAccount shop={shop} subscription={subscription} onSubscription={() => router.push('/subscription')} onSupport={() => router.push('/support')} onSignOut={signOut} />;
 }

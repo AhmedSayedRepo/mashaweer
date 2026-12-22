@@ -79,6 +79,19 @@ export default async function Dashboard() {
       <PageHeader title="الرئيسية" meta={`${formatWeekday(today)} · بتتحدّث لوحدها كل 10 ثواني`} />
       <LoadError show={!!net.error} />
 
+      {/* The phone bar has no room for these; the side rail has them on wide screens. */}
+      <nav className="phone-links" aria-label="أقسام تانية">
+        <Link className="btn btn-quiet btn-sm" href="/support">
+          الشكاوى والدعم {net.openTickets > 0 && <span className="count">{net.openTickets}</span>}
+        </Link>
+        <Link className="btn btn-quiet btn-sm" href="/settings">
+          الإعدادات
+        </Link>
+        <Link className="btn btn-quiet btn-sm" href="/security">
+          الأمان
+        </Link>
+      </nav>
+
       <div className="kpis">
         <KpiCard
           href="/orders"

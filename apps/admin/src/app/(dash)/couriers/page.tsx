@@ -71,6 +71,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                         </Link>
                         <div className="row-sub">
                           <Phone value={c.profiles?.phone} />
+                          {net.ratings.get(c.id) && <span> · {net.ratings.get(c.id)!.average} من 5</span>}
                         </div>
                       </td>
                       <td data-label="اللوحة">{c.plate_number ? <bdi className="plate">{c.plate_number}</bdi> : <span className="muted">—</span>}</td>

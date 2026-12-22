@@ -194,6 +194,56 @@ export type Database = {
           },
         ];
       };
+      courier_ratings: {
+        Row: {
+          comment: string;
+          courier_id: string;
+          created_at: string;
+          order_id: string;
+          shop_id: string;
+          stars: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          comment?: string;
+          courier_id: string;
+          created_at?: string;
+          order_id: string;
+          shop_id: string;
+          stars: number;
+        };
+        Update: {
+          comment?: string;
+          courier_id?: string;
+          created_at?: string;
+          order_id?: string;
+          shop_id?: string;
+          stars?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courier_ratings_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'courier_ratings_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'courier_ratings_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       couriers: {
         Row: {
           created_at: string;
@@ -283,6 +333,33 @@ export type Database = {
           },
         ];
       };
+      order_codes: {
+        Row: {
+          code: string;
+          order_id: string;
+          wrong_tries: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          code?: string;
+          order_id: string;
+          wrong_tries?: number;
+        };
+        Update: {
+          code?: string;
+          order_id?: string;
+          wrong_tries?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_codes_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       order_contacts: {
         Row: {
           customer_name: string;
@@ -367,6 +444,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         ComputedFields: never;
@@ -386,6 +464,7 @@ export type Database = {
           shop_id: string;
           status?: Database['public']['Enums']['order_status'];
           track_token?: string;
+          widened_at?: string | null;
           zone_id: string;
         };
         Update: {
@@ -404,6 +483,7 @@ export type Database = {
           shop_id?: string;
           status?: Database['public']['Enums']['order_status'];
           track_token?: string;
+          widened_at?: string | null;
           zone_id?: string;
         };
         Relationships: [
@@ -688,6 +768,58 @@ export type Database = {
           },
         ];
       };
+      support_tickets: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          order_id: string | null;
+          replied_at: string | null;
+          reply: string | null;
+          status: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          order_id?: string | null;
+          replied_at?: string | null;
+          reply?: string | null;
+          status?: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          order_id?: string | null;
+          replied_at?: string | null;
+          reply?: string | null;
+          status?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_tickets_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_tickets_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       zones: {
         Row: {
           boundary: unknown;
@@ -736,6 +868,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -756,6 +889,10 @@ export type Database = {
           target_name: string;
         }[];
       };
+      admin_answer_ticket: {
+        Args: { p_close: boolean; p_reply: string; p_ticket: string };
+        Returns: undefined;
+      };
       admin_assign_order: {
         Args: { p_courier: string; p_order: string };
         Returns: {
@@ -774,6 +911,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -801,6 +939,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -810,6 +949,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_courier_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          average: number;
+          courier_id: string;
+          ratings: number;
+        }[];
+      };
+      admin_erase_user: { Args: { p_user: string }; Returns: undefined };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
         Returns: {
@@ -875,6 +1023,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -885,6 +1034,19 @@ export type Database = {
         };
       };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_save_settings: {
+        Args: {
+          p_delivery_code: boolean;
+          p_radius_m: number;
+          p_wide_radius_m: number;
+          p_widen_after_s: number;
+        };
+        Returns: undefined;
+      };
+      admin_save_zone: {
+        Args: { p_active: boolean; p_boundary: Json; p_name: string; p_zone: string };
+        Returns: string;
+      };
       admin_set_courier_status: {
         Args: { p_courier: string; p_status: Database['public']['Enums']['courier_status'] };
         Returns: {
@@ -941,6 +1103,18 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_zones: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          boundary: Json;
+          couriers: number;
+          id: string;
+          is_active: boolean;
+          name: string;
+          shops: number;
+          shops_outside: number;
+        }[];
+      };
       advance_order: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: {
@@ -959,6 +1133,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -988,6 +1163,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -1010,6 +1186,7 @@ export type Database = {
           dropoff_lng: number;
           id: string;
           mine: boolean;
+          needs_code: boolean;
           note: string;
           order_value_egp: number;
           picked_up_at: string;
@@ -1051,6 +1228,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -1061,10 +1239,18 @@ export type Database = {
         };
       };
       delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
+      deliver_order: { Args: { p_code: string; p_order: string }; Returns: string };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
+      my_courier_rating: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          average: number;
+          ratings: number;
+        }[];
+      };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
       my_day_summary: {
         Args: Record<PropertyKey, never>;
@@ -1087,6 +1273,11 @@ export type Database = {
           distance_m: number;
         }[];
       };
+      open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
+      order_reaches: {
+        Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
+        Returns: boolean;
+      };
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
       public_order_track: {
         Args: { p_token: string };
@@ -1098,6 +1289,7 @@ export type Database = {
           courier_name: string;
           courier_seen_at: string;
           delivered_at: string;
+          delivery_code: string;
           dropoff_lat: number;
           dropoff_lng: number;
           picked_up_at: string;
@@ -1111,6 +1303,7 @@ export type Database = {
       };
       purge_app_logs: { Args: Record<PropertyKey, never>; Returns: undefined };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
+      rate_courier: { Args: { p_comment?: string; p_order: string; p_stars: number }; Returns: undefined };
       record_day_pass: {
         Args: {
           p_amount: number;
@@ -1247,6 +1440,7 @@ export type Database = {
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
           track_token: string;
+          widened_at: string | null;
           zone_id: string;
         };
         SetofOptions: {
@@ -1316,9 +1510,11 @@ export type Database = {
           customer_name: string;
           customer_phone: string;
           delivered_at: string;
+          delivery_code: string;
           delivery_fee_egp: number;
           dropoff_address: string;
           id: string;
+          my_rating: number;
           note: string;
           order_value_egp: number;
           picked_up_at: string;
@@ -1327,6 +1523,16 @@ export type Database = {
         }[];
       };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
+      shop_month_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cancelled: number;
+          collected_egp: number;
+          delivered: number;
+          fees_egp: number;
+          month: string;
+        }[];
+      };
       shop_order_map: {
         Args: { p_order: string };
         Returns: {
@@ -1361,6 +1567,10 @@ export type Database = {
         }[];
       };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
+      shown_delivery_code: {
+        Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
+        Returns: string;
+      };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
       update_shop_customer: {
@@ -1368,6 +1578,8 @@ export type Database = {
         Returns: undefined;
       };
       user_push_tokens: { Args: { p_user: string }; Returns: string[] };
+      widen_dispatch: { Args: Record<PropertyKey, never>; Returns: number };
+      widened_push_tokens: { Args: { p_order: string }; Returns: string[] };
     };
     Enums: {
       courier_status: 'pending' | 'approved' | 'suspended';

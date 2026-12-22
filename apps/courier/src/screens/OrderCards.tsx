@@ -1,5 +1,6 @@
-import { Action, Actions, Body, Button, InfoRow, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, formatDistanceAr, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { Action, Actions, Body, Button, ErrorText, Field, InfoRow, Panel, StatusNote, colors, font, fontSize, space, useHoldUpdate } from '@mashaweer/mobile';
+import { ORDER_STATUS_AR, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 
@@ -27,7 +28,10 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
 type ActiveProps = {
   order: BoardOrder;
   busy: boolean;
-  onAdvance: () => void;
+  /** The customer's code, when the order needs one. */
+  onAdvance: (code?: string) => void;
+  /** Why the last code was refused. */
+  codeError?: string;
   onCallShop: () => void;
   onCallCustomer: () => void;
   onDirectionsShop: () => void;
@@ -35,8 +39,11 @@ type ActiveProps = {
 };
 
 /** The order the courier is carrying, with the one next step as the main button. */
-export function ActiveOrderCard({ order, busy, onAdvance, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
+export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
   const pickingUp = order.status === 'accepted';
+  const needsCode = !pickingUp && order.needs_code;
+  const [code, setCode] = useState('');
+  useHoldUpdate(code !== '');
   return (
     <View style={{ gap: space[3] }}>
       <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
@@ -65,10 +72,27 @@ export function ActiveOrderCard({ order, busy, onAdvance, onCallShop, onCallCust
         </Actions>
       </Panel>
 
+      {needsCode ? (
+        <Panel>
+          <Field
+            testID="delivery-code"
+            label="كود التسليم"
+            hint="4 أرقام مع العميل في لينك المتابعة. لو مش معاه، كلّم المحل."
+            value={code}
+            onChangeText={(t) => setCode(latinDigits(t))}
+            keyboardType="number-pad"
+            maxLength={4}
+            ltr
+          />
+          <ErrorText>{codeError}</ErrorText>
+        </Panel>
+      ) : null}
+
       <Button
         testID="advance-order"
         title={pickingUp ? 'استلمت الأوردر من المحل' : 'سلّمت الأوردر للعميل'}
-        onPress={onAdvance}
+        onPress={() => onAdvance(needsCode ? code : undefined)}
+        disabled={needsCode && code.length !== 4}
         loading={busy}
       />
     </View>

@@ -1,4 +1,4 @@
-// Builds public/index.html from src/index.html: injects the shared design tokens and the Expo Go QR codes.
+// Builds the pages in public/ from src/: injects the shared design tokens and the Expo Go QR codes.
 // Run: node apps/landing/build.mjs   (Node 22.18+ strips the TypeScript types of tokens.ts on import)
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
@@ -39,3 +39,12 @@ const track = (await readFile(new URL('src/track.html', here), 'utf8')).replace(
 });
 await writeFile(new URL('public/track.html', here), track);
 console.log('wrote public/track.html');
+
+// The privacy policy (/privacy), which Google Play asks for. CONTACT is where someone without the app
+// asks for their data to be erased; Play wants one there before the apps go public.
+const CONTACT = '';
+const privacy = (await readFile(new URL('src/privacy.html', here), 'utf8'))
+  .replace('{{TOKENS}}', cssVariables())
+  .replace('{{CONTACT}}', CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`);
+await writeFile(new URL('public/privacy.html', here), privacy);
+console.log('wrote public/privacy.html');

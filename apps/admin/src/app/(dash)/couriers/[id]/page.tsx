@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { setCourierStatus } from '@/app/actions';
 import { DayPassForm } from '@/app/forms';
+import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { loadCourier } from '@/lib/data';
@@ -11,7 +12,7 @@ import { formatDate } from '@/lib/format';
 
 export default async function CourierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { courier: c, docs, passes, orders, error } = await loadCourier(id);
+  const { courier: c, docs, passes, orders, ratings, error } = await loadCourier(id);
   if (!c && !error) notFound();
   if (!c) return <LoadError show />;
   const name = c.profiles?.full_name || 'من غير اسم';
@@ -80,6 +81,10 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
               <dt>وصّل (آخر 30 أوردر)</dt>
               <dd className="num">{delivered}</dd>
             </div>
+            <div>
+              <dt>تقييم المحلات (آخر 20)</dt>
+              <dd className="num">{ratings.length ? `${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5` : '—'}</dd>
+            </div>
           </dl>
           {c.status === 'approved' && !paidToday && <DayPassForm courierId={c.id} courierName={name} />}
         </section>
@@ -129,6 +134,22 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
           )}
         </section>
       </div>
+
+      {ratings.length > 0 && (
+        <section className="panel" aria-labelledby="ratings-h">
+          <h2 id="ratings-h">التقييمات</h2>
+          <ul className="ledger">
+            {ratings.map((r) => (
+              <li key={r.order_id}>
+                <span>{r.shops?.name}</span>
+                <span className="muted">{formatDate(r.created_at.slice(0, 10))}</span>
+                <strong className="num">{r.stars} من 5</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {c.profiles?.phone && <EraseForm userId={c.id} name={name} />}
     </>
   );
 }

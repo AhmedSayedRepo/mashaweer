@@ -17,6 +17,28 @@ jobs:
       - name: Database tests (RLS, order flow, concurrency)
         run: bash scripts/test-db.sh
 
+  # The whole order, from registration to erasing an account, on a real Supabase in Docker.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - run: pnpm --filter e2e e2e
+      - name: Keep the pictures of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: e2e/.work/results
+          include-hidden-files: true
+
   apps:
     runs-on: ubuntu-24.04
     steps:

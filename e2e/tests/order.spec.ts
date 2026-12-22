@@ -1,0 +1,230 @@
+import { randomUUID } from 'node:crypto';
+import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+
+const SHOP = 'http://127.0.0.1:4601';
+const COURIER = 'http://127.0.0.1:4602';
+const ADMIN = 'http://127.0.0.1:4603';
+const TRACK = 'http://127.0.0.1:4604';
+const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
+
+/** Calls Supabase as the server itself: only to make the first admin and to read what a person would get by WhatsApp. */
+async function asServer(path: string, init: RequestInit = {}) {
+  const res = await fetch(`${API_URL}${path}`, { ...init, headers: { apikey: SECRET_KEY!, 'content-type': 'application/json', prefer: 'return=representation', ...init.headers } });
+  if (!res.ok) throw new Error(`${path}: ${res.status} ${await res.text()}`);
+  return res.json();
+}
+
+const phone = { viewport: { width: 390, height: 844 }, permissions: ['geolocation'] };
+const errors: string[] = [];
+let shop: Page, courier: Page, admin: Page;
+const contexts: BrowserContext[] = [];
+
+test.describe.configure({ mode: 'serial' });
+
+test.beforeAll(async ({ browser }) => {
+  async function open(options: Parameters<typeof browser.newContext>[0]) {
+    const context = await browser.newContext({ locale: 'ar-EG', timezoneId: 'Africa/Cairo', ...options });
+    // The street map is a picture from the internet; the tests don't need it.
+    await context.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+    contexts.push(context);
+    const page = await context.newPage();
+    page.on('pageerror', (e) => errors.push(e.message));
+    return page;
+  }
+  const password = randomUUID();
+  const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
+  await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
+  shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
+  courier = await open({ ...phone, geolocation: { latitude: 29.978, longitude: 31.087 } });
+  admin = await open({ viewport: { width: 1280, height: 900 } });
+  await admin.goto(`${ADMIN}/login`);
+  await admin.locator('input[name=email]').fill('admin@example.test');
+  await admin.locator('input[name=password]').fill(password);
+  await admin.getByRole('button', { name: 'دخول' }).click();
+  await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
+});
+
+test.afterAll(async () => {
+  for (const c of contexts) await c.close();
+});
+
+/** Nothing on the page runs out of it sideways. */
+async function expectFits(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+}
+
+/** Pictures for a person to look at: SHOTS=1 keeps them in .work/shots. */
+async function shot(page: Page, name: string) {
+  await expectFits(page);
+  if (process.env.SHOTS) await page.screenshot({ path: `.work/shots/${name}.png`, fullPage: true });
+}
+
+async function signIn(page: Page, url: string, number: string) {
+  await page.goto(url);
+  await page.getByTestId('phone-input').fill(number);
+  await page.getByTestId('send-code').click();
+  await page.getByTestId('code-input').fill('123456');
+  await page.getByTestId('verify-code').click();
+}
+
+test('a shop and a courier register', async () => {
+  await signIn(shop, SHOP, '01000000002');
+  await shop.getByTestId('shop-name').fill('صيدلية الاختبار');
+  await shop.getByTestId('shop-address').fill('شارع 3، عمارة 5');
+  await shop.getByTestId('use-location').click();
+  await shop.getByTestId('zone-حدائق الأهرام').click();
+  await expect(async () => {
+    await shop.getByTestId('register-submit').click();
+    await expect(shop.getByTestId('shop-status')).toBeVisible({ timeout: 3000 });
+  }).toPass();
+  await expect(shop.getByText('مستنيين تفعيل المحل')).toBeVisible();
+
+  await signIn(courier, COURIER, '01000000011');
+  await courier.getByTestId('name-input').fill('محمود الطيار');
+  await courier.getByTestId('plate-input').fill('م ط 123');
+  await courier.getByTestId('zone-حدائق الأهرام').click();
+  await courier.getByTestId('register-submit').click();
+  await expect(courier.getByTestId('courier-status')).toBeVisible();
+});
+
+test('the admin accepts both, records their payments and asks for a delivery code', async () => {
+  await admin.goto(`${ADMIN}/shops`);
+  await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
+  await admin.getByRole('button', { name: 'فعّل المحل' }).click();
+  await expect(admin.getByText('مفعّل', { exact: true })).toBeVisible();
+  const record = admin.getByRole('button', { name: /سجّل/ });
+  if (!(await admin.locator('input[name=amount]').isVisible())) await record.first().click();
+  await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
+  await expect(admin.getByText('2500 جنيه')).toBeVisible();
+  await shot(admin, 'shop');
+
+  await admin.goto(`${ADMIN}/couriers`);
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  await admin.getByRole('button', { name: 'وافق على الطيار' }).click();
+  await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
+  await expect(admin.getByText('مدفوعة')).toBeVisible();
+
+  await admin.goto(`${ADMIN}/settings`);
+  await admin.getByRole('checkbox', { name: /كود التسليم/ }).check();
+  await admin.getByRole('button', { name: 'احفظ' }).click();
+  await expect(admin.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  await shot(admin, 'settings');
+});
+
+test('an order goes from the shop to the customer', async ({ browser }) => {
+  // Neither app is reloaded: the approval shows by itself.
+  await courier.getByTestId('toggle-shift').click();
+  await expect(courier.getByTestId('shift-state')).toHaveText('إنت في الوردية');
+
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('customer-phone-input').fill('01234567890');
+  await shop.getByTestId('address-input').fill('شارع 9، عمارة 12');
+  await shop.getByTestId('fee-input').fill('30');
+  await shop.getByTestId('request-submit').click();
+
+  const accept = courier.getByTestId(/^accept-/);
+  await expect(accept).toBeVisible();
+  const id = (await accept.getAttribute('data-testid'))!.replace('accept-', '');
+  await expect(courier.getByText('01234567890')).toHaveCount(0);
+  await accept.click();
+  await expect(courier.getByText('01234567890')).toBeVisible();
+  await expect(shop.getByText(/محمود الطيار/)).toBeVisible();
+
+  const [order] = await asServer(`/rest/v1/orders?id=eq.${id}&select=track_token`);
+  const customer = await browser.newPage();
+  await customer.route(/tile\.openstreetmap\.org|unpkg\.com/, (r) => r.abort());
+  await customer.goto(`${TRACK}/t/${order.track_token}`);
+  await expect(customer.locator('#title')).toHaveText('الطيار رايح يستلم طلبك');
+  const code = await customer.locator('#code').innerText();
+  expect(code).toMatch(/^\d{4}$/);
+  await expect(shop.getByTestId(`code-${id}`)).toContainText(code);
+  await shot(shop, 'shop-order');
+  await shot(customer, 'customer');
+
+  await courier.getByTestId('advance-order').click();
+  await courier.getByTestId('delivery-code').fill(code === '0000' ? '1111' : '0000');
+  await courier.getByTestId('advance-order').click();
+  await expect(courier.getByText('الكود غلط. اسأل العميل عليه تاني.')).toBeVisible();
+  await shot(courier, 'courier-code');
+  // As an Arabic keyboard types it.
+  await courier.getByTestId('delivery-code').fill(code.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!));
+  await courier.getByTestId('advance-order').click();
+  await expect(courier.getByTestId('day-summary')).toContainText('وصّلت 1 أوردر');
+  await expect(customer.locator('#title')).toHaveText('طلبك وصل');
+  await customer.close();
+});
+
+test('the shop sees the month, rates the courier and complains, and the admin answers', async () => {
+  await shop.getByRole('tab', { name: /الأوردرات/ }).click();
+  await expect(shop.getByTestId(/^month-/)).toContainText('30');
+  await shop.getByTestId(/^star-4-/).click();
+  await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
+  await shot(shop, 'shop-history');
+
+  await shop.getByTestId(/^complain-/).click();
+  await shop.getByTestId('ticket-body').fill('الأوردر اتأخر نص ساعة');
+  await shop.getByTestId('send-ticket').click();
+  await expect(shop.getByTestId('ticket-sent')).toBeVisible();
+
+  await admin.goto(`${ADMIN}/support`);
+  await expect(admin.getByText('الأوردر اتأخر نص ساعة')).toBeVisible();
+  await expect(admin.getByText(/مع الطيار محمود الطيار/)).toBeVisible();
+  await shot(admin, 'support');
+  await admin.getByLabel('الرد').fill('حقك علينا، كلّمنا الطيار.');
+  await admin.getByRole('button', { name: 'ابعت واقفل' }).click();
+  await expect(admin.getByText('مفيش حاجة مستنية رد')).toBeVisible();
+  await expect(shop.getByText('حقك علينا، كلّمنا الطيار.')).toBeVisible();
+  await shot(shop, 'shop-support');
+
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByText(/4 من 5/)).toBeVisible();
+
+  // On a phone there is no side rail.
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await admin.goto(ADMIN);
+  await shot(admin, 'home-phone');
+  await admin.getByRole('link', { name: 'الشكاوى والدعم' }).click();
+  await expect(admin.getByText('مفيش حاجة مستنية رد')).toBeVisible();
+  await shot(admin, 'support-phone');
+  await admin.goto(`${ADMIN}/settings?zone=new`);
+  await shot(admin, 'settings-phone');
+  await admin.setViewportSize({ width: 1280, height: 900 });
+});
+
+test('the admin draws a zone', async () => {
+  await admin.goto(`${ADMIN}/settings?zone=new`);
+  await admin.getByLabel('اسم المنطقة').fill('الهرم');
+  const map = admin.getByRole('region', { name: 'خريطة حدود المنطقة' });
+  await expect(map.locator('.leaflet-control-zoom')).toBeVisible();
+  for (const [x, y] of [[150, 100], [450, 100], [300, 300]] as const) await map.click({ position: { x, y } });
+  await expect(admin.getByText('3 نقطة.')).toBeVisible();
+  await shot(admin, 'zone');
+  await admin.getByRole('button', { name: 'احفظ المنطقة' }).click();
+  const row = admin.getByRole('listitem').filter({ hasText: 'الهرم' }).filter({ hasText: '0 محل' });
+  await expect(row).toBeVisible();
+  await expect(row).not.toContainText('من غير حدود');
+});
+
+test('a courier asks for their account to be erased, and it is', async () => {
+  await courier.getByTestId('toggle-shift').click();
+  await courier.getByTestId('open-support').click();
+  await courier.getByTestId('erase-account').click();
+  await courier.getByTestId('erase-confirm').click();
+  await expect(courier.getByText('طلب مسح الحساب وصل')).toBeVisible();
+
+  await admin.goto(`${ADMIN}/support`);
+  await admin.getByText('امسح الحساب نهائيًا').click();
+  await admin.getByLabel(/للتأكيد/).fill('امسح');
+  await shot(admin, 'erase');
+  await admin.getByRole('button', { name: 'امسح الحساب', exact: true }).click();
+  await expect(admin.getByText('مفيش حاجة مستنية رد')).toBeVisible();
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByText('محمود الطيار')).toHaveCount(0);
+  await expect(admin.getByText('حساب ممسوح')).toBeVisible();
+  const left = await asServer('/rest/v1/profiles?phone=eq.%2B201000000011&select=id');
+  expect(left).toEqual([]);
+});
+
+test('no page crashed along the way', () => {
+  expect(errors).toEqual([]);
+});
