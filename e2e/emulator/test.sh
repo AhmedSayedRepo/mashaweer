@@ -39,5 +39,6 @@ for app in shop courier; do
   sleep 8
   open "$id" || { echo "$app did not open again"; exit 1; }
   if adb logcat -d -b crash | grep -q "$id"; then echo "$app crashed"; adb logcat -d -b crash; exit 1; fi
+  if adb logcat -d | grep -q "ANR in $id"; then echo "$app stopped responding"; exit 1; fi
   echo "ok - $app"
 done
