@@ -1,7 +1,23 @@
-import { Body, Button, InfoRow, Panel, Screen, StatusNote, Title, ZoneSign, daysAr, formatDate, space } from '@mashaweer/mobile';
-import { subscriptionState } from '@mashaweer/shared';
+import {
+  Body,
+  Icon,
+  SectionTitle,
+  Screen,
+  Stat,
+  Stats,
+  StatusNote,
+  Title,
+  ZoneSign,
+  colors,
+  daysAr,
+  font,
+  fontSize,
+  radius,
+  space,
+} from '@mashaweer/mobile';
+import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
 const STATUS = {
@@ -14,68 +30,95 @@ const STATUS = {
   suspended: { tone: 'danger', title: 'حساب المحل موقوف', text: 'كلّم الإدارة عشان تعرف السبب وترجّع الحساب.' },
 } as const;
 
+export type TodayNumbers = { active: number; delivered: number; fees: number };
+
 type Props = {
   shop: MyShop;
   subscription: MySubscription | null;
-  onRefresh: () => void;
-  onSignOut: () => void;
   today?: string;
+  /** Numbers for today; left out while the orders load. */
+  numbers?: TodayNumbers;
   onRequest?: () => void;
-  orders?: ReactNode;
   onSubscription?: () => void;
+  onAllOrders?: () => void;
+  /** The live order cards. */
+  orders?: ReactNode;
+  refreshing?: boolean;
+  onRefresh: () => void;
 };
 
-export function ShopHome({ shop, subscription, onRefresh, onSignOut, today, onRequest, orders, onSubscription }: Props) {
+/** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
+export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubscription, onAllOrders, orders, refreshing, onRefresh }: Props) {
   const status = STATUS[shop.status];
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
+  const canRequest = shop.status === 'active' && !!onRequest && sub.kind !== 'expired' && sub.kind !== 'none';
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للمحلات', action: { label: 'خروج', onPress: onSignOut } }}>
-      <View style={{ gap: space[2] }}>
+    <Screen tabbed sign={{ title: 'مشاوير', sub: 'للمحلات' }} refreshing={refreshing} onRefresh={onRefresh}>
+      <View style={styles.hello}>
         <Title>{shop.name}</Title>
         {shop.zone ? <ZoneSign name={shop.zone.name} /> : null}
       </View>
 
-      {shop.status === 'active' && onRequest && sub.kind !== 'expired' && sub.kind !== 'none' ? (
-        <Button testID="request-courier" title="اطلب طيار" onPress={onRequest} />
+      {canRequest ? (
+        <Pressable testID="request-courier" accessibilityRole="button" onPress={onRequest} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep }]}>
+          <View style={styles.ctaIcon}>
+            <Icon name="moped" color={colors.sign} size={30} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={styles.ctaTitle}>اطلب طيار</Text>
+            <Text style={styles.ctaSub}>أول طيار في الوردية يقبل ييجي يستلم</Text>
+          </View>
+          <Icon name="plus" color={colors.onSign} size={28} />
+        </Pressable>
       ) : (
         <StatusNote testID="shop-status" tone={status.tone} title={status.title}>
           {status.text}
         </StatusNote>
       )}
 
-      {orders}
+      {sub.kind === 'ending_soon' || sub.kind === 'expired' ? (
+        <Pressable accessibilityRole="button" onPress={onSubscription}>
+          <StatusNote
+            testID="subscription-status"
+            tone={sub.kind === 'expired' ? 'danger' : 'warning'}
+            title={sub.kind === 'expired' ? 'الاشتراك خلص' : sub.daysLeft === 1 ? 'الاشتراك آخر يوم النهارده' : `الاشتراك فاضل فيه ${daysAr(sub.daysLeft)}`}
+          >
+            كلّم الإدارة عشان {sub.kind === 'expired' ? 'تجدّده وترجع تطلب طيارين.' : 'تجدّد قبل ما يخلص.'}
+          </StatusNote>
+        </Pressable>
+      ) : null}
 
-      <Panel title="الاشتراك">
-        {sub.kind === 'none' ? (
-          <Body testID="subscription-status" muted>
-            مفيش اشتراك لسه. الإدارة هتسجّله أول ما تتفقوا.
-          </Body>
-        ) : (
-          <>
-            <InfoRow label="ساري لحد" testID="subscription-status">
-              {formatDate(subscription!.ends_on)}
-            </InfoRow>
-            {sub.kind === 'ending_soon' ? (
-              <StatusNote tone="warning" title={sub.daysLeft === 1 ? 'آخر يوم النهارده' : `فاضل ${daysAr(sub.daysLeft)}`}>
-                كلّم الإدارة عشان تجدّد قبل ما يخلص.
-              </StatusNote>
-            ) : null}
-            {sub.kind === 'expired' ? (
-              <StatusNote tone="danger" title="الاشتراك خلص">
-                كلّم الإدارة عشان تجدّده.
-              </StatusNote>
-            ) : null}
-          </>
-        )}
-        {onSubscription ? <Button testID="open-subscription" variant="quiet" title="تفاصيل الاشتراك والدفعات" onPress={onSubscription} /> : null}
-      </Panel>
+      {shop.status === 'active' ? (
+        <>
+          <SectionTitle>النهارده</SectionTitle>
+          <Stats>
+            <Stat label="في الطريق" value={numbers ? numbers.active : '–'} tone="sign" />
+            <Stat label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" />
+            <Stat label="رسوم التوصيل" value={numbers ? formatEgp(numbers.fees) : '–'} />
+          </Stats>
 
-      <Panel title="بيانات المحل">
-        <InfoRow label="النشاط">{shop.category === 'other' ? 'غير محدد' : shop.category}</InfoRow>
-        <InfoRow label="العنوان">{shop.address_text}</InfoRow>
-      </Panel>
-
-      <Button variant="secondary" title="تحديث" onPress={onRefresh} />
+          <SectionTitle action={onAllOrders ? { label: 'كل الأوردرات', onPress: onAllOrders } : undefined}>الأوردرات الشغالة</SectionTitle>
+          {orders}
+        </>
+      ) : (
+        <Body muted>أول ما المحل يتفعّل هتقدر تطلب طيار من هنا.</Body>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  hello: { gap: space[2] },
+  cta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[3],
+    backgroundColor: colors.sign,
+    borderRadius: radius.lg,
+    paddingHorizontal: space[4],
+    paddingVertical: space[4],
+  },
+  ctaIcon: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.onSign, alignItems: 'center', justifyContent: 'center' },
+  ctaTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign },
+  ctaSub: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.onSignMuted },
+});

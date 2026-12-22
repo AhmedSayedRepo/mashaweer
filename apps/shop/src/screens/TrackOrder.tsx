@@ -1,8 +1,8 @@
-import { Body, Button, InfoRow, Panel, Screen, StatusNote, Title, space } from '@mashaweer/mobile';
+import { Action, Actions, Body, Icon, Screen, StatusNote, Title, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
-import { View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { TrackedOrder } from '../lib/track';
-import { MapKey, TrackMap } from './maps';
+import { MapKey, TrackMap, useTrail } from './maps';
 
 type Props = {
   order: TrackedOrder | null | undefined;
@@ -11,8 +11,20 @@ type Props = {
   onCallCourier: () => void;
 };
 
+const LINE = {
+  requested: 'مستنيين طيار يقبل الأوردر.',
+  accepted: 'الطيار رايح المحل يستلم الأوردر.',
+  picked_up: 'الطيار استلم الأوردر وفي الطريق للعميل.',
+  delivered: 'الأوردر اتسلّم.',
+  cancelled: 'الأوردر اتلغى.',
+} as const;
+
 export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
-  const sign = { title: 'مشاوير', sub: 'متابعة الأوردر', action: { label: 'رجوع', onPress: onBack } };
+  const live = order?.status === 'accepted' || order?.status === 'picked_up';
+  const courier = order && order.courier_lat != null && order.courier_lng != null ? { lat: order.courier_lat, lng: order.courier_lng } : null;
+  const trail = useTrail(live ? courier : null);
+  const sign = { title: 'متابعة الأوردر', onBack };
+
   if (order === undefined) {
     return (
       <Screen sign={sign}>
@@ -27,8 +39,6 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
       </Screen>
     );
   }
-  const live = order.status === 'accepted' || order.status === 'picked_up';
-  const courier = order.courier_lat != null && order.courier_lng != null ? { lat: order.courier_lat, lng: order.courier_lng } : null;
   const dropoff = order.dropoff_lat != null && order.dropoff_lng != null ? { lat: order.dropoff_lat, lng: order.dropoff_lng } : null;
   // Without a pin the order sits on the shop's own point: don't draw a customer pin on top of the shop.
   const samePlace = dropoff && Math.abs(dropoff.lat - order.shop_lat) < 1e-6 && Math.abs(dropoff.lng - order.shop_lng) < 1e-6;
@@ -37,10 +47,15 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
     <Screen sign={sign}>
       <View style={{ gap: space[1] }}>
         <Title>{ORDER_STATUS_AR[order.status]}</Title>
-        <Body muted>{order.dropoff_address}</Body>
+        <Body muted>{LINE[order.status]}</Body>
       </View>
 
-      <TrackMap shop={{ lat: order.shop_lat, lng: order.shop_lng }} dropoff={samePlace ? null : dropoff} courier={live ? courier : null} />
+      <TrackMap
+        shop={{ lat: order.shop_lat, lng: order.shop_lng }}
+        dropoff={samePlace ? null : dropoff}
+        courier={live ? courier : null}
+        trail={trail}
+      />
       <MapKey
         items={[
           ['shop', 'المحل'],
@@ -54,17 +69,41 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
           أول ما التطبيق عنده يبعت المكان هيظهر هنا.
         </StatusNote>
       ) : null}
-      {live && order.courier_seen_at ? <Body muted>آخر مكان للطيار {minutesAgoAr(order.courier_seen_at)}</Body> : null}
-      {order.status === 'requested' ? <Body muted>مستنيين طيار يقبل الأوردر.</Body> : null}
       {samePlace ? <Body muted>مفيش دبوس لمكان العميل، فالطيار ماشي بالعنوان.</Body> : null}
 
       {order.courier_name || order.courier_phone ? (
-        <Panel title="الطيار">
-          <InfoRow label="الاسم">{order.courier_name || 'بدون اسم'}</InfoRow>
-          {order.courier_plate ? <InfoRow label="اللوحة">{order.courier_plate}</InfoRow> : null}
-          {live && order.courier_phone ? <Button variant="secondary" title="اتصل بالطيار" onPress={onCallCourier} /> : null}
-        </Panel>
+        <View style={styles.courier}>
+          <View style={styles.courierHead}>
+            <View style={styles.avatar}>
+              <Icon name="moped" color={colors.onSign} size={24} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.name}>{order.courier_name || 'الطيار'}</Text>
+              <Text style={styles.meta}>
+                {[order.courier_plate, live && order.courier_seen_at ? `آخر مكان ${minutesAgoAr(order.courier_seen_at)}` : null].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          </View>
+          {live && order.courier_phone ? (
+            <Actions>
+              <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} />
+            </Actions>
+          ) : null}
+        </View>
       ) : null}
+      <Text style={styles.address}>
+        <Text style={styles.meta}>التوصيل لـ </Text>
+        {order.dropoff_address}
+      </Text>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  courier: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space[4], gap: space[3] },
+  courierHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.sign, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
+  meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  address: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+});

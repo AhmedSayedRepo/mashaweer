@@ -1,18 +1,15 @@
-import { Body, Panel, Screen, Title, colors, font, fontSize, formatDate, space } from '@mashaweer/mobile';
+import { Body, Panel, Screen, colors, font, fontSize, formatDate, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, relativeDayAr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
 
-type Props = { orders: ShopOrder[] | null; failed: boolean; onBack: () => void; today?: string };
+type Props = { orders: ShopOrder[] | null; failed: boolean; onRefresh?: () => void; today?: string };
 
-export function OrderHistory({ orders, failed, onBack, today }: Props) {
+export function OrderHistory({ orders, failed, onRefresh, today }: Props) {
   const days = orders ? groupOrdersByDay(orders) : [];
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'سجل الأوردرات', action: { label: 'رجوع', onPress: onBack } }}>
-      <View style={{ gap: space[1] }}>
-        <Title>سجل الأوردرات</Title>
-        <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم.</Body>
-      </View>
+    <Screen tabbed sign={{ title: 'الأوردرات' }} refreshing={false} onRefresh={onRefresh}>
+      <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.</Body>
       {orders === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
       {orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
       {days.map((d) => (

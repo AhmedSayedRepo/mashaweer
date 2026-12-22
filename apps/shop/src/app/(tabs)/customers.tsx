@@ -2,10 +2,9 @@ import { getSupabase } from '@mashaweer/mobile';
 import { type ImportedCustomer, errorMessageAr, parseCustomersCsv } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { useCustomers } from '../lib/customers';
-import { CustomerBook } from '../screens/CustomerBook';
+import { useCustomers } from '../../lib/customers';
+import { CustomerBook } from '../../screens/CustomerBook';
 
 const CHUNK = 1000;
 
@@ -68,7 +67,6 @@ export default function Customers() {
   return (
     <CustomerBook
       customers={customers}
-      onBack={() => router.back()}
       onPickFile={pickFile}
       preview={rows ? { count: rows.length, skipped } : null}
       onConfirmImport={confirmImport}

@@ -4,6 +4,7 @@ export * from './format';
 export * from './supabase';
 export * from './auth';
 export * from './ui';
+export * from './tabs';
 export * from './PhoneLogin';
 export * from './ZonePicker';
 export * from './useMyProfile';

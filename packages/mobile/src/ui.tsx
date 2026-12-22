@@ -1,9 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  I18nManager,
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -16,31 +19,65 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 
-/* ---------- Sign header: the petrol enamel plaque every screen hangs from ---------- */
+/* ---------- Icons ---------- */
+
+export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+export function Icon({ name, size = 22, color = colors.sign }: { name: IconName; size?: number; color?: string }) {
+  return <MaterialCommunityIcons name={name} size={size} color={color} />;
+}
+
+/** Arrow that points "back" in the reading direction. */
+const BACK_ICON: IconName = I18nManager.isRTL ? 'arrow-right' : 'arrow-left';
+/** Chevron that points "forward" (into a row) in the reading direction. */
+const FORWARD_ICON: IconName = I18nManager.isRTL ? 'chevron-left' : 'chevron-right';
+
+/* ---------- Sign bar: the petrol strip every screen hangs from ---------- */
 
 export type SignProps = {
   title: string;
   sub?: string;
-  /** A line under the plaque; turns the bar into the taller welcome version used on sign-in. */
+  /** A line under the title; turns the bar into the taller welcome version used on sign-in. */
   tagline?: string;
-  action?: { label: string; onPress: () => void };
+  /** Shows a back arrow at the start of the bar. */
+  onBack?: () => void;
+  action?: { label: string; icon?: IconName; onPress: () => void };
 };
 
-export function SignHeader({ title, sub, tagline, action }: SignProps) {
+export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
   return (
     <SafeAreaView edges={['top']} style={styles.signBar}>
-      <View style={styles.signRow}>
-        <View style={[styles.plaque, tagline && styles.plaqueXl]} accessibilityRole="header">
-          <Text style={[styles.plaqueWord, tagline && styles.plaqueWordXl]}>{title}</Text>
-          {sub ? <Text style={styles.plaqueSub}>{sub}</Text> : null}
+      <View style={[styles.signRow, tagline && styles.signRowTall]}>
+        {onBack ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="رجوع"
+            onPress={onBack}
+            hitSlop={8}
+            style={({ pressed }) => [styles.signIconBtn, pressed && styles.signPressed]}
+          >
+            <Icon name={BACK_ICON} color={colors.onSign} size={24} />
+          </Pressable>
+        ) : null}
+        <View style={styles.signTitleBox} accessibilityRole="header">
+          <Text numberOfLines={1} style={[styles.signTitle, tagline && styles.signTitleXl]}>
+            {title}
+          </Text>
+          {sub ? (
+            <Text numberOfLines={1} style={styles.signSub}>
+              {sub}
+            </Text>
+          ) : null}
         </View>
         {action ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel={action.label}
             onPress={action.onPress}
             hitSlop={8}
-            style={({ pressed }) => [styles.signAction, pressed && { backgroundColor: colors.signDeep }]}
+            style={({ pressed }) => [styles.signAction, pressed && styles.signPressed]}
           >
+            {action.icon ? <Icon name={action.icon} color={colors.onSign} size={20} /> : null}
             <Text style={styles.signActionText}>{action.label}</Text>
           </Pressable>
         ) : null}
@@ -50,13 +87,34 @@ export function SignHeader({ title, sub, tagline, action }: SignProps) {
   );
 }
 
-export function Screen({ children, sign }: { children: ReactNode; sign?: SignProps }) {
+export function Screen({
+  children,
+  sign,
+  tabbed,
+  refreshing,
+  onRefresh,
+}: {
+  children: ReactNode;
+  sign?: SignProps;
+  /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
+  tabbed?: boolean;
+  /** Pull down to reload. */
+  refreshing?: boolean;
+  onRefresh?: () => void;
+}) {
+  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
       {sign ? <SignHeader {...sign} /> : null}
-      <SafeAreaView edges={sign ? ['bottom', 'left', 'right'] : undefined} style={{ flex: 1 }}>
+      <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={styles.content}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={
+              onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.sign} colors={[colors.sign]} /> : undefined
+            }
+          >
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
@@ -202,23 +260,29 @@ export function Field({
   );
 }
 
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+
 export function Button({
   title,
   onPress,
   loading,
   disabled,
   variant = 'primary',
+  icon,
   testID,
 }: {
   title: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  variant?: 'primary' | 'secondary' | 'quiet';
+  /** primary: the one main action on a screen. secondary: soft petrol tint. quiet: text only. danger: quiet red text. */
+  variant?: ButtonVariant;
+  icon?: IconName;
   testID?: string;
 }) {
   const inactive = disabled || loading;
   const primary = variant === 'primary';
+  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : colors.sign;
   return (
     <Pressable
       testID={testID}
@@ -229,26 +293,168 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
-        variant === 'quiet' && styles.buttonQuiet,
-        pressed && (primary ? { backgroundColor: colors.signDeep } : { backgroundColor: colors.signTint }),
+        (variant === 'quiet' || variant === 'danger') && styles.buttonQuiet,
+        pressed && (primary ? { backgroundColor: colors.signDeep } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
         inactive && { opacity: 0.55 },
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={primary ? colors.onSign : colors.sign} />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.buttonText, !primary && { color: colors.sign }]}>{title}</Text>
+        <View style={styles.buttonInner}>
+          {icon ? <Icon name={icon} color={fg} size={20} /> : null}
+          <Text numberOfLines={1} style={[styles.buttonText, { color: fg }]}>
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
+  );
+}
+
+/* ---------- Actions, menus, numbers ---------- */
+
+/** A row of compact actions (icon over a short label), e.g. call / track / share on an order. */
+export function Actions({ children }: { children: ReactNode }) {
+  return <View style={styles.actions}>{children}</View>;
+}
+
+export function Action({
+  icon,
+  label,
+  onPress,
+  tone = 'sign',
+  loading,
+  testID,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  tone?: 'sign' | 'success' | 'danger';
+  loading?: boolean;
+  testID?: string;
+}) {
+  const fg = tone === 'success' ? colors.success : tone === 'danger' ? colors.danger : colors.sign;
+  const bg = tone === 'success' ? colors.successBg : tone === 'danger' ? colors.dangerBg : colors.signTint;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ busy: loading }}
+      disabled={loading}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
+    >
+      <View style={[styles.actionIcon, { backgroundColor: bg }]}>
+        {loading ? <ActivityIndicator color={fg} /> : <Icon name={icon} color={fg} size={22} />}
+      </View>
+      <Text numberOfLines={1} style={[styles.actionLabel, tone === 'danger' && { color: colors.danger }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** A tappable row in a menu or list: icon, title, optional detail, and a chevron. */
+export function MenuRow({
+  icon,
+  title,
+  detail,
+  onPress,
+  tone = 'sign',
+  testID,
+}: {
+  icon: IconName;
+  title: string;
+  detail?: string;
+  onPress: () => void;
+  tone?: 'sign' | 'danger';
+  testID?: string;
+}) {
+  const fg = tone === 'danger' ? colors.danger : colors.sign;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.ground }]}
+    >
+      <View style={[styles.menuIcon, { backgroundColor: tone === 'danger' ? colors.dangerBg : colors.signTint }]}>
+        <Icon name={icon} color={fg} size={20} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[styles.menuTitle, tone === 'danger' && { color: colors.danger }]}>{title}</Text>
+        {detail ? <Text style={styles.menuDetail}>{detail}</Text> : null}
+      </View>
+      {tone === 'danger' ? null : <Icon name={FORWARD_ICON} color={colors.lineStrong} size={22} />}
+    </Pressable>
+  );
+}
+
+/** A white card holding MenuRows with hairlines between them. */
+export function Menu({ children }: { children: ReactNode }) {
+  const items = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  return (
+    <View style={styles.menu}>
+      {items.map((child, i) => (
+        <View key={i} style={i > 0 && styles.menuDivider}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A small heading above a group of cards. */
+export function SectionTitle({ children, action }: { children: ReactNode; action?: { label: string; onPress: () => void } }) {
+  return (
+    <View style={styles.sectionRow}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {children}
+      </Text>
+      {action ? (
+        <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+          <Text style={styles.sectionAction}>{action.label}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+/** One number on the dashboard. */
+export function Stat({ label, value, tone = 'ink' }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning' }) {
+  const fg = tone === 'sign' ? colors.sign : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
+      <Text numberOfLines={1} style={styles.statLabel}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export function Stats({ children }: { children: ReactNode }) {
+  return <View style={styles.stats}>{children}</View>;
+}
+
+/** A small rounded status label. */
+export function Pill({ label, tone = 'info', testID }: { label: string; tone?: Tone | 'neutral'; testID?: string }) {
+  const t = tone === 'neutral' ? { fg: colors.muted, bg: colors.ground } : TONE[tone];
+  return (
+    <View style={[styles.pill, { backgroundColor: t.bg }]}>
+      <Text testID={testID} style={[styles.pillText, { color: t.fg }]}>
+        {label}
+      </Text>
+    </View>
   );
 }
 
 export function Loading() {
   return (
     <View style={styles.loading}>
-      <View style={styles.plaque}>
-        <Text style={styles.plaqueWord}>مشاوير</Text>
-      </View>
+      <Text style={[styles.signTitle, styles.signTitleXl]}>مشاوير</Text>
       <ActivityIndicator size="large" color={colors.onSign} accessibilityLabel="بنحمّل" />
     </View>
   );
@@ -262,39 +468,33 @@ const styles = StyleSheet.create({
   signRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: space[4],
-    paddingTop: space[3],
-    paddingBottom: space[4],
-    gap: space[3],
-  },
-  plaque: {
-    borderWidth: 1.5,
-    borderColor: colors.signKeyline,
-    borderRadius: radius.sm,
-    paddingHorizontal: space[4],
+    minHeight: 56,
+    paddingHorizontal: space[3],
     paddingVertical: space[2],
-    alignItems: 'flex-start',
+    gap: space[2],
   },
-  plaqueXl: { paddingHorizontal: space[5], paddingVertical: space[3] },
-  plaqueWordXl: { fontSize: 34, lineHeight: 46 },
+  signRowTall: { paddingTop: space[6], paddingHorizontal: space[5] },
+  signTitleBox: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: space[2], paddingHorizontal: space[1] },
+  signTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign, lineHeight: 30 },
+  signTitleXl: { fontSize: 32, lineHeight: 44 },
+  signSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.onSignMuted, flexShrink: 1 },
+  signIconBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  signPressed: { backgroundColor: colors.signDeep },
   tagline: {
     fontFamily: font.regular,
     fontSize: fontSize.lg,
     lineHeight: 26,
     color: colors.onSign,
-    paddingHorizontal: space[4],
+    paddingHorizontal: space[6],
     paddingBottom: space[6],
   },
-  plaqueWord: { fontFamily: font.heavy, fontSize: fontSize['2xl'], color: colors.onSign, lineHeight: 32 },
-  plaqueSub: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted, lineHeight: 18 },
   signAction: {
-    minHeight: touch - 8,
+    minHeight: 40,
     paddingHorizontal: space[3],
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.signKeyline,
-    justifyContent: 'center',
+    borderRadius: radius.pill,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[1],
   },
   signActionText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.onSign },
 
@@ -313,14 +513,8 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     overflow: 'hidden',
   },
-  panelHead: {
-    backgroundColor: colors.signTint,
-    paddingHorizontal: space[4],
-    paddingVertical: space[3],
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  panelTitle: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.sign },
+  panelHead: { paddingHorizontal: space[4], paddingTop: space[4] },
+  panelTitle: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.muted },
   panelBody: { padding: space[4], gap: space[4] },
 
   noteTitle: { fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 24 },
@@ -371,16 +565,50 @@ const styles = StyleSheet.create({
   inputFocused: { borderColor: colors.sign, borderWidth: 2 },
 
   button: {
-    minHeight: touch + 4,
+    minHeight: touch + 2,
     backgroundColor: colors.sign,
     borderRadius: radius.md,
     paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
   },
-  buttonSecondary: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.sign },
-  buttonQuiet: { backgroundColor: 'transparent' },
-  buttonText: { fontFamily: font.bold, color: colors.onSign, fontSize: fontSize.lg + 1 },
+  buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  buttonSecondary: { backgroundColor: colors.signTint },
+  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch },
+  buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
+
+  actions: { flexDirection: 'row', gap: space[2] },
+  action: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
+  actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
+
+  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  menuDivider: { borderTopWidth: 1, borderTopColor: colors.line },
+  menuRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 60, paddingHorizontal: space[4], paddingVertical: space[2] },
+  menuIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  menuTitle: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  menuDetail: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space[2] },
+  sectionTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
+  sectionAction: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+
+  stats: { flexDirection: 'row', gap: space[2] },
+  stat: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.line,
+    paddingVertical: space[3],
+    paddingHorizontal: space[3],
+    gap: 2,
+  },
+  statValue: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, fontVariant: ['tabular-nums'] },
+  statLabel: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+
+  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: 3 },
+  pillText: { fontFamily: font.semibold, fontSize: fontSize.sm },
 
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[6], backgroundColor: colors.sign },
 });
