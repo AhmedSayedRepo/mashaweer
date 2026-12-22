@@ -1,4 +1,4 @@
-import { Button, Loading, Screen, StatusNote, registerForPush, signOut, tabScreenOptions, TabIcon } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, registerForPush, signOut, TabIcon, useTabScreenOptions } from '@mashaweer/mobile';
 import { Redirect, Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { ShopProvider, useShop } from '../../lib/shop';
@@ -6,6 +6,7 @@ import { ShopProvider, useShop } from '../../lib/shop';
 function ShopTabs() {
   const { shop, loading, profile } = useShop();
   const active = shop?.status === 'active';
+  const tabOptions = useTabScreenOptions();
 
   // Courier accepted / picked up / delivered alerts. Works in the APK, not in Expo Go.
   useEffect(() => {
@@ -27,7 +28,7 @@ function ShopTabs() {
   if (!shop) return <Redirect href="/register" />;
 
   return (
-    <Tabs screenOptions={tabScreenOptions}>
+    <Tabs screenOptions={tabOptions}>
       <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIcon: TabIcon('home-variant-outline', 'home-variant') }} />
       <Tabs.Screen name="orders" options={{ title: 'الأوردرات', tabBarIcon: TabIcon('receipt-text-outline', 'receipt-text') }} />
       <Tabs.Screen name="customers" options={{ title: 'العملاء', tabBarIcon: TabIcon('account-group-outline', 'account-group') }} />
