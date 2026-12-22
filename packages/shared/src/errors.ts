@@ -47,6 +47,8 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   payment_not_found: 'الدفعة دي مش موجودة.',
   invalid_customer: 'اكتب رقم موبايل صح.',
   customer_exists: 'الرقم ده محفوظ لعميل تاني.',
+  invalid_signup: 'اكتب الاسم ورقم موبايل مصري صح.',
+  too_many_signups: 'في طلبات كتير دلوقتي. جرّب بعد شوية.',
   too_many_rows: 'الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.',
 };
 

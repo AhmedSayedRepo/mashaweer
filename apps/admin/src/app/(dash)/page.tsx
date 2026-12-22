@@ -15,6 +15,7 @@ import { getNetwork } from '@/lib/data';
 import { courierOptions } from '@/lib/couriers';
 import { formatWeekday, subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { InlineDisclosure } from '@/components/disclosure';
 import { setCourierStatus, setShopStatus, setUserRole } from '../actions';
 import { DayPassForm, SubscriptionForm } from '../forms';
@@ -71,26 +72,13 @@ export default async function Dashboard() {
   const feesToday = deliveredToday.reduce((sum, o) => sum + Number(o.delivery_fee_egp), 0);
   const latest = net.orders.slice(0, 6);
   const joinCount = pendingShops.length + pendingCouriers.length;
-  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length;
+  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length + net.signups.length;
   const nothingToDo = todo === 0;
 
   return (
     <>
       <PageHeader title="الرئيسية" meta={`${formatWeekday(today)} · بتتحدّث لوحدها كل 10 ثواني`} />
       <LoadError show={!!net.error} />
-
-      {/* The phone bar has no room for these; the side rail has them on wide screens. */}
-      <nav className="phone-links" aria-label="أقسام تانية">
-        <Link className="btn btn-quiet btn-sm" href="/support">
-          الشكاوى والدعم {net.openTickets > 0 && <span className="count">{net.openTickets}</span>}
-        </Link>
-        <Link className="btn btn-quiet btn-sm" href="/settings">
-          الإعدادات
-        </Link>
-        <Link className="btn btn-quiet btn-sm" href="/security">
-          الأمان
-        </Link>
-      </nav>
 
       <div className="kpis">
         <KpiCard
@@ -178,10 +166,43 @@ export default async function Dashboard() {
                 </section>
               )}
 
+              {net.signups.length > 0 && (
+                <section className="panel" id="signups" aria-labelledby="signups-h">
+                  <h2 id="signups-h">
+                    طلبات من صفحة الموقع <span className="count">{net.signups.length}</span>
+                  </h2>
+                  <p className="muted">كلّمهم الأول. لما تقبل، بتضيف حسابهم وهم بينزّلوا التطبيق ويدخلوا بنفس الرقم.</p>
+                  <ul className="items">
+                    {net.signups.map((r) => (
+                      <li key={r.id} className="item">
+                        <div className="item-main">
+                          <span className="item-kind">{r.role === 'shop' ? 'محل' : 'طيار'}</span>
+                          <strong>{r.name}</strong>
+                          {r.area && <span className="muted">{r.area}</span>}
+                        </div>
+                        <div className="item-meta">
+                          <Phone value={r.phone} />
+                          <a className="muted" href={`https://wa.me/${r.phone}`} target="_blank" rel="noreferrer">
+                            واتساب
+                          </a>
+                        </div>
+                        <div className="item-action">
+                          <Link className="btn btn-primary btn-sm" href={`/${r.role}s/new?request=${r.id}`}>
+                            <Check aria-hidden="true" size={16} />
+                            اقبل
+                          </Link>
+                          <ConfirmDelete kind="signup" id={r.id} what={`طلب ${r.name}`} />
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               {joinCount > 0 && (
                 <section className="panel" aria-labelledby="join-h">
                   <h2 id="join-h">
-                    طلبات انضمام <span className="count">{joinCount}</span>
+                    مستنيين موافقتك <span className="count">{joinCount}</span>
                   </h2>
                   <ul className="items">
                     {pendingShops.map((s) => (

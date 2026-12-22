@@ -17,18 +17,21 @@ function Input({ label, hint, value, onChange, keyboardType, max = 80 }: { label
 
 export type AccountStart = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string };
 
+/** What someone wrote on the landing page. */
+export type AccountRequest = { name: string; phone: string; area: string };
+
 /** Adds a shop or a courier, or edits the one in `start`. Mount it only while it is open, so it starts fresh. */
-export function AccountSheet({ role, start, onClose, onDone }: { role: 'shop' | 'courier'; start?: AccountStart; onClose: () => void; onDone: () => void }) {
+export function AccountSheet({ role, start, request, onClose, onDone }: { role: 'shop' | 'courier'; start?: AccountStart; request?: AccountRequest; onClose: () => void; onDone: () => void }) {
   const courier = role === 'courier';
   const [a, setA] = useState({
-    name: start?.name ?? '',
-    phone: start ? toLocalEgyptPhone(start.phone) : '',
+    name: start?.name ?? request?.name ?? '',
+    phone: toLocalEgyptPhone(start?.phone ?? request?.phone ?? ''),
     zone: start?.zone ?? null,
     plate: start?.plate ?? '',
     category: start?.category ?? '',
     address: start?.address ?? '',
   });
-  const [approved, setApproved] = useState(true);
+  const [approved, setApproved] = useState(!(request && courier));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k: keyof typeof a) => (v: string) => setA((x) => ({ ...x, [k]: v }));
@@ -56,6 +59,7 @@ export function AccountSheet({ role, start, onClose, onDone }: { role: 'shop' | 
       />
       {courier ? <Input label="رقم لوحة الموتوسيكل" value={a.plate} onChange={set('plate')} max={20} /> : <Input label="نوع المحل" value={a.category} onChange={set('category')} max={40} />}
       {!courier && start ? <Input label="العنوان" value={a.address} onChange={set('address')} max={300} /> : null}
+      {request?.area ? <Muted>{`كتب في الطلب إن منطقته: ${request.area}`}</Muted> : null}
       <ZonePicker value={a.zone} onChange={(zone) => setA((x) => ({ ...x, zone }))} />
       {!start ? (
         <View style={s.switchRow}>
@@ -73,7 +77,7 @@ export function AccountSheet({ role, start, onClose, onDone }: { role: 'shop' | 
 }
 
 /** Asks before something is deleted for good. `run` returns why it could not be, or null. */
-export function DeleteSheet({ title, lines, run, onClose, onDone }: { title: string; lines: string; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
+export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', run, onClose, onDone }: { title: string; lines: string; yes?: string; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -84,7 +88,7 @@ export function DeleteSheet({ title, lines, run, onClose, onDone }: { title: str
         grow
         variant="danger"
         icon="trash-outline"
-        title="أيوه، امسح"
+        title={yes}
         busy={busy}
         onPress={async () => {
           setBusy(true);

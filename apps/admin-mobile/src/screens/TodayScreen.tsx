@@ -3,6 +3,7 @@ import { formatEgp, minutesAgoAr, SITE_URL } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
+  deleteSignup,
   setCourierStatus,
   setShopStatus,
   setUserRole,
@@ -13,6 +14,7 @@ import {
 } from '../lib/data';
 import { courierName, courierOptions, formatWeekday } from '../lib/format';
 import { todayView } from '../lib/today';
+import { AccountSheet, DeleteSheet } from '../ui/account';
 import { AssignSheet, DayPassSheet, SubscriptionSheet } from '../ui/forms';
 import {
   AppHeader,
@@ -63,6 +65,8 @@ export function TodayScreen({
   const [subFor, setSubFor] = useState<Shop | null>(null);
   const [passFor, setPassFor] = useState<Courier | null>(null);
   const [assignFor, setAssignFor] = useState<Order | null>(null);
+  const [accepting, setAccepting] = useState<Network['signups'][number] | null>(null);
+  const [refusing, setRefusing] = useState<Network['signups'][number] | null>(null);
   const [menu, setMenu] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -168,8 +172,28 @@ export function TodayScreen({
           </Section>
         ) : null}
 
+        {net.signups.length > 0 ? (
+          <Section title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. لما تقبل، بتضيف حسابهم وهم بيدخلوا بنفس الرقم.">
+            {net.signups.map((r) => (
+              <Row
+                key={r.id}
+                kind={r.role === 'shop' ? 'محل' : 'طيار'}
+                title={r.name}
+                lines={[r.area || null]}
+                meta={<PhoneLink value={r.phone} />}
+                actions={
+                  <>
+                    <Btn small icon="checkmark" title="اقبل" onPress={() => setAccepting(r)} />
+                    <Btn small variant="danger" title="ارفض" onPress={() => setRefusing(r)} />
+                  </>
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+
         {v.pendingShops.length + v.pendingCouriers.length > 0 ? (
-          <Section title="طلبات انضمام" count={v.pendingShops.length + v.pendingCouriers.length}>
+          <Section title="مستنيين موافقتك" count={v.pendingShops.length + v.pendingCouriers.length}>
             {v.pendingShops.map((s) => (
               <Row
                 key={s.id}
@@ -338,6 +362,19 @@ export function TodayScreen({
         />
         <Btn grow variant="danger" icon="log-out-outline" title="خروج" onPress={onSignOut} />
       </Sheet>
+      {accepting ? (
+        <AccountSheet role={accepting.role === 'courier' ? 'courier' : 'shop'} request={accepting} onClose={() => setAccepting(null)} onDone={onChanged} />
+      ) : null}
+      {refusing ? (
+        <DeleteSheet
+          title={`ترفض طلب ${refusing.name}؟`}
+          lines="الطلب والرقم هيتمسحوا. يقدر يبعت طلب تاني من صفحة الموقع."
+          yes="أيوه، ارفض"
+          run={() => deleteSignup(refusing.id)}
+          onClose={() => setRefusing(null)}
+          onDone={onChanged}
+        />
+      ) : null}
       <SubscriptionSheet
         key={`sub-${subFor?.id ?? ''}`}
         shop={subFor}

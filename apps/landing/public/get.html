@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تنزيل تطبيق مشاوير</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--color-sign: #0A5677;--color-sign-deep: #073F58;--color-sign-tint: #E5F1F6;--color-on-sign: #FFFFFF;--color-on-sign-muted: #BFD9E5;--color-sign-keyline: rgba(255,255,255,0.55);--color-ink: #10232B;--color-ink-soft: #31454D;--color-muted: #586A71;--color-line: #D5DFE3;--color-line-strong: #B3C3CA;--color-ground: #F1F5F6;--color-surface: #FFFFFF;--color-success: #137A3F;--color-success-bg: #E6F4EC;--color-warning: #9A5B00;--color-warning-bg: #FDF2DE;--color-danger: #B3261E;--color-danger-bg: #FBEAE8;--space-1: 4px;--space-2: 8px;--space-3: 12px;--space-4: 16px;--space-5: 20px;--space-6: 24px;--space-8: 32px;--space-10: 40px;--space-12: 48px;--radius-xs: 4px;--radius-sm: 6px;--radius-md: 8px;--radius-lg: 12px;--radius-pill: 999px;--text-xs: 0.75rem;--text-sm: 0.8125rem;--text-md: 0.875rem;--text-lg: 1rem;--text-xl: 1.1875rem;--text-2xl: 1.4375rem;--text-3xl: 1.75rem;}
+@font-face{font-family:"Readex Pro";src:url(/fonts/readex-pro-arabic-wght-normal.woff2) format("woff2");font-weight:160 700;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
+@font-face{font-family:"Readex Pro";src:url(/fonts/readex-pro-latin-wght-normal.woff2) format("woff2");font-weight:160 700}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--color-ground);color:var(--color-ink);font-family:"Readex Pro",system-ui,sans-serif;line-height:1.7}
+main{width:100%;max-width:420px;padding:28px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg)}
+h1{margin:0;font-size:1.5rem;line-height:1.4}
+p{margin:8px 0 0;color:var(--color-ink-soft)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;border-radius:var(--radius-md);background:var(--color-sign);color:var(--color-on-sign);font-weight:600;text-decoration:none}
+.back{display:inline-block;margin-top:16px;color:var(--color-sign)}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">بنجيب آخر نسخة…</h1>
+  <p id="sub"></p>
+  <a id="go" class="btn" hidden>نزّل الملف</a>
+  <a class="back" href="/#apps">رجوع لصفحة مشاوير</a>
+</main>
+<script>
+// /get/shop and /get/courier: a link that never changes and always downloads the newest APK.
+(async function(){
+  const SUPABASE_URL = 'https://xsruopliktoktcixeeqe.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ';
+  const $ = (id) => document.getElementById(id);
+  const names = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار' };
+  const app = location.pathname.split('/').filter(Boolean).pop();
+  if (!names[app]) { $('title').textContent = 'اللينك ده مش مظبوط'; return; }
+  document.title = `تنزيل ${names[app]} · مشاوير`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/latest_apps`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!res.ok) throw new Error(res.status);
+    const found = (await res.json()).find((a) => a.app === app);
+    if (!found) { $('title').textContent = 'مفيش نسخة جاهزة دلوقتي'; $('sub').textContent = 'بنجهّز نسخة جديدة. جرّب بعد شوية.'; return; }
+    $('title').textContent = `${names[app]}، نسخة ${found.version}`;
+    $('sub').textContent = 'التنزيل بيبدأ لوحده. لو ما بدأش، دوس الزرار. بعدها افتح الملف وثبّته.';
+    $('go').href = found.url;
+    $('go').hidden = false;
+    location.href = found.url;
+  } catch {
+    $('title').textContent = 'مش قادرين نوصل دلوقتي';
+    $('sub').textContent = 'اتأكد من النت وافتح الصفحة تاني.';
+  }
+})();
+</script>
+</body>
+</html>

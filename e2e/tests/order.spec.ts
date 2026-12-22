@@ -217,6 +217,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await admin.setViewportSize({ width: 390, height: 844 });
   await admin.goto(ADMIN);
   await shot(admin, 'home-phone');
+  await admin.getByRole('button', { name: 'المزيد' }).click();
   await admin.getByRole('link', { name: 'الشكاوى والدعم' }).click();
   await expect(admin.getByText('مفيش حاجة مستنية رد')).toBeVisible();
   await shot(admin, 'support-phone');
@@ -377,6 +378,55 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await expect(app.getByRole('heading', { name: 'صيدلية الاختبار الجديدة' })).toBeVisible();
   await shot(app, 'app-shop');
   await app.close();
+});
+
+test('someone asks to join on the landing page and the admin accepts', async ({ browser }) => {
+  const page = await browser.newPage(phone);
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${TRACK}/#join`);
+  const form = page.locator('#join-form');
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(form.getByRole('alert')).toContainText('اكتب الاسم');
+  await form.getByText('طيار', { exact: true }).click();
+  await form.getByLabel('اسمك').fill('سامي');
+  await form.getByLabel('رقم الموبايل').fill('123');
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(form.getByRole('alert')).toContainText('رقم موبايل');
+  await form.getByLabel('رقم الموبايل').fill('٠١٠ ٠٠٠٠ ٠٠١٦');
+  await form.getByLabel('المنطقة').fill('الهرم');
+  await shot(page, 'landing');
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(page.locator('#join-done')).toBeVisible();
+
+  await admin.goto(ADMIN);
+  const request = admin.locator('#signups li');
+  await expect(request).toContainText('سامي');
+  await shot(admin, 'signups');
+  await request.getByRole('link', { name: 'اقبل' }).click();
+  await expect(admin.getByLabel('رقم الموبايل')).toHaveValue('01000000016');
+  await expect(admin.getByRole('checkbox')).not.toBeChecked();
+  await admin.getByLabel('المنطقة').selectOption({ label: 'الهرم' });
+  await admin.getByRole('button', { name: 'ضيف الطيار' }).click();
+  await expect(admin.locator('#waiting')).toContainText('سامي');
+  await admin.goto(ADMIN);
+  await expect(admin.locator('#signups')).toHaveCount(0);
+
+  // The download link never changes; what it downloads is the newest build.
+  await page.goto(`${TRACK}/get/shop`);
+  await expect(page.getByText('مفيش نسخة جاهزة دلوقتي')).toBeVisible();
+  const apk = 'https://files.example.test/shop.apk';
+  const release = (app: string) => ({ app, version: '2.0.0', build: 7, url: apk, size_bytes: 41_000_000 });
+  await asServer('/rest/v1/app_releases', { method: 'POST', body: JSON.stringify([release('shop'), release('admin-mobile')]) });
+  await page.route(apk, (r) => r.fulfill({ contentType: 'text/plain', body: 'the file' }));
+  await page.goto(`${TRACK}/get/shop`);
+  await page.waitForURL(apk);
+  await page.goto(TRACK);
+  await expect(page.locator('.release[data-app="shop"]')).toContainText('نسخة 2.0.0 (7)');
+  await shot(page, 'landing-apps');
+  await page.close();
+  await admin.goto(`${ADMIN}/settings`);
+  await expect(admin.locator('#apps').getByText('تطبيق الأدمن', { exact: true })).toBeVisible();
+  await shot(admin, 'settings-apps');
 });
 
 test('the shop adds a customer and edits them', async () => {

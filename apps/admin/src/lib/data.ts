@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
@@ -25,12 +25,13 @@ export async function loadNetwork(supabase: Client) {
     supabase.rpc('admin_courier_ratings'),
     supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
+    supabase.from('signup_requests').select('id, role, name, phone, area, created_at').order('created_at'),
   ]);
 
   const latestSub = new Map<string, string>();
   for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error;
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
@@ -46,6 +47,8 @@ export async function loadNetwork(supabase: Client) {
     couriers: (couriers.data ?? []).filter((c) => c.profiles?.phone),
     /** Added by an admin, before their first sign-in. */
     invites: invites.data ?? [],
+    /** Asked to join from the landing page. */
+    signups: signups.data ?? [],
     orders: orders.data ?? [],
     unregistered,
     /** Which shop each employee works in. */
@@ -228,4 +231,18 @@ export async function loadTickets() {
     .order('created_at', { ascending: false })
     .limit(200);
   return { tickets: data ?? [], error };
+}
+
+/** The newest APK of each app, for the people the admin sends it to. */
+export async function loadApps() {
+  const { supabase } = await requireAdmin();
+  return (await supabase.rpc('latest_apps')).data ?? [];
+}
+
+/** One request to join, to fill the form that accepts it. */
+export async function loadSignup(id: string | undefined, role: 'shop' | 'courier') {
+  if (!id || !/^[0-9a-f-]{36}$/.test(id)) return undefined;
+  const { supabase } = await requireAdmin();
+  const { data } = await supabase.from('signup_requests').select('name, phone, area').eq('id', id).eq('role', role).maybeSingle();
+  return data ?? undefined;
 }

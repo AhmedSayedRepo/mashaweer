@@ -777,6 +777,13 @@ export type Database = {
           },
         ];
       };
+      signup_requests: {
+        Row: { area: string; created_at: string; id: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] };
+        ComputedFields: never;
+        Insert: { area?: string; created_at?: string; id?: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] };
+        Update: { area?: string; created_at?: string; id?: string; name?: string; phone?: string; role?: Database['public']['Enums']['user_role'] };
+        Relationships: [];
+      };
       subscriptions: {
         Row: {
           amount_egp: number;
@@ -1031,6 +1038,7 @@ export type Database = {
       };
       admin_delete_invite: { Args: { p_invite: string }; Returns: undefined };
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
+      admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
       admin_log_problems: {
@@ -1344,6 +1352,10 @@ export type Database = {
           fees_egp: number;
         }[];
       };
+      latest_apps: {
+        Args: Record<PropertyKey, never>;
+        Returns: { app: string; build: number; created_at: string; size_bytes: number | null; url: string; version: string }[];
+      };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
         Returns: { category: string; name: string; zone_id: string }[];
@@ -1600,6 +1612,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      request_signup: {
+        Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
+        Returns: undefined;
       };
       save_shop_customer: {
         Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };

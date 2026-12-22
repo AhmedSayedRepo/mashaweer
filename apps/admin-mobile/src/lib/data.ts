@@ -12,7 +12,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -29,8 +29,9 @@ export async function loadNetwork() {
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
     supabase.from('shop_staff').select('user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
+    supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error;
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -50,6 +51,8 @@ export async function loadNetwork() {
     couriers: (couriers.data ?? []).filter((c) => c.profiles?.phone),
     /** Added by an admin, before their first sign-in. */
     invites: invites.data ?? [],
+    /** Asked to join from the landing page. */
+    signups: signups.data ?? [],
     orders: orders.data ?? [],
     unregistered,
     latestSub,
@@ -264,6 +267,11 @@ export async function saveAccount(role: 'shop' | 'courier', id: string, a: Accou
 
 export async function deleteInvite(id: string): Result {
   const { error } = await getSupabase().rpc('admin_delete_invite', { p_invite: id });
+  return error ? errorMessageAr(error) : null;
+}
+
+export async function deleteSignup(id: string): Result {
+  const { error } = await getSupabase().rpc('admin_delete_signup', { p_request: id });
   return error ? errorMessageAr(error) : null;
 }
 

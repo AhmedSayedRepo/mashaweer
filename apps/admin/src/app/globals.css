@@ -2198,7 +2198,7 @@ select:focus-visible {
 .account-form input:not([type='checkbox']), .account-form select { width: 100%; min-height: 44px; }
 .field-hint { font-size: var(--text-sm); }
 .actions-start { justify-content: flex-start; }
-.panel > h2 + p:not(.table-empty) { padding-top: var(--space-3); }
+.panel > h2 + p.muted:not(.table-empty) { padding-top: var(--space-3); }
 .panel > .panel-note.muted { padding-bottom: 0; }
 .ledger li { align-items: center; }
 #waiting li { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
@@ -2422,9 +2422,7 @@ select:focus-visible {
 .ticket-form textarea { width: 100%; }
 .erase { padding: 8px 0; }
 a.btn { text-decoration: none; }
-.phone-links { display: none; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 @media (max-width: 820px) {
-  .phone-links { display: flex; }
   /* A short page must not stretch the top bar. */
   .shell { align-content: start; }
 }
