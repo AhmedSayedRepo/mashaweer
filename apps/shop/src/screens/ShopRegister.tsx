@@ -54,13 +54,6 @@ export function ShopRegister({ form, onChange, located, locating, onLocate, zone
       </Panel>
 
       <Panel title="مكان المحل">
-        <Field
-          testID="shop-address"
-          label="العنوان"
-          placeholder="الشارع، علامة مميزة"
-          value={form.address}
-          onChangeText={(address) => onChange({ address })}
-        />
         {located ? (
           <StatusNote tone="success" title="اتحدد مكان المحل">
             لو اتحركت من المحل، حدده تاني وإنت جوه.
@@ -74,6 +67,14 @@ export function ShopRegister({ form, onChange, located, locating, onLocate, zone
           title={located ? 'حدد المكان تاني' : 'حدد مكان المحل من موبايلي'}
           onPress={onLocate}
           loading={locating}
+        />
+        <Field
+          testID="shop-address"
+          label="العنوان (اختياري)"
+          placeholder="الشارع، علامة مميزة"
+          hint="لما تحدد المكان بنكتب أقرب مكان معروف. زوّد عليه لو حابب."
+          value={form.address}
+          onChangeText={(address) => onChange({ address })}
         />
         {zonePicker}
       </Panel>

@@ -16,11 +16,11 @@ export function useTrail(p: Point | null, max = 40): Point[] {
 }
 
 /** Tap (or drag the pin) to put the customer's door on the map. Starts on the shop. */
-export function DropoffPicker({ shop, pin, onPick }: { shop: Point; pin: Point | null; onPick: (p: Point) => void }) {
+export function DropoffPicker({ shop, pin, look, onPick }: { shop: Point; pin: Point | null; look?: Point | null; onPick: (p: Point) => void }) {
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', ...shop }];
   if (pin) marks.push({ id: 'customer', kind: 'customer', draggable: true, ...pin });
-  // A pin that arrives from a pasted link may be off screen: bring it into view.
-  const focus = useMemo(() => (pin ? { ...pin } : null), [pin]);
+  // A pin that arrives from a link may be off screen: bring it into view. Without one, the street that was chosen.
+  const focus = useMemo(() => (pin ? { ...pin } : look ? { ...look } : null), [pin, look]);
   return (
     <StreetMap
       testID="dropoff-map"

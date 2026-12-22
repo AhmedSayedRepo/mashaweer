@@ -2,7 +2,8 @@ import { ZonePicker, getSupabase, logError, useAutoRefresh, useHoldUpdate, useLo
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { describePoint } from '../lib/places';
 import { ShopRegister, type ShopForm } from '../screens/ShopRegister';
 
 async function loadInvites() {
@@ -32,6 +33,8 @@ export default function Register() {
     setForm((f) => ({ ...f, name: f.name || added.name, category: f.category || added.category }));
     setZone((z) => z ?? added.zone_id);
   }
+  // The address the app wrote from the point; what the shop typed itself stays.
+  const written = useRef('');
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,12 @@ export default function Register() {
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      const at = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      setCoords(at);
+      const found = await describePoint(at);
+      const before = written.current;
+      written.current = found;
+      setForm((f) => (f.address.trim() && f.address !== before ? f : { ...f, address: found }));
     } catch (e) {
       logError('location.failed', e, undefined, 'warn');
       setError('مقدرناش نحدد المكان. اتأكد إن الـ GPS شغال.');
@@ -60,7 +68,6 @@ export default function Register() {
     if (!name.trim()) return setError('اكتب اسم المحل.');
     const shopPhone = phone.trim() ? normalizeEgyptPhone(phone) : null;
     if (phone.trim() && !shopPhone) return setError('رقم تليفون المحل مش صحيح.');
-    if (!address.trim()) return setError('اكتب عنوان المحل.');
     if (!coords) return setError('حدد مكان المحل وإنت جوه المحل.');
     if (!zone) return setError('اختار المنطقة.');
     setBusy(true);

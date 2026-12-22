@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شارك موقعك · مشاوير</title>
+<meta name="theme-color" content="#0A5677">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+{{TOKENS}}
+@font-face{font-family:'Readex Pro Variable';font-style:normal;font-display:swap;font-weight:160 700;
+  src:url(/fonts/readex-pro-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'Readex Pro Variable';font-style:normal;font-display:swap;font-weight:160 700;
+  src:url(/fonts/readex-pro-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+header{background:var(--color-sign);color:var(--color-on-sign);padding:12px 20px;display:flex;align-items:baseline;gap:8px}
+header b{font-size:1.25rem;font-weight:700}
+header span{color:var(--color-on-sign-muted);font-size:.875rem}
+main{max-width:640px;margin:0 auto;padding:16px;display:grid;gap:12px}
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:12px}
+h1{margin:0;font-size:1.5rem;line-height:1.3}
+p{margin:0}
+.muted{color:var(--color-muted)}
+.small{font-size:.8125rem}
+.error{color:var(--color-danger);font-weight:600}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border:0;border-radius:var(--radius-md);font:inherit;font-weight:600;cursor:pointer;background:var(--color-sign);color:var(--color-on-sign)}
+button svg{width:22px;height:22px;fill:currentColor}
+button.quiet{background:var(--color-sign-tint);color:var(--color-sign)}
+button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--color-sign);outline-offset:2px}
+#map{height:52vh;min-height:280px;border-radius:var(--radius-lg);border:1px solid var(--color-line);background:#EEF2F3;z-index:0}
+.leaflet-container{font-family:inherit}
+/* Map marks */
+.mk{position:relative;width:36px;height:44px}
+.mk .disc{position:absolute;top:0;left:0;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.mk .disc svg{width:18px;height:18px;fill:#fff}
+.mk .tip{position:absolute;left:12px;top:32px;border:6px solid transparent;border-top:8px solid}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z"/></symbol>
+</svg>
+<header><b>مشاوير</b><span>موقع التوصيل</span></header>
+<main>
+  <section class="card" aria-live="polite">
+    <h1 id="title">ثانية واحدة…</h1>
+    <p class="muted" id="sub"></p>
+    <p class="error" id="error" role="alert" hidden></p>
+    <button id="share" type="button" hidden><svg><use href="#i-gps"/></svg>شارك موقعي</button>
+    <button id="byHand" class="quiet" type="button" hidden>أحدده بنفسي على الخريطة</button>
+  </section>
+  <div id="map" hidden role="application" aria-label="مكان بابك على الخريطة"></div>
+  <button id="send" type="button" hidden>ابعت المكان ده</button>
+  <p class="muted small" id="privacy" hidden>المكان ده بيشوفه المحل، والطيار اللي هيوصّل طلبك، وإدارة مشاوير. وبيتحفظ عند المحل عشان المرة الجاية متبعتوش تاني، وتقدر تطلب منه يمسحه. <a href="/privacy">سياسة الخصوصية</a></p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(() => {
+  const SUPABASE_URL = '{{SUPABASE_URL}}';
+  const SUPABASE_KEY = '{{SUPABASE_KEY}}';
+  const token = (location.pathname.match(/\/l\/([0-9a-f]{32})/) || [])[1];
+  const $ = (id) => document.getElementById(id);
+  let shop, map, pin;
+
+  function say(title, sub = '') { $('title').textContent = title; $('sub').textContent = sub; }
+  function fail(text) { $('error').textContent = text || ''; $('error').hidden = !text; }
+  function show(...ids) { for (const id of ['share', 'byHand', 'map', 'send', 'privacy']) $(id).hidden = !ids.includes(id); }
+
+  async function call(name, body) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new Error((data && data.message) || 'failed');
+    return data;
+  }
+
+  const finished = () => { show(); say('اللينك ده خلص', 'اللينك بيشتغل يوم واحد. لو لسه مستني طلبك، كلّم المحل يبعتلك واحد جديد.'); };
+  const thanks = () => { show(); fail(); say('وصل، شكرًا!', `مكانك بقى عند ${shop.shop_name}، والطيار هييجي عليه على طول. تقدر تقفل الصفحة.`); };
+
+  /** The map with the pin on it. Without a point it opens on the shop's area and waits for a tap. */
+  function openMap(at, zoom) {
+    show('map', 'send', 'privacy');
+    if (!window.L) { fail('الخريطة مافتحتش. اتأكد من النت وافتح اللينك تاني.'); return show('privacy'); }
+    if (!map) {
+      map = L.map('map', { zoomControl: false }).setView([shop.shop_lat, shop.shop_lng], 15);
+      L.control.zoom({ position: 'bottomleft' }).addTo(map);
+      map.attributionControl.setPrefix(false);
+      // This page sends no Referer, so that its secret address stays here. The map's server needs one: the site's name alone.
+      L.tileLayer({{TILE_URL}}, { ...{{TILE_OPTIONS}}, referrerPolicy: 'strict-origin' }).addTo(map);
+      map.on('click', (e) => put(e.latlng));
+    }
+    if (at) { put(at); map.setView(at, zoom, { animate: false }); }
+    $('send').disabled = !pin;
+  }
+  function put(at) {
+    if (pin) pin.setLatLng(at);
+    else {
+      const icon = L.divIcon({ className: '', html: '<div class="mk"><div class="disc" style="background:#C0392B"><svg><use href="#i-home"/></svg></div><div class="tip" style="border-top-color:#C0392B"></div></div>', iconSize: [36, 44], iconAnchor: [18, 44] });
+      pin = L.marker(at, { icon, draggable: true, autoPan: true, title: 'بابك' }).addTo(map);
+    }
+    $('send').disabled = false;
+  }
+
+  function byHand(why) {
+    say('دوس على مكان بابك', 'كبّر الخريطة ودوس عند باب العمارة. تقدر تسحب الدبوس بعدها.');
+    fail(why);
+    openMap();
+  }
+
+  $('share').onclick = () => {
+    if (!navigator.geolocation) return byHand('المتصفح ده مش بيعرف يجيب الموقع.');
+    $('share').disabled = true;
+    say('بنجيب مكانك…', 'لو الموبايل سألك، دوس «سماح».');
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        $('share').disabled = false;
+        fail();
+        const rough = coords.accuracy > 60;
+        say('ده باب بيتك؟', rough ? 'المكان تقريبي. اسحب الدبوس لباب العمارة، وبعدين ابعته.' : 'لو مش مظبوط اسحب الدبوس لباب العمارة، وبعدين ابعته.');
+        openMap([coords.latitude, coords.longitude], rough ? 16 : 18);
+      },
+      (e) => {
+        $('share').disabled = false;
+        byHand(e.code === 1 ? 'الموبايل مش سامح للصفحة بالموقع. ولا يهمك، حدده بنفسك.' : 'مقدرناش نجيب الموقع. اتأكد إن الـ GPS شغال، أو حدده بنفسك.');
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  };
+  $('byHand').onclick = () => byHand();
+
+  $('send').onclick = async () => {
+    const at = pin.getLatLng();
+    $('send').disabled = true;
+    fail();
+    try {
+      await call('share_my_location', { p_token: token, p_lat: at.lat, p_lng: at.lng });
+      thanks();
+    } catch (e) {
+      $('send').disabled = false;
+      if (e.message === 'location_link_finished') finished();
+      else fail(e.message === 'invalid_location' ? 'المكان ده بره مصر. حط الدبوس على بيتك.' : 'المكان ماوصلش. اتأكد من النت ودوس تاني.');
+    }
+  };
+
+  async function load() {
+    if (!token) return say('اللينك ده ناقص', 'افتحه من رسالة الواتساب زي ما هو.');
+    try {
+      const rows = await call('public_location_request', { p_token: token });
+      if (!rows.length) return finished();
+      shop = rows[0];
+      if (shop.answered) return thanks();
+      say(`الطيار يوصلك فين؟`, `${shop.shop_name} محتاج مكانك عشان الطيار ييجي لحد الباب من غير ما يتوه. افتحها وإنت في مكان الاستلام.`);
+      show('share', 'byHand', 'privacy');
+    } catch {
+      say('مش قادرين نوصل دلوقتي', 'اتأكد من النت. هنحاول تاني لوحدنا.');
+      setTimeout(load, 5000);
+    }
+  }
+  load();
+})();
+</script>
+</body>
+</html>

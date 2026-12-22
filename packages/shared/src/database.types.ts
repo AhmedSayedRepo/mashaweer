@@ -412,6 +412,58 @@ export type Database = {
           },
         ];
       };
+      location_requests: {
+        Row: {
+          answered_at: string | null;
+          created_at: string;
+          id: string;
+          lat: number | null;
+          lng: number | null;
+          order_id: string | null;
+          phone: string;
+          shop_id: string;
+          token: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          order_id?: string | null;
+          phone: string;
+          shop_id: string;
+          token?: string;
+        };
+        Update: {
+          answered_at?: string | null;
+          created_at?: string;
+          id?: string;
+          lat?: number | null;
+          lng?: number | null;
+          order_id?: string | null;
+          phone?: string;
+          shop_id?: string;
+          token?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'location_requests_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'location_requests_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       login_codes: {
         Row: {
           code: string;
@@ -1573,6 +1625,7 @@ export type Database = {
         }[];
       };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
+      order_has_no_pin: { Args: { p_order: string }; Returns: boolean };
       order_reaches: {
         Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
         Returns: boolean;
@@ -1581,6 +1634,15 @@ export type Database = {
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
       phone_digits: { Args: { p_phone: string }; Returns: string };
       phone_is_taken: { Args: { p_except?: string; p_phone: string }; Returns: boolean };
+      public_location_request: {
+        Args: { p_token: string };
+        Returns: {
+          answered: boolean;
+          shop_lat: number;
+          shop_lng: number;
+          shop_name: string;
+        }[];
+      };
       public_order_track: {
         Args: { p_token: string };
         Returns: {
@@ -1755,6 +1817,14 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      request_customer_location: {
+        Args: { p_phone: string };
+        Returns: {
+          id: string;
+          shop_name: string;
+          token: string;
+        }[];
+      };
       request_signup: {
         Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
         Returns: undefined;
@@ -1810,6 +1880,7 @@ export type Database = {
       };
       setting_int: { Args: { p_key: string }; Returns: number };
       setting_text: { Args: { p_key: string }; Returns: string };
+      share_my_location: { Args: { p_lat: number; p_lng: number; p_token: string }; Returns: undefined };
       shop_board: {
         Args: { p_limit?: number };
         Returns: {

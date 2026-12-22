@@ -93,6 +93,15 @@ export function trackMessageAr(o: { status: string; customer_name?: string | nul
   return `${hello}، ${line}\nتابع الطلب من هنا: ${TRACK_BASE_URL}${o.track_token}${code}`;
 }
 
+/** Public page where the customer sends their own location (apps/landing, /l/<token>). */
+export const LOCATION_BASE_URL = 'https://mashaweer-landing.vercel.app/l/';
+
+/** The WhatsApp text that asks a customer where they are. */
+export function locationMessageAr(o: { customer_name?: string | null; shop_name: string; token: string }): string {
+  const hello = o.customer_name?.trim() ? `أهلاً ${o.customer_name.trim()}` : 'أهلاً بحضرتك';
+  return `${hello}، معاك ${o.shop_name}. عشان الطيار يوصلك من غير ما يتوه، افتح اللينك ده ودوس «شارك موقعي»:\n${LOCATION_BASE_URL}${o.token}`;
+}
+
 /** What the admin sends to someone signing in, while there is no SMS provider. */
 export function loginCodeMessageAr(code: string): string {
   return `كود الدخول لتطبيق مشاوير: ${code}\nصالح 10 دقايق. لو مش إنت اللي طلبته، متديهوش لحد.`;
