@@ -1,6 +1,7 @@
 name: Android APK (EAS Build)
 
-# Builds installable Android APKs of the shop and courier apps on Expo's servers (free plan).
+# Builds installable Android APKs of the shop and courier apps on Expo's servers (free plan), or,
+# by hand with kind = store, the AAB files for Google Play.
 # The install link (and a QR code) is on the build's page on expo.dev, and in this run's summary.
 #
 # Runs when:
@@ -21,6 +22,11 @@ on:
         type: choice
         options: [both, shop, courier]
         default: both
+      kind:
+        description: apk to install by hand, or store for the file Google Play takes (needs the production environment on expo.dev)
+        type: choice
+        options: [apk, store]
+        default: apk
   push:
 
 concurrency:
@@ -83,7 +89,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         run: |
           # --wait keeps this job open until Expo finishes, so the summary can show the install link.
-          npx -y eas-cli@28.5.0 build --platform android --profile preview \
+          npx -y eas-cli@28.5.0 build --platform android --profile "$PROFILE" \
             --non-interactive --wait --json \
             --message "$(git log -1 --pretty=%s | head -c 200)" > build.json
           cat build.json
@@ -94,9 +100,9 @@ jobs:
             const page = `https://expo.dev/accounts/${owner}/projects/${slug}/builds/${b.id}`;
             const apk = b.artifacts?.applicationArchiveUrl ?? b.artifacts?.buildUrl ?? "";
             const lines = [
-              `### ${process.env.APP} APK: ${b.status}`,
+              `### ${process.env.APP} ${process.env.PROFILE}: ${b.status}`,
               `Build page (install link + QR code): ${page}`,
-              apk ? `Direct APK download: ${apk}` : "",
+              apk ? `Direct download: ${apk}` : "",
               `Version ${b.appVersion} (build ${b.appBuildVersion}), runtime ${b.runtimeVersion}`,
             ];
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.filter(Boolean).join("\n\n") + "\n");
@@ -105,3 +111,4 @@ jobs:
           '
         env:
           APP: ${{ matrix.app }}
+          PROFILE: ${{ inputs.kind == 'store' && 'production' || 'preview' }}

@@ -59,7 +59,7 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
               key={k}
               testID={`kind-${k}`}
               accessibilityRole="radio"
-              accessibilityState={{ checked: kind === k }}
+              aria-checked={kind === k}
               onPress={logged(TICKET_KIND_AR[k], () => setKind(k))}
               style={[styles.kind, kind === k && styles.kindOn]}
             >

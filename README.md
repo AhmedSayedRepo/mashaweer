@@ -13,6 +13,7 @@
 | `packages/crash-log` | إضافة أندرويد صغيرة بتحفظ سبب القفلة عشان تتبعت أول ما التطبيق يفتح تاني |
 | `supabase/migrations` | الجداول والصلاحيات (RLS) والدوال |
 | `supabase/tests` | اختبارات الداتابيز (pgTAP) |
+| `e2e` | اختبار تلقائي للدورة كلها: تسجيل، موافقة، أوردر، تقييم، شكوى، مسح حساب |
 | `docs/logging.md` | السجل: إيه اللي بيتسجل، وإزاي نوصل لسبب أي مشكلة |
 | `docs/qa` | سيناريوهات الاختبار اليدوي لكل مرحلة |
 
@@ -23,6 +24,7 @@ pnpm install
 pnpm test          # unit tests
 pnpm typecheck
 pnpm lint
+pnpm --filter e2e e2e   # the whole order on a real local Supabase and a browser: needs Docker
 pnpm test:db       # database tests: needs postgres-16 + postgis + pgtap (see .github/workflows/ci.yml)
 pnpm db:types      # regenerate packages/shared/src/database.types.ts after changing migrations
 ```

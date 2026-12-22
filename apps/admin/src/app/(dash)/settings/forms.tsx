@@ -40,8 +40,8 @@ export function SettingsForm({ settings }: { settings: Settings }) {
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ'}
         </button>
+        <Feedback state={state} />
       </div>
-      <Feedback state={state} />
     </form>
   );
 }

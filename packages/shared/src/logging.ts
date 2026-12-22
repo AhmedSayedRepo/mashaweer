@@ -67,7 +67,7 @@ export type RequestLog = {
 
 const SLOW_MS = 5000;
 /** Functions that only read, called again and again to keep a screen fresh. */
-const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$)|_board$/;
+const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$|shop_month_summary$|admin_zones$|admin_courier_ratings$)|_board$/;
 /** The courier's position, sent every 15 seconds. */
 const FREQUENT_WRITES = /^(update|save)_my_locations?$/;
 
@@ -228,6 +228,13 @@ const EVENT_AR: Record<string, string> = {
   'api.accept_order': 'قبول أوردر',
   'api.advance_order': 'تغيير حالة أوردر',
   'api.cancel_order': 'إلغاء أوردر',
+  'api.deliver_order': 'تسليم أوردر بالكود',
+  'api.rate_courier': 'تقييم طيار',
+  'api.open_ticket': 'رسالة للإدارة',
+  'api.admin_answer_ticket': 'رد على رسالة',
+  'api.admin_save_settings': 'تغيير إعدادات التوزيع',
+  'api.admin_save_zone': 'حفظ منطقة',
+  'api.admin_erase_user': 'مسح حساب',
   'api.set_courier_availability': 'بدء / إنهاء الوردية',
   'api.update_my_location': 'إرسال مكان الطيار',
   'api.courier_board': 'تحميل أوردرات الطيار',

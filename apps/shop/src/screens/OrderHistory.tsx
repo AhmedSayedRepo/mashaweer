@@ -85,7 +85,7 @@ function Stars({ id, value, onRate }: { id: string; value: number; onRate: (star
           testID={`star-${n}-${id}`}
           accessibilityRole="button"
           accessibilityLabel={`قيّم الطيار ${n} من 5`}
-          accessibilityState={{ selected: n <= value }}
+          aria-selected={n <= value}
           onPress={logged(`تقييم ${n}`, () => onRate(n))}
           style={styles.star}
         >
