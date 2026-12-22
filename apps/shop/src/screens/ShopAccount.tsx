@@ -40,7 +40,7 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onLeav
 
       <Panel title="بيانات المحل">
         <InfoRow label="النشاط">{shop.category === 'other' ? 'غير محدد' : shop.category}</InfoRow>
-        <InfoRow label="العنوان">{shop.address_text}</InfoRow>
+        <InfoRow label="العنوان">{shop.address_text || '—'}</InfoRow>
       </Panel>
 
       {leaving ? (

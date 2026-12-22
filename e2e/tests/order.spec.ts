@@ -53,7 +53,7 @@ test.beforeAll(async ({ browser }) => {
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
-  employee = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
+  employee = await open({ ...phone, geolocation: { latitude: 29.9712, longitude: 31.0921 } });
   courier = await open({ ...phone, geolocation: { latitude: 29.978, longitude: 31.087 } });
   admin = await open({ viewport: { width: 1280, height: 900 } });
   await admin.goto(`${ADMIN}/login`);
@@ -127,8 +127,13 @@ test('an updated app says what is new, once', async () => {
 test('a shop and a courier register', async () => {
   await signIn(shop, SHOP, '01000000002');
   await shop.getByTestId('shop-name').fill('صيدلية الاختبار');
+  // The point is enough. What the shop types stays, and it can type nothing.
   await shop.getByTestId('shop-address').fill('شارع 3، عمارة 5');
   await shop.getByTestId('use-location').click();
+  await expect(shop.getByText('اتحدد مكان المحل')).toBeVisible();
+  await expect(shop.getByTestId('use-location')).toBeEnabled();
+  await expect(shop.getByTestId('shop-address')).toHaveValue('شارع 3، عمارة 5');
+  await shop.getByTestId('shop-address').fill('');
   await shop.getByTestId('zone-حدائق الأهرام').click();
   await expect(async () => {
     await shop.getByTestId('register-submit').click();
@@ -339,6 +344,10 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await signIn(employee, SHOP, '01000000003');
   await expect(employee.getByText('بتشتغل في صيدلية الاختبار؟')).toBeVisible();
   await shot(employee, 'employee-invite');
+  // Someone with a shop of their own only marks where it is: the app writes what is near.
+  await employee.getByTestId('use-location').click();
+  await expect(employee.getByTestId('shop-address')).toHaveValue(/^قريب من ./);
+  await shot(employee, 'register-located');
   await employee.getByTestId('join-shop').click();
   await employee.getByTestId('request-courier').click();
   await employee.getByTestId('customer-phone-input').fill('01234567891');

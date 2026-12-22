@@ -77,6 +77,19 @@ export function suggestPlaces(index: PlaceIndex, text: string, near: { lat: numb
   return found.slice(0, limit).map(({ place: { name, address, kind, lat, lng }, meters }) => ({ name, address, kind, lat, lng, meters }));
 }
 
+/** The nearest street or place to a point, or null when none is close enough to say where it is. */
+export function nearestPlace(places: Place[], at: { lat: number; lng: number }, within = 150): Place | null {
+  let best: Place | null = null;
+  let least = within;
+  for (const p of places) {
+    // An area is too big to be "near".
+    if (p.kind === 'area') continue;
+    const meters = distanceMeters(at, p);
+    if (meters <= least) [best, least] = [p, meters];
+  }
+  return best;
+}
+
 /** The address once a suggestion is chosen. After a street or an area the shop goes on with the building. */
 export function applyPlace(text: string, p: Place): string {
   const before = text.slice(0, text.length - lastPart(text).length).trimEnd();

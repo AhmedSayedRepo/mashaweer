@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, placesFromRows, suggestPlaces } from './places';
+import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, nearestPlace, placesFromRows, suggestPlaces } from './places';
 
 const near = { lat: 29.976, lng: 31.085 };
 const P = (name: string, kind: Place['kind'], address = '', dLat = 0): Place => ({ name, address, kind, lat: 29.976 + dLat, lng: 31.085 });
@@ -49,6 +49,18 @@ describe('suggestPlaces', () => {
     expect(names('شارع')).toEqual([]);
     expect(names('الدور 9 شارع')).toEqual([]);
     expect(names('حدائق الأهرام، جاردينيا')[0]).toBe('شارع جاردينيا');
+  });
+});
+
+describe('nearestPlace', () => {
+  const at = (kind: Place['kind'], name: string, north: number) => ({ ...P(name, kind), lat: near.lat + north / 111_195, lng: near.lng });
+  it('takes the nearest street or place, and never an area', () => {
+    const list = [at('street', 'شارع مكه', 90), at('place', 'دانكن', 40), at('area', 'المنطقة ج', 5)];
+    expect(nearestPlace(list, near)?.name).toBe('دانكن');
+  });
+  it('says nothing when all are far', () => {
+    expect(nearestPlace([at('street', 'شارع مكه', 200)], near)).toBeNull();
+    expect(nearestPlace([], near)).toBeNull();
   });
 });
 
