@@ -1,7 +1,28 @@
 {
-  "cli": { "version": ">= 28.0.0", "appVersionSource": "remote" },
+  "cli": {
+    "version": ">= 28.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
-    "preview": { "channel": "preview", "distribution": "internal", "android": { "buildType": "apk" } },
-    "production": { "channel": "production" }
+    "preview": {
+      "channel": "preview",
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://xsruopliktoktcixeeqe.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "channel": "production",
+      "environment": "production",
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
   }
 }

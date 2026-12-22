@@ -3,6 +3,7 @@
 import { errorMessageAr } from '@mashaweer/shared';
 import type { Enums } from '@mashaweer/shared';
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { logWebError } from '@/lib/log';
 import { getSupabase, requireAdmin } from '@/lib/supabase';
@@ -190,6 +191,7 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
   return { ok: 'الحساب اتمسح.' };
 }
 
+const TOO_MANY = 'جرّبت كتير. استنى دقيقة وجرّب تاني.';
 const WRONG_CODE = 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.';
 
 function readCode(form: FormData) {
@@ -197,17 +199,56 @@ function readCode(form: FormData) {
   return /^\d{6}$/.test(code) ? code : null;
 }
 
-/** The second step of signing in. The code can come from any of the admin's authenticator apps. */
-export async function enterCode(_prev: ActionState, form: FormData): Promise<ActionState> {
+/** Null when the code is right. It can come from any of the admin's authenticator apps. */
+async function checkCode(form: FormData): Promise<string | null> {
   const { supabase, user } = await requireAdmin();
   const code = readCode(form);
-  if (!user || !code) return { error: 'اكتب الـ 6 أرقام.' };
+  if (!user || !code) return 'اكتب الـ 6 أرقام.';
   for (const factor of (user.factors ?? []).filter((f) => f.status === 'verified' && f.factor_type === 'totp')) {
     const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-    if (!error) redirect('/');
-    if (error.status === 429) return { error: 'جرّبت كتير. استنى دقيقة وجرّب تاني.' };
+    if (!error) return null;
+    if (error.status === 429) return TOO_MANY;
   }
-  return { error: WRONG_CODE };
+  return WRONG_CODE;
+}
+
+/** The second step of signing in. */
+export async function enterCode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const error = await checkCode(form);
+  if (error) return { error };
+  redirect('/');
+}
+
+/** Emails a link that opens /password. Says the same for an email it does not know. */
+export async function sendPasswordLink(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const email = String(form.get('email') ?? '').trim();
+  if (!email) return { error: 'اكتب الإيميل.' };
+  const supabase = await getSupabase();
+  // Supabase only sends people to addresses on its own list, whatever this header says.
+  const origin = (await headers()).get('origin');
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm` });
+  if (error?.status === 429) return { error: 'اتبعت كذا رسالة ورا بعض. استنى شوية وجرّب تاني.' };
+  if (error) return { error: 'الرسالة ما اتبعتتش. جرّب تاني بعد شوية.' };
+  return { ok: 'لو الإيميل ده عليه حساب، هتوصلك رسالة فيها لينك. افتحه من نفس المتصفح ده.' };
+}
+
+/** A new password for whoever is signed in, by password or by the emailed link. Signs out everywhere else. */
+export async function setPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const password = String(form.get('password') ?? '');
+  if (password.length < 8) return { error: 'كلمة السر لازم تكون 8 حروف أو أكتر.' };
+  if (password !== form.get('again')) return { error: 'الكلمتين مش زي بعض.' };
+  const supabase = await getSupabase();
+  // The emailed link is one step only: with two-step sign-in, the code is still needed.
+  if (form.has('code')) {
+    const error = await checkCode(form);
+    if (error) return { error };
+  }
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === 'same_password') return { error: 'دي نفس كلمة السر القديمة.' };
+  if (error?.code === 'weak_password') return { error: 'كلمة السر دي سهلة. اختار واحدة أصعب.' };
+  if (error) return { error: 'كلمة السر ما اتغيرتش. اطلب لينك جديد وجرّب تاني.' };
+  await supabase.auth.signOut({ scope: 'others' });
+  redirect('/');
 }
 
 export type NewFactor = { error?: string; id?: string; qr?: string; secret?: string };

@@ -15,6 +15,7 @@ export * from './live';
 export * from './push';
 export * from './PushHelp';
 export * from './AskSheet';
+export * from './maps';
 export * from './points';
 export * from './permission-step';
 export * from './UpdateBar';

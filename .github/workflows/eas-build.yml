@@ -1,6 +1,6 @@
 name: Android APK (EAS Build)
 
-# Builds installable Android APKs of the shop and courier apps on Expo's servers (free plan), or,
+# Builds installable Android APKs of the shop, courier and admin apps on Expo's servers (free plan), or,
 # by hand with kind = store, the AAB files for Google Play.
 # The install link (and a QR code) is on the build's page on expo.dev, and in this run's summary.
 #
@@ -18,9 +18,9 @@ on:
   workflow_dispatch:
     inputs:
       app:
-        description: Which app to build
+        description: Which app to build (both = shop and courier)
         type: choice
-        options: [both, shop, courier]
+        options: [both, shop, courier, admin-mobile]
         default: both
       kind:
         description: apk to install by hand, store for the file Google Play takes (needs the production environment on expo.dev), or check to only look at the signing key and Firebase
@@ -52,6 +52,7 @@ jobs:
             case "$INPUT_APP" in
               shop) apps='["shop"]' ;;
               courier) apps='["courier"]' ;;
+              admin-mobile) apps='["admin-mobile"]' ;;
               *) apps='["shop","courier"]' ;;
             esac
           elif printf '%s' "$MSG" | grep -q '\[apk shop\]'; then apps='["shop"]'

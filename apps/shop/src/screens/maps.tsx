@@ -1,7 +1,6 @@
-import { Button, Icon, colors, font, fontSize, radius, space, type IconName } from '@mashaweer/mobile';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { Button, Icon, colors, font, fontSize, mapsAvailable, radius, space, type IconName } from '@mashaweer/mobile';
 import { useEffect, useRef, useState } from 'react';
-import { Easing, Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Easing, Linking, StyleSheet, Text, View } from 'react-native';
 import type { ComponentType, ReactNode } from 'react';
 import MapView, { AnimatedRegion, Marker, MarkerAnimated, Polyline, type LatLng, type MapMarkerProps, type MapStyleElement } from 'react-native-maps';
 
@@ -9,16 +8,6 @@ import MapView, { AnimatedRegion, Marker, MarkerAnimated, Polyline, type LatLng,
 const RiderMarker = MarkerAnimated as unknown as ComponentType<Omit<MapMarkerProps, 'coordinate'> & { coordinate: AnimatedRegion }>;
 
 export type Point = { lat: number; lng: number };
-
-/**
- * On Android the map is Google Maps, which needs an API key built into the APK: without one the
- * app closes as soon as a map opens. Expo Go brings its own key; an APK has one only when it was
- * built with GOOGLE_MAPS_API_KEY (see app.config.js). Without it we show a fallback instead.
- */
-export const mapsAvailable =
-  Platform.OS !== 'android' ||
-  Constants.executionEnvironment === ExecutionEnvironment.StoreClient ||
-  Constants.expoConfig?.extra?.googleMaps === true;
 
 function openPlace(p: Point) {
   Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`).catch(() => {});

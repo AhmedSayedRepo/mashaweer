@@ -1,4 +1,4 @@
-import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, mapsAvailable, space } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -90,13 +90,15 @@ export function MapScreen({
                 lines={[o.dropoff_address, `اتطلب ${minutesAgoAr(o.requested_at, now)}`]}
                 onPress={() => onOpenOrder(o.order_id)}
                 actions={
-                  <Btn
-                    small
-                    variant="quiet"
-                    icon="locate-outline"
-                    title="وريني على الخريطة"
-                    onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
-                  />
+                  mapsAvailable ? (
+                    <Btn
+                      small
+                      variant="quiet"
+                      icon="locate-outline"
+                      title="وريني على الخريطة"
+                      onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
+                    />
+                  ) : undefined
                 }
               />
             ))}
@@ -128,7 +130,7 @@ export function MapScreen({
                 }
                 onPress={() => onOpenCourier(c.courier_id)}
                 actions={
-                  c.lat != null && c.lng != null ? (
+                  mapsAvailable && c.lat != null && c.lng != null ? (
                     <View style={kit.inline}>
                       <Btn
                         small

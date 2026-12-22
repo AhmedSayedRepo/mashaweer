@@ -44,4 +44,5 @@ pnpm --filter admin dev
 - أي تغيير في الداتابيز = migration جديدة في `supabase/migrations` + اختبار في `supabase/tests` + `pnpm db:types`.
 - أي تغيير هيلاحظه اللي بيستخدم التطبيق = نسخة جديدة فوق في `packages/shared/src/releases.ts`. بتظهرله مرة واحدة بعد التحديث.
 - الأدمن بيتعمل يدوي (مش من التسجيل): `update public.profiles set role = 'admin' where id = '<user id>';`
+- «نسيت كلمة السر» للأدمن: لازم `https://<عنوان اللوحة>/auth/confirm` يكون في Supabase ← Authentication ← URL Configuration ← Redirect URLs، وإلا اللينك اللي في الإيميل يفتح عنوان غلط. وإيميلات Supabase الافتراضية بتوصل لأعضاء المشروع على Supabase بس، فقبل الإطلاق لازم SMTP حقيقي.
 - الخطة التقنية: https://claude.ai/artifact/JjbVZsjWvB9uErFGUCbbUE

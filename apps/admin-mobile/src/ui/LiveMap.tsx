@@ -1,20 +1,11 @@
-import { colors } from '@mashaweer/mobile';
+import { Body, colors, mapsAvailable, Panel } from '@mashaweer/mobile';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import type { MapCourier, MapOrder } from '../lib/data';
 import { courierKind, HOME, KIND_COLOR, ORDER_PIN, type MapFocus } from './mapModel';
 
-/** Couriers and moving orders on Google Maps (Expo Go has it built in). */
-export function LiveMap({
-  couriers,
-  orders,
-  focus,
-  now,
-  onCourier,
-  onOrder,
-  height = 380,
-}: {
+type Props = {
   couriers: MapCourier[];
   orders: MapOrder[];
   focus: MapFocus;
@@ -22,7 +13,27 @@ export function LiveMap({
   onCourier: (id: string) => void;
   onOrder: (id: string) => void;
   height?: number;
-}) {
+};
+
+/** Couriers and moving orders on Google Maps, or a line of text in an APK that was built without a Maps key. */
+export function LiveMap(props: Props) {
+  if (mapsAvailable) return <LiveMapView {...props} />;
+  return (
+    <Panel>
+      <Body muted>الخريطة مش شغالة في النسخة دي. الطيارين والأوردرات مكتوبين تحت.</Body>
+    </Panel>
+  );
+}
+
+function LiveMapView({
+  couriers,
+  orders,
+  focus,
+  now,
+  onCourier,
+  onOrder,
+  height = 380,
+}: Props) {
   const map = useRef<MapView>(null);
   const placed = couriers.filter((c) => c.lat != null && c.lng != null);
   const fitKey = `${placed.length}:${orders.length}`;

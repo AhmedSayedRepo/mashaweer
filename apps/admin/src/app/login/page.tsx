@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useActionState } from 'react';
 import { signIn, type ActionState } from '../actions';
 
@@ -42,6 +43,7 @@ export default function LoginPage() {
           <button className="btn btn-primary btn-block btn-lg" disabled={pending}>
             {pending ? 'بيدخل…' : 'دخول'}
           </button>
+          <Link href="/forgot">نسيت كلمة السر؟</Link>
         </form>
       </div>
     </main>
