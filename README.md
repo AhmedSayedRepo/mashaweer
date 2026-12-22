@@ -7,6 +7,7 @@
 | `apps/courier` | تطبيق الطيار (Expo / React Native) |
 | `apps/shop` | تطبيق المحل (Expo / React Native) |
 | `apps/admin` | لوحة الأدمن (Next.js) |
+| `apps/admin-mobile` | تطبيق الأدمن للموبايل (Expo / React Native): نفس شغل اللوحة من الموبايل |
 | `packages/shared` | أنواع الداتابيز، التحقق من رقم الموبايل، رسائل الأخطاء بالعربي |
 | `packages/mobile` | الحاجات المشتركة بين التطبيقين: الدخول بالموبايل، Supabase، المكونات |
 | `supabase/migrations` | الجداول والصلاحيات (RLS) والدوال |

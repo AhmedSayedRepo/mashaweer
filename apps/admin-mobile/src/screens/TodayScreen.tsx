@@ -1,0 +1,325 @@
+import { colors, formatDate } from '@mashaweer/mobile';
+import { formatEgp, minutesAgoAr } from '@mashaweer/shared';
+import { useState } from 'react';
+import { View } from 'react-native';
+import {
+  setCourierStatus,
+  setShopStatus,
+  setUserRole,
+  type Courier,
+  type Network,
+  type Order,
+  type Shop,
+} from '../lib/data';
+import { courierName, courierOptions, formatWeekday } from '../lib/format';
+import { todayView } from '../lib/today';
+import { AssignSheet, DayPassSheet, SubscriptionSheet } from '../ui/forms';
+import {
+  AppHeader,
+  Badge,
+  Btn,
+  Empty,
+  kit,
+  LoadError,
+  Note,
+  Page,
+  PhoneLink,
+  Row,
+  Section,
+  Stats,
+  ZoneTag,
+} from '../ui/kit';
+
+export type TodayProps = {
+  net: Network;
+  now: number;
+  error?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onChanged: () => void;
+  open: {
+    shop: (id: string) => void;
+    courier: (id: string) => void;
+    order: (id: string) => void;
+    tab: (name: 'orders' | 'accounts' | 'map') => void;
+  };
+  onSignOut: () => void;
+};
+
+/** What needs the admin right now, most urgent first. */
+export function TodayScreen({
+  net,
+  now,
+  error,
+  refreshing,
+  onRefresh,
+  onChanged,
+  open,
+  onSignOut,
+}: TodayProps) {
+  const v = todayView(net, now);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [subFor, setSubFor] = useState<Shop | null>(null);
+  const [passFor, setPassFor] = useState<Courier | null>(null);
+  const [assignFor, setAssignFor] = useState<Order | null>(null);
+  const [actionError, setActionError] = useState('');
+
+  async function run(key: string, fn: () => Promise<string | null>) {
+    setBusy(key);
+    setActionError('');
+    const err = await fn();
+    setBusy(null);
+    if (err) setActionError(err);
+    onChanged();
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <AppHeader
+        title="النهارده"
+        meta={formatWeekday(net.today)}
+        action={{ icon: 'log-out-outline', label: 'خروج', onPress: onSignOut }}
+      />
+      <Page refreshing={refreshing} onRefresh={onRefresh}>
+        <LoadError show={!!error} />
+        <Stats
+          items={[
+            { label: 'أوردرات شغالة', value: v.openOrders.length, onPress: () => open.tab('orders') },
+            { label: 'اتسلّموا النهارده', value: v.deliveredToday },
+            {
+              label: 'طيارين متاحين',
+              value: v.available,
+              of: `من ${v.approved.length}`,
+              onPress: () => open.tab('map'),
+            },
+            {
+              label: 'دفعوا رسوم النهارده',
+              value: v.approved.length - v.unpaid.length,
+              of: `من ${v.approved.length}`,
+            },
+            { label: 'محلات مفعّلة', value: v.activeShops, onPress: () => open.tab('accounts') },
+            {
+              label: 'مستنيين موافقة',
+              value: v.pendingShops.length + v.pendingCouriers.length,
+              onPress: () => open.tab('accounts'),
+            },
+          ]}
+        />
+
+        {actionError ? <Note tone="bad">{actionError}</Note> : null}
+
+        {v.attention === 0 ? (
+          <Section title="محتاج تدخّل منك">
+            <Empty title="مفيش حاجة مستنياك دلوقتي">
+              أي محل أو طيار يسجّل هيظهر هنا عشان توافق عليه، وكمان الأوردرات اللي محدش قبلها والاشتراكات اللي
+              قربت تخلص.
+            </Empty>
+          </Section>
+        ) : null}
+
+        {v.stale.length > 0 ? (
+          <Section
+            title="أوردرات محدش قبلها من 3 دقايق"
+            count={v.stale.length}
+            tone="bad"
+            hint="كلّم طيار قريب واديله الأوردر، أو كلّم المحل."
+          >
+            {v.stale.map((o) => (
+              <Row
+                key={o.id}
+                testID="stale-order"
+                title={o.shops?.name ?? 'محل'}
+                badge={<Badge tone="bad">{minutesAgoAr(o.requested_at, now)}</Badge>}
+                lines={[
+                  o.dropoff_address,
+                  o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
+                ]}
+                meta={<PhoneLink value={o.shops?.phone ?? o.shops?.profiles?.phone} />}
+                onPress={() => open.order(o.id)}
+                actions={<Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {v.pendingShops.length + v.pendingCouriers.length > 0 ? (
+          <Section title="طلبات انضمام" count={v.pendingShops.length + v.pendingCouriers.length}>
+            {v.pendingShops.map((s) => (
+              <Row
+                key={s.id}
+                kind="محل"
+                title={s.name}
+                lines={[s.category, s.address_text]}
+                meta={
+                  <>
+                    <ZoneTag name={s.zones?.name} />
+                    <PhoneLink value={s.profiles?.phone} />
+                  </>
+                }
+                onPress={() => open.shop(s.id)}
+                actions={
+                  <Btn
+                    small
+                    icon="checkmark"
+                    title="فعّل المحل"
+                    busy={busy === s.id}
+                    onPress={() => run(s.id, () => setShopStatus(s.id, 'active'))}
+                  />
+                }
+              />
+            ))}
+            {v.pendingCouriers.map((c) => {
+              const docsOk = !!c.national_id_path && !!c.license_path;
+              return (
+                <Row
+                  key={c.id}
+                  kind="طيار"
+                  title={courierName(c)}
+                  badge={
+                    <Badge tone={docsOk ? 'ok' : 'warn'}>{docsOk ? 'الأوراق كاملة' : 'الأوراق ناقصة'}</Badge>
+                  }
+                  lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                  meta={
+                    <>
+                      <ZoneTag name={c.zones?.name} />
+                      <PhoneLink value={c.profiles?.phone} />
+                    </>
+                  }
+                  onPress={() => open.courier(c.id)}
+                  actions={
+                    <Btn
+                      small
+                      icon="checkmark"
+                      title="وافق على الطيار"
+                      busy={busy === c.id}
+                      onPress={() => run(c.id, () => setCourierStatus(c.id, 'approved'))}
+                    />
+                  }
+                />
+              );
+            })}
+          </Section>
+        ) : null}
+
+        {v.unpaid.length > 0 ? (
+          <Section title="لسه ما دفعوش رسوم النهارده" count={v.unpaid.length} tone="warn">
+            {v.unpaid.map((c) => (
+              <Row
+                key={c.id}
+                title={courierName(c)}
+                lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                meta={
+                  <>
+                    <ZoneTag name={c.zones?.name} />
+                    <PhoneLink value={c.profiles?.phone} />
+                  </>
+                }
+                onPress={() => open.courier(c.id)}
+                actions={
+                  <Btn
+                    small
+                    variant="quiet"
+                    icon="cash-outline"
+                    title="سجّل الرسوم"
+                    onPress={() => setPassFor(c)}
+                  />
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {v.subsDue.length > 0 ? (
+          <Section title="اشتراكات محتاجة تجديد" count={v.subsDue.length} tone="warn">
+            {v.subsDue.map(({ shop: s, sub }) => (
+              <Row
+                key={s.id}
+                title={s.name}
+                badge={<Badge tone={sub.tone}>{sub.label}</Badge>}
+                meta={
+                  <>
+                    <ZoneTag name={s.zones?.name} />
+                    <PhoneLink value={s.profiles?.phone} />
+                  </>
+                }
+                onPress={() => open.shop(s.id)}
+                actions={
+                  <Btn
+                    small
+                    variant="quiet"
+                    icon="receipt-outline"
+                    title="سجّل اشتراك"
+                    onPress={() => setSubFor(s)}
+                  />
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {v.unregistered.length > 0 ? (
+          <Section
+            title="حسابات دخلت ومسجّلتش"
+            count={v.unregistered.length}
+            hint="غالبا حد فتح التطبيق الغلط أول مرة. لو الرقم لطيار وداخل كمحل (أو العكس)، غيّر نوع الحساب."
+          >
+            {v.unregistered.map((p) => (
+              <Row
+                key={p.id}
+                kind={p.role === 'shop' ? 'محل' : 'طيار'}
+                title={`دخل ${formatDate(p.created_at.slice(0, 10))}`}
+                meta={<PhoneLink value={p.phone} />}
+                actions={
+                  <View style={kit.inline}>
+                    {p.role === 'shop' ? (
+                      <Btn
+                        small
+                        variant="quiet"
+                        icon="bicycle"
+                        title="خليه طيار"
+                        busy={busy === p.id}
+                        onPress={() => run(p.id, () => setUserRole(p.id, 'courier'))}
+                      />
+                    ) : (
+                      <Btn
+                        small
+                        variant="quiet"
+                        icon="storefront-outline"
+                        title="خليه محل"
+                        busy={busy === p.id}
+                        onPress={() => run(p.id, () => setUserRole(p.id, 'shop'))}
+                      />
+                    )}
+                  </View>
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+      </Page>
+
+      <SubscriptionSheet
+        key={`sub-${subFor?.id ?? ''}`}
+        shop={subFor}
+        open={!!subFor}
+        onClose={() => setSubFor(null)}
+        onDone={onChanged}
+      />
+      <DayPassSheet
+        key={`pass-${passFor?.id ?? ''}`}
+        courier={passFor && { id: passFor.id, name: courierName(passFor) }}
+        open={!!passFor}
+        onClose={() => setPassFor(null)}
+        onDone={onChanged}
+      />
+      <AssignSheet
+        key={`assign-${assignFor?.id ?? ''}`}
+        order={assignFor && { id: assignFor.id, title: assignFor.shops?.name ?? '' }}
+        options={courierOptions(net)}
+        open={!!assignFor}
+        onClose={() => setAssignFor(null)}
+        onDone={onChanged}
+      />
+    </View>
+  );
+}

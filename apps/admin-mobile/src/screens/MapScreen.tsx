@@ -1,0 +1,166 @@
+import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { minutesAgoAr } from '@mashaweer/shared';
+import { useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import type { MapData } from '../lib/data';
+import {
+  AppHeader,
+  Badge,
+  Btn,
+  Empty,
+  kit,
+  LoadError,
+  Page,
+  PhoneLink,
+  Row,
+  Section,
+  Spinner,
+  ZoneTag,
+} from '../ui/kit';
+import { LiveMap } from '../ui/LiveMap';
+import { courierKind, KIND_AR, KIND_COLOR, ORDER_PIN, type CourierKind, type MapFocus } from '../ui/mapModel';
+
+const KIND_TONE = { busy: 'ok', free: 'ok', off: 'none' } as const;
+
+/** Where every courier is and which orders are moving, with the couriers listed under the map. */
+export function MapScreen({
+  data,
+  now,
+  error,
+  refreshing,
+  onRefresh,
+  onOpenCourier,
+  onOpenOrder,
+}: {
+  data: MapData | null;
+  now: number;
+  error?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onOpenCourier: (id: string) => void;
+  onOpenOrder: (id: string) => void;
+}) {
+  const [focus, setFocus] = useState<MapFocus>(null);
+  if (!data) {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+        <AppHeader title="الخريطة" />
+        {error ? <LoadError show /> : <Spinner />}
+      </View>
+    );
+  }
+  const counts: Record<CourierKind, number> = { busy: 0, free: 0, off: 0 };
+  for (const c of data.couriers) counts[courierKind(c, now).kind] += 1;
+  const waiting = data.orders.filter((o) => o.status === 'requested');
+  const order: Record<CourierKind, number> = { free: 0, busy: 1, off: 2 };
+  const couriers = [...data.couriers].sort(
+    (a, b) => order[courierKind(a, now).kind] - order[courierKind(b, now).kind],
+  );
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <AppHeader
+        title="الخريطة"
+        meta={`${counts.free} متاح · ${counts.busy} في أوردر · ${data.orders.length} أوردر شغال`}
+      />
+      <Page refreshing={refreshing} onRefresh={onRefresh}>
+        <LoadError show={!!error} />
+        <LiveMap
+          couriers={data.couriers}
+          orders={data.orders}
+          focus={focus}
+          now={now}
+          onCourier={onOpenCourier}
+          onOrder={onOpenOrder}
+        />
+        <View style={s.legend}>
+          <Key color={KIND_COLOR.free} label="طيار متاح" round />
+          <Key color={KIND_COLOR.busy} label="طيار في أوردر" round />
+          <Key color={KIND_COLOR.off} label="مش متاح" round />
+          <Key color={ORDER_PIN.waiting} label="محل مستني طيار" />
+          <Key color={ORDER_PIN.dropoff} label="عميل" />
+        </View>
+
+        {waiting.length > 0 ? (
+          <Section title="أوردرات مستنية طيار" count={waiting.length} tone="warn">
+            {waiting.map((o) => (
+              <Row
+                key={o.order_id}
+                title={o.shop_name}
+                lines={[o.dropoff_address, `اتطلب ${minutesAgoAr(o.requested_at, now)}`]}
+                onPress={() => onOpenOrder(o.order_id)}
+                actions={
+                  <Btn
+                    small
+                    variant="quiet"
+                    icon="locate-outline"
+                    title="وريني على الخريطة"
+                    onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
+                  />
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        <Section title="الطيارين" count={data.couriers.length}>
+          {data.couriers.length === 0 ? <Empty icon="bicycle" title="مفيش طيارين متوافق عليهم لسه" /> : null}
+          {couriers.map((c) => {
+            const k = courierKind(c, now);
+            return (
+              <Row
+                key={c.courier_id}
+                title={c.full_name || `طيار ${c.plate_number}`}
+                badge={
+                  <Badge tone={k.stale && k.kind !== 'off' ? 'warn' : KIND_TONE[k.kind]}>
+                    {KIND_AR[k.kind]}
+                  </Badge>
+                }
+                lines={[
+                  c.seen_at ? `آخر مكان ${minutesAgoAr(c.seen_at, now)}` : 'لسه مبعتش مكانه',
+                  c.has_day_pass ? null : 'لسه ما دفعش رسوم النهارده',
+                ]}
+                meta={
+                  <>
+                    <ZoneTag name={c.zone_name} />
+                    <PhoneLink value={c.phone} />
+                  </>
+                }
+                onPress={() => onOpenCourier(c.courier_id)}
+                actions={
+                  c.lat != null && c.lng != null ? (
+                    <View style={kit.inline}>
+                      <Btn
+                        small
+                        variant="quiet"
+                        icon="locate-outline"
+                        title="وريني على الخريطة"
+                        onPress={() => setFocus({ lat: c.lat!, lng: c.lng!, at: Date.now() })}
+                      />
+                    </View>
+                  ) : undefined
+                }
+              />
+            );
+          })}
+        </Section>
+      </Page>
+    </View>
+  );
+}
+
+function Key({ color, label, round }: { color: string; label: string; round?: boolean }) {
+  return (
+    <View style={s.key}>
+      <View style={[s.dot, { backgroundColor: color, borderRadius: round ? 6 : 2 }]} />
+      <Text style={s.keyText}>{label}</Text>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space[3] },
+  key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 12, height: 12 },
+  keyText: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+});

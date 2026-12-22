@@ -1,0 +1,65 @@
+import { getSupabase, useAuth } from '@mashaweer/mobile';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+
+/**
+ * Loads one value and keeps it fresh: reloads when a watched table changes (Supabase Realtime),
+ * every `pollMs` as a fallback, and when the app comes back to the foreground. The last good value
+ * stays on screen while it reloads, and `error` turns true only when a load fails.
+ */
+export function useLive<T>(
+  loader: () => Promise<T>,
+  opts: { tables: string[]; channel: string; pollMs?: number; key?: string },
+) {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? null;
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const loaderRef = useRef(loader);
+  // Declared before the loading effect, so a new loader (a new key) is in place when that effect runs.
+  useEffect(() => {
+    loaderRef.current = loader;
+  });
+
+  const reload = useCallback(async () => {
+    try {
+      setData(await loaderRef.current());
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
+
+  /** Pull-to-refresh: shows the spinner until the load ends. */
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
+
+  const tablesKey = opts.tables.join(',');
+  useEffect(() => {
+    if (!userId) return;
+    reload();
+    const supabase = getSupabase();
+    let channel = supabase.channel(`${opts.channel}:${userId}:${opts.key ?? ''}`);
+    for (const table of tablesKey.split(',').filter(Boolean)) {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+        reload();
+      });
+    }
+    channel.subscribe();
+    const timer = setInterval(reload, opts.pollMs ?? 30000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') reload();
+    });
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+      supabase.removeChannel(channel);
+    };
+  }, [userId, tablesKey, opts.channel, opts.pollMs, opts.key, reload]);
+
+  return { data, error, reload, refresh, refreshing };
+}

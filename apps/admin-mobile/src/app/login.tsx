@@ -1,0 +1,56 @@
+import { Body, Button, ErrorText, Field, getSupabase, Panel, Screen, Title } from '@mashaweer/mobile';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+/** Admins sign in with the same email and password as the web dashboard. */
+export default function Login() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function signIn() {
+    if (!email.trim() || !password) return setError('اكتب الإيميل وكلمة السر.');
+    setBusy(true);
+    setError('');
+    const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (err) setError('الإيميل أو كلمة السر غلط.');
+  }
+
+  return (
+    <Screen
+      sign={{ title: 'مشاوير', sub: 'الإدارة', tagline: 'تابع الأوردرات والطيارين والمحلات من موبايلك.' }}
+    >
+      <View style={{ gap: 8 }}>
+        <Title>دخول الأدمن</Title>
+        <Body muted>نفس الإيميل وكلمة السر بتوع لوحة الأدمن على الويب.</Body>
+      </View>
+      <Panel>
+        <Field
+          testID="email-input"
+          label="الإيميل"
+          placeholder="name@example.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          ltr
+          value={email}
+          onChangeText={setEmail}
+        />
+        <Field
+          testID="password-input"
+          label="كلمة السر"
+          secureTextEntry
+          autoComplete="password"
+          ltr
+          value={password}
+          onChangeText={setPassword}
+          onSubmitEditing={signIn}
+        />
+        <ErrorText>{error}</ErrorText>
+        <Button testID="sign-in" title="دخول" onPress={signIn} loading={busy} />
+      </Panel>
+    </Screen>
+  );
+}
