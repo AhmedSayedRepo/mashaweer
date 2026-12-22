@@ -15,7 +15,7 @@ import {
   radius,
   space,
 } from '@mashaweer/mobile';
-import { formatEgp, subscriptionState } from '@mashaweer/shared';
+import { subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
@@ -94,7 +94,7 @@ export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubs
           <Stats>
             <Stat label="في الطريق" value={numbers ? numbers.active : '–'} tone="sign" />
             <Stat label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" />
-            <Stat label="رسوم التوصيل" value={numbers ? formatEgp(numbers.fees) : '–'} />
+            <Stat label="جنيه رسوم" value={numbers ? numbers.fees : '–'} />
           </Stats>
 
           <SectionTitle action={onAllOrders ? { label: 'كل الأوردرات', onPress: onAllOrders } : undefined}>الأوردرات الشغالة</SectionTitle>
