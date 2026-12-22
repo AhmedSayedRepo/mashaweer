@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -59,6 +59,9 @@ describe('trackMessageAr', () => {
   it('gives the customer the delivery code when the order has one', () => {
     expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: '4071' })).toContain('\nكود التسليم: 4071. قوله للطيار لما تستلم الطلب، مش قبل كده.');
     expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: null })).not.toContain('كود');
+  });
+  it('tells someone signing in their code', () => {
+    expect(loginCodeMessageAr('482913')).toContain('كود الدخول لتطبيق مشاوير: 482913\n');
   });
   it('builds a wa.me link without the plus', () => {
     expect(whatsAppLink('+201234567890', 'a b')).toBe('https://wa.me/201234567890?text=a%20b');

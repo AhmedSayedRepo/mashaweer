@@ -3,12 +3,13 @@ import {
   Check,
   ChevronLeft,
   CircleCheckBig,
+  MessageCircle,
   Package,
   Store,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { cairoToday, formatEgp, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
+import { cairoToday, formatEgp, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
@@ -72,7 +73,7 @@ export default async function Dashboard() {
   const feesToday = deliveredToday.reduce((sum, o) => sum + Number(o.delivery_fee_egp), 0);
   const latest = net.orders.slice(0, 6);
   const joinCount = pendingShops.length + pendingCouriers.length;
-  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length + net.signups.length;
+  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length + net.signups.length + net.logins.length;
   const nothingToDo = todo === 0;
 
   return (
@@ -161,6 +162,38 @@ export default async function Dashboard() {
                   <ul className="items">
                     {stale.map((o) => (
                       <OrderItem key={o.id} order={o} now={now} assign={assign} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {net.logins.length > 0 && (
+                <section className="panel" id="logins" aria-labelledby="logins-h">
+                  <h2 id="logins-h">
+                    مستنيين كود الدخول <span className="count">{net.logins.length}</span>
+                  </h2>
+                  <p className="muted">ابعت الكود للرقم نفسه بس. لو حد كلّمك من رقم تاني وطلب الكود، متديهوش له.</p>
+                  <ul className="items">
+                    {net.logins.map((l) => (
+                      <li key={l.phone} className="item">
+                        <div className="item-main">
+                          <span className="item-kind">{l.role === 'shop' ? 'محل' : l.role === 'courier' ? 'طيار' : 'جديد'}</span>
+                          <strong>{l.name || 'رقم جديد'}</strong>
+                          <span className="muted">{minutesAgoAr(l.created_at, now)}</span>
+                        </div>
+                        <div className="item-meta">
+                          <Phone value={l.phone} />
+                          <span>
+                            الكود <bdi dir="ltr" className="num">{l.code}</bdi>
+                          </span>
+                        </div>
+                        <div className="item-action">
+                          <a className="btn btn-primary btn-sm" href={whatsAppLink(l.phone, loginCodeMessageAr(l.code))} target="_blank" rel="noreferrer">
+                            <MessageCircle aria-hidden="true" size={16} />
+                            ابعته واتساب
+                          </a>
+                        </div>
+                      </li>
                     ))}
                   </ul>
                 </section>

@@ -58,3 +58,8 @@ export function errorMessageAr(error: { message?: string } | null | undefined): 
   const code = error?.message?.trim();
   return (code && ERROR_MESSAGES_AR[code]) || GENERIC;
 }
+
+/** The database hasn't been updated yet: the app has a call that it doesn't know. */
+export function isMissingFunction(error: { code?: string } | null | undefined): boolean {
+  return error?.code === 'PGRST202';
+}

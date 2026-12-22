@@ -14,7 +14,7 @@ const ROLE = {
   courier: { sub: 'للطيارين', tagline: 'استلم مشاوير المحلات اللي حواليك.' },
 } as const;
 
-/** Two steps: phone number -> 6-digit SMS code. New numbers are signed up with the given role. */
+/** Two steps: phone number -> 6-digit code, by SMS or WhatsApp. New numbers are signed up with the given role. */
 export function PhoneLogin({ role }: Props) {
   useHoldUpdate();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
@@ -97,7 +97,7 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: Step
     <Screen sign={{ title: 'مشاوير', sub: ROLE[role].sub, tagline: ROLE[role].tagline }}>
       <View style={{ gap: space[2] }}>
         <Title>ادخل برقم موبايلك</Title>
-        <Body muted>هنبعتلك كود من 6 أرقام في رسالة.</Body>
+        <Body muted>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب.</Body>
       </View>
       <Panel>
         <Field
@@ -137,7 +137,8 @@ export function CodeStep({
       <View style={{ gap: space[2] }}>
         <Title>اكتب الكود</Title>
         <Body muted>
-          بعتنا كود من 6 أرقام على <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
+          هيوصلك كود من 6 أرقام على <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text> في رسالة
+          SMS أو واتساب. ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة.
         </Body>
       </View>
       <Panel>

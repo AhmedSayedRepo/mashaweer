@@ -340,6 +340,14 @@
     //   "inactivity_timeout": "8h"
     // },
 
+    // Until there is an SMS provider: the code goes to a function, and an admin sends it (see 20261226002000_login_codes.sql).
+    "hook": {
+      "send_sms": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/send_login_code"
+      }
+    },
+
     // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
     // "hook": {
     //   "before_user_created": {

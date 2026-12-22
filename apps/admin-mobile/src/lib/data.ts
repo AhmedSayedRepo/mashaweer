@@ -1,5 +1,5 @@
 import { getSupabase } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, normalizeEgyptPhone, type AdminReport, type Database, type Enums } from '@mashaweer/shared';
+import { cairoToday, errorMessageAr, isMissingFunction, normalizeEgyptPhone, type AdminReport, type Database, type Enums } from '@mashaweer/shared';
 
 /**
  * The admin app reads the same data as the web dashboard (apps/admin/src/lib/data.ts), from the
@@ -12,7 +12,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -30,8 +30,9 @@ export async function loadNetwork() {
     supabase.from('shop_staff').select('user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
     supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
+    supabase.rpc('admin_login_codes'),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error);
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -53,6 +54,8 @@ export async function loadNetwork() {
     invites: invites.data ?? [],
     /** Asked to join from the landing page. */
     signups: signups.data ?? [],
+    /** Waiting for the admin to send them their sign-in code. */
+    logins: logins.data ?? [],
     orders: orders.data ?? [],
     unregistered,
     latestSub,

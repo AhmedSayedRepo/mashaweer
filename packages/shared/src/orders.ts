@@ -93,6 +93,11 @@ export function trackMessageAr(o: { status: string; customer_name?: string | nul
   return `${hello}، ${line}\nتابع الطلب من هنا: ${TRACK_BASE_URL}${o.track_token}${code}`;
 }
 
+/** What the admin sends to someone signing in, while there is no SMS provider. */
+export function loginCodeMessageAr(code: string): string {
+  return `كود الدخول لتطبيق مشاوير: ${code}\nصالح 10 دقايق. لو مش إنت اللي طلبته، متديهوش لحد.`;
+}
+
 /** wa.me link that opens WhatsApp on the customer's chat with the text ready. */
 export function whatsAppLink(phoneE164: string, text: string): string {
   return `https://wa.me/${phoneE164.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;

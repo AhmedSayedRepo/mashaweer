@@ -1,4 +1,4 @@
-import { cairoToday, type AdminReport } from '@mashaweer/shared';
+import { cairoToday, isMissingFunction, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
@@ -26,12 +26,13 @@ export async function loadNetwork(supabase: Client) {
     supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
     supabase.from('signup_requests').select('id, role, name, phone, area, created_at').order('created_at'),
+    supabase.rpc('admin_login_codes'),
   ]);
 
   const latestSub = new Map<string, string>();
   for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error);
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
@@ -49,6 +50,8 @@ export async function loadNetwork(supabase: Client) {
     invites: invites.data ?? [],
     /** Asked to join from the landing page. */
     signups: signups.data ?? [],
+    /** Waiting for the admin to send them their sign-in code. */
+    logins: logins.data ?? [],
     orders: orders.data ?? [],
     unregistered,
     /** Which shop each employee works in. */
