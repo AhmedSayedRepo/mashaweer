@@ -119,6 +119,14 @@ describe('after a crash', () => {
     expect(second.sent.some((e) => e.level === 'fatal')).toBe(false);
   });
 
+  it('says nothing when Android freezes the timers as soon as the app leaves the screen', async () => {
+    await launch();
+    appState.listeners.forEach((l) => l('background'));
+    vi.clearAllTimers(); // Android stops JS timers in the background, then removes the process.
+    const second = await launch();
+    expect(second.sent.some((e) => e.level === 'fatal')).toBe(false);
+  });
+
   it('uses the native crash report when there is one', async () => {
     const crash = JSON.stringify({
       at: Date.now() - 5000,

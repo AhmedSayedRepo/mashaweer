@@ -33,6 +33,10 @@ jobs:
         run: pnpm typecheck
       - name: Lint
         run: pnpm lint
+      - name: Native crash module is part of the Android build
+        run: |
+          # Its Kotlin source sits in a folder called android/, which .gitignore skips for the apps.
+          cd apps/shop && npx expo-modules-autolinking resolve --platform android --json | grep -q com.mashaweer.crashlog.CrashLogModule
       - name: Build admin
         run: pnpm --filter admin build
         env:

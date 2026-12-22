@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.mashaweer.crashlog'
+version = '0.1.0'
+
+android {
+  namespace "com.mashaweer.crashlog"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+}

@@ -317,6 +317,10 @@ export function startLog(name: LogApp, send: Sender) {
     if (now === active) return;
     active = now;
     logEvent('info', now ? 'app.open' : 'app.background');
-    if (!now) flushLog();
+    if (now) return;
+    // Android stops JS timers in the background: save now, or the next launch would still see this
+    // run as on screen and report a crash that never happened.
+    if (restored) saveNow();
+    flushLog();
   });
 }
