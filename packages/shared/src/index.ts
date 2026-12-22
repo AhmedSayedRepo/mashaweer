@@ -11,3 +11,4 @@ export * from './logging';
 export * from './support';
 export * from './zones';
 export * from './releases';
+export * from './map';

@@ -7,10 +7,9 @@ import { Crosshair } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AssignForm, type CourierOption } from '@/app/forms';
 import type { MapCourier, MapOrder } from '@/lib/data';
+import { FullMapButton, HOME, streets, useFullMap } from './street-map';
 import { Badge, Phone } from './ui';
 
-/** Hadayek El Ahram, where Mashaweer starts. */
-const HOME: [number, number] = [29.976, 31.085];
 /** A position older than this is shown as stale: the app may be closed or offline. */
 const STALE_MS = 5 * 60_000;
 
@@ -40,6 +39,7 @@ export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; ord
   const markers = useRef(new Map<string, Leaflet.Marker>());
   const fitted = useRef(false);
   const [ready, setReady] = useState(false);
+  const full = useFullMap(map);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,12 +47,7 @@ export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; ord
       if (cancelled || !box.current || map.current) return;
       L.current = mod;
       const m = mod.map(box.current, { zoomControl: true, attributionControl: true }).setView(HOME, 14);
-      mod
-        .tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19,
-          attribution: '&copy; OpenStreetMap',
-        })
-        .addTo(m);
+      streets(mod, m);
       layer.current = mod.layerGroup().addTo(m);
       map.current = m;
       setReady(true);
@@ -148,12 +143,15 @@ export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; ord
 
   return (
     <div className="map-layout">
-      <div className="map-frame">
+      <div className={full.className}>
         <div ref={box} className="map-canvas" role="region" aria-label="خريطة الطيارين والأوردرات" />
-        <button type="button" className="btn btn-quiet btn-sm map-fit" onClick={showAll}>
-          <Crosshair aria-hidden="true" size={16} />
-          اعرض الكل
-        </button>
+        <div className="map-tools">
+          <FullMapButton full={full} />
+          <button type="button" className="btn btn-quiet btn-sm" onClick={showAll}>
+            <Crosshair aria-hidden="true" size={16} />
+            اعرض الكل
+          </button>
+        </div>
         <ul className="map-key" aria-label="مفتاح الخريطة">
           <li><span className="key key-free" />طيار متاح</li>
           <li><span className="key key-busy" />طيار في أوردر</li>

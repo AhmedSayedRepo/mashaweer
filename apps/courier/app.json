@@ -2,7 +2,7 @@
   "expo": {
     "name": "مشاوير طيار",
     "slug": "mashaweer-courier",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mashaweer-courier",
@@ -29,6 +29,15 @@
       ]
     },
     "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": ["armeabi-v7a", "arm64-v8a"],
+            "useLegacyPackaging": true
+          }
+        }
+      ],
       "expo-router",
       [
         "expo-splash-screen",

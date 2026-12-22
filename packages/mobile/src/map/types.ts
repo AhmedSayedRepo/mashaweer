@@ -1,0 +1,30 @@
+export type Point = { lat: number; lng: number };
+
+/** Something at a place on the map. */
+export type MapMark = Point & { id: string } & (
+    | { kind: 'shop' | 'customer'; draggable?: boolean }
+    /** The courier as a moped, gliding from one position to the next. */
+    | { kind: 'rider' }
+    /** A name on a coloured plate, as on the dashboard. */
+    | { kind: 'name'; text: string; color: string; faded?: boolean; above?: boolean }
+    | { kind: 'dot'; color: string }
+  );
+
+export type MapLine = { points: Point[]; color: string; dashed?: boolean; weight?: number };
+
+export type MapView = Point & { zoom: number };
+
+/** What the app tells the page. */
+export type MapCommand =
+  | { type: 'draw'; marks: MapMark[]; lines: MapLine[]; fitKey: string }
+  | { type: 'start'; view: MapView }
+  | { type: 'go'; view: MapView; animate?: boolean }
+  | { type: 'fit' };
+
+/** What the page tells the app. */
+export type MapEvent =
+  | { type: 'ready' }
+  | { type: 'press'; lat: number; lng: number }
+  | { type: 'mark'; id: string }
+  | { type: 'moved'; id: string; lat: number; lng: number }
+  | { type: 'view'; lat: number; lng: number; zoom: number };

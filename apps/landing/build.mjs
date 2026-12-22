@@ -2,6 +2,7 @@
 // Run: node apps/landing/build.mjs   (Node 22.18+ strips the TypeScript types of tokens.ts on import)
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
+import { MAP_TILES } from '../../packages/shared/src/map.ts';
 import { cssVariables } from '../../packages/shared/src/tokens.ts';
 
 const here = new URL('.', import.meta.url);
@@ -15,6 +16,8 @@ const values = {
   // Meant to be public: without an account it opens public_order_track, latest_apps and request_signup only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
+  TILE_URL: JSON.stringify(MAP_TILES.url),
+  TILE_OPTIONS: JSON.stringify(MAP_TILES.options),
   QR_SHOP: await qr('/get/shop'),
   QR_COURIER: await qr('/get/courier'),
   CONTACT: CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`,

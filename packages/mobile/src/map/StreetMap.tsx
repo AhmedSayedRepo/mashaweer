@@ -1,0 +1,149 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { colors, radius, space } from '../theme';
+import { Button, Icon, type IconName } from '../ui';
+import { MapFrame, type MapFrameHandle } from './MapFrame';
+import type { MapEvent, MapLine, MapMark, MapView, Point } from './types';
+
+export type StreetMapProps = {
+  /** What a screen reader calls the map. */
+  label: string;
+  marks: MapMark[];
+  lines?: MapLine[];
+  /** Everything is brought into view when this changes. */
+  fitKey: string;
+  /** Moves the map here each time a new object is given. */
+  focus?: (Point & { zoom?: number }) | null;
+  height: number;
+  onPress?: (p: Point) => void;
+  onMark?: (id: string) => void;
+  onMoved?: (id: string, p: Point) => void;
+  /** What the marks mean: under the map, and under it in full screen too. */
+  legend?: ReactNode;
+  testID?: string;
+};
+
+/** The dashboard's street map in the apps, with a button that opens it on the whole screen. */
+export function StreetMap(props: StreetMapProps) {
+  const { height, legend, testID, label, onMark } = props;
+  const [full, setFull] = useState(false);
+  // The place and zoom pass from one map to the other, so the person keeps what they were looking at.
+  const [view, setView] = useState<MapView | null>(null);
+  const seen = useRef<MapView | null>(null);
+  const toggle = (on: boolean) => {
+    setView(seen.current && { ...seen.current });
+    setFull(on);
+  };
+  return (
+    <View style={{ gap: space[2] }}>
+      <View testID={testID} style={[styles.frame, { height }]}>
+        <MapPane {...props} view={full ? null : view} onView={(v) => !full && (seen.current = v)} full={false} onFull={() => toggle(true)} />
+      </View>
+      {legend}
+      <Modal visible={full} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => toggle(false)}>
+        <SafeAreaProvider>
+          <SafeAreaView style={styles.page} testID="map-full" accessibilityLabel={label}>
+            {full ? (
+              <View style={styles.fill}>
+                <MapPane
+                  {...props}
+                  view={view}
+                  onView={(v) => (seen.current = v)}
+                  // What the mark opens is a screen behind this one.
+                  onMark={onMark && ((id) => (toggle(false), onMark(id)))}
+                  full
+                  onFull={() => toggle(false)}
+                />
+              </View>
+            ) : null}
+            <View style={styles.foot}>
+              {legend}
+              <Button testID="map-full-done" title="تمام" onPress={() => toggle(false)} />
+            </View>
+          </SafeAreaView>
+        </SafeAreaProvider>
+      </Modal>
+    </View>
+  );
+}
+
+type PaneProps = StreetMapProps & { view: MapView | null; onView: (v: MapView) => void; full: boolean; onFull: () => void };
+
+function MapPane({ label, marks, lines = [], fitKey, focus, view, onView, onPress, onMark, onMoved, full, onFull }: PaneProps) {
+  const frame = useRef<MapFrameHandle>(null);
+  // Counts the times the page came up: it starts empty each time.
+  const [ready, setReady] = useState(0);
+  const drawing = JSON.stringify({ marks, lines, fitKey });
+
+  useEffect(() => {
+    if (ready && view) frame.current?.send({ type: 'start', view });
+  }, [ready, view]);
+  useEffect(() => {
+    if (ready) frame.current?.send({ type: 'draw', ...(JSON.parse(drawing) as { marks: MapMark[]; lines: MapLine[]; fitKey: string }) });
+  }, [ready, drawing]);
+  useEffect(() => {
+    if (ready && focus) frame.current?.send({ type: 'go', view: { lat: focus.lat, lng: focus.lng, zoom: focus.zoom ?? 17 }, animate: true });
+    // A page that comes up later starts from what the person was looking at, not from an old request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
+
+  function onEvent(e: MapEvent) {
+    if (e.type === 'ready') setReady((n) => n + 1);
+    else if (e.type === 'view') onView({ lat: e.lat, lng: e.lng, zoom: e.zoom });
+    else if (e.type === 'press') onPress?.({ lat: e.lat, lng: e.lng });
+    else if (e.type === 'mark') onMark?.(e.id);
+    else onMoved?.(e.id, { lat: e.lat, lng: e.lng });
+  }
+
+  return (
+    <>
+      <MapFrame ref={frame} label={label} onEvent={onEvent} />
+      <View style={styles.tools} pointerEvents="box-none">
+        <Tool
+          testID={full ? 'map-shrink' : 'map-expand'}
+          icon={full ? 'fullscreen-exit' : 'fullscreen'}
+          label={full ? 'صغّر الخريطة' : 'الخريطة على الشاشة كلها'}
+          onPress={onFull}
+        />
+        <Tool icon="crosshairs-gps" label="اعرض الكل" onPress={() => frame.current?.send({ type: 'fit' })} />
+      </View>
+    </>
+  );
+}
+
+function Tool({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tool, pressed && { backgroundColor: colors.signTint }]}
+    >
+      <Icon name={icon} size={24} />
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: '#EEF2F3' },
+  page: { flex: 1, backgroundColor: colors.surface },
+  fill: { flex: 1 },
+  foot: { padding: space[4], gap: space[3] },
+  tools: { position: 'absolute', top: 10, start: 10, gap: space[2] },
+  tool: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+});

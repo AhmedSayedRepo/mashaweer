@@ -6,7 +6,8 @@
   "types": "src/index.ts",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "leaflet": "node scripts/leaflet.mjs"
   },
   "peerDependencies": {
     "@expo-google-fonts/readex-pro": "*",
@@ -21,13 +22,16 @@
     "expo-router": "*",
     "expo-updates": "*",
     "react": "*",
-    "react-native": "*"
+    "react-native": "*",
+    "react-native-safe-area-context": "*",
+    "react-native-webview": "*"
   },
   "dependencies": {
     "@mashaweer/crash-log": "workspace:*",
     "@mashaweer/shared": "workspace:*"
   },
   "devDependencies": {
+    "leaflet": "^1.9.4",
     "vitest": "^4.0.0"
   }
 }
