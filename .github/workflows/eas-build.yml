@@ -3,6 +3,7 @@ name: Android APK (EAS Build)
 # Builds installable Android APKs of the shop, courier and admin apps on Expo's servers (free plan), or,
 # by hand with kind = store, the AAB files for Google Play.
 # The install link (and a QR code) is on the build's page on expo.dev, and in this run's summary.
+# An APK built from main also becomes the one people download from the landing page, by itself.
 #
 # Runs when:
 #   - started by hand: Actions -> "Android APK (EAS Build)" -> Run workflow (pick an app), or
@@ -68,6 +69,10 @@ jobs:
     if: needs.plan.outputs.apps != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    permissions:
+      contents: read
+      # GitHub vouches for this run to supabase/functions/publish-apk, so no key is kept here.
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -119,3 +124,7 @@ jobs:
         env:
           APP: ${{ matrix.app }}
           PROFILE: ${{ inputs.kind == 'store' && 'production' || 'preview' }}
+      # The landing page and the dashboard offer the newest APK of each app; only main decides which.
+      - name: Put ${{ matrix.app }} on the landing page
+        if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
+        run: node scripts/publish-apk.mjs ${{ matrix.app }} apps/${{ matrix.app }}/build.json

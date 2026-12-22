@@ -1,9 +1,10 @@
 import { cairoToday, formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
-import { Ban, Check, FileWarning } from 'lucide-react';
+import { Ban, Check, FileWarning, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { setCourierStatus } from '@/app/actions';
 import { DayPassForm } from '@/app/forms';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
@@ -30,6 +31,12 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
       </p>
       <PageHeader title={name} meta={`طيار من ${formatDate(c.created_at.slice(0, 10))}`}>
         <form className="actions">
+          {c.profiles?.phone && (
+            <Link className="btn btn-quiet btn-sm" href={`/couriers/${c.id}/edit`}>
+              <Pencil aria-hidden="true" size={16} />
+              عدّل
+            </Link>
+          )}
           {c.status !== 'approved' && (
             <button className="btn btn-primary btn-sm" formAction={setCourierStatus.bind(null, c.id, 'approved')}>
               <Check aria-hidden="true" size={16} />
@@ -126,6 +133,7 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
                   <span>{formatDate(p.pass_date)}</span>
                   <span className="muted">{PAYMENT_METHOD_AR[p.method] ?? p.method}</span>
                   <strong className="num">{formatEgp(p.amount_egp)}</strong>
+                  <ConfirmDelete kind="day_pass" id={p.id} what={`رسوم ${formatDate(p.pass_date)}`} />
                 </li>
               ))}
             </ul>

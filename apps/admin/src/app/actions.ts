@@ -1,6 +1,6 @@
 'use server';
 
-import { errorMessageAr } from '@mashaweer/shared';
+import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import type { Enums } from '@mashaweer/shared';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -156,6 +156,75 @@ export async function saveZone(_prev: ActionState, form: FormData): Promise<Acti
   if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/', 'layout');
   redirect('/settings');
+}
+
+const text = (form: FormData, key: string) => String(form.get(key) ?? '');
+
+/** Adds a shop or a courier by phone number (see admin_add_account). */
+export async function addAccount(role: 'shop' | 'courier', _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['name', 'phone', 'plate', 'category', 'zone', 'approved'].map((k) => [k, text(form, k)]));
+  const { data, error } = await supabase.rpc('admin_add_account', {
+    p_role: role,
+    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_name: values.name!,
+    p_zone: (values.zone || null) as string,
+    p_plate: values.plate,
+    p_category: values.category,
+    p_approved: values.approved === 'on',
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  redirect(role === 'courier' ? (data ? `/couriers/${data}` : '/couriers#waiting') : '/shops#waiting');
+}
+
+export async function saveCourier(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['name', 'phone', 'plate', 'zone'].map((k) => [k, text(form, k)]));
+  const { error } = await supabase.rpc('admin_save_courier', {
+    p_courier: id,
+    p_name: values.name!,
+    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_plate: values.plate!,
+    p_zone: (values.zone || null) as string,
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  redirect(`/couriers/${id}`);
+}
+
+export async function saveShop(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['name', 'phone', 'category', 'address', 'zone'].map((k) => [k, text(form, k)]));
+  const { error } = await supabase.rpc('admin_save_shop', {
+    p_shop: id,
+    p_name: values.name!,
+    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_category: values.category!,
+    p_address: values.address!,
+    p_zone: (values.zone || null) as string,
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  redirect(`/shops/${id}`);
+}
+
+/** Removes one thing for good, after the button asked again (see components/confirm-delete.tsx). */
+export async function deleteItem(kind: 'invite' | 'signup' | 'zone' | 'staff' | 'subscription' | 'day_pass', id: string): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } =
+    kind === 'invite'
+      ? await supabase.rpc('admin_delete_invite', { p_invite: id })
+      : kind === 'signup'
+        ? await supabase.rpc('admin_delete_signup', { p_request: id })
+      : kind === 'zone'
+        ? await supabase.rpc('admin_delete_zone', { p_zone: id })
+        : kind === 'staff'
+          ? await supabase.rpc('remove_shop_staff', { p_staff: id })
+          : await supabase.rpc('admin_delete_payment', { p_kind: kind, p_id: id });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
 }
 
 export async function answerTicket(ticketId: string, _prev: ActionState, form: FormData): Promise<ActionState> {

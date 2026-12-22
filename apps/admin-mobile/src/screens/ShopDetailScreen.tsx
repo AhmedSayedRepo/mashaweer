@@ -2,8 +2,9 @@ import { colors, formatDate, InfoRow } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { setShopStatus, type ShopDetail } from '../lib/data';
+import { deletePayment, setShopStatus, type ShopDetail } from '../lib/data';
 import { subscriptionView } from '../lib/format';
+import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { SubscriptionSheet } from '../ui/forms';
 import {
   AppHeader,
@@ -42,6 +43,9 @@ export function ShopDetailScreen({
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [payment, setPayment] = useState<{ id: string; what: string } | null>(null);
   const shop = data?.shop;
 
   if (!data) {
@@ -77,7 +81,7 @@ export function ShopDetailScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader title={shop.name} meta={shop.category} onBack={onBack} />
+      <AppHeader title={shop.name} meta={shop.category} onBack={onBack} action={shop.profiles?.phone ? { icon: 'create-outline', label: 'عدّل', onPress: () => setEditing(true) } : undefined} />
       <Page>
         <View style={kit.inline}>
           <Badge tone={tone}>{label}</Badge>
@@ -122,7 +126,8 @@ export function ShopDetailScreen({
               key={x.id}
               title={formatEgp(x.amount_egp)}
               badge={<Badge tone="none">{PAYMENT_METHOD_AR[x.method] ?? x.method}</Badge>}
-              lines={[`من ${formatDate(x.starts_on)} لحد ${formatDate(x.ends_on)}`]}
+              lines={[`من ${formatDate(x.starts_on)}`, `لحد ${formatDate(x.ends_on)}`]}
+              onPress={() => setPayment({ id: x.id, what: `اشتراك ${formatDate(x.starts_on)}` })}
             />
           ))}
         </Section>
@@ -133,8 +138,38 @@ export function ShopDetailScreen({
             <OrderRow key={o.id} o={o} now={now} onPress={() => onOpenOrder(o.id)} />
           ))}
         </Section>
+        {shop.profiles?.phone ? <Btn variant="danger" icon="trash-outline" title="امسح الحساب نهائيًا" onPress={() => setErasing(true)} /> : null}
       </Page>
+      {editing ? (
+        <AccountSheet
+          role="shop"
+          start={{ id: shop.id, name: shop.name, phone: shop.profiles?.phone ?? '', zone: shop.zone_id, category: shop.category, address: shop.address_text }}
+          onClose={() => setEditing(false)}
+          onDone={onChanged}
+        />
+      ) : null}
+      {erasing ? (
+        <DeleteSheet
+          {...eraseProps(shop.owner_id, shop.name)}
+          onClose={() => setErasing(false)}
+          onDone={() => {
+            onChanged();
+            onBack();
+          }}
+        />
+      ) : null}
+      {payment ? (
+        <DeleteSheet
+          title={`امسح ${payment.what}؟`}
+          lines="امسحها بس لو اتسجّلت بالغلط. هتطلع من التقارير، وهيفضل مكتوب في سجل الإدارة إنك مسحتها."
+          run={() => deletePayment('subscription', payment.id)}
+          onClose={() => setPayment(null)}
+          onDone={onChanged}
+        />
+      ) : null}
       <SubscriptionSheet
+        key={recording ? 'open' : 'closed'}
+        endsOn={data.subs[0]?.ends_on}
         shop={{ id: shop.id, name: shop.name }}
         open={recording}
         onClose={() => setRecording(false)}

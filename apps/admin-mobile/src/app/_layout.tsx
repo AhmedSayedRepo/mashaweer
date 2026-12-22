@@ -1,5 +1,6 @@
 import {
   AuthProvider,
+  ExitGuard,
   Button,
   Loading,
   LogScreens,
@@ -71,7 +72,12 @@ export default function RootLayout() {
     <AuthProvider>
       <LogScreens />
       <StatusBar style="light" />
-      <UpdateBar>{fontsReady ? <RootStack /> : <Loading />}</UpdateBar>
+      <UpdateBar>{fontsReady ? (
+        <>
+          <RootStack />
+          <ExitGuard />
+        </>
+      ) : <Loading />}</UpdateBar>
     </AuthProvider>
   );
 }

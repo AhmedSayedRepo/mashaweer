@@ -1,11 +1,11 @@
 import { getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
-import { type ImportedCustomer, errorMessageAr, parseCustomersCsv } from '@mashaweer/shared';
+import { type ImportedCustomer, errorMessageAr, normalizeEgyptPhone, parseCustomersCsv } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { useCustomers } from '../../lib/customers';
-import { CustomerBook } from '../../screens/CustomerBook';
+import { CustomerBook, type CustomerForm } from '../../screens/CustomerBook';
 
 const CHUNK = 1000;
 
@@ -16,9 +16,11 @@ export default function Customers() {
   const [importing, setImporting] = useState(false);
   const [imported, setImported] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [form, setForm] = useState<CustomerForm | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  useHoldUpdate(!!rows || importing || !!deleting);
+  useHoldUpdate(!!form || !!rows || importing || !!deleting);
   // A new order can add a customer while this tab is in the background.
   useFocusEffect(refresh);
 
@@ -70,8 +72,28 @@ export default function Customers() {
     refresh();
   }
 
+  async function save() {
+    if (!form) return;
+    const phone = normalizeEgyptPhone(form.phone);
+    if (!phone) return setError('اكتب رقم موبايل مصري صح.');
+    setSaving(true);
+    setError('');
+    const { error: err } = await getSupabase().rpc('save_shop_customer', { p_customer: form.id as string, p_phone: phone, p_name: form.name, p_address: form.address });
+    setSaving(false);
+    if (err) return setError(errorMessageAr(err));
+    setForm(null);
+    refresh();
+  }
+
   return (
     <CustomerBook
+      form={form}
+      onForm={(f) => {
+        setError('');
+        setForm(f);
+      }}
+      onSave={save}
+      saving={saving}
       customers={customers}
       onPickFile={pickFile}
       preview={rows ? { count: rows.length, skipped } : null}

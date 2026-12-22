@@ -1,7 +1,8 @@
-import { Ban, Check } from 'lucide-react';
+import { Check, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
+import { Invites } from '@/components/invites';
 import { ExpandableRow } from '@/components/disclosure';
 import { ListFilters, matches } from '@/components/filters';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
@@ -23,7 +24,12 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
 
   return (
     <>
-      <PageHeader title="الطيارين" meta={`${all.length} طيار مسجّل`} />
+      <PageHeader title="الطيارين" meta={`${all.length} طيار مسجّل`}>
+        <Link className="btn btn-primary" href="/couriers/new">
+          <Plus aria-hidden="true" size={18} />
+          ضيف طيار
+        </Link>
+      </PageHeader>
       <LoadError show={!!net.error} />
       <ListFilters
         base="/couriers"
@@ -106,12 +112,10 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                           وافق
                         </button>
                       )}
-                      {c.status !== 'suspended' && (
-                        <button className="btn btn-danger btn-sm" formAction={setCourierStatus.bind(null, c.id, 'suspended')}>
-                          <Ban aria-hidden="true" size={16} />
-                          أوقف
-                        </button>
-                      )}
+                      <Link className="btn btn-quiet btn-sm" href={`/couriers/${c.id}/edit`}>
+                        <Pencil aria-hidden="true" size={16} />
+                        عدّل
+                      </Link>
                     </form>
                   }
                 />
@@ -122,11 +126,12 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
         {rows.length === 0 && (
           <p className="table-empty">
             {all.length === 0
-              ? 'لسه مفيش طيارين. أول ما طيار يسجّل من تطبيق الطيار هيظهر هنا.'
+              ? 'لسه مفيش طيارين. ضيف واحد، أو استنى لما طيار يسجّل من التطبيق.'
               : 'مفيش طيارين بالفلتر ده. جرّب "الكل" أو امسح البحث.'}
           </p>
         )}
       </div>
+      <Invites invites={net.invites.filter((i) => i.role === 'courier')} note="لما يدخلوا تطبيق الطيار بالرقم ده هيظهروا في القايمة اللي فوق." />
     </>
   );
 }

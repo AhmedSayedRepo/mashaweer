@@ -1,10 +1,11 @@
 import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
-import { Ban, Check } from 'lucide-react';
+import { Ban, Check, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { setShopStatus } from '@/app/actions';
 import { SubscriptionForm } from '@/app/forms';
 import { InlineDisclosure } from '@/components/disclosure';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
@@ -30,6 +31,12 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
       </p>
       <PageHeader title={s.name} meta={`محل من ${formatDate(s.created_at.slice(0, 10))}`}>
         <form className="actions">
+          {s.profiles?.phone && (
+            <Link className="btn btn-quiet btn-sm" href={`/shops/${s.id}/edit`}>
+              <Pencil aria-hidden="true" size={16} />
+              عدّل
+            </Link>
+          )}
           {s.status !== 'active' && (
             <button className="btn btn-primary btn-sm" formAction={setShopStatus.bind(null, s.id, 'active')}>
               <Check aria-hidden="true" size={16} />
@@ -92,7 +99,7 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
             الاشتراك <Badge tone={sub.tone}>{sub.label}</Badge>
           </h2>
           <InlineDisclosure label="سجّل اشتراك">
-            <SubscriptionForm shopId={s.id} shopName={s.name} />
+            <SubscriptionForm shopId={s.id} shopName={s.name} endsOn={subs[0]?.ends_on} />
           </InlineDisclosure>
           {subs.length ? (
             <ul className="ledger">
@@ -103,6 +110,7 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
                   </span>
                   <span className="muted">{PAYMENT_METHOD_AR[x.method] ?? x.method}</span>
                   <strong className="num">{formatEgp(x.amount_egp)}</strong>
+                  <ConfirmDelete kind="subscription" id={x.id} what={`اشتراك ${formatDate(x.starts_on)}`} />
                 </li>
               ))}
             </ul>
@@ -121,6 +129,7 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
                 <span>{e.name}</span>
                 <Phone value={e.phone} />
                 <span className="muted">{e.user_id ? 'بيستخدم التطبيق' : 'لسه مدخلش'}</span>
+                <ConfirmDelete kind="staff" id={e.id} what={e.name} />
               </li>
             ))}
           </ul>

@@ -47,6 +47,7 @@ export function todayView(net: Network, now: number) {
       pendingCouriers.length +
       subsDue.length +
       unpaid.length +
-      unregistered.length,
+      unregistered.length +
+      net.signups.length,
   };
 }

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>تنزيل تطبيق مشاوير</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+{{TOKENS}}
+@font-face{font-family:"Readex Pro";src:url(/fonts/readex-pro-arabic-wght-normal.woff2) format("woff2");font-weight:160 700;unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC}
+@font-face{font-family:"Readex Pro";src:url(/fonts/readex-pro-latin-wght-normal.woff2) format("woff2");font-weight:160 700}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--color-ground);color:var(--color-ink);font-family:"Readex Pro",system-ui,sans-serif;line-height:1.7}
+main{width:100%;max-width:420px;padding:28px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg)}
+h1{margin:0;font-size:1.5rem;line-height:1.4}
+p{margin:8px 0 0;color:var(--color-ink-soft)}
+.btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:20px;border-radius:var(--radius-md);background:var(--color-sign);color:var(--color-on-sign);font-weight:600;text-decoration:none}
+.back{display:inline-block;margin-top:16px;color:var(--color-sign)}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">بنجيب آخر نسخة…</h1>
+  <p id="sub"></p>
+  <a id="go" class="btn" hidden>نزّل الملف</a>
+  <a class="back" href="/#apps">رجوع لصفحة مشاوير</a>
+</main>
+<script>
+// /get/shop and /get/courier: a link that never changes and always downloads the newest APK.
+(async function(){
+  const SUPABASE_URL = '{{SUPABASE_URL}}';
+  const SUPABASE_KEY = '{{SUPABASE_KEY}}';
+  const $ = (id) => document.getElementById(id);
+  const names = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار' };
+  const app = location.pathname.split('/').filter(Boolean).pop();
+  if (!names[app]) { $('title').textContent = 'اللينك ده مش مظبوط'; return; }
+  document.title = `تنزيل ${names[app]} · مشاوير`;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/latest_apps`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}' });
+    if (!res.ok) throw new Error(res.status);
+    const found = (await res.json()).find((a) => a.app === app);
+    if (!found) { $('title').textContent = 'مفيش نسخة جاهزة دلوقتي'; $('sub').textContent = 'بنجهّز نسخة جديدة. جرّب بعد شوية.'; return; }
+    $('title').textContent = `${names[app]}، نسخة ${found.version}`;
+    $('sub').textContent = 'التنزيل بيبدأ لوحده. لو ما بدأش، دوس الزرار. بعدها افتح الملف وثبّته.';
+    $('go').href = found.url;
+    $('go').hidden = false;
+    location.href = found.url;
+  } catch {
+    $('title').textContent = 'مش قادرين نوصل دلوقتي';
+    $('sub').textContent = 'اتأكد من النت وافتح الصفحة تاني.';
+  }
+})();
+</script>
+</body>
+</html>

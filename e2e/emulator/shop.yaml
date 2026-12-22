@@ -1,0 +1,74 @@
+# A shop signs in and registers. Maestro types Latin letters only.
+appId: com.mashaweer.shop
+---
+- setLocation:
+    latitude: 29.976
+    longitude: 31.085
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: whats-new-ok
+    commands:
+      - tapOn:
+          id: whats-new-ok
+- tapOn:
+    id: phone-input
+- inputText: '01000000002'
+- hideKeyboard
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible:
+      id: code-input
+    timeout: 20000
+- tapOn:
+    id: code-input
+- inputText: '123456'
+- hideKeyboard
+- tapOn:
+    id: verify-code
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: shop-name
+    timeout: 30000
+- tapOn:
+    id: shop-name
+- inputText: Test pharmacy
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: shop-address
+- tapOn:
+    id: shop-address
+- inputText: Street 3
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: use-location
+- tapOn:
+    id: use-location
+- scrollUntilVisible:
+    element:
+      id: zone-.*
+- tapOn:
+    id: zone-.*
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: register-submit
+- tapOn:
+    id: register-submit
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible:
+      id: shop-status
+    timeout: 30000

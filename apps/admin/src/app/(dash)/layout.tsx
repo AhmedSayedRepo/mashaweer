@@ -42,13 +42,27 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const lost = net.orders.filter((o) => hasLostCourier(o, now)).length;
 
   const counts = {
-    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length,
+    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length + net.signups.length,
     '/support': net.openTickets,
     '/orders': stale + lost,
     '/shops': pendingShops + subsDue,
     '/couriers': pendingCouriers,
     '/payments': unpaid,
   };
+
+  const account = (
+    <div className="rail-account">
+      <bdi dir="ltr" className="rail-email" title={user.email}>
+        {user.email}
+      </bdi>
+      <form action={signOut}>
+        <button className="rail-logout">
+          <LogOut aria-hidden="true" size={16} />
+          خروج
+        </button>
+      </form>
+    </div>
+  );
 
   return (
     <div className="shell">
@@ -60,20 +74,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <span className="rail-sub">لوحة الإدارة</span>
         </div>
         <Nav counts={counts} />
-        <div className="rail-account">
-          <bdi dir="ltr" className="rail-email" title={user.email}>
-            {user.email}
-          </bdi>
-          <form action={signOut}>
-            <button className="rail-logout">
-              <LogOut aria-hidden="true" size={16} />
-              خروج
-            </button>
-          </form>
-        </div>
+        {account}
       </aside>
       <main className="content">{children}</main>
-      <TabBar counts={counts} />
+      <TabBar counts={counts} account={account} />
     </div>
   );
 }

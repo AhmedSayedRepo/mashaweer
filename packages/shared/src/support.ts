@@ -8,7 +8,10 @@ export const TICKET_KIND_AR = {
 } as const;
 export type TicketKind = keyof typeof TICKET_KIND_AR;
 
-export const PRIVACY_URL = 'https://mashaweer-landing.vercel.app/privacy';
+/** The public page about the service. */
+export const SITE_URL = 'https://mashaweer-landing.vercel.app';
+
+export const PRIVACY_URL = `${SITE_URL}/privacy`;
 
 const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 

@@ -1,5 +1,5 @@
 import { getSupabase } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, type AdminReport, type Database, type Enums } from '@mashaweer/shared';
+import { cairoToday, errorMessageAr, normalizeEgyptPhone, type AdminReport, type Database, type Enums } from '@mashaweer/shared';
 
 /**
  * The admin app reads the same data as the web dashboard (apps/admin/src/lib/data.ts), from the
@@ -12,7 +12,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -28,8 +28,10 @@ export async function loadNetwork() {
     supabase.from('orders').select(ORDER_COLUMNS).order('requested_at', { ascending: false }).limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
     supabase.from('shop_staff').select('user_id').not('user_id', 'is', null),
+    supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
+    supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error;
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -39,13 +41,18 @@ export async function loadNetwork() {
   const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...(staff.data ?? []).map((s) => s.user_id)]);
   const courierIds = new Set((couriers.data ?? []).map((c) => c.id));
   const unregistered = (profiles.data ?? []).filter((p) =>
-    p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id),
+    p.phone !== null && (p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id)),
   );
 
   return {
     today,
-    shops: shops.data ?? [],
-    couriers: couriers.data ?? [],
+    // An erased account keeps its row for the old orders and payments, and has no number any more.
+    shops: (shops.data ?? []).filter((x) => x.profiles?.phone),
+    couriers: (couriers.data ?? []).filter((c) => c.profiles?.phone),
+    /** Added by an admin, before their first sign-in. */
+    invites: invites.data ?? [],
+    /** Asked to join from the landing page. */
+    signups: signups.data ?? [],
     orders: orders.data ?? [],
     unregistered,
     latestSub,
@@ -85,7 +92,7 @@ export async function loadShop(id: string) {
   const [shop, subs, orders, customers] = await Promise.all([
     supabase
       .from('shops')
-      .select('id, name, category, status, address_text, phone, created_at, zones(name), profiles(phone)')
+      .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, zones(name), profiles(phone)')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -118,7 +125,7 @@ export async function loadCourier(id: string) {
     supabase
       .from('couriers')
       .select(
-        'id, plate_number, status, is_available, national_id_path, license_path, created_at, zones(name), profiles(full_name, phone)',
+        'id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone)',
       )
       .eq('id', id)
       .maybeSingle(),
@@ -230,4 +237,66 @@ export async function completeOrder(orderId: string): Result {
 export async function cancelOrder(orderId: string): Result {
   const { error } = await getSupabase().rpc('cancel_order', { p_order: orderId });
   return fail(error);
+}
+
+type Account = { name: string; phone: string; zone: string | null; plate: string; category: string; address: string };
+
+/** Adds a shop or a courier by phone number (see admin_add_account). */
+export async function addAccount(role: 'shop' | 'courier', a: Account, approved: boolean): Result {
+  const { error } = await getSupabase().rpc('admin_add_account', {
+    p_role: role,
+    p_phone: normalizeEgyptPhone(a.phone) ?? '',
+    p_name: a.name,
+    p_zone: a.zone as string,
+    p_plate: a.plate,
+    p_category: a.category,
+    p_approved: approved,
+  });
+  return error ? errorMessageAr(error) : null;
+}
+
+export async function saveAccount(role: 'shop' | 'courier', id: string, a: Account): Result {
+  const phone = normalizeEgyptPhone(a.phone) ?? '';
+  const zone = a.zone as string;
+  const { error } =
+    role === 'courier'
+      ? await getSupabase().rpc('admin_save_courier', { p_courier: id, p_name: a.name, p_phone: phone, p_plate: a.plate, p_zone: zone })
+      : await getSupabase().rpc('admin_save_shop', { p_shop: id, p_name: a.name, p_phone: phone, p_category: a.category, p_address: a.address, p_zone: zone });
+  return error ? errorMessageAr(error) : null;
+}
+
+export async function deleteInvite(id: string): Result {
+  const { error } = await getSupabase().rpc('admin_delete_invite', { p_invite: id });
+  return error ? errorMessageAr(error) : null;
+}
+
+export async function deleteSignup(id: string): Result {
+  const { error } = await getSupabase().rpc('admin_delete_signup', { p_request: id });
+  return error ? errorMessageAr(error) : null;
+}
+
+export async function deletePayment(kind: 'subscription' | 'day_pass', id: string): Result {
+  const { error } = await getSupabase().rpc('admin_delete_payment', { p_kind: kind, p_id: id });
+  return error ? errorMessageAr(error) : null;
+}
+
+/** Erases an account for good, as the dashboard does: the photos first, because afterwards nothing says where they are. */
+export async function eraseAccount(userId: string): Result {
+  const supabase = getSupabase();
+  const { count, error: openError } = await supabase
+    .from('orders')
+    .select('id', { count: 'exact', head: true })
+    .in('status', ['requested', 'accepted', 'picked_up'])
+    .eq('courier_id', userId);
+  if (openError) return errorMessageAr(openError);
+  if (count) return errorMessageAr({ message: 'account_has_open_orders' });
+  const docs = supabase.storage.from('courier-docs');
+  const { data: files, error: listError } = await docs.list(userId);
+  if (listError) return 'مقدرناش نوصل لصور الطيار. جرّب تاني.';
+  if (files.length) {
+    const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
+    if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
+  const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
+  return error ? errorMessageAr(error) : null;
 }

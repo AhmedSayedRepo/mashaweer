@@ -1,13 +1,18 @@
+import { cairoToday } from '@mashaweer/shared';
 import Link from 'next/link';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { Badge, LoadError, PageHeader } from '@/components/ui';
-import { loadSettings } from '@/lib/data';
+import { loadApps, loadSettings } from '@/lib/data';
+import { formatDate } from '@/lib/format';
 import { SettingsForm } from './forms';
 import { ZoneEditor } from './zone-editor';
+
+const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار', 'admin-mobile': 'تطبيق الأدمن' };
 
 /** The numbers dispatch works with, the delivery code, and the zones. */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ zone?: string }> }) {
   const { zone } = await searchParams;
-  const { settings, zones, error } = await loadSettings();
+  const [{ settings, zones, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
   const editing = zone === 'new' ? null : zones.find((z) => z.id === zone);
   return (
     <>
@@ -46,6 +51,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <Link className="btn btn-quiet btn-sm" href={`/settings?zone=${z.id}#zone-h`}>
                   عدّل
                 </Link>
+                {z.shops + z.couriers === 0 && <ConfirmDelete kind="zone" id={z.id} what={z.name} />}
               </div>
             </li>
           ))}
@@ -56,6 +62,32 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ضيف منطقة
             </Link>
           </div>
+        )}
+      </section>
+
+      <section className="panel" id="apps" aria-labelledby="apps-h">
+        <h2 id="apps-h">التطبيقات</h2>
+        <p className="muted">آخر نسخة لأندرويد. بتتغير لوحدها مع كل نسخة جديدة. تطبيق الأدمن بيظهر هنا بس، مش في صفحة الموقع.</p>
+        {apps.length === 0 ? (
+          <p className="muted">مفيش نسخ متسجّلة لسه. أول نسخة جديدة هتظهر هنا.</p>
+        ) : (
+          <ul className="items">
+            {apps.map((a) => (
+              <li key={a.app} className="item">
+                <div className="item-main">
+                  <strong>{APP_NAME[a.app]}</strong>
+                  <span className="muted">
+                    نسخة {a.version} ({a.build}) · {formatDate(cairoToday(new Date(a.created_at)))}
+                  </span>
+                </div>
+                <div className="item-action">
+                  <a className="btn btn-quiet btn-sm" href={a.url}>
+                    نزّل
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 

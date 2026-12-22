@@ -11,6 +11,13 @@ async function loadInvites() {
   return data;
 }
 
+/** The name, kind and zone the admin wrote when they added this number. */
+async function loadAdded() {
+  const { data, error } = await getSupabase().rpc('my_account_invite');
+  if (error) throw error;
+  return data[0] ?? null;
+}
+
 export default function Register() {
   useHoldUpdate();
   const { latest: invites, refresh } = useLoad(loadInvites);
@@ -18,6 +25,13 @@ export default function Register() {
   const [form, setForm] = useState<ShopForm>({ name: '', category: '', phone: '', address: '' });
   const [zone, setZone] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const { latest: added } = useLoad(loadAdded);
+  const [filled, setFilled] = useState(false);
+  if (added && !filled) {
+    setFilled(true);
+    setForm((f) => ({ ...f, name: f.name || added.name, category: f.category || added.category }));
+    setZone((z) => z ?? added.zone_id);
+  }
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

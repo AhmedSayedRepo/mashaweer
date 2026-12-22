@@ -4,6 +4,7 @@ import {
   addDays,
   cairoToday,
   formatEgp,
+  nextSubscriptionStart,
   PAYMENT_METHOD_AR,
   toWesternDigits,
   type Enums,
@@ -107,18 +108,21 @@ const DURATIONS = [
 /** Record a shop's subscription: amount, start day, length, how it was paid. */
 export function SubscriptionSheet({
   shop,
+  endsOn,
   open,
   onClose,
   onDone,
 }: {
   shop: { id: string; name: string } | null;
+  /** The last day the shop paid for: a renewal starts the day after it. */
+  endsOn?: string;
   open: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
   const today = cairoToday();
   const [amount, setAmount] = useState(String(DEFAULT_SUBSCRIPTION_EGP));
-  const [starts, setStarts] = useState(today);
+  const [starts, setStarts] = useState(() => nextSubscriptionStart(endsOn, today));
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]['key']>('m1');
   const [method, setMethod] = useState<Method>('cash');
   const [busy, setBusy] = useState(false);

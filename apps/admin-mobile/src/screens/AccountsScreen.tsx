@@ -3,8 +3,9 @@ import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import type { Courier, Network, Shop } from '../lib/data';
+import { deleteInvite, type Courier, type Network, type Shop } from '../lib/data';
 import { courierName, subscriptionView, type Tone } from '../lib/format';
+import { AccountSheet, DeleteSheet } from '../ui/account';
 import {
   AppHeader,
   Badge,
@@ -58,6 +59,10 @@ export function AccountsScreen({
   const [kind, setKind] = useState<Kind>(initialKind);
   const [status, setStatus] = useState<StatusFilter>('all');
   const [query, setQuery] = useState('');
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<Network['invites'][number] | null>(null);
+  const role = kind === 'shops' ? 'shop' : 'courier';
+  const waiting = net.invites.filter((i) => i.role === role);
   const q = toWesternDigits(query.trim().toLowerCase());
 
   const shopOn = (s: Shop) =>
@@ -91,7 +96,11 @@ export function AccountsScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader title="الحسابات" meta="المحلات والطيارين" />
+      <AppHeader
+        title="الحسابات"
+        meta="المحلات والطيارين"
+        action={{ icon: 'add', label: kind === 'shops' ? 'ضيف محل' : 'ضيف طيار', onPress: () => setAdding(true) }}
+      />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         <Segmented
@@ -187,7 +196,35 @@ export function AccountsScreen({
             })}
           </Section>
         )}
+        {waiting.length ? (
+          <Section title="مستنيين أول دخول" count={waiting.length}>
+            {waiting.map((i) => (
+              <Row
+                key={i.id}
+                title={i.name}
+                lines={['دوس عليه لو ضفته بالغلط']}
+                meta={
+                  <>
+                    <ZoneTag name={i.zones?.name} />
+                    <PhoneLink value={i.phone} />
+                  </>
+                }
+                onPress={() => setRemoving(i)}
+              />
+            ))}
+          </Section>
+        ) : null}
       </Page>
+      {adding ? <AccountSheet role={role} onClose={() => setAdding(false)} onDone={() => onRefresh?.()} /> : null}
+      {removing ? (
+        <DeleteSheet
+          title={`شيل ${removing.name}؟`}
+          lines="الرقم ده مش هيبقى متضاف. تقدر تضيفه تاني في أي وقت."
+          run={() => deleteInvite(removing.id)}
+          onClose={() => setRemoving(null)}
+          onDone={() => onRefresh?.()}
+        />
+      ) : null}
     </View>
   );
 }

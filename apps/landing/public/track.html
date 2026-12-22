@@ -18,6 +18,8 @@
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box}
 html,body{height:100%}
+/* The cards set their own display, which would win over the attribute. */
+[hidden]{display:none!important}
 body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
 header{background:var(--color-sign);color:var(--color-on-sign);padding:12px 20px;display:flex;align-items:baseline;gap:8px}
 header b{font-size:1.25rem;font-weight:700}
