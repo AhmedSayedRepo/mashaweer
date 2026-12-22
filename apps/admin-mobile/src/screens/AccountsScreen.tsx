@@ -1,0 +1,207 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { toWesternDigits } from '@mashaweer/shared';
+import { useState } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
+import type { Courier, Network, Shop } from '../lib/data';
+import { courierName, subscriptionView, type Tone } from '../lib/format';
+import {
+  AppHeader,
+  Badge,
+  Chips,
+  Empty,
+  LoadError,
+  Page,
+  PhoneLink,
+  Row,
+  Section,
+  Segmented,
+  ZoneTag,
+} from '../ui/kit';
+
+export const SHOP_STATUS: Record<Shop['status'], [string, Tone]> = {
+  pending: ['مستني موافقة', 'warn'],
+  active: ['مفعّل', 'ok'],
+  suspended: ['موقوف', 'bad'],
+};
+export const COURIER_STATUS: Record<Courier['status'], [string, Tone]> = {
+  pending: ['مستني موافقة', 'warn'],
+  approved: ['متوافق عليه', 'ok'],
+  suspended: ['موقوف', 'bad'],
+};
+
+type Kind = 'shops' | 'couriers';
+type StatusFilter = 'all' | 'pending' | 'on' | 'suspended';
+
+function matches(text: string, q: string) {
+  return text.toLowerCase().includes(q);
+}
+
+/** Shops and couriers in one place: search, filter by status, open one to act on it. */
+export function AccountsScreen({
+  net,
+  error,
+  refreshing,
+  onRefresh,
+  onOpenShop,
+  onOpenCourier,
+  initialKind = 'shops',
+}: {
+  net: Network;
+  error?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
+  onOpenShop: (id: string) => void;
+  onOpenCourier: (id: string) => void;
+  initialKind?: Kind;
+}) {
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [status, setStatus] = useState<StatusFilter>('all');
+  const [query, setQuery] = useState('');
+  const q = toWesternDigits(query.trim().toLowerCase());
+
+  const shopOn = (s: Shop) =>
+    status === 'all' ||
+    (status === 'pending' && s.status === 'pending') ||
+    (status === 'on' && s.status === 'active') ||
+    (status === 'suspended' && s.status === 'suspended');
+  const courierOn = (c: Courier) =>
+    status === 'all' ||
+    (status === 'pending' && c.status === 'pending') ||
+    (status === 'on' && c.status === 'approved') ||
+    (status === 'suspended' && c.status === 'suspended');
+
+  const shops = net.shops.filter(
+    (s) =>
+      shopOn(s) &&
+      (!q ||
+        matches(`${s.name} ${s.category} ${s.address_text} ${s.phone ?? ''} ${s.profiles?.phone ?? ''}`, q)),
+  );
+  const couriers = net.couriers.filter(
+    (c) =>
+      courierOn(c) &&
+      (!q || matches(`${c.profiles?.full_name ?? ''} ${c.plate_number ?? ''} ${c.profiles?.phone ?? ''}`, q)),
+  );
+
+  const counts = kind === 'shops' ? net.shops.map((s) => s.status) : net.couriers.map((c) => c.status);
+  const n = (f: StatusFilter) =>
+    f === 'all'
+      ? counts.length
+      : counts.filter((s) => (f === 'on' ? s === 'active' || s === 'approved' : s === f)).length;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <AppHeader title="الحسابات" meta="المحلات والطيارين" />
+      <Page refreshing={refreshing} onRefresh={onRefresh}>
+        <LoadError show={!!error} />
+        <Segmented
+          value={kind}
+          onChange={(k) => {
+            setKind(k);
+            setStatus('all');
+          }}
+          options={[
+            { value: 'shops', label: 'المحلات', count: net.shops.length },
+            { value: 'couriers', label: 'الطيارين', count: net.couriers.length },
+          ]}
+        />
+        <View style={s.search}>
+          <Ionicons name="search" size={18} color={colors.muted} />
+          <TextInput
+            accessibilityLabel="دوّر"
+            placeholder={kind === 'shops' ? 'دوّر باسم المحل أو الرقم' : 'دوّر باسم الطيار أو اللوحة أو الرقم'}
+            placeholderTextColor={colors.muted}
+            value={query}
+            onChangeText={setQuery}
+            style={s.searchInput}
+          />
+        </View>
+        <Chips
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: 'all', label: 'الكل', count: n('all') },
+            { value: 'pending', label: 'مستني موافقة', count: n('pending') },
+            { value: 'on', label: kind === 'shops' ? 'مفعّل' : 'متوافق عليه', count: n('on') },
+            { value: 'suspended', label: 'موقوف', count: n('suspended') },
+          ]}
+        />
+
+        {kind === 'shops' ? (
+          <Section title="المحلات" count={shops.length}>
+            {shops.length === 0 ? <Empty icon="storefront-outline" title="مفيش محلات هنا" /> : null}
+            {shops.map((sh) => {
+              const [label, tone] = SHOP_STATUS[sh.status];
+              const sub =
+                sh.status === 'active' ? subscriptionView(net.latestSub.get(sh.id), net.today) : null;
+              return (
+                <Row
+                  key={sh.id}
+                  title={sh.name}
+                  badge={<Badge tone={tone}>{label}</Badge>}
+                  lines={[sh.category, sub ? `الاشتراك: ${sub.label}` : null]}
+                  meta={
+                    <>
+                      <ZoneTag name={sh.zones?.name} />
+                      <PhoneLink value={sh.phone ?? sh.profiles?.phone} />
+                    </>
+                  }
+                  onPress={() => onOpenShop(sh.id)}
+                />
+              );
+            })}
+          </Section>
+        ) : (
+          <Section title="الطيارين" count={couriers.length}>
+            {couriers.length === 0 ? <Empty icon="bicycle" title="مفيش طيارين هنا" /> : null}
+            {couriers.map((c) => {
+              const [label, tone] = COURIER_STATUS[c.status];
+              const approved = c.status === 'approved';
+              return (
+                <Row
+                  key={c.id}
+                  title={courierName(c)}
+                  badge={<Badge tone={tone}>{label}</Badge>}
+                  lines={[
+                    [
+                      c.plate_number ? `لوحة ${c.plate_number}` : null,
+                      approved ? (c.is_available ? 'متاح دلوقتي' : 'مش متاح') : null,
+                    ]
+                      .filter(Boolean)
+                      .join('  ·  '),
+                    approved
+                      ? net.paidToday.has(c.id)
+                        ? 'دفع رسوم النهارده'
+                        : 'لسه ما دفعش رسوم النهارده'
+                      : null,
+                  ]}
+                  meta={
+                    <>
+                      <ZoneTag name={c.zones?.name} />
+                      <PhoneLink value={c.profiles?.phone} />
+                    </>
+                  }
+                  onPress={() => onOpenCourier(c.id)}
+                />
+              );
+            })}
+          </Section>
+        )}
+      </Page>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  search: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[2],
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    paddingHorizontal: space[3],
+  },
+  searchInput: { flex: 1, minHeight: 46, fontFamily: font.regular, fontSize: fontSize.lg, color: colors.ink },
+});

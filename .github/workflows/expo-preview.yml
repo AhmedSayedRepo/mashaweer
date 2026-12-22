@@ -1,6 +1,6 @@
 name: Expo preview (open in Expo Go)
 
-# Publishes the shop and courier apps as EAS Updates on the "preview" channel,
+# Publishes the shop, courier and admin apps as EAS Updates on the "preview" channel,
 # so they can be opened in Expo Go on a phone with no computer involved.
 # Needs the repository secret EXPO_TOKEN (expo.dev -> Account settings -> Access tokens).
 
@@ -10,6 +10,7 @@ on:
     paths:
       - 'apps/shop/**'
       - 'apps/courier/**'
+      - 'apps/admin-mobile/**'
       - 'packages/**'
       - '.github/workflows/expo-preview.yml'
 
@@ -23,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [shop, courier]
+        app: [shop, courier, admin-mobile]
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
@@ -51,12 +52,19 @@ jobs:
         run: |
           cp .env.example .env
           set -a; . ./.env; set +a
+          # A new app with no Expo project yet: create (or find) it under the owner in app.json.
+          # The id is printed below; commit it to app.json so later runs skip this.
+          if [ -z "$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")" ]; then
+            npx -y eas-cli@28.5.0 init --non-interactive --force
+            node -e "const fs=require('fs');const a=require('./app.json');a.expo.updates={url:'https://u.expo.dev/'+a.expo.extra.eas.projectId};fs.writeFileSync('app.json',JSON.stringify(a,null,2)+'\\n')"
+          fi
           npx -y eas-cli@28.5.0 update --channel preview --platform android \
             --environment preview --non-interactive --message "$(echo "$COMMIT_MSG" | head -1)"
           PROJECT_ID=$(node -e "console.log(require('./app.json').expo.extra.eas.projectId)")
           LINK="exp://u.expo.dev/${PROJECT_ID}?channel-name=preview&runtime-version=1.0.0"
           {
             echo "### ${{ matrix.app }}"
+            echo "Expo project id: \`${PROJECT_ID}\`"
             echo "Open in Expo Go: \`${LINK}\`"
             echo "Or open Expo Go (signed in to the same Expo account) and pick it under Projects."
           } >> "$GITHUB_STEP_SUMMARY"

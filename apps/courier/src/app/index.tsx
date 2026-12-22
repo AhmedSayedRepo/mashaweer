@@ -1,9 +1,8 @@
-import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, signOut, useAuth, useMyProfile } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, registerForPush, signOut, useAuth, useMyProfile } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
-import { registerForPush } from '../lib/push';
 import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { CourierDocs } from '../screens/CourierDocs';

@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "مشاوير أدمن",
+    "slug": "mashaweer-admin",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "mashaweer-admin",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.mashaweer.admin"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0A5677",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.mashaweer.admin"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A5677",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-localization",
+        {
+          "supportsRTL": true,
+          "forcesRTL": true
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "owner": "ahmedmashaweer",
+    "extra": {
+      "eas": {
+        "projectId": "94b829ba-7770-428e-9def-721a9748d744"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/94b829ba-7770-428e-9def-721a9748d744"
+    }
+  }
+}

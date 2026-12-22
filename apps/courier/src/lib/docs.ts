@@ -11,10 +11,9 @@ export type DocSource = 'camera' | 'library';
  * and saves it on their record. Returns an error message, or null when it worked or was cancelled.
  */
 export async function pickAndUploadDoc(kind: DocKind, source: DocSource): Promise<string | null> {
-  const permission =
-    source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) {
-    return source === 'camera' ? 'محتاجين إذن الكاميرا عشان تصوّر الورقة.' : 'محتاجين إذن الصور عشان تختار الصورة.';
+  // Picking from the gallery uses the system photo picker, which needs no permission.
+  if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+    return 'محتاجين إذن الكاميرا عشان تصوّر الورقة.';
   }
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, allowsEditing: false };
   const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
