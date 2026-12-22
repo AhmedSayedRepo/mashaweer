@@ -7,10 +7,8 @@ import { useActionState, useEffect, useId, useRef, useState } from 'react';
 import { saveZone, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 import { boundaryPoints, pointsToBoundary, type Point } from '@mashaweer/shared';
+import { FullMapButton, HOME, streets, useFullMap } from '@/components/street-map';
 import type { Zone } from '@/lib/data';
-
-/** Hadayek El Ahram, where Mashaweer starts. */
-const HOME: Point = [29.976, 31.085];
 
 /** Name, open or closed, and the border: a press on the map adds a corner, a drag moves one. */
 export function ZoneEditor({ zone }: { zone: Zone | null }) {
@@ -21,6 +19,7 @@ export function ZoneEditor({ zone }: { zone: Zone | null }) {
   const layer = useRef<Leaflet.LayerGroup | null>(null);
   const L = useRef<typeof Leaflet | null>(null);
   const [ready, setReady] = useState(false);
+  const full = useFullMap(map);
   const [points, setPoints] = useState<Point[]>(() => boundaryPoints(zone?.boundary));
   const first = useRef(points);
 
@@ -30,7 +29,7 @@ export function ZoneEditor({ zone }: { zone: Zone | null }) {
       if (cancelled || !box.current || map.current) return;
       L.current = mod;
       const m = mod.map(box.current).setView(HOME, 14);
-      mod.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+      streets(mod, m);
       if (first.current.length) m.fitBounds(mod.latLngBounds(first.current), { padding: [30, 30] });
       m.on('click', (e) => setPoints((p) => [...p, [e.latlng.lat, e.latlng.lng]]));
       layer.current = mod.layerGroup().addTo(m);
@@ -82,8 +81,11 @@ export function ZoneEditor({ zone }: { zone: Zone | null }) {
         الحدود: دوس على الخريطة عند كل ركن بالترتيب، واسحب أي نقطة تنقلها.
         {points.length > 0 && points.length < 3 ? ' لازم 3 نقط على الأقل.' : ` ${points.length} نقطة.`}
       </p>
-      <div className="map-frame">
+      <div className={full.className}>
         <div ref={box} className="map-canvas zone-canvas" role="region" aria-label="خريطة حدود المنطقة" />
+        <div className="map-tools">
+          <FullMapButton full={full} />
+        </div>
       </div>
       <div className="actions">
         <button type="button" className="btn btn-quiet btn-sm" disabled={!points.length} onClick={() => setPoints((p) => p.slice(0, -1))}>

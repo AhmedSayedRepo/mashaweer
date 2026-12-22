@@ -3,6 +3,7 @@ import { ORDER_STATUS_AR, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
+import { OrderMap } from './OrderMap';
 
 /** One open order in the zone: where to pick up, how far, what it pays. */
 export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; onAccept: () => void; busy: boolean }) {
@@ -49,6 +50,8 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop,
       <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
         {pickingUp ? `روح ${order.shop_name} واستلم الأوردر.` : 'وصّل الأوردر للعميل.'}
       </StatusNote>
+
+      <OrderMap order={order} />
 
       <Panel title={pickingUp ? '1. الاستلام من المحل' : 'المحل'}>
         <Text style={styles.shop}>{order.shop_name}</Text>

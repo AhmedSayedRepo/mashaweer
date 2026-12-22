@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 
 /**
@@ -53,7 +54,35 @@ const points = createPointSender({
   save: (v) => (v === null ? AsyncStorage.removeItem(POINTS_KEY) : AsyncStorage.setItem(POINTS_KEY, v)),
 });
 
+type Position = { lat: number; lng: number };
+let position: Position | null = null;
+const watchers = new Set<(p: Position) => void>();
+
+function moved(pos: Location.LocationObject) {
+  position = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+  for (const w of watchers) w(position);
+}
+
+/** Where the courier is, for the map in their own hand. Comes from the running tracker, so it costs no battery. */
+export function useMyPosition(): Position | null {
+  const [p, setP] = useState(position);
+  useEffect(() => {
+    watchers.add(setP);
+    // Until the tracker's next point: the last place the phone knows. Asks for no permission.
+    if (!position) {
+      Location.getLastKnownPositionAsync()
+        .then((last) => last && !position && moved(last))
+        .catch(() => {});
+    }
+    return () => {
+      watchers.delete(setP);
+    };
+  }, []);
+  return p;
+}
+
 async function send(pos: Location.LocationObject) {
+  moved(pos);
   const now = Date.now();
   if (now - lastSent < MIN_SEND_MS) return;
   lastSent = now;

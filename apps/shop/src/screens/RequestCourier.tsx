@@ -1,6 +1,6 @@
 import { Body, Button, ErrorText, Field, Panel, Screen } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
-import { DropoffPicker, MapKey, type Point } from './maps';
+import { DropoffPicker, type Point } from './maps';
 
 export type RequestForm = {
   address: string;
@@ -43,7 +43,6 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, su
           <>
             <Body muted>{pin ? 'تقدر تسحب الدبوس الأحمر لو محتاج تعدّله.' : 'دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
             <DropoffPicker shop={shop} pin={pin} onPick={onPick} />
-            <MapKey items={[['shop', 'المحل'], ['customer', 'العميل']]} />
             {pin ? <Button variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
           </>
         ) : null}

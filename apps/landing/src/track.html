@@ -27,11 +27,15 @@ header span{color:var(--color-on-sign-muted);font-size:.875rem}
 .wrap{max-width:640px;margin:0 auto}
 .mapbox{position:relative;height:56vh;min-height:320px;max-height:560px;display:none;background:#EEF2F3}
 #map{position:absolute;inset:0}
-/* Quiet the street map so our own marks carry the colour. */
-.leaflet-tile-pane{filter:saturate(.18) brightness(1.05) contrast(.9)}
 .leaflet-container{font-family:inherit;background:#EEF2F3}
-.recenter{position:absolute;inset-inline-end:12px;bottom:36px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(16,35,43,.25);display:grid;place-items:center;cursor:pointer}
-.recenter svg{width:22px;height:22px;fill:var(--color-sign)}
+.tools{position:absolute;inset-inline-start:12px;top:12px;z-index:1000;display:grid;gap:8px}
+.tools button{width:44px;height:44px;border-radius:var(--radius-md);border:0;background:#fff;box-shadow:0 2px 8px rgba(16,35,43,.25);display:grid;place-items:center;cursor:pointer}
+.tools svg{width:24px;height:24px;fill:var(--color-sign)}
+/* The card below covers the last 18px of the map, and the map's credit must stay readable. */
+.leaflet-bottom{bottom:20px}
+.mapbox.full{position:fixed;inset:0;height:auto;max-height:none;z-index:2000}
+.mapbox.full .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
+.mapbox.full .tools{top:calc(12px + env(safe-area-inset-top))}
 .sheet{position:relative;z-index:600;background:var(--color-ground);display:grid;gap:12px;padding:16px 16px 8px}
 .mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08)}
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
@@ -75,13 +79,18 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5.06 3C4.63 3 4.22 3.14 3.84 3.42C3.46 3.7 3.24 4.06 3.14 4.5L2.11 8.91C1.86 10 2.06 10.92 2.69 11.73C2.81 11.85 2.93 11.97 3.04 12.07C3.63 12.64 4.28 13 5.22 13C6.16 13 6.91 12.59 7.47 12.05C8.1 12.67 8.86 13 9.8 13C10.64 13 11.44 12.63 12 12.07C12.68 12.7 13.45 13 14.3 13C15.17 13 15.91 12.67 16.54 12.05C17.11 12.62 17.86 13 18.81 13C19.76 13 20.43 12.65 21 12.06C21.09 11.97 21.18 11.87 21.28 11.77C21.94 10.95 22.14 10 21.89 8.91L20.86 4.5C20.73 4.06 20.5 3.7 20.13 3.42C19.77 3.14 19.38 3 18.94 3M3 14.03V19C3 20.11 3.89 21 5 21C9.67 21 14.33 21 19 21C20.1 21 21 20.11 21 19V14.05C20.45 14.63 19.75 14.96 19 15C18 15.03 17.25 14.74 16.54 14.05C15.94 14.65 15.14 15 14.3 15C13.4 15 12.6 14.64 12 14.07C11.43 14.64 10.65 15 9.78 15C8.87 15 8.07 14.65 7.47 14.05C6.89 14.64 6.1 15 5.23 15C4.33 15 3.66 14.65 3 14.03Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.62,10.79C8.06,13.62 10.38,15.94 13.21,17.38L15.41,15.18C15.69,14.9 16.08,14.82 16.43,14.93C17.55,15.3 18.75,15.5 20,15.5A1,1 0 0,1 21,16.5V20A1,1 0 0,1 20,21A17,17 0 0,1 3,4A1,1 0 0,1 4,3H7.5A1,1 0 0,1 8.5,4C8.5,5.25 8.7,6.45 9.07,7.57C9.18,7.92 9.1,8.31 8.82,8.59L6.62,10.79Z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z"/></symbol>
+  <symbol id="i-full-exit" viewBox="0 0 24 24"><path d="M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z"/></symbol>
   <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z"/></symbol>
 </svg>
 <header><b>مشاوير</b><span>تابع طلبك</span></header>
 <div class="wrap">
   <div class="mapbox" id="mapbox">
     <div id="map" role="img" aria-label="مكان الطيار على الخريطة"></div>
-    <button class="recenter" id="recenter" type="button" aria-label="رجّع الخريطة على الطلب"><svg><use href="#i-gps"/></svg></button>
+    <div class="tools">
+      <button id="full" type="button" aria-label="الخريطة على الشاشة كلها"><svg><use href="#i-full"/></svg></button>
+      <button id="recenter" type="button" aria-label="رجّع الخريطة على الطلب"><svg><use href="#i-gps"/></svg></button>
+    </div>
   </div>
   <main class="sheet">
     <section class="card" aria-live="polite">
@@ -173,6 +182,24 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     pts.length > 1 ? map.fitBounds(pts, { padding: [56, 56], maxZoom: 17 }) : map.setView(pts[0], 16);
   }
 
+  // Full screen by CSS: iPhones have no real full screen for a page. The phone's back button closes it.
+  function setFull(on) {
+    $('mapbox').classList.toggle('full', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+    $('full').setAttribute('aria-label', on ? 'صغّر الخريطة' : 'الخريطة على الشاشة كلها');
+    $('full').querySelector('use').setAttribute('href', on ? '#i-full-exit' : '#i-full');
+    if (map) map.invalidateSize();
+  }
+  const isFull = () => $('mapbox').classList.contains('full');
+  const leaveFull = () => { if (isFull()) history.back(); };
+  $('full').onclick = () => {
+    if (isFull()) return leaveFull();
+    history.pushState({ full: true }, '');
+    setFull(true);
+  };
+  addEventListener('popstate', () => setFull(!!(history.state && history.state.full)));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') leaveFull(); });
+
   function render(o) {
     $('title').textContent = TITLE[o.status] || '';
     const courier = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
@@ -202,10 +229,13 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     const showMap = live || o.status === 'requested';
     $('mapbox').style.display = showMap ? 'block' : 'none';
     $('key').hidden = !showMap;
+    if (!showMap) leaveFull();
     if (showMap && window.L) {
       if (!map) {
         map = L.map('map', { zoomControl: false, attributionControl: true }).setView([o.shop_lat, o.shop_lng], 15);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        // This page sends no Referer, so that its secret address stays here. The map's server needs one: the site's name alone.
+        L.tileLayer({{TILE_URL}}, { ...{{TILE_OPTIONS}}, referrerPolicy: 'strict-origin' }).addTo(map);
+        map.attributionControl.setPrefix(false);
         trail = L.polyline([], { color: '#0A5677', weight: 5, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(map);
         $('recenter').onclick = () => frame(Object.values(marks).map((m) => m.getLatLng()));
       }

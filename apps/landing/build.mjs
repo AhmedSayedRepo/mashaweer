@@ -2,6 +2,7 @@
 // Run: node apps/landing/build.mjs   (Node 22.18+ strips the TypeScript types of tokens.ts on import)
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
+import { MAP_TILES } from '../../packages/shared/src/map.ts';
 import { cssVariables } from '../../packages/shared/src/tokens.ts';
 
 const here = new URL('.', import.meta.url);
@@ -31,6 +32,8 @@ console.log('wrote public/index.html');
 const track = (await readFile(new URL('src/track.html', here), 'utf8')).replace(/\{\{(\w+)\}\}/g, (m, k) => {
   const v = {
     TOKENS: cssVariables(),
+    TILE_URL: JSON.stringify(MAP_TILES.url),
+    TILE_OPTIONS: JSON.stringify(MAP_TILES.options),
     SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
     SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
   }[k];

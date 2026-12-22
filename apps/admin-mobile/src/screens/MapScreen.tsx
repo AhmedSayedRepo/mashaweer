@@ -1,4 +1,4 @@
-import { colors, font, fontSize, mapsAvailable, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, space } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -72,14 +72,16 @@ export function MapScreen({
           now={now}
           onCourier={onOpenCourier}
           onOrder={onOpenOrder}
+          legend={
+            <View style={s.legend}>
+              <Key color={KIND_COLOR.free} label="طيار متاح" round />
+              <Key color={KIND_COLOR.busy} label="طيار في أوردر" round />
+              <Key color={KIND_COLOR.off} label="مش متاح" round />
+              <Key color={ORDER_PIN.shop} label="محل" />
+              <Key color={ORDER_PIN.waiting} label="مكان العميل" round />
+            </View>
+          }
         />
-        <View style={s.legend}>
-          <Key color={KIND_COLOR.free} label="طيار متاح" round />
-          <Key color={KIND_COLOR.busy} label="طيار في أوردر" round />
-          <Key color={KIND_COLOR.off} label="مش متاح" round />
-          <Key color={ORDER_PIN.waiting} label="محل مستني طيار" />
-          <Key color={ORDER_PIN.dropoff} label="عميل" />
-        </View>
 
         {waiting.length > 0 ? (
           <Section title="أوردرات مستنية طيار" count={waiting.length} tone="warn">
@@ -90,15 +92,13 @@ export function MapScreen({
                 lines={[o.dropoff_address, `اتطلب ${minutesAgoAr(o.requested_at, now)}`]}
                 onPress={() => onOpenOrder(o.order_id)}
                 actions={
-                  mapsAvailable ? (
-                    <Btn
-                      small
-                      variant="quiet"
-                      icon="locate-outline"
-                      title="وريني على الخريطة"
-                      onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
-                    />
-                  ) : undefined
+                  <Btn
+                    small
+                    variant="quiet"
+                    icon="locate-outline"
+                    title="وريني على الخريطة"
+                    onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
+                  />
                 }
               />
             ))}
@@ -130,7 +130,7 @@ export function MapScreen({
                 }
                 onPress={() => onOpenCourier(c.courier_id)}
                 actions={
-                  mapsAvailable && c.lat != null && c.lng != null ? (
+                  c.lat != null && c.lng != null ? (
                     <View style={kit.inline}>
                       <Btn
                         small

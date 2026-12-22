@@ -2,8 +2,6 @@ import { colors } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
 import type { MapCourier } from '../lib/data';
 
-/** Hadayek El Ahram, where Mashaweer starts. */
-export const HOME = { lat: 29.976, lng: 31.085 };
 /** A position older than this is shown faded: the app may be closed or offline. */
 export const STALE_MS = 5 * 60_000;
 
@@ -11,10 +9,10 @@ export type CourierKind = 'busy' | 'free' | 'off';
 export const KIND_COLOR: Record<CourierKind, string> = {
   busy: colors.sign,
   free: colors.success,
-  off: '#8A9AA1',
+  off: colors.muted,
 };
 export const KIND_AR: Record<CourierKind, string> = { busy: 'في أوردر', free: 'متاح', off: 'مش متاح' };
-export const ORDER_PIN = { waiting: '#C77700', moving: colors.sign, dropoff: '#B3261E' } as const;
+export const ORDER_PIN = { shop: colors.ink, waiting: colors.warning, moving: colors.sign } as const;
 
 export type MapFocus = { lat: number; lng: number; at: number } | null;
 

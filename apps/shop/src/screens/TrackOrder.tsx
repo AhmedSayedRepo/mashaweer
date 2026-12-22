@@ -2,7 +2,7 @@ import { Action, Actions, Body, Icon, Screen, StatusNote, Title, colors, font, f
 import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import type { TrackedOrder } from '../lib/track';
-import { MapKey, TrackMap, useTrail } from './maps';
+import { TrackMap, useTrail } from './maps';
 
 type Props = {
   order: TrackedOrder | null | undefined;
@@ -55,13 +55,6 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
         dropoff={samePlace ? null : dropoff}
         courier={live ? courier : null}
         trail={trail}
-      />
-      <MapKey
-        items={[
-          ['shop', 'المحل'],
-          ...(samePlace ? [] : ([['customer', 'العميل']] as const)),
-          ...(live && courier ? ([['courier', 'الطيار']] as const) : []),
-        ]}
       />
 
       {live && !courier ? (

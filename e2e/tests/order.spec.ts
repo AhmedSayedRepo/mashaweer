@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
 
 const SHOP = 'http://127.0.0.1:4601';
@@ -23,11 +24,16 @@ const contexts: BrowserContext[] = [];
 
 test.describe.configure({ mode: 'serial' });
 
+/** Stands in for the street map's server: the tests ask nothing of the internet. */
+async function drawStreets(target: BrowserContext | Page) {
+  const street = `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><path fill="#f2efe9" d="M0 0h256v256H0z"/><path stroke="#fff" stroke-width="14" d="M0 90h256M150 0v256"/><path stroke="#f7d58a" stroke-width="20" d="M0 210h256"/><text x="20" y="95" font-size="13" fill="#444">شارع الأهرام</text></svg>`;
+  await target.route(/tile\.openstreetmap\.org/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: street }));
+}
+
 test.beforeAll(async ({ browser }) => {
   async function open(options: Parameters<typeof browser.newContext>[0]) {
     const context = await browser.newContext({ locale: 'ar-EG', timezoneId: 'Africa/Cairo', ...options });
-    // The street map is a picture from the internet; the tests don't need it.
-    await context.route(/tile\.openstreetmap\.org/, (r) => r.abort());
+    await drawStreets(context);
     contexts.push(context);
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
@@ -86,7 +92,7 @@ async function signIn(page: Page, url: string, number: string) {
 test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
-  await expect(shop.getByTestId('whats-new')).toContainText('ضيف عميل');
+  await expect(shop.getByTestId('whats-new')).toContainText('خريطة جديدة');
   await expectRoomForLabel(shop, 'whats-new-ok');
   await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
@@ -150,6 +156,17 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await shop.getByTestId('customer-phone-input').fill('01234567890');
   await shop.getByTestId('address-input').fill('شارع 9، عمارة 12');
   await shop.getByTestId('fee-input').fill('30');
+  // The customer's door, put on the map in full screen, is still there on the small map.
+  await shop.getByTestId('map-expand').click();
+  const wide = shop.getByTestId('map-full').frameLocator('iframe');
+  await expect(wide.locator('.mk')).toHaveCount(1);
+  await wide.locator('#map').click({ position: { x: 120, y: 420 } });
+  await expect(wide.locator('.mk')).toHaveCount(2);
+  await shot(shop, 'shop-map-full');
+  await shop.getByTestId('map-full-done').click();
+  await expect(shop.getByTestId('map-full')).toHaveCount(0);
+  await expect(shop.getByTestId('dropoff-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
+  await shot(shop, 'shop-request');
   await shop.getByTestId('request-submit').click();
 
   const accept = courier.getByTestId(/^accept-/);
@@ -159,18 +176,53 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await accept.click();
   await expect(courier.getByText('01234567890')).toBeVisible();
   await expect(shop.getByText(/محمود الطيار/)).toBeVisible();
+  // The courier sees the shop, the customer and themselves.
+  const road = courier.getByTestId('order-map').frameLocator('iframe');
+  await expect(road.locator('.mk')).toHaveCount(2);
+  await expect(road.locator('.rider')).toHaveCount(1);
+  await expect(road.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
+  await shot(courier, 'courier-order');
 
   const [order] = await asServer(`/rest/v1/orders?id=eq.${id}&select=track_token`);
   const customer = await browser.newPage();
-  await customer.route(/tile\.openstreetmap\.org|unpkg\.com/, (r) => r.abort());
+  await customer.setViewportSize({ width: 390, height: 844 });
+  await drawStreets(customer);
+  await customer.route(/unpkg\.com\/leaflet/, (r) =>
+    r.fulfill({
+      contentType: r.request().url().endsWith('.css') ? 'text/css' : 'text/javascript',
+      headers: { 'access-control-allow-origin': '*' },
+      body: readFileSync(`../node_modules/leaflet/dist/${r.request().url().split('/').pop()}`),
+    }),
+  );
+  const street = customer.waitForRequest(/tile\.openstreetmap\.org/);
   await customer.goto(`${TRACK}/t/${order.track_token}`);
   await expect(customer.locator('#title')).toHaveText('الطيار رايح يستلم طلبك');
+  // The map's server must be told which site asks, and never the customer's link.
+  expect((await (await street).allHeaders()).referer).toBe(`${TRACK}/`);
+  await customer.getByRole('button', { name: 'الخريطة على الشاشة كلها' }).click();
+  await expect(customer.locator('#mapbox')).toHaveCSS('position', 'fixed');
+  await shot(customer, 'customer-map-full');
+  await customer.goBack();
+  await expect(customer.locator('#mapbox')).toHaveCSS('position', 'relative');
   const code = await customer.locator('#code').innerText();
   expect(code).toMatch(/^\d{4}$/);
   await expect(customer.locator('#codeCard')).toBeVisible();
   await expect(shop.getByTestId(`code-${id}`)).toContainText(code);
   await shot(shop, 'shop-order');
   await shot(customer, 'customer');
+
+  await shop.getByRole('button', { name: /الطيار فين/ }).first().click();
+  await expect(shop.getByTestId('track-map').frameLocator('iframe').locator('.rider')).toHaveCount(1);
+  await shot(shop, 'shop-track');
+  await shop.goBack();
+  await admin.goto(`${ADMIN}/map`);
+  await expect(admin.locator('.pin-courier')).toHaveText('محمود');
+  await shot(admin, 'map');
+  await admin.getByRole('button', { name: 'الشاشة كلها' }).click();
+  await expect(admin.locator('.map-frame')).toHaveCSS('position', 'fixed');
+  await shot(admin, 'map-full');
+  await admin.keyboard.press('Escape');
+  await expect(admin.locator('.map-frame')).toHaveCSS('position', 'relative');
 
   await courier.getByTestId('advance-order').click();
   await courier.getByTestId('delivery-code').fill(code === '0000' ? '1111' : '0000');
