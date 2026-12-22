@@ -1,0 +1,66 @@
+name: Android emulator tests
+
+# The shop and courier apps as Android runs them: sign in, register, leave with the back button, open again.
+# The browser tests in CI cover the rest of the order on every change. Building two APKs and starting an
+# emulator takes much longer, so this runs once a week, by hand, or when these files change.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 5'
+  push:
+    paths: ['.github/workflows/android-e2e.yml', 'e2e/emulator/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: pnpm install --frozen-lockfile
+      - name: Build the APKs
+        run: bash e2e/emulator/run.sh build
+      - name: Install Maestro
+        run: |
+          curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
+          unzip -q maestro.zip -d "$HOME" && rm maestro.zip
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: '1'
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash e2e/emulator/run.sh test
+      - name: Keep the pictures and logs of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-e2e
+          path: e2e/.work/android
+          include-hidden-files: true
