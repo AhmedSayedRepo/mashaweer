@@ -9,7 +9,7 @@ import { ShopHome } from '../../screens/ShopHome';
 import { ShopOrderCard } from '../../screens/ShopOrderCard';
 
 export default function Home() {
-  const { shop, subscription, refresh } = useShop();
+  const { shop, subscription, owner, refresh } = useShop();
   const active = shop?.status === 'active';
   const { items: orders, reload } = useShopOrders(!!active);
   const [busy, setBusy] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function Home() {
         return reload();
       }}
       onRequest={() => router.push('/request')}
-      onSubscription={() => router.push('/subscription')}
+      onSubscription={owner ? () => router.push('/subscription') : undefined}
       onAllOrders={() => router.navigate('/orders')}
       orders={active ? list : null}
     />

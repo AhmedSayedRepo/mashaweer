@@ -67,7 +67,7 @@ export type RequestLog = {
 
 const SLOW_MS = 5000;
 /** Functions that only read, called again and again to keep a screen fresh. */
-const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$|shop_month_summary$|admin_zones$|admin_courier_ratings$)|_board$/;
+const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$|shop_month_summary$|admin_zones$|admin_courier_ratings$|admin_shop_customer_count$)|_board$/;
 /** The courier's position, sent every 15 seconds. */
 const FREQUENT_WRITES = /^(update|save)_my_locations?$/;
 
@@ -230,6 +230,9 @@ const EVENT_AR: Record<string, string> = {
   'api.cancel_order': 'إلغاء أوردر',
   'api.deliver_order': 'تسليم أوردر بالكود',
   'api.rate_courier': 'تقييم طيار',
+  'api.add_shop_staff': 'إضافة موظف للمحل',
+  'api.accept_shop_invite': 'موظف دخل المحل',
+  'api.remove_shop_staff': 'شيل موظف من المحل',
   'api.open_ticket': 'رسالة للإدارة',
   'api.admin_answer_ticket': 'رد على رسالة',
   'api.admin_save_settings': 'تغيير إعدادات التوزيع',

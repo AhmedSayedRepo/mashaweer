@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
@@ -23,18 +23,20 @@ export async function loadNetwork(supabase: Client) {
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.rpc('admin_courier_ratings'),
+    supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
   ]);
 
   const latestSub = new Map<string, string>();
   for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error;
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
-  const shopOwners = new Set((shops.data ?? []).map((s) => s.owner_id));
+  const employees = new Map((staff.data ?? []).map((s) => [s.user_id, s.shop_id]));
+  const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...employees.keys()]);
   const courierIds = new Set((couriers.data ?? []).map((c) => c.id));
-  const unregistered = (profiles.data ?? []).filter((p) => p.phone !== null && (p.role === 'shop' ? !shopOwners.has(p.id) : !courierIds.has(p.id)));
+  const unregistered = (profiles.data ?? []).filter((p) => p.phone !== null && (p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id)));
 
   return {
     today,
@@ -42,6 +44,8 @@ export async function loadNetwork(supabase: Client) {
     couriers: couriers.data ?? [],
     orders: orders.data ?? [],
     unregistered,
+    /** Which shop each employee works in. */
+    employees,
     latestSub,
     paidToday,
     openTickets: tickets.count ?? 0,
@@ -168,18 +172,20 @@ export async function loadCourier(id: string) {
 /** One shop with its subscriptions and latest orders. */
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
-  const [shop, subs, orders, customers] = await Promise.all([
+  const [shop, subs, orders, customers, staff] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
     supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, created_at').eq('shop_id', id).order('ends_on', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
-    supabase.from('shop_customers').select('id', { count: 'exact', head: true }).eq('shop_id', id),
+    supabase.rpc('admin_shop_customer_count', { p_shop: id }),
+    supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
   ]);
   return {
     shop: shop.data,
     subs: subs.data ?? [],
     orders: orders.data ?? [],
-    customers: customers.count ?? 0,
-    error: shop.error ?? subs.error ?? orders.error,
+    customers: customers.data ?? 0,
+    staff: staff.data ?? [],
+    error: shop.error ?? subs.error ?? orders.error ?? customers.error ?? staff.error,
   };
 }
 

@@ -664,6 +664,49 @@ export type Database = {
           },
         ];
       };
+      shop_staff: {
+        Row: {
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          shop_id: string;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          name: string;
+          phone: string;
+          shop_id: string;
+          user_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          shop_id?: string;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shop_staff_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'shop_staff_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shops: {
         Row: {
           address_text: string;
@@ -878,6 +921,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      accept_shop_invite: { Args: { p_invite: string }; Returns: undefined };
+      add_shop_staff: { Args: { p_name: string; p_phone: string }; Returns: string };
       admin_action_log: {
         Args: { p_limit?: number };
         Returns: {
@@ -1103,6 +1148,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_shop_customer_count: { Args: { p_shop: string }; Returns: number };
       admin_zones: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1241,6 +1287,7 @@ export type Database = {
       delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
       deliver_order: { Args: { p_code: string; p_order: string }; Returns: string };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
+      i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
@@ -1259,11 +1306,47 @@ export type Database = {
           fees_egp: number;
         }[];
       };
+      my_shop: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          address_text: string;
+          category: string;
+          created_at: string;
+          id: string;
+          location: unknown;
+          name: string;
+          owner_id: string;
+          phone: string | null;
+          status: Database['public']['Enums']['shop_status'];
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'shops';
+          isOneToOne: true;
+          isSetofReturn: true;
+        };
+      };
+      my_shop_id: { Args: Record<PropertyKey, never>; Returns: string };
+      my_shop_invites: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          shop_name: string;
+        }[];
+      };
       my_shop_location: {
         Args: Record<PropertyKey, never>;
         Returns: {
           lat: number;
           lng: number;
+        }[];
+      };
+      my_shop_subscription: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          ends_on: string;
+          starts_on: string;
         }[];
       };
       nearby_available_couriers: {
@@ -1413,6 +1496,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       request_courier: {
         Args: {
           p_customer_name?: string;
@@ -1566,6 +1650,7 @@ export type Database = {
           track_token: string;
         }[];
       };
+      shop_push_tokens: { Args: { p_shop: string }; Returns: string[] };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
       shown_delivery_code: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
