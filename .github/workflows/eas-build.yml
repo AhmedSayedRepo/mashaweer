@@ -87,14 +87,6 @@ jobs:
       # Free, and stops here rather than after a build that nobody can install or that gets no notifications.
       - name: Check the signing key and Firebase on Expo
         run: node scripts/check-android-build.mjs ${{ matrix.app }} ${{ inputs.kind == 'store' && 'production' || 'preview' }}
-      - name: Read the certificate of the first APK
-        if: inputs.kind == 'check'
-        working-directory: apps/${{ matrix.app }}
-        run: |
-          BUILD=${{ matrix.app == 'shop' && '35e95567-74fa-4989-a76d-f713b4f7aa12' || '1d41a12a-6c00-4ce6-ace8-da73e81dd141' }}
-          URL=$(npx -y eas-cli@28.5.0 build:view "$BUILD" --json | node -p 'JSON.parse(require("fs").readFileSync(0,"utf8")).artifacts.applicationArchiveUrl')
-          curl -fsSL "$URL" -o /tmp/first.apk
-          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs /tmp/first.apk | grep -i sha-256
       - if: inputs.kind != 'check'
         run: pnpm install --frozen-lockfile
       - name: Build ${{ matrix.app }} APK

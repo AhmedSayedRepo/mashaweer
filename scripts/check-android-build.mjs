@@ -8,7 +8,10 @@
 import { readFileSync } from 'node:fs';
 
 // SHA-256 of the certificate that signed the first APKs (21 December 2026). Public: every APK carries it.
-const SIGNED_BY = {};
+const SIGNED_BY = {
+  shop: '2a00b49543ac05bf9911b59f02f3432dee783f9dd58b07db5298024e8fd199d3',
+  courier: '4f891dbc8bcaff3cac148b899dd37d569513a6e9dd630cc439dc60a21439455e',
+};
 
 const [app, environment] = process.argv.slice(2);
 const { expo } = JSON.parse(readFileSync(new URL(`../apps/${app}/app.json`, import.meta.url), 'utf8'));
@@ -54,7 +57,7 @@ for (const k of keys) {
 }
 const signing = plain(keys.find((k) => k.isDefault)?.androidKeystore?.sha256CertificateFingerprint);
 if (!signing) problems.push('No default signing key: the build would make a new one');
-else if (SIGNED_BY[app] && signing !== SIGNED_BY[app]) problems.push('The signing key is not the one the installed APKs were signed with');
+else if (signing !== SIGNED_BY[app]) problems.push('The signing key is not the one the installed APKs were signed with');
 
 for (const p of problems) console.log(`::error::${app}: ${p}`);
 process.exit(problems.length ? 1 : 0);
