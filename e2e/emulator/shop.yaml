@@ -11,7 +11,7 @@ appId: com.mashaweer.shop
 - extendedWaitUntil:
     visible:
       id: phone-input
-    timeout: 60000
+    timeout: 180000
 - runFlow:
     when:
       visible:

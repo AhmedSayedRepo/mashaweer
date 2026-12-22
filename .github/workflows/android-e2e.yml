@@ -36,8 +36,20 @@ jobs:
           java-version: 17
           cache: gradle
       - run: pnpm install --frozen-lockfile
+      # Building takes most of the hour: a change to the tests alone uses the APKs of the last build.
+      - uses: actions/cache/restore@v4
+        id: apks
+        with:
+          path: e2e/.work/apk
+          key: android-e2e-apks-${{ hashFiles('apps/shop/**', 'apps/courier/**', 'packages/**', 'pnpm-lock.yaml', 'e2e/emulator/build.sh', '!**/node_modules/**') }}
       - name: Build the APKs
+        if: steps.apks.outputs.cache-hit != 'true'
         run: bash e2e/emulator/run.sh build
+      - uses: actions/cache/save@v4
+        if: steps.apks.outputs.cache-hit != 'true'
+        with:
+          path: e2e/.work/apk
+          key: ${{ steps.apks.outputs.cache-primary-key }}
       - name: Install Maestro
         run: |
           curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
