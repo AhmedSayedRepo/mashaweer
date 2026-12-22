@@ -1,4 +1,4 @@
-import { Button, Plate, Screen, StatusNote, Title, ZoneSign, space } from '@mashaweer/mobile';
+import { Button, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
@@ -51,6 +51,7 @@ export function CourierHome({ courier, onRefresh, onSignOut, namePrompt, work, d
       ) : (
         work
       )}
+      <VersionLine />
     </Screen>
   );
 }

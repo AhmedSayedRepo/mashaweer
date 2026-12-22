@@ -144,6 +144,22 @@ describe('after a crash', () => {
     expect(fatal[0]?.data).toMatchObject({ stack: 'at com.google.maps', steps: [{ what: 'tap: الطيار فين؟' }] });
   });
 
+  it('does not take a restart into a new version for a crash', async () => {
+    const first = await launch();
+    await first.log.pauseLog();
+    const second = await launch();
+    expect(second.sent.some((e) => e.event === 'crash.unknown')).toBe(false);
+  });
+
+  it('still reports a crash after a restart that did not happen', async () => {
+    const first = await launch();
+    await first.log.pauseLog();
+    first.log.resumeLog();
+    await first.wait(500);
+    const second = await launch();
+    expect(second.sent.some((e) => e.event === 'crash.unknown')).toBe(true);
+  });
+
   it('reports a freeze from Android once', async () => {
     native.current = {
       setContext: () => {},

@@ -55,9 +55,9 @@ let flushTimer: ReturnType<typeof setTimeout> | null = null;
 let saveTimer: ReturnType<typeof setTimeout> | null = null;
 const recent = new Map<string, { at: number; repeated: number }>();
 
-function saveNow() {
+function saveNow(): Promise<void> {
   const state: Saved = { queue, last: { session, screen, active, steps } };
-  AsyncStorage.setItem(STATE_KEY, JSON.stringify(state)).catch(() => {});
+  return AsyncStorage.setItem(STATE_KEY, JSON.stringify(state)).catch(() => {});
 }
 
 function save() {
@@ -161,7 +161,7 @@ export async function flushLog() {
   const batch = queue.slice(0, BATCH);
   let ok = false;
   try {
-    ok = await sender({ app, session, install, version: version(), device: device() }, batch);
+    ok = await sender({ app, session, install, version: appVersion(), device: device() }, batch);
   } catch {
     ok = false;
   }
@@ -173,7 +173,8 @@ export async function flushLog() {
   if (queue.length) scheduleFlush(ok ? 500 : FLUSH_MS);
 }
 
-function version() {
+/** "1.0.0 · 01a29d5a": the installed version and the update it is running. */
+export function appVersion() {
   const update = Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
   return `${Constants.expoConfig?.version ?? '?'}${update}`;
 }
@@ -287,6 +288,18 @@ type HermesTracker = {
     setGlobalHandler(h: (error: unknown, isFatal?: boolean) => void): void;
   };
 };
+
+/** Before a restart on purpose: saves everything, and the next launch won't take it for a crash. */
+export async function pauseLog() {
+  active = false;
+  if (restored) await saveNow();
+}
+
+/** The restart did not happen. */
+export function resumeLog() {
+  active = AppState.currentState === 'active';
+  save();
+}
 
 /** Call once, at the top of the app's root layout. */
 export function startLog(name: LogApp, send: Sender) {
