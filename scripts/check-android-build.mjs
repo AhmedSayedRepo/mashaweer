@@ -1,6 +1,6 @@
 // What Expo will use to build an app for Android, read before a build is spent on it.
 //
-//   EXPO_TOKEN=... node scripts/check-android-build.mjs <shop|courier> <preview|production>
+//   EXPO_TOKEN=... node scripts/check-android-build.mjs <shop|courier|admin-mobile> <preview|production>
 //
 // Read-only, and it prints no secret: names, settings and certificate fingerprints only.
 // Stops the build when the signing key is not the one phones already have (Android would refuse
@@ -12,6 +12,12 @@ const SIGNED_BY = {
   shop: '2a00b49543ac05bf9911b59f02f3432dee783f9dd58b07db5298024e8fd199d3',
   courier: '4f891dbc8bcaff3cac148b899dd37d569513a6e9dd630cc439dc60a21439455e',
 };
+
+// Built for the first time without a key to compare: pin it above once it exists.
+const isPinned = (app) => app in SIGNED_BY;
+// The admin app gets no notifications.
+const needsFirebase = (app) => app !== 'admin-mobile';
+const hasMap = (app) => app !== 'courier';
 
 const [app, environment] = process.argv.slice(2);
 const { expo } = JSON.parse(readFileSync(new URL(`../apps/${app}/app.json`, import.meta.url), 'utf8'));
@@ -44,22 +50,23 @@ console.log(`${expo.android.package} (${environment})`);
 const files = environmentVariables.filter((v) => v.name === 'GOOGLE_SERVICES_JSON');
 for (const v of files) console.log(`GOOGLE_SERVICES_JSON: ${v.type}, ${v.visibility}, environments: ${v.environments?.join(', ') || 'none'}`);
 const file = files.find((v) => v.environments?.some((e) => e.toLowerCase() === environment));
-if (!file) problems.push(`GOOGLE_SERVICES_JSON is not set for the ${environment} environment`);
+if (!needsFirebase(app)) console.log('Firebase: not used by this app');
+else if (!file) problems.push(`GOOGLE_SERVICES_JSON is not set for the ${environment} environment`);
 else if (!/file/i.test(file.type)) problems.push('GOOGLE_SERVICES_JSON is text, and must be a file');
 
-// Not required: without the key the shop app shows buttons that open Google Maps instead of a map.
-if (app === 'shop') {
+// Not required: without the key the app shows something else instead of a map.
+if (hasMap(app)) {
   const maps = environmentVariables.filter((v) => v.name === 'GOOGLE_MAPS_API_KEY');
   for (const v of maps) console.log(`GOOGLE_MAPS_API_KEY: ${v.type}, ${v.visibility}, environments: ${v.environments?.join(', ') || 'none'}`);
   const key = maps.find((v) => v.environments?.some((e) => e.toLowerCase() === environment));
-  if (!key) console.log(`::warning::shop: no GOOGLE_MAPS_API_KEY for the ${environment} environment, so this build has no maps`);
+  if (!key) console.log(`::warning::${app}: no GOOGLE_MAPS_API_KEY for the ${environment} environment, so this build has no maps`);
   // An update made without seeing the key gets another runtime version and never reaches this APK (app.config.js).
   else if (/secret/i.test(key.visibility)) problems.push('GOOGLE_MAPS_API_KEY is Secret, and must be Sensitive so that updates can see it');
 }
 
 const fcm = androidAppCredentials.map((c) => c.googleServiceAccountKeyForFcmV1).find(Boolean);
 console.log(`FCM V1 key: ${fcm ? `Firebase project ${fcm.projectIdentifier}` : 'none'}`);
-if (!fcm) problems.push('No FCM V1 service account key in Credentials');
+if (!fcm && needsFirebase(app)) problems.push('No FCM V1 service account key in Credentials');
 
 const keys = androidAppCredentials.flatMap((c) => c.androidAppBuildCredentialsList);
 for (const k of keys) {
@@ -68,7 +75,8 @@ for (const k of keys) {
   console.log(`  SHA-1 ${k.androidKeystore?.sha1CertificateFingerprint}`);
 }
 const signing = plain(keys.find((k) => k.isDefault)?.androidKeystore?.sha256CertificateFingerprint);
-if (!signing) problems.push('No default signing key: the build would make a new one');
+if (!isPinned(app)) console.log(`::warning::${app}: its signing key is not pinned in this script yet`);
+else if (!signing) problems.push('No default signing key: the build would make a new one');
 else if (signing !== SIGNED_BY[app]) problems.push('The signing key is not the one the installed APKs were signed with');
 
 for (const p of problems) console.log(`::error::${app}: ${p}`);

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { LoadError, PageHeader } from '@/components/ui';
 import { describeAction } from '@/lib/admin-actions';
 import { formatLogTime } from '@/lib/logs';
@@ -31,6 +32,13 @@ export default async function SecurityPage() {
             </div>
           ))}
           <AddFactor key={factors.length} first={factors.length === 0} />
+        </div>
+      </section>
+
+      <section className="panel" aria-labelledby="password-h">
+        <h2 id="password-h">كلمة السر</h2>
+        <div className="security-body">
+          <Link className="btn btn-quiet" href="/password">غيّر كلمة السر</Link>
         </div>
       </section>
 

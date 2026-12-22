@@ -1,6 +1,9 @@
 import { Body, Button, ErrorText, Field, getSupabase, Panel, Screen, Title } from '@mashaweer/mobile';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
+
+/** The dashboard sends the email and takes the new password; it works for this app too. */
+const FORGOT_URL = 'https://mashaweer-admin.vercel.app/forgot';
 
 /** Admins sign in with the same email and password as the web dashboard. */
 export default function Login() {
@@ -50,6 +53,7 @@ export default function Login() {
         />
         <ErrorText>{error}</ErrorText>
         <Button testID="sign-in" title="دخول" onPress={signIn} loading={busy} />
+        <Button testID="forgot-password" variant="quiet" title="نسيت كلمة السر؟" onPress={() => void Linking.openURL(FORGOT_URL).catch(() => {})} />
       </Panel>
     </Screen>
   );

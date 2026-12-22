@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
 
 const SHOP = 'http://127.0.0.1:4601';
@@ -299,6 +299,101 @@ test('a courier asks for their account to be erased, and it is', async () => {
   await expect(admin.getByText('حساب ممسوح')).toBeVisible();
   const left = await asServer('/rest/v1/profiles?phone=eq.%2B201000000011&select=id');
   expect(left).toEqual([]);
+});
+
+/** The six digits an authenticator app shows for this secret, `steps` half-minutes from now. */
+function totp(secret: string, steps = 0) {
+  const bits = [...secret].map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const time = Buffer.alloc(8);
+  time.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + steps));
+  const mac = createHmac('sha1', key).update(time).digest();
+  return String((mac.readUInt32BE(mac[19]! & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+test('an admin who forgot the password sets a new one, and two-step sign-in still asks for its code', async ({ browser }) => {
+  const email = 'forgetful@example.test';
+  const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email, password: randomUUID(), email_confirm: true }) });
+  await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
+  const context = await browser.newContext({ locale: 'ar-EG' });
+  contexts.push(context);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+
+  let read = 0;
+  async function openEmailedLink() {
+    await page.goto(`${ADMIN}/login`);
+    await page.getByRole('link', { name: 'نسيت كلمة السر؟' }).click();
+    await expect(page.getByRole('heading', { name: 'نسيت كلمة السر' })).toBeVisible();
+    await page.getByLabel('الإيميل').fill(email);
+    await page.getByRole('button', { name: 'ابعت اللينك' }).click();
+    await expect(page.getByRole('status')).toBeVisible();
+    let link = '';
+    await expect(async () => {
+      const { messages } = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=to:${email}`)).json();
+      expect(messages.length).toBe(read + 1);
+      const { HTML } = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${messages[0].ID}`)).json();
+      link = HTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+    }).toPass();
+    read += 1;
+    return link;
+  }
+  async function choose(password: string) {
+    await page.getByLabel('كلمة السر الجديدة').fill(password);
+    await page.getByLabel('اكتبها تاني').fill(password);
+  }
+  const home = page.getByRole('heading', { name: 'الرئيسية' });
+
+  const link = await openEmailedLink();
+  await page.goto(link);
+  await choose('short');
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(home).toHaveCount(0);
+  const password = randomUUID();
+  await choose(password);
+  await shot(page, 'password');
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(home).toBeVisible();
+
+  // The link works once.
+  await context.clearCookies();
+  await page.goto(link);
+  await expect(page).toHaveURL(/\/(forgot|login)/);
+  await page.goto(`${ADMIN}/login`);
+  await page.getByLabel('الإيميل').fill(email);
+  await page.getByLabel('كلمة السر').fill(password);
+  await page.getByRole('button', { name: 'دخول' }).click();
+  await expect(home).toBeVisible();
+
+  await page.goto(`${ADMIN}/security`);
+  await page.getByRole('button', { name: 'شغّل الدخول بخطوتين' }).click();
+  const secret = (await page.locator('.factor-secret').textContent())!.trim();
+  await page.getByLabel('الكود').fill(totp(secret));
+  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(page.getByText('شغّال: الدخول من الموقع')).toBeVisible();
+
+  await context.clearCookies();
+  await page.goto(await openEmailedLink());
+  await expect(page.getByLabel('الكود من تطبيق الأكواد')).toBeVisible();
+  // Leaving without the code does not open the dashboard.
+  await page.getByRole('link', { name: 'من غير تغيير' }).click();
+  await expect(page.getByRole('heading', { name: 'كود الدخول' })).toBeVisible();
+  await page.goto(`${ADMIN}/password`);
+  // Nor does sending the form without its code field change the password.
+  await page.getByLabel('الكود من تطبيق الأكواد').evaluate((input) => input.remove());
+  await choose(randomUUID());
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'ما اتغيرتش' })).toBeVisible();
+  await page.goto(`${ADMIN}/password`);
+  await choose(randomUUID());
+  await page.getByLabel('الكود من تطبيق الأكواد').fill('000000');
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'الكود غلط' })).toBeVisible();
+  await choose(randomUUID());
+  // A code works once: the next one is accepted a little early.
+  await page.getByLabel('الكود من تطبيق الأكواد').fill(totp(secret, 1));
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(home).toBeVisible();
 });
 
 test('no page crashed along the way', () => {
