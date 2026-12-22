@@ -19,7 +19,16 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.mashaweer.courier"
+      "package": "com.mashaweer.courier",
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -51,6 +60,14 @@
         "expo-notifications",
         {
           "color": "#0A5677"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "مشاوير محتاج الكاميرا عشان تصوّر البطاقة والرخصة.",
+          "photosPermission": false,
+          "microphonePermission": false
         }
       ]
     ],
