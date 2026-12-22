@@ -3,7 +3,7 @@ import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
 import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
 import { signOut } from '../actions';
-import { Nav } from './nav';
+import { Nav, TabBar } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isAdmin } = await requireAdmin();
@@ -35,21 +35,22 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const now = Date.now();
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now)).length;
 
+  const counts = {
+    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + net.unregistered.length,
+    '/orders': stale,
+    '/shops': pendingShops + subsDue,
+    '/couriers': pendingCouriers,
+    '/payments': unpaid,
+  };
+
   return (
     <div className="shell">
       <aside className="rail">
-        <div className="sign-plaque">
-          <span className="sign-word">مشاوير</span>
-          <span className="sign-sub">لوحة الإدارة</span>
+        <div className="rail-brand">
+          <span className="rail-word">مشاوير</span>
+          <span className="rail-sub">لوحة الإدارة</span>
         </div>
-        <Nav
-          counts={{
-            '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + net.unregistered.length,
-            '/orders': stale,
-            '/shops': pendingShops,
-            '/couriers': pendingCouriers,
-          }}
-        />
+        <Nav counts={counts} />
         <div className="rail-account">
           <bdi dir="ltr" className="rail-email" title={user.email}>
             {user.email}
@@ -63,6 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
       </aside>
       <main className="content">{children}</main>
+      <TabBar counts={counts} />
     </div>
   );
 }
