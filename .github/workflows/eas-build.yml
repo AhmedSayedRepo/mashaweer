@@ -23,14 +23,15 @@ on:
         options: [both, shop, courier]
         default: both
       kind:
-        description: apk to install by hand, or store for the file Google Play takes (needs the production environment on expo.dev)
+        description: apk to install by hand, store for the file Google Play takes (needs the production environment on expo.dev), or check to only look at the signing key and Firebase
         type: choice
-        options: [apk, store]
+        options: [apk, store, check]
         default: apk
   push:
 
 concurrency:
-  group: eas-build-${{ github.ref }}
+  # A check or a push does not wait for a build that is running.
+  group: eas-build-${{ github.ref }}-${{ inputs.kind || 'push' }}-${{ inputs.app }}
   cancel-in-progress: false
 
 jobs:
@@ -84,8 +85,13 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # Free, and stops here rather than after a build that nobody can install or that gets no notifications.
+      - name: Check the signing key and Firebase on Expo
+        run: node scripts/check-android-build.mjs ${{ matrix.app }} ${{ inputs.kind == 'store' && 'production' || 'preview' }}
+      - if: inputs.kind != 'check'
+        run: pnpm install --frozen-lockfile
       - name: Build ${{ matrix.app }} APK
+        if: inputs.kind != 'check'
         working-directory: apps/${{ matrix.app }}
         run: |
           # --wait keeps this job open until Expo finishes, so the summary can show the install link.
