@@ -10,6 +10,66 @@ grant select (id, shop_id, courier_id, zone_id, dropoff_location, dropoff_addres
               delivery_fee_egp, note, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at)
   on public.orders to authenticated;
 
+-- These two return the whole order to the courier, so they leave the code out.
+create or replace function public.accept_order(p_order uuid) returns public.orders
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_courier public.couriers;
+  v_order public.orders;
+begin
+  select * into v_courier from public.couriers where id = auth.uid();
+  if not found then
+    raise exception 'not_a_courier_account' using errcode = '42501';
+  end if;
+  if v_courier.status <> 'approved' then
+    raise exception 'courier_not_approved' using errcode = 'P0001';
+  end if;
+  if not public.courier_has_day_pass(v_courier.id) then
+    raise exception 'day_pass_required' using errcode = 'P0001';
+  end if;
+  if not v_courier.is_available then
+    raise exception 'courier_not_available' using errcode = 'P0001';
+  end if;
+
+  update public.orders
+     set status = 'accepted', courier_id = v_courier.id, accepted_at = now()
+   where id = p_order and status = 'requested' and zone_id = v_courier.zone_id
+  returning * into v_order;
+
+  if not found then
+    if exists (select 1 from public.orders where id = p_order and zone_id = v_courier.zone_id) then
+      raise exception 'order_already_taken' using errcode = 'P0001';
+    end if;
+    raise exception 'order_not_found' using errcode = 'P0002';
+  end if;
+  v_order.track_token := null;
+  return v_order;
+end $$;
+
+create or replace function public.advance_order(p_order uuid, p_status public.order_status) returns public.orders
+language plpgsql security definer set search_path = '' as $$
+declare v_order public.orders;
+begin
+  update public.orders
+     set status = p_status,
+         picked_up_at = case when p_status = 'picked_up' then now() else picked_up_at end,
+         delivered_at = case when p_status = 'delivered' then now() else delivered_at end
+   where id = p_order
+     and courier_id = auth.uid()
+     and ((status = 'accepted' and p_status = 'picked_up')
+       or (status = 'picked_up' and p_status = 'delivered'))
+  returning * into v_order;
+
+  if not found then
+    if not exists (select 1 from public.orders where id = p_order and courier_id = auth.uid()) then
+      raise exception 'order_not_found' using errcode = 'P0002';
+    end if;
+    raise exception 'invalid_status_transition' using errcode = 'P0001';
+  end if;
+  v_order.track_token := null;
+  return v_order;
+end $$;
+
 -- ------------------------------------------------------ rescuing an order
 -- The shop (or an admin) may cancel until pick-up. After it, only an admin can.
 create or replace function public.cancel_order(p_order uuid) returns public.orders

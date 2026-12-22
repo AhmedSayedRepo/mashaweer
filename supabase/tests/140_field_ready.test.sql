@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(44);
 select tests.seed_world();
 
 -- Records what would be pushed, instead of sending it.
@@ -75,8 +75,8 @@ select is((select count(*)::int from public.order_events where order_id = tests.
 
 insert into tests.ids values ('o2', tests.place_order());
 select tests.login_as(tests.id('c1'));
-select public.accept_order(tests.id('o2'));
-select public.advance_order(tests.id('o2'), 'picked_up');
+select is((public.accept_order(tests.id('o2'))).track_token, null, 'accepting an order does not hand over the tracking code');
+select is((public.advance_order(tests.id('o2'), 'picked_up')).track_token, null, 'nor does moving it on');
 select tests.logout();
 select tests.login_as(tests.id('shop_owner'));
 select throws_ok(format('select public.cancel_order(%L)', tests.id('o2')), 'P0001', 'order_cannot_be_cancelled', 'the shop still cannot cancel after pick-up');
