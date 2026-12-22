@@ -3,7 +3,7 @@
 import { cairoToday } from '@mashaweer/shared';
 import { useActionState, useId, useState } from 'react';
 import { formatDate } from '@/lib/format';
-import { assignOrder, recordDayPass, recordSubscription, type ActionState } from './actions';
+import { assignOrder, closeOrder, reassignOrder, recordDayPass, recordSubscription, type ActionState } from './actions';
 
 const METHODS = [
   ['cash', 'كاش'],
@@ -195,9 +195,16 @@ export function DayPassForm({ courierId, courierName }: { courierId: string; cou
 
 export type CourierOption = { id: string; label: string; hint?: string };
 
-/** Picks a courier for an order nobody accepted. Options come sorted, best first. */
-export function AssignForm({ orderId, options }: { orderId: string; options: CourierOption[] }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(assignOrder.bind(null, orderId), {});
+/**
+ * Picks a courier for an order nobody accepted, or with `from`, moves it from that courier to
+ * another one. Options come sorted, best first.
+ */
+export function AssignForm({ orderId, options: all, from }: { orderId: string; options: CourierOption[]; from?: string }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(
+    from ? reassignOrder.bind(null, orderId, from) : assignOrder.bind(null, orderId),
+    {},
+  );
+  const options = all.filter((o) => o.id !== from);
   const id = useId();
   if (!options.length) return <p className="muted assign-empty">مفيش طيارين مفعّلين تديهم الأوردر.</p>;
   return (
@@ -213,7 +220,25 @@ export function AssignForm({ orderId, options }: { orderId: string; options: Cou
         ))}
       </select>
       <button className="btn btn-primary btn-sm" disabled={pending}>
-        {pending ? 'بيتسجّل…' : 'اديله الأوردر'}
+        {pending ? 'بيتسجّل…' : from ? 'حوّله له' : 'اديله الأوردر'}
+      </button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+/** For an order that is with a courier: record that it arrived (after pick-up), or cancel it. */
+export function CloseOrderForm({ orderId, pickedUp }: { orderId: string; pickedUp: boolean }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(closeOrder.bind(null, orderId), {});
+  return (
+    <form action={action} className="assign-form">
+      {pickedUp && (
+        <button className="btn btn-quiet btn-sm" name="how" value="done" disabled={pending}>
+          اتأكدت إنه اتسلّم
+        </button>
+      )}
+      <button className="btn btn-quiet btn-sm" name="how" value="cancel" disabled={pending}>
+        الغي الأوردر
       </button>
       <Feedback state={state} />
     </form>

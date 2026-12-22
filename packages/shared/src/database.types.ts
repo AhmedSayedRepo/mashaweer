@@ -736,6 +736,33 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_complete_order: {
+        Args: { p_order: string };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          track_token: string;
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
+      };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
         Returns: {
@@ -782,6 +809,33 @@ export type Database = {
           shop_name: string;
           status: Database['public']['Enums']['order_status'];
         }[];
+      };
+      admin_reassign_order: {
+        Args: { p_from: string; p_order: string; p_to: string };
+        Returns: {
+          accepted_at: string | null;
+          cancelled_at: string | null;
+          courier_id: string | null;
+          delivered_at: string | null;
+          delivery_fee_egp: number;
+          dropoff_address: string;
+          dropoff_location: unknown;
+          id: string;
+          note: string;
+          order_value_egp: number;
+          picked_up_at: string | null;
+          requested_at: string;
+          shop_id: string;
+          status: Database['public']['Enums']['order_status'];
+          track_token: string;
+          zone_id: string;
+        };
+        SetofOptions: {
+          from: '*';
+          to: 'orders';
+          isOneToOne: true;
+          isSetofReturn: false;
+        };
       };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_set_courier_status: {
@@ -965,6 +1019,13 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
+      my_day_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          delivered: number;
+          fees_egp: number;
+        }[];
+      };
       my_shop_location: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1149,6 +1210,7 @@ export type Database = {
         };
       };
       safe_timestamptz: { Args: { p: string }; Returns: string };
+      save_my_locations: { Args: { p_points: Json }; Returns: number };
       send_push: {
         Args: { p_body: string; p_data: Json; p_title: string; p_tokens: string[] };
         Returns: undefined;
@@ -1258,6 +1320,7 @@ export type Database = {
         Args: { p_address: string; p_customer: string; p_lat?: number; p_lng?: number; p_name: string };
         Returns: undefined;
       };
+      user_push_tokens: { Args: { p_user: string }; Returns: string[] };
     };
     Enums: {
       courier_status: 'pending' | 'approved' | 'suspended';

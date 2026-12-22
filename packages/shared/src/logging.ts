@@ -69,7 +69,7 @@ const SLOW_MS = 5000;
 /** Functions that only read, called again and again to keep a screen fresh. */
 const READ_FUNCTIONS = /^(my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$)|_board$/;
 /** The courier's position, sent every 15 seconds. */
-const FREQUENT_WRITES = /^update_my_location$/;
+const FREQUENT_WRITES = /^(update|save)_my_locations?$/;
 
 /** /rest/v1/rpc/accept_order -> api.accept_order. Null for calls we must not log (the log call itself). */
 export function requestName(url: string): { event: string; rpc?: string } | null {
@@ -211,6 +211,8 @@ const EVENT_AR: Record<string, string> = {
   'location.started': 'التتبع بدأ',
   'location.denied': 'رفض إذن الموقع',
   'location.no_background': 'من غير إذن الموقع في الخلفية',
+  'location.rate_failed': 'سرعة التتبع ما اتغيرتش',
+  'error.open_battery': 'إعدادات البطارية ما فتحتش',
   'location.failed': 'الموقع ما اتحددش',
   'location.background_failed': 'التتبع في الخلفية ما اشتغلش',
   'location.not_sent': 'الموقع ما اتبعتش',
@@ -239,6 +241,10 @@ const EVENT_AR: Record<string, string> = {
   'api.delete_shop_customer': 'مسح عميل',
   'api.set_my_courier_doc': 'حفظ ورق الطيار',
   'api.admin_assign_order': 'إسناد أوردر لطيار',
+  'api.admin_reassign_order': 'تحويل أوردر لطيار تاني',
+  'api.admin_complete_order': 'تسجيل أوردر إنه اتسلّم',
+  'api.save_my_locations': 'إرسال أماكن اتحفظت من غير نت',
+  'api.unregister_push_token': 'وقف الإشعارات على الموبايل',
   'api.admin_set_shop_status': 'تغيير حالة محل',
   'api.admin_set_courier_status': 'تغيير حالة طيار',
   'api.admin_set_user_role': 'تغيير نوع حساب',

@@ -117,6 +117,30 @@ export function TodayScreen({
           </Section>
         ) : null}
 
+        {v.lost.length > 0 ? (
+          <Section
+            title="أوردرات طيارها مختفي من 5 دقايق"
+            count={v.lost.length}
+            tone="bad"
+            hint="موبايله مش بيبعت مكانه: ممكن يكون فصل، أو من غير نت. كلّمه الأول."
+          >
+            {v.lost.map((o) => (
+              <Row
+                key={o.id}
+                testID="lost-order"
+                title={o.shops?.name ?? 'محل'}
+                badge={<Badge tone="bad">{o.status === 'picked_up' ? 'الأوردر معاه' : 'رايح يستلم'}</Badge>}
+                lines={[o.couriers ? courierName(o.couriers) : null, o.dropoff_address]}
+                meta={<PhoneLink value={o.couriers?.profiles?.phone} />}
+                onPress={() => open.order(o.id)}
+                actions={
+                  <Btn small icon="swap-horizontal" title="حوّله لطيار تاني" onPress={() => setAssignFor(o)} />
+                }
+              />
+            ))}
+          </Section>
+        ) : null}
+
         {v.stale.length > 0 ? (
           <Section
             title="أوردرات محدش قبلها من 3 دقايق"
@@ -314,7 +338,7 @@ export function TodayScreen({
       />
       <AssignSheet
         key={`assign-${assignFor?.id ?? ''}`}
-        order={assignFor && { id: assignFor.id, title: assignFor.shops?.name ?? '' }}
+        order={assignFor && { id: assignFor.id, title: assignFor.shops?.name ?? '', from: assignFor.courier_id }}
         options={courierOptions(net)}
         open={!!assignFor}
         onClose={() => setAssignFor(null)}

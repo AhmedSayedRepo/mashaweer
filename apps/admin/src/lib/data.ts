@@ -16,7 +16,7 @@ export async function loadNetwork(supabase: Client) {
     supabase
       .from('orders')
       .select(
-        'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, shops(name), couriers(plate_number, profiles(full_name, phone))',
+        'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))',
       )
       .order('requested_at', { ascending: false })
       .limit(200),
@@ -133,7 +133,7 @@ function nextDay(day: string) {
 }
 
 const ORDER_COLUMNS =
-  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, shops(name), couriers(plate_number, profiles(full_name, phone))';
+  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
 
 /** One courier with their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {

@@ -7,7 +7,7 @@ import { cairoToday, errorMessageAr, type AdminReport, type Database, type Enums
  */
 
 const ORDER_COLUMNS =
-  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, profiles(phone)), couriers(plate_number, profiles(full_name, phone))';
+  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, profiles(phone)), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
 
 export async function loadNetwork() {
   const supabase = getSupabase();
@@ -211,6 +211,18 @@ export async function recordDayPass(p: {
 
 export async function assignOrder(orderId: string, courierId: string): Result {
   const { error } = await getSupabase().rpc('admin_assign_order', { p_order: orderId, p_courier: courierId });
+  return fail(error);
+}
+
+/** `from` is the courier the admin saw on the order: if it changed meanwhile, nothing happens. */
+export async function reassignOrder(orderId: string, from: string, to: string): Result {
+  const { error } = await getSupabase().rpc('admin_reassign_order', { p_order: orderId, p_from: from, p_to: to });
+  return fail(error);
+}
+
+/** Closes an order the courier delivered but could not record. */
+export async function completeOrder(orderId: string): Result {
+  const { error } = await getSupabase().rpc('admin_complete_order', { p_order: orderId });
   return fail(error);
 }
 

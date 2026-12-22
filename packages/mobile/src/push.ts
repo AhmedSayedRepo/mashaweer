@@ -4,6 +4,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
 import { logError, logEvent } from './log';
+import { savePushToken } from './push-token';
 import { getSupabase } from './supabase';
 
 Notifications.setNotificationHandler({
@@ -40,7 +41,10 @@ export async function registerForPush(): Promise<boolean> {
     const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     const { error } = await getSupabase().rpc('register_push_token', { p_token: token });
-    if (!error) logEvent('info', 'push.ready');
+    if (!error) {
+      await savePushToken(token);
+      logEvent('info', 'push.ready');
+    }
     return !error;
   } catch (e) {
     logError('push.failed', e, undefined, 'warn');

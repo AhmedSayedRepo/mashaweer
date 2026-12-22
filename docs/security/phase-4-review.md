@@ -35,6 +35,16 @@ execute, and the pgTAP suite (12 files, 166 tests, plus the accept race test).
 
 Tests: `supabase/tests/120_security_hardening.test.sql`.
 
+## Fixed before the street trial (migration `20261222001400_field_ready.sql`)
+
+| # | Finding | Severity | Fix |
+|---|---|---|---|
+| F1 | A courier in the zone could read an open order's `track_token` and follow it later through the public tracking page | Medium | The column is no longer readable; the shop gets the link from `shop_order_share()` |
+| F2 | Signing out left the phone's push token on the account | Low | `signOut()` calls `unregister_push_token` first |
+| F3 | `purge_old_location_pings()` was never called, so location trails were kept forever | Privacy | Runs when the admin records a day pass |
+
+Tests: `supabase/tests/140_field_ready.test.sql`.
+
 ## Accepted for now (decide before launch)
 
 1. **A shop keeps seeing couriers who delivered for it.** `couriers_of_my_orders` and
@@ -42,8 +52,8 @@ Tests: `supabase/tests/120_security_hardening.test.sql`.
    phone and plate (and the storage paths of their ID photos, which it cannot open). Useful
    for complaints; could be limited to 7 days.
 2. **A suspended courier can still finish orders in hand** (`advance_order` does not check
-   status). Kept on purpose: blocking it would strand the order, and the admin can only reassign
-   orders that are still `requested`.
+   status). Kept on purpose: blocking it would strand the order. The admin can move the order to
+   another courier with `admin_reassign_order`.
 3. **`send-whatsapp` Edge Function has no JWT check.** It is called by `pg_net` from the
    database. It only sends a row that is still `pending`, once, so a caller can at worst send a
    queued message a little early. Could add a shared secret header.

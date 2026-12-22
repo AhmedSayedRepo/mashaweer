@@ -1,14 +1,19 @@
-import { cairoToday, isStaleOrder } from '@mashaweer/shared';
-import type { Network } from './data';
+import { cairoToday, isLostCourier, isStaleOrder } from '@mashaweer/shared';
+import type { Network, Order } from './data';
 import { subscriptionView } from './format';
 
 export const OPEN_STATUSES = ['requested', 'accepted', 'picked_up'] as const;
 export const isOpen = (status: string) => (OPEN_STATUSES as readonly string[]).includes(status);
 
+/** An order whose courier's phone went silent (see isLostCourier). */
+export const hasLostCourier = (o: Order, now: number) =>
+  isLostCourier(o, o.couriers?.courier_locations?.updated_at, now);
+
 /** Everything on the Today screen: headline numbers and what needs the admin now. */
 export function todayView(net: Network, now: number) {
   const { shops, couriers, today, latestSub, paidToday, unregistered } = net;
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
+  const lost = net.orders.filter((o) => hasLostCourier(o, now));
   const openOrders = net.orders.filter((o) => isOpen(o.status));
   const pendingShops = shops.filter((s) => s.status === 'pending');
   const pendingCouriers = couriers.filter((c) => c.status === 'pending');
@@ -24,6 +29,7 @@ export function todayView(net: Network, now: number) {
 
   return {
     stale,
+    lost,
     openOrders,
     pendingShops,
     pendingCouriers,
@@ -36,6 +42,7 @@ export function todayView(net: Network, now: number) {
     deliveredToday,
     attention:
       stale.length +
+      lost.length +
       pendingShops.length +
       pendingCouriers.length +
       subsDue.length +

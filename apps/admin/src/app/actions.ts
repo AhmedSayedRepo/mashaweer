@@ -104,6 +104,29 @@ export async function assignOrder(orderId: string, _prev: ActionState, form: For
   return { ok: 'الأوردر اتسجّل على الطيار.' };
 }
 
+/** Moves an order from the courier the admin saw on it to another one (see admin_reassign_order). */
+export async function reassignOrder(orderId: string, fromCourier: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const courierId = String(form.get('courier_id') ?? '');
+  if (!courierId) return { error: 'اختار الطيار.' };
+  const { error } = await supabase.rpc('admin_reassign_order', { p_order: orderId, p_from: fromCourier, p_to: courierId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return { ok: 'الأوردر اتحوّل للطيار الجديد.' };
+}
+
+/** Closes an order the courier delivered but could not record: 'done', or gives up on it: 'cancel'. */
+export async function closeOrder(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } =
+    form.get('how') === 'done'
+      ? await supabase.rpc('admin_complete_order', { p_order: orderId })
+      : await supabase.rpc('cancel_order', { p_order: orderId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتسجّل.' };
+}
+
 /** An error in the admin's own browser (see components/error-report.tsx). */
 export async function reportBrowserError(error: { message: string; stack?: string }, path: string) {
   const { supabase, isAdmin } = await requireAdmin();

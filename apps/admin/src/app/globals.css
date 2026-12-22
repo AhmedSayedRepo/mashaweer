@@ -1309,6 +1309,10 @@ select:focus-visible {
   grid-column: 1 / -1;
 }
 
+.inline-panel > .assign-form {
+  margin-block-start: var(--space-3);
+}
+
 .assign-form {
   display: flex;
   flex-wrap: wrap;

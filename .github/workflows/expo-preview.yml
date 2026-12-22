@@ -6,7 +6,9 @@ name: Expo preview (open in Expo Go)
 
 on:
   workflow_dispatch:
+  # Testers' phones follow this channel, so a branch must not replace what they have.
   push:
+    branches: [main]
     paths:
       - 'apps/shop/**'
       - 'apps/courier/**'

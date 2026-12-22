@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isStaleOrder, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -67,5 +67,24 @@ describe('distanceMeters', () => {
     const d = distanceMeters({ lat: 29.976, lng: 31.085 }, { lat: 29.985, lng: 31.085 });
     expect(Math.round(d / 10) * 10).toBe(1000);
     expect(distanceMeters({ lat: 1, lng: 1 }, { lat: 1, lng: 1 })).toBe(0);
+  });
+});
+
+describe('isLostCourier', () => {
+  const now = Date.parse('2026-12-22T12:00:00Z');
+  const at = (min: number) => new Date(now - min * 60_000).toISOString();
+
+  it('flags a courier with an order whose last position is over 5 minutes old', () => {
+    expect(isLostCourier({ status: 'picked_up', accepted_at: at(30) }, at(6), now)).toBe(true);
+    expect(isLostCourier({ status: 'accepted', accepted_at: at(30) }, at(4), now)).toBe(false);
+  });
+  it('gives a courier who just got the order 5 minutes to show up', () => {
+    expect(isLostCourier({ status: 'accepted', accepted_at: at(2) }, at(60), now)).toBe(false);
+    expect(isLostCourier({ status: 'accepted', accepted_at: at(2) }, null, now)).toBe(false);
+    expect(isLostCourier({ status: 'accepted', accepted_at: at(6) }, null, now)).toBe(true);
+  });
+  it('only looks at orders a courier is carrying', () => {
+    for (const status of ['requested', 'delivered', 'cancelled'] as const)
+      expect(isLostCourier({ status, accepted_at: at(60) }, at(60), now)).toBe(false);
   });
 });
