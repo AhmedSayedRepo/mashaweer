@@ -33,7 +33,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, su
     <Screen sign={{ title: 'اطلب طيار', onBack }}>
       <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       <Panel title="العميل">
-        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="اكتب الرقم، ولو العميل محفوظ هيظهر تحت" keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو العميل محفوظ عندك، هيظهر تحت أول ما تكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         <Field label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestions}
         <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
@@ -49,7 +49,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, su
         ) : null}
         <Field
           label="أو الصق لوكيشن العميل"
-          placeholder="لينك جوجل ماب أو الإحداثيات"
+          placeholder="لينك جوجل ماب"
           ltr
           value={form.location}
           onChangeText={(v) => onChange({ location: v })}

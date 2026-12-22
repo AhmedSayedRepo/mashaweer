@@ -6,6 +6,7 @@ import { AskSheetHost } from './AskSheet';
 import { logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 import { cameBack, lookForUpdate, markOpened, startUpdate, startUpdateIfFree } from './updates';
+import { Label } from './ui';
 import { WhatsNew } from './WhatsNew';
 
 /**
@@ -66,7 +67,7 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
           onPress={logged('حدّث دلوقتي', start)}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
         >
-          {state === 'starting' ? <ActivityIndicator color={colors.sign} /> : <Text style={styles.buttonText}>حدّث دلوقتي</Text>}
+          {state === 'starting' ? <ActivityIndicator color={colors.sign} /> : <Label style={styles.buttonText}>حدّث دلوقتي</Label>}
         </Pressable>
       </View>
     </SafeAreaView>
@@ -87,5 +88,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  buttonText: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.sign },
+  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.sign },
 });
