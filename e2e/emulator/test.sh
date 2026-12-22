@@ -16,7 +16,7 @@ finish() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
   adb shell cat /sdcard/ui.xml 2>/dev/null | grep -oE '(text|resource-id|content-desc|package)="[^"]+"' | sort -u | head -60 || true
   echo "--- crashes"; adb logcat -d -b crash 2>/dev/null | tail -40 || true
-  echo "--- the app"; grep -E 'ReactNative|mashaweer|expo|ANR in|SoLoader|FATAL' "$out/logcat.txt" | tail -80 || true
+  echo "--- the app"; grep -E 'ReactNative|mashaweer|expo|ANR in|SoLoader|FATAL' "$out/logcat.txt" | grep -v ' Maestro ' | tail -60 || true
 }
 trap finish EXIT
 

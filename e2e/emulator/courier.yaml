@@ -45,15 +45,19 @@ appId: com.mashaweer.courier
     id: plate-input
 - inputText: '123'
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: zone-.*
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.courier
+      ID: zone-.*
 - tapOn:
     id: zone-.*
     index: 0
-- scrollUntilVisible:
-    element:
-      id: register-submit
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.courier
+      ID: register-submit
 - tapOn:
     id: register-submit
 - extendedWaitUntil:

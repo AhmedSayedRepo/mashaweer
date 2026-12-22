@@ -44,27 +44,35 @@ appId: com.mashaweer.shop
     id: shop-name
 - inputText: Test pharmacy
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: shop-address
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.shop
+      ID: shop-address
 - tapOn:
     id: shop-address
 - inputText: Street 3
 - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: use-location
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.shop
+      ID: use-location
 - tapOn:
     id: use-location
-- scrollUntilVisible:
-    element:
-      id: zone-.*
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.shop
+      ID: zone-.*
 - tapOn:
     id: zone-.*
     index: 0
-- scrollUntilVisible:
-    element:
-      id: register-submit
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.shop
+      ID: register-submit
 - tapOn:
     id: register-submit
     retryTapIfNoChange: true
