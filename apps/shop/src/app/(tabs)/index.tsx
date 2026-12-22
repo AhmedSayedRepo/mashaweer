@@ -34,7 +34,8 @@ export default function Home() {
     setSharing(null);
     const row = data?.[0];
     if (err || !row?.customer_phone) return setError(err ? errorMessageAr(err) : 'مفيش رقم للعميل في الأوردر ده.');
-    Linking.openURL(whatsAppLink(row.customer_phone, trackMessageAr(row))).catch(() => setError('واتساب مش متسطّب على الموبايل ده.'));
+    const code = orders?.find((o) => o.id === id)?.delivery_code;
+    Linking.openURL(whatsAppLink(row.customer_phone, trackMessageAr({ ...row, delivery_code: code }))).catch(() => setError('واتساب مش متسطّب على الموبايل ده.'));
   }
 
   const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;

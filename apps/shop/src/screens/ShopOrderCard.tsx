@@ -50,7 +50,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : null}
         {order.delivery_code ? (
           <Text testID={`code-${order.id}`} style={styles.meta}>
-            كود التسليم <Text style={styles.code}>{order.delivery_code}</Text> · العميل بيقوله للطيار، وظاهرله في لينك المتابعة
+            كود التسليم <Text style={styles.code}>{order.delivery_code}</Text> · ابعته للعميل من «لينك للعميل»، وهو بيقوله للطيار لما يستلم
           </Text>
         ) : null}
       </Pressable>

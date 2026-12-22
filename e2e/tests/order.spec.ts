@@ -166,6 +166,7 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await expect(customer.locator('#title')).toHaveText('الطيار رايح يستلم طلبك');
   const code = await customer.locator('#code').innerText();
   expect(code).toMatch(/^\d{4}$/);
+  await expect(customer.locator('#codeCard')).toBeVisible();
   await expect(shop.getByTestId(`code-${id}`)).toContainText(code);
   await shot(shop, 'shop-order');
   await shot(customer, 'customer');
@@ -180,6 +181,9 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await courier.getByTestId('advance-order').click();
   await expect(courier.getByTestId('day-summary')).toContainText('وصّلت 1 أوردر');
   await expect(customer.locator('#title')).toHaveText('طلبك وصل');
+  // Without a code to give, nothing on the page talks about one.
+  await expect(customer.locator('#codeCard')).toBeHidden();
+  await expect(customer.locator('#riderCard')).toBeHidden();
   await customer.close();
 });
 

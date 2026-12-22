@@ -56,6 +56,10 @@ describe('trackMessageAr', () => {
   it('works without names', () => {
     expect(trackMessageAr({ ...base, status: 'requested', customer_name: '', courier_name: null })).toMatch(/^أهلاً بحضرتك، طلبك من صيدلية الهرم بيتجهّز\./);
   });
+  it('gives the customer the delivery code when the order has one', () => {
+    expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: '4071' })).toContain('\nكود التسليم: 4071. قوله للطيار لما تستلم الطلب، مش قبل كده.');
+    expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: null })).not.toContain('كود');
+  });
   it('builds a wa.me link without the plus', () => {
     expect(whatsAppLink('+201234567890', 'a b')).toBe('https://wa.me/201234567890?text=a%20b');
   });
