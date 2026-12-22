@@ -38,7 +38,7 @@ export function ShopRegister({ form, onChange, located, locating, onLocate, zone
         <Field
           testID="shop-category"
           label="نوع النشاط"
-          placeholder="صيدلية، سوبر ماركت، مطعم..."
+          placeholder="صيدلية، مطعم..."
           value={form.category}
           onChangeText={(category) => onChange({ category })}
         />

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDate } from './format';
 import { appName, appVersion, logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
-import { Panel } from './ui';
+import { Label, Panel } from './ui';
 import { releaseNotes, whatsNew, type Seen } from './whats-new';
 
 const KEY = 'mashaweer-seen-version';
@@ -57,14 +57,12 @@ export function WhatsNew() {
           التطبيق اتحدّث لآخر نسخة
         </Text>
         <Pressable testID="whats-new-ok" accessibilityRole="button" onPress={logged('تمام، الجديد', close)} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
-          <Text style={styles.buttonText}>تمام</Text>
+          <Label style={styles.buttonText}>تمام</Label>
         </Pressable>
       </View>
-      {items.length ? (
-        <View style={styles.list}>
-          <Items items={items.slice(0, 5)} color={colors.onSign} />
-        </View>
-      ) : null}
+      <View style={styles.list}>
+        <Items items={items.slice(0, 5)} color={colors.onSign} />
+      </View>
     </SafeAreaView>
   );
 }
@@ -98,7 +96,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   title: { flex: 1, fontFamily: font.bold, fontSize: fontSize.md, lineHeight: 24, color: colors.onSign },
   button: { minHeight: touch, minWidth: 80, paddingHorizontal: space[4], borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  buttonText: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.success },
+  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.success },
   list: { paddingHorizontal: space[4], paddingBottom: space[3] },
   item: { flexDirection: 'row', gap: space[2] },
   itemText: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 24 },

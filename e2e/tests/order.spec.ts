@@ -60,6 +60,20 @@ async function shot(page: Page, name: string) {
   if (process.env.SHOTS) await page.screenshot({ path: `.work/shots/${name}.png`, fullPage: true });
 }
 
+/** The word in a button has room beside it: Android draws it a little wider than it measured, and drops what doesn't fit. */
+async function expectRoomForLabel(page: Page, testId: string) {
+  const room = await page.getByTestId(testId).evaluate((button) => {
+    const range = document.createRange();
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    let text = walker.nextNode()!;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) text = n;
+    range.setStart(text, 0);
+    range.setEnd(text, text.textContent!.trimEnd().length);
+    return text.parentElement!.getBoundingClientRect().width - range.getBoundingClientRect().width;
+  });
+  expect(room).toBeGreaterThan(2);
+}
+
 async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
@@ -72,6 +86,8 @@ test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
   await expect(shop.getByTestId('whats-new')).toContainText('ضيف موظفين');
+  await expectRoomForLabel(shop, 'whats-new-ok');
+  await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
   await shop.getByTestId('whats-new-ok').click();
   await expect(shop.getByTestId('whats-new')).toHaveCount(0);

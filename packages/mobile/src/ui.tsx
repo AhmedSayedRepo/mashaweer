@@ -14,12 +14,26 @@ import {
   View,
   type StyleProp,
   type TextInputProps,
+  type TextProps,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent, logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 import { useHoldUpdate } from './updates';
+
+/**
+ * A word or two in a box of their own size: a button, a pill, a sign. Some Android phones draw text
+ * a little wider than they measured it; the last letters then fall to a second line that nobody
+ * sees ("تمام" became "تما"). The space at the end leaves them room.
+ */
+export function Label({ children, ...props }: Omit<TextProps, 'children'> & { children: string }) {
+  return (
+    <Text textBreakStrategy="simple" {...props}>
+      {`${children} `}
+    </Text>
+  );
+}
 
 /* ---------- Icons ---------- */
 
@@ -80,7 +94,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
             style={({ pressed }) => [styles.signAction, pressed && styles.signPressed]}
           >
             {action.icon ? <Icon name={action.icon} color={colors.onSign} size={20} /> : null}
-            <Text style={styles.signActionText}>{action.label}</Text>
+            <Label style={styles.signActionText}>{action.label}</Label>
           </Pressable>
         ) : null}
       </View>
@@ -231,7 +245,7 @@ export function InfoRow({ label, children, testID }: { label: string; children: 
 export function ZoneSign({ name, size = 'md' }: { name: string; size?: 'md' | 'lg' }) {
   return (
     <View style={[styles.zoneSign, size === 'lg' && styles.zoneSignLg]}>
-      <Text style={[styles.zoneSignText, size === 'lg' && { fontSize: fontSize.xl }]}>{name}</Text>
+      <Label style={[styles.zoneSignText, size === 'lg' && { fontSize: fontSize.xl }]}>{name}</Label>
     </View>
   );
 }
@@ -320,11 +334,11 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={styles.buttonInner}>
+        <View style={[styles.buttonInner, !icon && styles.buttonInnerWide]}>
           {icon ? <Icon name={icon} color={fg} size={20} /> : null}
-          <Text numberOfLines={1} style={[styles.buttonText, { color: fg }]}>
+          <Label numberOfLines={1} style={[styles.buttonText, !icon && styles.buttonTextWide, { color: fg }]}>
             {title}
-          </Text>
+          </Label>
         </View>
       )}
     </Pressable>
@@ -368,9 +382,9 @@ export function Action({
       <View style={[styles.actionIcon, { backgroundColor: bg }]}>
         {loading ? <ActivityIndicator color={fg} /> : <Icon name={icon} color={fg} size={22} />}
       </View>
-      <Text numberOfLines={1} style={[styles.actionLabel, tone === 'danger' && { color: colors.danger }]}>
+      <Label numberOfLines={1} style={[styles.actionLabel, tone === 'danger' && { color: colors.danger }]}>
         {label}
-      </Text>
+      </Label>
     </Pressable>
   );
 }
@@ -434,7 +448,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
       </Text>
       {action ? (
         <Pressable accessibilityRole="button" onPress={logged(action.label, action.onPress)} hitSlop={8}>
-          <Text style={styles.sectionAction}>{action.label}</Text>
+          <Label style={styles.sectionAction}>{action.label}</Label>
         </Pressable>
       ) : null}
     </View>
@@ -463,9 +477,9 @@ export function Pill({ label, tone = 'info', testID }: { label: string; tone?: T
   const t = tone === 'neutral' ? { fg: colors.muted, bg: colors.ground } : TONE[tone];
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]}>
-      <Text testID={testID} style={[styles.pillText, { color: t.fg }]}>
+      <Label testID={testID} style={[styles.pillText, { color: t.fg }]}>
         {label}
-      </Text>
+      </Label>
     </View>
   );
 }
@@ -599,9 +613,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  buttonInnerWide: { alignSelf: 'stretch' },
   buttonSecondary: { backgroundColor: colors.signTint },
   buttonQuiet: { backgroundColor: 'transparent', minHeight: touch },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
+  buttonTextWide: { flex: 1, textAlign: 'center' },
 
   actions: { flexDirection: 'row', gap: space[2] },
   action: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },

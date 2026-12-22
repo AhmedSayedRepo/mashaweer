@@ -35,36 +35,39 @@ function MapOff({ children }: { children: ReactNode }) {
 }
 
 const toLatLng = (p: Point): LatLng => ({ latitude: p.lat, longitude: p.lng });
-// About 1.5 km across: a few streets around the shop.
-const NEAR = { latitudeDelta: 0.015, longitudeDelta: 0.015 };
+// About 700 m across: close enough for Google to write the names of small streets.
+const NEAR = { latitudeDelta: 0.007, longitudeDelta: 0.007 };
 
 export const PIN = { shop: colors.sign, customer: '#C0392B', courier: colors.sign } as const;
 
 /**
- * A quiet map: pale ground, white streets, grey labels, no shop and business icons. Our own markers
- * are the only strong colour on it. (Google Maps styling; Apple Maps on iOS ignores it.)
+ * Streets that can be read at a glance in the sun: white on a mid grey ground with a clear edge, main
+ * roads yellow, dark street names. No shop and business icons, so our markers stand out.
+ * (Google Maps styling; Apple Maps on iOS ignores it.)
  */
 export const MAP_STYLE: MapStyleElement[] = [
-  { elementType: 'geometry', stylers: [{ color: '#EEF2F3' }] },
+  { elementType: 'geometry', stylers: [{ color: '#DDE4E7' }] },
   { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#5E6E74' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#F5F8F9' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#2F3E44' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#FFFFFF' }] },
   { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
   { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#DCEBDD' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
-  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#DCE4E7' }] },
-  { featureType: 'road.arterial', elementType: 'labels.text.fill', stylers: [{ color: '#6B7B81' }] },
-  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#FBFCFC' }] },
-  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#C9D5DA' }] },
-  { featureType: 'road.local', elementType: 'labels.text.fill', stylers: [{ color: '#8A989D' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#C3DFC6' }] },
+  { featureType: 'road', elementType: 'geometry.fill', stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#A9B8BE' }] },
+  { featureType: 'road', elementType: 'labels.text', stylers: [{ visibility: 'on' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.fill', stylers: [{ color: '#FFEDB3' }] },
+  { featureType: 'road.arterial', elementType: 'geometry.stroke', stylers: [{ color: '#D9B95C' }] },
+  { featureType: 'road.highway', elementType: 'geometry.fill', stylers: [{ color: '#FFD66B' }] },
+  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#C99A2E' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#CFE3EA' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#A9D3E3' }] },
 ];
 
 const MAP_PROPS = {
   customMapStyle: MAP_STYLE,
   toolbarEnabled: false,
+  zoomControlEnabled: true,
   showsPointsOfInterests: false,
   showsBuildings: false,
   showsTraffic: false,
@@ -224,7 +227,7 @@ function TrackMapView({ shop, dropoff, courier, trail = [] }: TrackProps) {
   useEffect(() => {
     if (points.length > 1) {
       map.current?.fitToCoordinates(points.map(toLatLng), {
-        edgePadding: { top: 80, right: 70, bottom: 80, left: 70 },
+        edgePadding: { top: 60, right: 40, bottom: 40, left: 40 },
         animated: true,
       });
     }
