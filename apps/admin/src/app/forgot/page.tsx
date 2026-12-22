@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ForgotForm } from './form';
 
-export default async function ForgotPage({ searchParams }: PageProps<'/forgot'>) {
+export default async function ForgotPage({ searchParams }: { searchParams: Promise<{ expired?: string }> }) {
   const { expired } = await searchParams;
   return (
     <main className="center-screen">
