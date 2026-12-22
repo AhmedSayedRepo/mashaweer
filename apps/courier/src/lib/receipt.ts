@@ -1,0 +1,21 @@
+import { RECEIPTS, getSupabase, receiptFile } from '@mashaweer/mobile';
+import { errorMessageAr } from '@mashaweer/shared';
+import { getPhoto } from './photo';
+
+/**
+ * Photographs the order's receipt and adds it to the order; a second photo replaces the first.
+ * Returns an error message, or null when it worked or was cancelled.
+ */
+export async function photographReceipt(orderId: string): Promise<string | null> {
+  // The camera only: a photo from the gallery could be of any receipt. Small enough for a phone's data, and still readable.
+  const photo = await getPhoto('camera', 0.4);
+  if (photo === 'denied') return 'محتاجين إذن الكاميرا عشان تصوّر الريسيت.';
+  if (!photo) return null;
+
+  const supabase = getSupabase();
+  const { error: upErr } = await supabase.storage.from(RECEIPTS).upload(receiptFile(orderId), photo.bytes, { contentType: photo.type, upsert: true });
+  if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+
+  const { error } = await supabase.rpc('attach_order_receipt', { p_order: orderId });
+  return error ? errorMessageAr(error) : null;
+}

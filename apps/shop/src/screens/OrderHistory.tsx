@@ -3,6 +3,7 @@ import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, rel
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopMonth } from '../lib/history';
 import type { ShopOrder } from '../lib/orders';
+import { ReceiptLink } from './ReceiptLink';
 
 type Props = {
   orders: ShopOrder[] | null;
@@ -58,6 +59,7 @@ export function OrderHistory({ orders, months, failed, error, onRate, onComplain
               <Text style={styles.meta}>
                 {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
               </Text>
+              {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
               {o.courier_name || o.my_rating ? (
                 <View style={styles.after}>
                   {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}

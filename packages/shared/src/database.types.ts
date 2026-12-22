@@ -590,6 +590,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -610,6 +611,7 @@ export type Database = {
           note?: string;
           order_value_egp?: number;
           picked_up_at?: string | null;
+          receipt_at?: string | null;
           requested_at?: string;
           shop_id: string;
           status?: Database['public']['Enums']['order_status'];
@@ -629,6 +631,7 @@ export type Database = {
           note?: string;
           order_value_egp?: number;
           picked_up_at?: string | null;
+          receipt_at?: string | null;
           requested_at?: string;
           shop_id?: string;
           status?: Database['public']['Enums']['order_status'];
@@ -1101,6 +1104,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1158,6 +1162,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1186,6 +1191,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1284,6 +1290,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1410,6 +1417,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1424,6 +1432,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      attach_order_receipt: { Args: { p_order: string }; Returns: undefined };
       cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       can_see_order: { Args: { p_order: string }; Returns: boolean };
       cancel_order: {
@@ -1440,6 +1449,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1454,6 +1464,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
       change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
       courier_board: {
         Args: Record<PropertyKey, never>;
@@ -1466,6 +1477,7 @@ export type Database = {
           dropoff_address: string;
           dropoff_lat: number;
           dropoff_lng: number;
+          has_receipt: boolean;
           id: string;
           mine: boolean;
           needs_code: boolean;
@@ -1506,6 +1518,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1617,6 +1630,7 @@ export type Database = {
         Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
         Returns: boolean;
       };
+      order_receipt_file: { Args: { p_token: string }; Returns: string };
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
       phone_digits: { Args: { p_phone: string }; Returns: string };
       phone_is_taken: { Args: { p_except?: string; p_phone: string }; Returns: boolean };
@@ -1642,6 +1656,7 @@ export type Database = {
           delivery_code: string;
           dropoff_lat: number;
           dropoff_lng: number;
+          has_receipt: boolean;
           picked_up_at: string;
           requested_at: string;
           shop_lat: number;
@@ -1787,6 +1802,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1882,6 +1898,7 @@ export type Database = {
           delivery_code: string;
           delivery_fee_egp: number;
           dropoff_address: string;
+          has_receipt: boolean;
           id: string;
           my_rating: number;
           note: string;

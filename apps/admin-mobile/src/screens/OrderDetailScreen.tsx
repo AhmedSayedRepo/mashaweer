@@ -1,4 +1,4 @@
-import { colors, InfoRow } from '@mashaweer/mobile';
+import { colors, InfoRow, Receipt } from '@mashaweer/mobile';
 import {
   distanceMeters,
   formatDistanceAr,
@@ -144,6 +144,13 @@ export function OrderDetailScreen({
             </InfoRow>
             {order.order_value_egp != null ? (
               <InfoRow label="قيمة الطلب">{formatEgp(order.order_value_egp)}</InfoRow>
+            ) : null}
+            {order.receipt_at ? (
+              <Receipt orderId={order.id}>
+                {(open) => <Btn small variant="quiet" icon="receipt-outline" title="صورة الريسيت" testID="receipt" onPress={open} />}
+              </Receipt>
+            ) : order.picked_up_at ? (
+              <InfoRow label="الريسيت">ما اتصوّرش</InfoRow>
             ) : null}
           </View>
         </Section>

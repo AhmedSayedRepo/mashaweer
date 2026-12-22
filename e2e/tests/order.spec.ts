@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
 
 const SHOP = 'http://127.0.0.1:4601';
 const COURIER = 'http://127.0.0.1:4602';
@@ -90,6 +90,16 @@ async function expectRoomForLabel(page: Page, testId: string) {
     return text.parentElement!.getBoundingClientRect().width - range.getBoundingClientRect().width;
   });
   expect(room).toBeGreaterThan(2);
+}
+
+/** A photo of a paper receipt, for the tests. */
+async function drawReceipt(browser: Browser) {
+  const page = await browser.newPage({ viewport: { width: 600, height: 800 } });
+  await page.setContent(`<body dir="rtl" style="margin:0;background:#8a7a66;font:28px sans-serif"><div style="background:#fff;margin:40px 70px;padding:30px;height:640px">
+    <h2 style="text-align:center">صيدلية الاختبار</h2><p>بانادول × 2 … 90 جنيه</p><p>فيتامين سي … 60 جنيه</p><hr><b>الإجمالي … 150 جنيه</b></div>`);
+  const photo = await page.screenshot();
+  await page.close();
+  return photo;
 }
 
 async function signIn(page: Page, url: string, number: string) {
@@ -229,6 +239,39 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await admin.keyboard.press('Escape');
   await expect(admin.locator('.map-frame')).toHaveCSS('position', 'relative');
 
+  // The receipt: the courier photographs it, and everyone on the order can open it.
+  await expect(courier.getByTestId('advance-order')).toContainText('استلمت من غير ريسيت');
+  await courier.getByTestId('advance-order').scrollIntoViewIfNeeded();
+  await shot(courier, 'courier-receipt');
+  await expect(customer.locator('#receiptCard')).toBeHidden();
+  const receipt = courier.waitForEvent('filechooser');
+  await courier.getByTestId('receipt').click();
+  await (await receipt).setFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
+  await expect(courier.getByTestId('receipt-done')).toBeVisible();
+  await expect(courier.getByTestId('advance-order')).toContainText('استلمت الأوردر من المحل');
+  await courier.getByTestId('receipt-done').scrollIntoViewIfNeeded();
+  await shot(courier, 'courier-receipt-done');
+  await expect(shop.getByTestId(`receipt-${id}`)).toBeVisible();
+  await shop.getByTestId(`receipt-${id}`).scrollIntoViewIfNeeded();
+  await shot(shop, 'shop-order-receipt');
+  await shop.getByTestId(`receipt-${id}`).click();
+  await expect(shop.getByRole('button', { name: 'كبّرها في المتصفح' })).toBeVisible();
+  await expect(shop.getByTestId('receipt-photo')).toBeVisible();
+  // The photo fades in over the screen behind it.
+  await shop.waitForTimeout(500);
+  await shot(shop, 'shop-receipt');
+  await shop.getByTestId('receipt-done').click();
+  await expect(customer.locator('#receiptCard')).toBeVisible();
+  expect(await customer.locator('#receiptPhoto').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await shot(customer, 'customer-receipt');
+  await admin.goto(`${ADMIN}/orders`);
+  await shot(admin, 'orders-receipt');
+  const opened = await admin.request.get(`${ADMIN}${await admin.getByRole('link', { name: 'صورة الريسيت' }).getAttribute('href')}`);
+  expect(opened.headers()['content-type']).toBe('image/png');
+  // The address alone opens nothing.
+  expect((await fetch(`${API_URL}/storage/v1/object/public/order-receipts/${id}/receipt`)).ok).toBe(false);
+  expect((await fetch(`${API_URL}/functions/v1/order-receipt?t=${'0'.repeat(32)}`)).status).toBe(404);
+
   await courier.getByTestId('advance-order').click();
   await courier.getByTestId('delivery-code').fill(code === '0000' ? '1111' : '0000');
   await courier.getByTestId('advance-order').click();
@@ -250,6 +293,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await expect(shop.getByTestId(/^month-/)).toContainText('30');
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
+  await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
   await shot(shop, 'shop-history');
 
   await shop.getByTestId(/^complain-/).click();

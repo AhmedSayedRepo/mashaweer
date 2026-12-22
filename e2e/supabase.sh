@@ -11,7 +11,7 @@ export SUPABASE_AUTH_SMS_TWILIO_AUTH_TOKEN=not-a-token
 
 SB=(npx supabase --workdir .work/project)
 "${SB[@]}" stop --no-backup >/dev/null 2>&1 || true
-"${SB[@]}" start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor,postgres-meta >.work/start.log 2>&1 || { tail -30 .work/start.log; exit 1; }
+"${SB[@]}" start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta >.work/start.log 2>&1 || { tail -30 .work/start.log; exit 1; }
 trap '"${SB[@]}" stop --no-backup >/dev/null 2>&1 || true' EXIT
 eval "$("${SB[@]}" status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY|SECRET_KEY)=')"
 export API_URL PUBLISHABLE_KEY SECRET_KEY
