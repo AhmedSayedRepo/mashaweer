@@ -166,6 +166,9 @@ importers:
       '@expo-google-fonts/readex-pro':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo/vector-icons':
+        specifier: ^15.1.1
+        version: 15.1.1(expo-font@58.0.12)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       '@mashaweer/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
@@ -272,6 +275,9 @@ importers:
       '@expo-google-fonts/readex-pro':
         specifier: ^0.4.1
         version: 0.4.1
+      '@expo/vector-icons':
+        specifier: ^15.1.1
+        version: 15.1.1(expo-font@58.0.12)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       '@mashaweer/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
@@ -372,6 +378,9 @@ importers:
       '@expo-google-fonts/readex-pro':
         specifier: '*'
         version: 0.4.1
+      '@expo/vector-icons':
+        specifier: '*'
+        version: 15.1.1(expo-font@58.0.12)(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       '@mashaweer/shared':
         specifier: workspace:*
         version: link:../shared

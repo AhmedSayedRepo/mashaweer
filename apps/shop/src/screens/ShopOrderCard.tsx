@@ -1,14 +1,14 @@
-import { Body, Button, InfoRow, Panel, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Pill, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
 
 const TONE = {
-  requested: { fg: colors.warning, bg: colors.warningBg },
-  accepted: { fg: colors.sign, bg: colors.signTint },
-  picked_up: { fg: colors.sign, bg: colors.signTint },
-  delivered: { fg: colors.success, bg: colors.successBg },
-  cancelled: { fg: colors.muted, bg: colors.ground },
+  requested: 'warning',
+  accepted: 'info',
+  picked_up: 'info',
+  delivered: 'success',
+  cancelled: 'neutral',
 } as const;
 
 type Props = {
@@ -21,62 +21,56 @@ type Props = {
   sharing?: boolean;
 };
 
+/** One live order: where it goes, who carries it, and the few things the shop can do about it. */
 export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, onShare, sharing }: Props) {
-  const tone = TONE[order.status];
   const live = order.status === 'accepted' || order.status === 'picked_up';
+  const customer = [order.customer_name, order.customer_phone && toLocalEgyptPhone(order.customer_phone)].filter(Boolean).join(' · ');
+  const cancellable = order.status === 'requested' || order.status === 'accepted';
   return (
-    <Panel>
-      <View style={styles.top}>
-        <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-          <Text testID={`order-status-${order.id}`} style={[styles.badgeText, { color: tone.fg }]}>
-            {ORDER_STATUS_AR[order.status]}
-          </Text>
+    <View style={styles.card}>
+      <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.ground }]}>
+        <View style={styles.top}>
+          <Pill testID={`order-status-${order.id}`} label={ORDER_STATUS_AR[order.status]} tone={TONE[order.status]} />
+          <Text style={styles.meta}>{minutesAgoAr(order.requested_at)}</Text>
         </View>
-        <Body muted>{minutesAgoAr(order.requested_at)}</Body>
-      </View>
-      <Text style={styles.address}>{order.dropoff_address}</Text>
-      {order.customer_name || order.customer_phone ? (
-        <InfoRow label="العميل">
-          {[order.customer_name, order.customer_phone && toLocalEgyptPhone(order.customer_phone)].filter(Boolean).join(' · ')}
-        </InfoRow>
-      ) : null}
-      <InfoRow label="التوصيل">{formatEgp(order.delivery_fee_egp)}</InfoRow>
-
-      {order.courier_name || order.courier_phone ? (
-        <InfoRow label="الطيار">
-          {[order.courier_name || 'بدون اسم', order.courier_plate].filter(Boolean).join(' · ')}
-        </InfoRow>
-      ) : null}
-      {live && order.courier_seen_at ? <Body muted>آخر مكان للطيار {minutesAgoAr(order.courier_seen_at)}</Body> : null}
-
-      {live ? (
-        <View style={styles.row}>
-          {order.courier_phone ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="اتصل بالطيار" onPress={onCallCourier} />
-            </View>
-          ) : null}
-          <View style={styles.flex}>
-            <Button testID={`track-${order.id}`} variant="secondary" title="الطيار فين؟" onPress={onTrack} />
+        <Text style={styles.address} numberOfLines={2}>
+          {order.dropoff_address}
+        </Text>
+        <Text style={styles.meta}>{[customer, formatEgp(order.delivery_fee_egp)].filter(Boolean).join(' · ')}</Text>
+        {order.courier_name || order.courier_phone ? (
+          <View style={styles.courier}>
+            <Icon name="moped" size={18} color={colors.sign} />
+            <Text style={styles.courierText} numberOfLines={1}>
+              {[order.courier_name || 'الطيار', order.courier_plate].filter(Boolean).join(' · ')}
+              {live && order.courier_seen_at ? <Text style={styles.meta}> · آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
+            </Text>
           </View>
-        </View>
-      ) : null}
-      {order.status === 'requested' ? <Button variant="secondary" title="شوف على الخريطة" onPress={onTrack} /> : null}
-      {order.customer_phone ? (
-        <Button testID={`share-${order.id}`} variant="secondary" title="ابعت لينك التتبع للعميل (واتساب)" onPress={onShare} loading={sharing} />
-      ) : null}
-      {order.status === 'requested' || order.status === 'accepted' ? (
-        <Button variant="quiet" title="إلغاء الأوردر" onPress={onCancel} loading={busy} />
-      ) : null}
-    </Panel>
+        ) : order.status === 'requested' ? (
+          <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
+        ) : null}
+      </Pressable>
+
+      <View style={styles.actions}>
+        <Actions>
+          <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? 'الطيار فين؟' : 'الخريطة'} onPress={onTrack} />
+          {live && order.courier_phone ? <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} /> : null}
+          {order.customer_phone ? (
+            <Action testID={`share-${order.id}`} icon="whatsapp" label="لينك للعميل" tone="success" onPress={onShare} loading={sharing} />
+          ) : null}
+          {cancellable ? <Action icon="close" label="إلغاء" tone="danger" onPress={onCancel} loading={busy} /> : null}
+        </Actions>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  body: { padding: space[4], gap: space[2] },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
-  badge: { borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] },
-  badgeText: { fontFamily: font.semibold, fontSize: fontSize.sm },
-  address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
-  row: { flexDirection: 'row', gap: space[2] },
-  flex: { flex: 1 },
+  address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, lineHeight: 26 },
+  meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
+  courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
 });

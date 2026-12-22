@@ -17,79 +17,153 @@
   src:url(/fonts/readex-pro-latin-wght-normal.woff2) format('woff2-variations');
   unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 *{box-sizing:border-box}
-body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6}
-header{background:var(--color-sign);color:var(--color-on-sign);padding:14px 20px;display:flex;align-items:baseline;gap:10px}
-header b{font-size:1.25rem;letter-spacing:0}
+html,body{height:100%}
+body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+header{background:var(--color-sign);color:var(--color-on-sign);padding:12px 20px;display:flex;align-items:baseline;gap:8px}
+header b{font-size:1.25rem;font-weight:700}
 header span{color:var(--color-on-sign-muted);font-size:.875rem}
-main{max-width:640px;margin:0 auto;padding:20px;display:grid;gap:16px}
-.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:8px}
+.wrap{max-width:640px;margin:0 auto}
+.mapbox{position:relative;height:56vh;min-height:320px;max-height:560px;display:none;background:#EEF2F3}
+#map{position:absolute;inset:0}
+/* Quiet the street map so our own marks carry the colour. */
+.leaflet-tile-pane{filter:saturate(.18) brightness(1.05) contrast(.9)}
+.leaflet-container{font-family:inherit;background:#EEF2F3}
+.recenter{position:absolute;inset-inline-end:12px;bottom:36px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px rgba(16,35,43,.25);display:grid;place-items:center;cursor:pointer}
+.recenter svg{width:22px;height:22px;fill:var(--color-sign)}
+.sheet{position:relative;z-index:600;background:var(--color-ground);display:grid;gap:12px;padding:16px 16px 8px}
+.mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08)}
+.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
 h1{margin:0;font-size:1.5rem;line-height:1.3}
 .muted{color:var(--color-muted);margin:0}
-.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-.steps li{display:flex;gap:10px;align-items:center;color:var(--color-muted)}
-.steps li::before{content:'';width:12px;height:12px;border-radius:50%;border:2px solid var(--color-line-strong);flex:none}
-.steps li.done{color:var(--color-ink)}
-.steps li.done::before{background:var(--color-sign);border-color:var(--color-sign)}
-.steps li.now{color:var(--color-ink);font-weight:600}
-.steps li.now::before{border-color:var(--color-sign);box-shadow:0 0 0 4px var(--color-sign-tint)}
-#map{height:340px;border-radius:var(--radius-lg);border:1px solid var(--color-line);display:none}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign);color:var(--color-on-sign)}
-.note{border-inline-start:4px solid var(--color-warning);background:var(--color-warning-bg);padding:10px 12px;border-radius:var(--radius-sm)}
-.pin{width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
+.progress i{height:6px;border-radius:3px;background:var(--color-line)}
+.progress i.done{background:var(--color-sign)}
+.progress i.now{background:linear-gradient(90deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-size:200% 100%;animation:run 1.6s linear infinite}
+@keyframes run{from{background-position:100% 0}to{background-position:0 0}}
+.steplabel{display:flex;justify-content:space-between;font-size:.75rem;color:var(--color-muted)}
+.who{display:flex;align-items:center;gap:12px}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--color-sign);display:grid;place-items:center;flex:none}
+.avatar svg{width:26px;height:26px;fill:#fff}
+.who b{display:block;font-size:1rem}
+.who small{color:var(--color-muted);font-size:.8125rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign-tint);color:var(--color-sign)}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:.8125rem;color:var(--color-ink-soft);margin:0}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+.key i svg{width:11px;height:11px;fill:#fff}
+/* Map marks */
+.mk{position:relative;width:36px;height:44px}
+.mk .disc{position:absolute;top:0;left:0;width:36px;height:36px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.mk .disc svg{width:18px;height:18px;fill:#fff}
+.mk .tip{position:absolute;left:12px;top:32px;border:6px solid transparent;border-top:8px solid}
+.rider{position:relative;width:64px;height:64px}
+.rider .halo{position:absolute;inset:0;border-radius:50%;background:rgba(10,86,119,.22);animation:pulse 2s ease-out infinite}
+.rider .disc{position:absolute;inset:12px;border-radius:50%;background:var(--color-sign);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.rider .disc svg{width:22px;height:22px;fill:#fff}
+@keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rider .halo,.progress i.now{animation:none}}
 footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px 20px 24px}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-moped" viewBox="0 0 24 24"><path d="M19 15C19.55 15 20 15.45 20 16C20 16.55 19.55 17 19 17S18 16.55 18 16C18 15.45 18.45 15 19 15M19 13C17.34 13 16 14.34 16 16S17.34 19 19 19 22 17.66 22 16 20.66 13 19 13M10 6H5V8H10V6M17 5H14V7H17V9.65L13.5 14H10V9H6C3.79 9 2 10.79 2 13V16H4C4 17.66 5.34 19 7 19S10 17.66 10 16H14.5L19 10.35V7C19 5.9 18.11 5 17 5M7 17C6.45 17 6 16.55 6 16H8C8 16.55 7.55 17 7 17Z"/></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5.06 3C4.63 3 4.22 3.14 3.84 3.42C3.46 3.7 3.24 4.06 3.14 4.5L2.11 8.91C1.86 10 2.06 10.92 2.69 11.73C2.81 11.85 2.93 11.97 3.04 12.07C3.63 12.64 4.28 13 5.22 13C6.16 13 6.91 12.59 7.47 12.05C8.1 12.67 8.86 13 9.8 13C10.64 13 11.44 12.63 12 12.07C12.68 12.7 13.45 13 14.3 13C15.17 13 15.91 12.67 16.54 12.05C17.11 12.62 17.86 13 18.81 13C19.76 13 20.43 12.65 21 12.06C21.09 11.97 21.18 11.87 21.28 11.77C21.94 10.95 22.14 10 21.89 8.91L20.86 4.5C20.73 4.06 20.5 3.7 20.13 3.42C19.77 3.14 19.38 3 18.94 3M3 14.03V19C3 20.11 3.89 21 5 21C9.67 21 14.33 21 19 21C20.1 21 21 20.11 21 19V14.05C20.45 14.63 19.75 14.96 19 15C18 15.03 17.25 14.74 16.54 14.05C15.94 14.65 15.14 15 14.3 15C13.4 15 12.6 14.64 12 14.07C11.43 14.64 10.65 15 9.78 15C8.87 15 8.07 14.65 7.47 14.05C6.89 14.64 6.1 15 5.23 15C4.33 15 3.66 14.65 3 14.03Z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.62,10.79C8.06,13.62 10.38,15.94 13.21,17.38L15.41,15.18C15.69,14.9 16.08,14.82 16.43,14.93C17.55,15.3 18.75,15.5 20,15.5A1,1 0 0,1 21,16.5V20A1,1 0 0,1 20,21A17,17 0 0,1 3,4A1,1 0 0,1 4,3H7.5A1,1 0 0,1 8.5,4C8.5,5.25 8.7,6.45 9.07,7.57C9.18,7.92 9.1,8.31 8.82,8.59L6.62,10.79Z"/></symbol>
+  <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z"/></symbol>
+</svg>
 <header><b>مشاوير</b><span>تابع طلبك</span></header>
-<main>
-  <section class="card" aria-live="polite">
-    <h1 id="title">بنحمّل طلبك…</h1>
-    <p class="muted" id="sub"></p>
-  </section>
-  <div id="map" role="img" aria-label="مكان الطيار على الخريطة"></div>
-  <p class="muted" id="key" hidden><span style="color:#0A5677">●</span> المحل&nbsp;&nbsp; <span style="color:#C0392B">●</span> إنت&nbsp;&nbsp; <span style="color:#137A3F">●</span> الطيار</p>
-  <p class="muted" id="seen"></p>
-  <section class="card" id="stepsCard" hidden>
-    <ol class="steps" id="steps"></ol>
-  </section>
-  <section class="card" id="shopCard" hidden>
-    <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
-    <a class="btn" id="call" href="#">اتصل بالمحل</a>
-  </section>
-</main>
+<div class="wrap">
+  <div class="mapbox" id="mapbox">
+    <div id="map" role="img" aria-label="مكان الطيار على الخريطة"></div>
+    <button class="recenter" id="recenter" type="button" aria-label="رجّع الخريطة على الطلب"><svg><use href="#i-gps"/></svg></button>
+  </div>
+  <main class="sheet">
+    <section class="card" aria-live="polite">
+      <h1 id="title">بنحمّل طلبك…</h1>
+      <p class="muted" id="sub"></p>
+      <div id="progressBox" hidden>
+        <div class="progress" id="progress"><i></i><i></i><i></i><i></i></div>
+        <div class="steplabel"><span>اتطلب</span><span>الطيار قبل</span><span>في الطريق</span><span>وصل</span></div>
+      </div>
+    </section>
+    <p class="key" id="key" hidden>
+      <span><i style="background:#0A5677"><svg><use href="#i-shop"/></svg></i>المحل</span>
+      <span id="keyHome"><i style="background:#C0392B"><svg><use href="#i-home"/></svg></i>إنت</span>
+      <span id="keyRider"><i style="background:#0A5677"><svg><use href="#i-moped"/></svg></i>الطيار</span>
+    </p>
+    <section class="card" id="riderCard" hidden>
+      <div class="who">
+        <div class="avatar"><svg><use href="#i-moped"/></svg></div>
+        <div><b id="riderName">الطيار</b><small id="seen"></small></div>
+      </div>
+    </section>
+    <section class="card" id="shopCard" hidden>
+      <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
+      <a class="btn" id="call" href="#"><svg><use href="#i-phone"/></svg>اتصل بالمحل</a>
+    </section>
+  </main>
+</div>
 <footer>التوصيل بطيارين مشاوير في حدائق الأهرام</footer>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (() => {
   const SUPABASE_URL = '{{SUPABASE_URL}}';
   const SUPABASE_KEY = '{{SUPABASE_KEY}}';
+  const POLL_MS = 10000;
   const token = (location.pathname.match(/\/t\/([0-9a-f]{32})/) || [])[1] || new URLSearchParams(location.search).get('t');
   const $ = (id) => document.getElementById(id);
-  let map, markers = {}, fitted = '';
+  let map, marks = {}, trail, framed = '', riderAnim;
+  const path = [];
 
-  const STEPS = [
-    ['requested', 'المحل طلب طيار'],
-    ['accepted', 'الطيار رايح يستلم من المحل'],
-    ['picked_up', 'الطيار استلم طلبك وجاي'],
-    ['delivered', 'وصل'],
-  ];
   const TITLE = {
     requested: 'طلبك بيتجهّز', accepted: 'الطيار رايح يستلم طلبك', picked_up: 'طلبك في الطريق ليك',
     delivered: 'طلبك وصل', cancelled: 'الطلب اتلغى',
   };
+  const ORDER = ['requested', 'accepted', 'picked_up', 'delivered'];
 
   function ago(iso) {
     const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
     return m < 1 ? 'دلوقتي' : m === 1 ? 'من دقيقة' : m === 2 ? 'من دقيقتين' : m <= 10 ? `من ${m} دقايق` : `من ${m} دقيقة`;
   }
-  function pin(color) {
-    return L.divIcon({ className: '', html: `<div class="pin" style="background:${color}"></div>`, iconSize: [18, 18], iconAnchor: [9, 9] });
+  const svg = (id) => `<svg><use href="#${id}"/></svg>`;
+  function placeIcon(color, icon) {
+    return L.divIcon({ className: '', html: `<div class="mk"><div class="disc" style="background:${color}">${svg(icon)}</div><div class="tip" style="border-top-color:${color}"></div></div>`, iconSize: [36, 44], iconAnchor: [18, 44] });
   }
-  function place(key, lat, lng, color, label) {
-    if (lat == null || lng == null) { if (markers[key]) { markers[key].remove(); delete markers[key]; } return null; }
-    if (!markers[key]) markers[key] = L.marker([lat, lng], { icon: pin(color), title: label }).addTo(map).bindTooltip(label);
-    else markers[key].setLatLng([lat, lng]);
+  const riderIcon = () => L.divIcon({ className: '', html: `<div class="rider"><div class="halo"></div><div class="disc">${svg('i-moped')}</div></div>`, iconSize: [64, 64], iconAnchor: [32, 32] });
+
+  function place(key, lat, lng, icon, label) {
+    if (lat == null || lng == null) { if (marks[key]) { marks[key].remove(); delete marks[key]; } return null; }
+    if (!marks[key]) marks[key] = L.marker([lat, lng], { icon, title: label, keyboard: false }).addTo(map);
+    else marks[key].setLatLng([lat, lng]);
     return [lat, lng];
+  }
+
+  // The rider glides from where they are on screen to the new point over about one refresh,
+  // so they keep moving between updates instead of jumping.
+  function moveRider(lat, lng) {
+    if (!marks.rider) {
+      marks.rider = L.marker([lat, lng], { icon: riderIcon(), title: 'الطيار', keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      return;
+    }
+    const from = marks.rider.getLatLng();
+    if (Math.abs(from.lat - lat) < 1e-7 && Math.abs(from.lng - lng) < 1e-7) return;
+    cancelAnimationFrame(riderAnim);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const dur = reduce ? 0 : POLL_MS * 0.9, t0 = performance.now();
+    const step = (now) => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1;
+      marks.rider.setLatLng([from.lat + (lat - from.lat) * k, from.lng + (lng - from.lng) * k]);
+      if (k < 1) riderAnim = requestAnimationFrame(step);
+    };
+    riderAnim = requestAnimationFrame(step);
+  }
+
+  function frame(pts) {
+    if (!pts.length) return;
+    pts.length > 1 ? map.fitBounds(pts, { padding: [56, 56], maxZoom: 17 }) : map.setView(pts[0], 16);
   }
 
   function render(o) {
@@ -101,40 +175,49 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       : o.status === 'cancelled' ? `${o.shop_name} لغى الطلب. كلّمهم لو عندك سؤال.`
       : `${o.shop_name} طلب طيار، وأول ما واحد يقبل هتلاقيه هنا.`;
 
-    const idx = STEPS.findIndex(([s]) => s === o.status);
-    $('steps').innerHTML = '';
-    if (o.status !== 'cancelled') {
-      STEPS.forEach(([, label], i) => {
-        const li = document.createElement('li');
-        li.textContent = label;
-        li.className = i < idx ? 'done' : i === idx ? (o.status === 'delivered' ? 'done' : 'now') : '';
-        $('steps').appendChild(li);
-      });
-      $('stepsCard').hidden = false;
-    } else $('stepsCard').hidden = true;
+    const idx = ORDER.indexOf(o.status);
+    $('progressBox').hidden = idx < 0;
+    [...$('progress').children].forEach((el, i) => {
+      el.className = i < idx || o.status === 'delivered' ? 'done' : i === idx ? 'now' : '';
+    });
 
-    if (o.shop_phone) {
-      $('call').href = 'tel:' + o.shop_phone;
-      $('shopCard').hidden = false;
-    }
+    if (o.shop_phone) { $('call').href = 'tel:' + o.shop_phone; $('shopCard').hidden = false; }
 
     const live = o.status === 'accepted' || o.status === 'picked_up';
-    $('map').style.display = live || o.status === 'requested' ? 'block' : 'none';
-    if ($('map').style.display === 'block' && window.L) {
+    const hasRider = live && o.courier_lat != null && o.courier_lng != null;
+    $('riderCard').hidden = !live;
+    $('riderName').textContent = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
+    $('seen').textContent = hasRider && o.courier_seen_at ? `آخر مكان ${ago(o.courier_seen_at)}` : live ? 'لسه مستنيين مكانه' : '';
+
+    const showMap = live || o.status === 'requested';
+    $('mapbox').style.display = showMap ? 'block' : 'none';
+    $('key').hidden = !showMap;
+    if (showMap && window.L) {
       if (!map) {
-        map = L.map('map', { zoomControl: true, attributionControl: true }).setView([o.shop_lat, o.shop_lng], 15);
+        map = L.map('map', { zoomControl: false, attributionControl: true }).setView([o.shop_lat, o.shop_lng], 15);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        trail = L.polyline([], { color: '#0A5677', weight: 5, opacity: 0.85, lineCap: 'round', lineJoin: 'round' }).addTo(map);
+        $('recenter').onclick = () => frame(Object.values(marks).map((m) => m.getLatLng()));
       }
+      const sameAsShop = o.dropoff_lat != null && Math.abs(o.dropoff_lat - o.shop_lat) < 1e-6 && Math.abs(o.dropoff_lng - o.shop_lng) < 1e-6;
       const pts = [
-        place('shop', o.shop_lat, o.shop_lng, '#0A5677', 'المحل'),
-        place('home', o.dropoff_lat, o.dropoff_lng, '#C0392B', 'إنت'),
-        place('courier', live ? o.courier_lat : null, live ? o.courier_lng : null, '#137A3F', 'الطيار'),
+        place('shop', o.shop_lat, o.shop_lng, placeIcon('#0A5677', 'i-shop'), 'المحل'),
+        place('home', sameAsShop ? null : o.dropoff_lat, sameAsShop ? null : o.dropoff_lng, placeIcon('#C0392B', 'i-home'), 'إنت'),
       ].filter(Boolean);
-      const key = pts.map((p) => p.map((n) => n.toFixed(4)).join()).join('|');
-      if (key !== fitted && pts.length) { fitted = key; pts.length > 1 ? map.fitBounds(pts, { padding: [40, 40] }) : map.setView(pts[0], 15); }
+      $('keyHome').hidden = !marks.home;
+      $('keyRider').hidden = !hasRider;
+      if (hasRider) {
+        moveRider(o.courier_lat, o.courier_lng);
+        const last = path[path.length - 1];
+        if (!last || last[0] !== o.courier_lat || last[1] !== o.courier_lng) path.push([o.courier_lat, o.courier_lng]);
+        trail.setLatLngs(path);
+        pts.push([o.courier_lat, o.courier_lng]);
+      } else if (marks.rider) { marks.rider.remove(); delete marks.rider; path.length = 0; trail.setLatLngs([]); }
+      // Frame the map when what's on it changes; afterwards only pan if the rider drives out of view.
+      const what = Object.keys(marks).sort().join();
+      if (what !== framed) { framed = what; frame(pts); }
+      else if (hasRider && !map.getBounds().pad(-0.1).contains([o.courier_lat, o.courier_lng])) map.panTo([o.courier_lat, o.courier_lng]);
     }
-    $('key').hidden = $('map').style.display !== 'block';
-    $('seen').textContent = live && o.courier_seen_at ? `آخر مكان للطيار ${ago(o.courier_seen_at)}` : '';
     return live || o.status === 'requested';
   }
 
@@ -161,7 +244,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
 
   (async function loop() {
     const again = await load();
-    if (again) setTimeout(loop, 10000);
+    if (again) setTimeout(loop, POLL_MS);
   })();
 })();
 </script>

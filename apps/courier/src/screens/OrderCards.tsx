@@ -1,4 +1,4 @@
-import { Body, Button, InfoRow, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, InfoRow, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatDistanceAr, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
@@ -19,7 +19,7 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
       <InfoRow label="التوصيل لـ">{order.dropoff_address}</InfoRow>
       {Number(order.order_value_egp) > 0 ? <InfoRow label="تحصّل من العميل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
       {order.note ? <InfoRow label="ملاحظة">{order.note}</InfoRow> : null}
-      <Button testID={`accept-${order.id}`} title="اقبل الأوردر" onPress={onAccept} loading={busy} />
+      <Button testID={`accept-${order.id}`} icon="check" title="اقبل الأوردر" onPress={onAccept} loading={busy} />
     </Panel>
   );
 }
@@ -46,18 +46,10 @@ export function ActiveOrderCard({ order, busy, onAdvance, onCallShop, onCallCust
       <Panel title={pickingUp ? '1. الاستلام من المحل' : 'المحل'}>
         <Text style={styles.shop}>{order.shop_name}</Text>
         {order.shop_address ? <Body muted>{order.shop_address}</Body> : null}
-        <View style={styles.row}>
-          {order.shop_phone ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="اتصل بالمحل" onPress={onCallShop} />
-            </View>
-          ) : null}
-          {pickingUp ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="الطريق للمحل" onPress={onDirectionsShop} />
-            </View>
-          ) : null}
-        </View>
+        <Actions>
+          {order.shop_phone ? <Action icon="phone-outline" label="اتصل بالمحل" onPress={onCallShop} /> : null}
+          {pickingUp ? <Action icon="directions" label="الطريق للمحل" onPress={onDirectionsShop} /> : null}
+        </Actions>
       </Panel>
 
       <Panel title={pickingUp ? '2. التسليم للعميل' : 'التسليم للعميل'}>
@@ -67,18 +59,10 @@ export function ActiveOrderCard({ order, busy, onAdvance, onCallShop, onCallCust
         {order.note ? <InfoRow label="ملاحظة">{order.note}</InfoRow> : null}
         <InfoRow label="رسوم التوصيل">{formatEgp(order.delivery_fee_egp)}</InfoRow>
         {Number(order.order_value_egp) > 0 ? <InfoRow label="تحصّل من العميل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
-        <View style={styles.row}>
-          {order.customer_phone ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="اتصل بالعميل" onPress={onCallCustomer} />
-            </View>
-          ) : null}
-          {!pickingUp ? (
-            <View style={styles.flex}>
-              <Button variant="secondary" title="الطريق للعميل" onPress={onDirectionsCustomer} />
-            </View>
-          ) : null}
-        </View>
+        <Actions>
+          {order.customer_phone ? <Action icon="phone-outline" label="اتصل بالعميل" onPress={onCallCustomer} /> : null}
+          {!pickingUp ? <Action icon="directions" label="الطريق للعميل" onPress={onDirectionsCustomer} /> : null}
+        </Actions>
       </Panel>
 
       <Button
@@ -95,6 +79,4 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] },
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   fee: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.sign },
-  row: { flexDirection: 'row', gap: space[2] },
-  flex: { flex: 1 },
 });

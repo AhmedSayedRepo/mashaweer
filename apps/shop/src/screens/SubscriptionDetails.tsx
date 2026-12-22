@@ -1,4 +1,4 @@
-import { Body, InfoRow, Panel, Screen, StatusNote, Title, daysAr, formatDate, space } from '@mashaweer/mobile';
+import { Body, InfoRow, Panel, Screen, StatusNote, daysAr, formatDate, space } from '@mashaweer/mobile';
 import { PAYMENT_METHOD_AR, type Tables, formatEgp, subscriptionState } from '@mashaweer/shared';
 import { View } from 'react-native';
 
@@ -10,11 +10,8 @@ export function SubscriptionDetails({ payments, onBack, today }: Props) {
   const latest = payments?.[0] ?? null;
   const sub = subscriptionState(latest?.ends_on ?? null, today);
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'الاشتراك', action: { label: 'رجوع', onPress: onBack } }}>
-      <View style={{ gap: space[1] }}>
-        <Title>الاشتراك</Title>
-        <Body muted>الاشتراك الشهري ثابت، ومفيش عمولة على الأوردرات.</Body>
-      </View>
+    <Screen sign={{ title: 'الاشتراك والدفعات', onBack }}>
+      <Body muted>الاشتراك الشهري ثابت، ومفيش عمولة على الأوردرات.</Body>
       {payments === undefined ? <Body muted>بنحمّل…</Body> : null}
       {payments && sub.kind === 'none' ? (
         <StatusNote tone="warning" title="مفيش اشتراك لسه">

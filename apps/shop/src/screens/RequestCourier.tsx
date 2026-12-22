@@ -1,5 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, Screen, Title, space } from '@mashaweer/mobile';
-import { View } from 'react-native';
+import { Body, Button, ErrorText, Field, Panel, Screen } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { DropoffPicker, MapKey, type Point } from './maps';
 
@@ -31,11 +30,8 @@ type Props = {
 
 export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, suggestions, error, busy, onSubmit, onBack }: Props) {
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للمحلات', action: { label: 'رجوع', onPress: onBack } }}>
-      <View style={{ gap: space[2] }}>
-        <Title>اطلب طيار</Title>
-        <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
-      </View>
+    <Screen sign={{ title: 'اطلب طيار', onBack }}>
+      <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       <Panel title="العميل">
         <Field testID="customer-phone-input" label="موبايل العميل" placeholder="اكتب الرقم، ولو العميل محفوظ هيظهر تحت" keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         <Field label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
@@ -48,7 +44,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, su
             <Body muted>{pin ? 'تقدر تسحب الدبوس الأحمر لو محتاج تعدّله.' : 'دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
             <DropoffPicker shop={shop} pin={pin} onPick={onPick} />
             <MapKey items={[['shop', 'المحل'], ['customer', 'العميل']]} />
-            {pin ? <Button variant="quiet" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
+            {pin ? <Button variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
           </>
         ) : null}
         <Field
@@ -72,7 +68,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, onPick, su
         <Field label="ملاحظة للطيار (اختياري)" value={form.note} onChangeText={(v) => onChange({ note: v })} />
       </Panel>
       <ErrorText>{error}</ErrorText>
-      <Button testID="request-submit" title="اطلب طيار" onPress={onSubmit} loading={busy} />
+      <Button testID="request-submit" icon="moped" title="اطلب طيار" onPress={onSubmit} loading={busy} />
     </Screen>
   );
 }

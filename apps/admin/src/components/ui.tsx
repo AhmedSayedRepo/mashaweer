@@ -34,12 +34,13 @@ export const COURIER_STATUS = {
   suspended: { label: 'موقوف', tone: 'bad' },
 } as const;
 
+/** A page title with one quiet line under it, and the page's actions on the far side. */
 export function PageHeader({ title, meta, children }: { title: string; meta?: ReactNode; children?: ReactNode }) {
   return (
     <header className="page-header">
-      <div className="sign-plaque page-sign">
-        <h1 className="sign-word">{title}</h1>
-        {meta && <p className="sign-sub">{meta}</p>}
+      <div className="page-title">
+        <h1>{title}</h1>
+        {meta && <p className="page-meta">{meta}</p>}
       </div>
       {children}
     </header>

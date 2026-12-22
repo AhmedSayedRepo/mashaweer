@@ -1,7 +1,11 @@
-import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
-import { useEffect, useRef } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, type LatLng } from 'react-native-maps';
+import { Icon, colors, font, fontSize, radius, space, type IconName } from '@mashaweer/mobile';
+import { useEffect, useRef, useState } from 'react';
+import { Easing, StyleSheet, Text, View } from 'react-native';
+import type { ComponentType } from 'react';
+import MapView, { AnimatedRegion, Marker, MarkerAnimated, Polyline, type LatLng, type MapMarkerProps, type MapStyleElement } from 'react-native-maps';
+
+// MarkerAnimated takes an AnimatedRegion as its coordinate at runtime; its typings don't say so.
+const RiderMarker = MarkerAnimated as unknown as ComponentType<Omit<MapMarkerProps, 'coordinate'> & { coordinate: AnimatedRegion }>;
 
 export type Point = { lat: number; lng: number };
 
@@ -9,7 +13,126 @@ const toLatLng = (p: Point): LatLng => ({ latitude: p.lat, longitude: p.lng });
 // About 1.5 km across: a few streets around the shop.
 const NEAR = { latitudeDelta: 0.015, longitudeDelta: 0.015 };
 
-export const PIN = { shop: colors.sign, customer: '#C0392B', courier: '#137A3F' } as const;
+export const PIN = { shop: colors.sign, customer: '#C0392B', courier: colors.sign } as const;
+
+/**
+ * A quiet map: pale ground, white streets, grey labels, no shop and business icons. Our own markers
+ * are the only strong colour on it. (Google Maps styling; Apple Maps on iOS ignores it.)
+ */
+export const MAP_STYLE: MapStyleElement[] = [
+  { elementType: 'geometry', stylers: [{ color: '#EEF2F3' }] },
+  { elementType: 'labels.icon', stylers: [{ visibility: 'off' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#5E6E74' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#F5F8F9' }] },
+  { featureType: 'administrative.land_parcel', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ visibility: 'on' }, { color: '#DCEBDD' }] },
+  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#FFFFFF' }] },
+  { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#DCE4E7' }] },
+  { featureType: 'road.arterial', elementType: 'labels.text.fill', stylers: [{ color: '#6B7B81' }] },
+  { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#FBFCFC' }] },
+  { featureType: 'road.highway', elementType: 'geometry.stroke', stylers: [{ color: '#C9D5DA' }] },
+  { featureType: 'road.local', elementType: 'labels.text.fill', stylers: [{ color: '#8A989D' }] },
+  { featureType: 'transit', stylers: [{ visibility: 'off' }] },
+  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#CFE3EA' }] },
+];
+
+const MAP_PROPS = {
+  customMapStyle: MAP_STYLE,
+  toolbarEnabled: false,
+  showsPointsOfInterests: false,
+  showsBuildings: false,
+  showsTraffic: false,
+  showsIndoors: false,
+  pitchEnabled: false,
+  rotateEnabled: false,
+} as const;
+
+/** A custom-view marker must redraw once its icon font is in; after that, stop tracking for speed. */
+function useSettled(ms = 600) {
+  const [tracking, setTracking] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setTracking(false), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return tracking;
+}
+
+/** A round badge with a white rim and a small point under it, like a sign on a post. */
+function Badge({ icon, color }: { icon: IconName; color: string }) {
+  return (
+    <View style={styles.badgeWrap}>
+      <View style={[styles.badge, { backgroundColor: color }]}>
+        <Icon name={icon} color="#FFFFFF" size={18} />
+      </View>
+      <View style={[styles.badgeTip, { borderTopColor: color }]} />
+    </View>
+  );
+}
+
+function PlaceMarker({ at, kind, title, draggable, onDragEnd }: { at: Point; kind: 'shop' | 'customer'; title: string; draggable?: boolean; onDragEnd?: (p: Point) => void }) {
+  const tracking = useSettled();
+  return (
+    <Marker
+      coordinate={toLatLng(at)}
+      title={title}
+      anchor={{ x: 0.5, y: 1 }}
+      tracksViewChanges={tracking}
+      draggable={draggable}
+      onDragEnd={(e) => onDragEnd?.({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude })}
+    >
+      <Badge icon={kind === 'shop' ? 'storefront' : 'home'} color={PIN[kind]} />
+    </Marker>
+  );
+}
+
+/**
+ * The courier as a moped in a petrol disc with a soft halo. Each new position glides in over about the
+ * time since the last one, so the rider keeps moving on the map between updates instead of jumping.
+ */
+function CourierMarker({ at }: { at: Point }) {
+  const tracking = useSettled();
+  const [region] = useState(() => new AnimatedRegion({ latitude: at.lat, longitude: at.lng, latitudeDelta: 0, longitudeDelta: 0 }));
+  const last = useRef(0);
+  useEffect(() => {
+    const now = Date.now();
+    const gap = last.current ? now - last.current : 0;
+    last.current = now;
+    region
+      .timing({
+        latitude: at.lat,
+        longitude: at.lng,
+        latitudeDelta: 0,
+        longitudeDelta: 0,
+        duration: gap ? Math.min(12000, Math.max(1200, gap * 0.9)) : 0,
+        easing: Easing.linear,
+        useNativeDriver: false,
+        toValue: 0,
+      })
+      .start();
+  }, [region, at.lat, at.lng]);
+  return (
+    <RiderMarker coordinate={region} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={tracking} title="الطيار" zIndex={10}>
+      <View style={styles.halo}>
+        <View style={styles.rider}>
+          <Icon name="moped" color="#FFFFFF" size={22} />
+        </View>
+      </View>
+    </RiderMarker>
+  );
+}
+
+/** Remembers where the courier has been during this visit, to draw the road behind them. */
+export function useTrail(p: Point | null, max = 40): Point[] {
+  const [trail, setTrail] = useState<Point[]>([]);
+  const [lastKey, setLastKey] = useState('');
+  const key = p ? `${p.lat.toFixed(6)},${p.lng.toFixed(6)}` : '';
+  if (key !== lastKey) {
+    setLastKey(key);
+    setTrail((t) => (p ? [...t, p].slice(-max) : []));
+  }
+  return trail;
+}
 
 /** Tap (or drag the pin) to put the customer's door on the map. Starts on the shop. */
 export function DropoffPicker({ shop, pin, onPick }: { shop: Point; pin: Point | null; onPick: (p: Point) => void }) {
@@ -26,56 +149,53 @@ export function DropoffPicker({ shop, pin, onPick }: { shop: Point; pin: Point |
         style={styles.picker}
         initialRegion={{ ...toLatLng(pin ?? shop), ...NEAR }}
         onPress={(e) => onPick({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude })}
-        toolbarEnabled={false}
+        {...MAP_PROPS}
       >
-        <Marker coordinate={toLatLng(shop)} pinColor={PIN.shop} title="المحل" />
-        {pin ? (
-          <Marker
-            coordinate={toLatLng(pin)}
-            pinColor={PIN.customer}
-            title="العميل"
-            draggable
-            onDragEnd={(e) => onPick({ lat: e.nativeEvent.coordinate.latitude, lng: e.nativeEvent.coordinate.longitude })}
-          />
-        ) : null}
+        <PlaceMarker at={shop} kind="shop" title="المحل" />
+        {pin ? <PlaceMarker at={pin} kind="customer" title="العميل" draggable onDragEnd={onPick} /> : null}
       </MapView>
     </View>
   );
 }
 
-/** Shop, customer and (while the order is live) courier, framed together. */
-export function TrackMap({ shop, dropoff, courier }: { shop: Point; dropoff: Point | null; courier: Point | null }) {
+/** Shop, customer and (while the order is live) the moving courier with the road behind them. */
+export function TrackMap({ shop, dropoff, courier, trail = [] }: { shop: Point; dropoff: Point | null; courier: Point | null; trail?: Point[] }) {
   const map = useRef<MapView>(null);
   const points = [shop, dropoff, courier].filter((p): p is Point => !!p);
-  const key = points.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join('|');
+  // Frame everything once, and again only when the set of things on the map changes (not on every step).
+  const key = [dropoff ? 'd' : '', courier ? 'c' : ''].join();
   useEffect(() => {
     if (points.length > 1) {
       map.current?.fitToCoordinates(points.map(toLatLng), {
-        edgePadding: { top: 60, right: 60, bottom: 60, left: 60 },
+        edgePadding: { top: 80, right: 70, bottom: 80, left: 70 },
         animated: true,
       });
     }
-    // Refit only when a point moves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return (
     <View style={styles.frame}>
-      <MapView ref={map} testID="track-map" style={styles.track} initialRegion={{ ...toLatLng(shop), ...NEAR }} toolbarEnabled={false}>
-        <Marker coordinate={toLatLng(shop)} pinColor={PIN.shop} title="المحل" />
-        {dropoff ? <Marker coordinate={toLatLng(dropoff)} pinColor={PIN.customer} title="العميل" /> : null}
-        {courier ? <Marker coordinate={toLatLng(courier)} pinColor={PIN.courier} title="الطيار" /> : null}
+      <MapView ref={map} testID="track-map" style={styles.track} initialRegion={{ ...toLatLng(shop), ...NEAR }} {...MAP_PROPS}>
+        {trail.length > 1 ? <Polyline coordinates={trail.map(toLatLng)} strokeColor={colors.sign} strokeWidth={4} lineCap="round" lineJoin="round" /> : null}
+        <PlaceMarker at={shop} kind="shop" title="المحل" />
+        {dropoff ? <PlaceMarker at={dropoff} kind="customer" title="العميل" /> : null}
+        {courier ? <CourierMarker at={courier} /> : null}
       </MapView>
     </View>
   );
 }
 
-/** Colour key under a map. */
+const KEY_ICON: Record<keyof typeof PIN, IconName> = { shop: 'storefront', customer: 'home', courier: 'moped' };
+
+/** What the marks on the map mean. */
 export function MapKey({ items }: { items: readonly (readonly [keyof typeof PIN, string])[] }) {
   return (
     <View style={styles.key}>
       {items.map(([k, label]) => (
         <View key={k} style={styles.keyItem}>
-          <View style={[styles.dot, { backgroundColor: PIN[k] }]} />
+          <View style={[styles.keyDot, { backgroundColor: PIN[k] }]}>
+            <Icon name={KEY_ICON[k]} color="#FFFFFF" size={12} />
+          </View>
           <Text style={styles.keyText}>{label}</Text>
         </View>
       ))}
@@ -84,11 +204,43 @@ export function MapKey({ items }: { items: readonly (readonly [keyof typeof PIN,
 }
 
 const styles = StyleSheet.create({
-  frame: { borderRadius: radius.md, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
+  frame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line },
   picker: { height: 260 },
-  track: { height: 380 },
+  track: { height: 420 },
+  badgeWrap: { alignItems: 'center' },
+  badge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  badgeTip: { width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 8, borderLeftColor: 'transparent', borderRightColor: 'transparent', marginTop: -2 },
+  halo: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(10,86,119,0.18)', alignItems: 'center', justifyContent: 'center' },
+  rider: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.sign,
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+  },
   key: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  keyText: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  keyDot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  keyText: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
 });
