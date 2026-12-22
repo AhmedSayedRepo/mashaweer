@@ -15,5 +15,9 @@ for app in shop courier; do
   grep -q 'expo.modules.updates.ENABLED" android:value="false"' "$manifest"
   (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q)
   cp android/app/build/outputs/apk/release/app-release.apk "../../e2e/.work/apk/$app.apk"
+  # One app's native build takes several GB, and the runner has no room for two.
+  rm -rf android
+  find -L node_modules -maxdepth 4 -type d \( -path '*/android/build' -o -path '*/android/.cxx' \) -prune -exec rm -rf {} +
+  df -h . | tail -1
   cd ../..
 done
