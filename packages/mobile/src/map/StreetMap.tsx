@@ -132,7 +132,6 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.surface },
   fill: { flex: 1 },
   foot: { padding: space[4], gap: space[3] },
-  // The page has + and - on the left; these are on the right, also in a right-to-left app.
   tools: { position: 'absolute', top: 10, start: 10, gap: space[2] },
   tool: {
     width: 44,

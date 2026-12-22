@@ -503,6 +503,8 @@
 
   // Called by the database (pg_net) with no user JWT; it only sends rows that are still pending.
   "functions": {
-    "send-whatsapp": { "verify_jwt": false }
+    "send-whatsapp": { "verify_jwt": false },
+    // Checks GitHub's own signature instead (see the function).
+    "publish-apk": { "verify_jwt": false }
   }
 }

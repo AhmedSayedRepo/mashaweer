@@ -22,8 +22,8 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-/** Adds a shop or a courier, or edits the one in `start`. */
-export function AccountForm({ role, zones, start }: { role: 'shop' | 'courier'; zones: Zone[]; start?: Start }) {
+/** Adds a shop or a courier, or edits the one in `start`. `request` is what someone wrote on the landing page. */
+export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'courier'; zones: Zone[]; start?: Start; request?: { name: string; phone: string; area: string } }) {
   const save = !start ? addAccount.bind(null, role) : role === 'courier' ? saveCourier.bind(null, start.id) : saveShop.bind(null, start.id);
   const [state, action, pending] = useActionState<ActionState, FormData>(save, {});
   const v = state.values;
@@ -32,14 +32,14 @@ export function AccountForm({ role, zones, start }: { role: 'shop' | 'courier'; 
   return (
     <form action={action} className="account-form" key={JSON.stringify(state)}>
       <Field label={courier ? 'اسم الطيار' : 'اسم المحل'}>
-        {(id) => <input id={id} name="name" type="text" maxLength={80} required autoComplete="off" defaultValue={v?.name ?? start?.name} />}
+        {(id) => <input id={id} name="name" type="text" maxLength={80} required autoComplete="off" defaultValue={v?.name ?? start?.name ?? request?.name} />}
       </Field>
       <Field
         label={courier ? 'رقم الموبايل' : 'موبايل صاحب المحل'}
         hint={start ? 'ده الرقم اللي بيدخل بيه. لو غيّرته هيخرج من التطبيق ويدخل بالرقم الجديد.' : 'هيدخل التطبيق بالرقم ده، والكود هيوصله عليه.'}
       >
         {(id) => (
-          <input id={id} name="phone" type="tel" dir="ltr" inputMode="tel" placeholder="01012345678" required autoComplete="off" defaultValue={v?.phone ?? (start ? toLocalEgyptPhone(start.phone) : '')} />
+          <input id={id} name="phone" type="tel" dir="ltr" inputMode="tel" placeholder="01012345678" required autoComplete="off" defaultValue={v?.phone ?? toLocalEgyptPhone(start?.phone ?? request?.phone ?? '')} />
         )}
       </Field>
       {courier ? (
@@ -56,7 +56,7 @@ export function AccountForm({ role, zones, start }: { role: 'shop' | 'courier'; 
           {(id) => <input id={id} name="address" type="text" maxLength={300} autoComplete="off" defaultValue={v?.address ?? start.address} />}
         </Field>
       )}
-      <Field label="المنطقة">
+      <Field label="المنطقة" hint={request?.area ? `كتب في الطلب: ${request.area}` : undefined}>
         {(id) => (
           <select id={id} name="zone" required defaultValue={v?.zone ?? start?.zone ?? (zones.length === 1 ? zones[0]!.id : '')}>
             <option value="">اختار المنطقة</option>
@@ -70,7 +70,7 @@ export function AccountForm({ role, zones, start }: { role: 'shop' | 'courier'; 
       </Field>
       {!start && (
         <label className="check-row">
-          <input type="checkbox" name="approved" defaultChecked={v ? v.approved === 'on' : true} />
+          <input type="checkbox" name="approved" defaultChecked={v ? v.approved === 'on' : !(request && courier)} />
           <span>
             <strong>{courier ? 'وافق عليه من دلوقتي' : 'فعّله من دلوقتي'}</strong>
             <span className="muted">

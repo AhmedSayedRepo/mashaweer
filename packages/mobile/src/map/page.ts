@@ -33,8 +33,10 @@ const SCRIPT = `
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
 
-  var map = L.map('map', { attributionControl: true }).setView([HOME.lat, HOME.lng], 14);
+  var map = L.map('map', { zoomControl: false }).setView([HOME.lat, HOME.lng], 14);
   map.attributionControl.setPrefix(false);
+  // The app's own buttons are at the top.
+  L.control.zoom({ position: 'bottomleft' }).addTo(map);
   L.tileLayer(TILES.url, TILES.options).addTo(map);
   var lines = L.layerGroup().addTo(map), marks = {}, fitKey = null, started = false;
 
@@ -85,7 +87,7 @@ const SCRIPT = `
   function fit() {
     var pts = Object.keys(marks).map(function (id) { return [marks[id].to.lat, marks[id].to.lng]; });
     if (pts.length === 1) map.setView(pts[0], 17);
-    else if (pts.length) map.fitBounds(pts, { paddingTopLeft: [50, 60], paddingBottomRight: [50, 36], maxZoom: 17 });
+    else if (pts.length) map.fitBounds(pts, { paddingTopLeft: [50, 60], paddingBottomRight: [80, 36], maxZoom: 17 });
   }
 
   var DO = {

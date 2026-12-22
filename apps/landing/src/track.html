@@ -179,7 +179,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
 
   function frame(pts) {
     if (!pts.length) return;
-    pts.length > 1 ? map.fitBounds(pts, { padding: [56, 56], maxZoom: 17 }) : map.setView(pts[0], 16);
+    pts.length > 1 ? map.fitBounds(pts, { paddingTopLeft: [40, 60], paddingBottomRight: [80, 40], maxZoom: 17 }) : map.setView(pts[0], 16);
   }
 
   // Full screen by CSS: iPhones have no real full screen for a page. The phone's back button closes it.

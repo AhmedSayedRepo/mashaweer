@@ -42,7 +42,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const lost = net.orders.filter((o) => hasLostCourier(o, now)).length;
 
   const counts = {
-    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length,
+    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length + net.signups.length,
     '/support': net.openTickets,
     '/orders': stale + lost,
     '/shops': pendingShops + subsDue,

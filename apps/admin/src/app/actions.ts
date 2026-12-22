@@ -210,11 +210,13 @@ export async function saveShop(id: string, _prev: ActionState, form: FormData): 
 }
 
 /** Removes one thing for good, after the button asked again (see components/confirm-delete.tsx). */
-export async function deleteItem(kind: 'invite' | 'zone' | 'staff' | 'subscription' | 'day_pass', id: string): Promise<ActionState> {
+export async function deleteItem(kind: 'invite' | 'signup' | 'zone' | 'staff' | 'subscription' | 'day_pass', id: string): Promise<ActionState> {
   const supabase = await adminClient();
   const { error } =
     kind === 'invite'
       ? await supabase.rpc('admin_delete_invite', { p_invite: id })
+      : kind === 'signup'
+        ? await supabase.rpc('admin_delete_signup', { p_request: id })
       : kind === 'zone'
         ? await supabase.rpc('admin_delete_zone', { p_zone: id })
         : kind === 'staff'
