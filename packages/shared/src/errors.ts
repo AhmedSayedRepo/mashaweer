@@ -41,6 +41,12 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   staff_not_found: 'الموظف ده مش موجود في المحل.',
   invite_not_found: 'صاحب المحل شال رقمك. كلّمه يضيفك تاني.',
   already_in_a_shop: 'إنت شغال في محل خلاص. سيبه الأول من «حسابي».',
+  invalid_account: 'اكتب الاسم ورقم موبايل مصري صح، واختار المنطقة.',
+  phone_in_use: 'الرقم ده متسجّل على حساب تاني.',
+  zone_in_use: 'المنطقة عليها محلات أو طيارين أو أوردرات. اقفلها للتسجيل بدل ما تمسحها.',
+  payment_not_found: 'الدفعة دي مش موجودة.',
+  invalid_customer: 'اكتب رقم موبايل صح.',
+  customer_exists: 'الرقم ده محفوظ لعميل تاني.',
   too_many_rows: 'الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.',
 };
 

@@ -1,4 +1,4 @@
-import { AuthProvider, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -33,7 +33,12 @@ export default function RootLayout() {
       <LogScreens />
       {/* Every screen hangs from the petrol sign bar, so the status bar text is white. */}
       <StatusBar style="light" />
-      <UpdateBar>{fontsReady ? <RootStack /> : <Loading />}</UpdateBar>
+      <UpdateBar>{fontsReady ? (
+        <>
+          <RootStack />
+          <ExitGuard />
+        </>
+      ) : <Loading />}</UpdateBar>
     </AuthProvider>
   );
 }

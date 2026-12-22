@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
 
+export type CustomerForm = { id: string | null; phone: string; name: string; address: string };
 export type ImportPreview = { count: number; skipped: number };
 
 type Props = {
@@ -16,6 +17,11 @@ type Props = {
   imported: number | null;
   onDelete: (c: Customer) => void;
   deleting: string | null;
+  /** The customer being added (id null) or edited. */
+  form: CustomerForm | null;
+  onForm: (f: CustomerForm | null) => void;
+  onSave: () => void;
+  saving: boolean;
   error: string;
 };
 
@@ -27,6 +33,7 @@ export function CustomerBook(p: Props) {
   return (
     <Screen tabbed sign={{ title: 'العملاء والعناوين' }}>
       <Body muted>أي عميل تطلبله طيار بيتحفظ هنا لوحده بعنوانه، والمرة الجاية تكتب أول الرقم وتختاره.</Body>
+      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title="ضيف عميل" onPress={() => p.onForm({ id: null, phone: '', name: '', address: '' })} />}
       <Field label="دوّر" placeholder="رقم، اسم، أو عنوان" value={query} onChangeText={setQuery} />
 
       {!importOpen && !p.preview && p.imported == null ? (
@@ -53,7 +60,7 @@ export function CustomerBook(p: Props) {
         <ErrorText>{p.error}</ErrorText>
       </Panel>
       )}
-      {!importOpen ? <ErrorText>{p.error}</ErrorText> : null}
+      {!importOpen && !p.form ? <ErrorText>{p.error}</ErrorText> : null}
       {p.customers === null ? <Body muted>بنحمّل…</Body> : null}
       {p.customers?.length === 0 ? <Body muted>لسه مفيش عملاء محفوظين.</Body> : null}
       {p.customers && p.customers.length > 0 ? (
@@ -61,7 +68,7 @@ export function CustomerBook(p: Props) {
           {p.customers.length} عميل{shown.length === 100 ? ' · بيظهر أول 100، دوّر عشان تلاقي الباقي' : ''}
         </Body>
       ) : null}
-      {shown.map((c) => (
+      {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
         <View key={c.id} style={styles.card} testID={`book-${c.phone}`}>
           <Text style={styles.name}>
             {c.name || 'من غير اسم'} · <Text style={styles.meta}>{toLocalEgyptPhone(c.phone)}</Text>
@@ -81,9 +88,19 @@ export function CustomerBook(p: Props) {
                 {p.deleting === c.id ? 'بنمسح…' : 'متأكد؟ امسح'}
               </Text>
             ) : (
-              <Text accessibilityRole="button" style={styles.link} onPress={() => setConfirm(c.id)}>
-                امسح
-              </Text>
+              <View style={styles.links}>
+                <Text
+                  testID={`customer-edit-${c.phone}`}
+                  accessibilityRole="button"
+                  style={styles.link}
+                  onPress={() => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address })}
+                >
+                  عدّل
+                </Text>
+                <Text accessibilityRole="button" style={styles.danger} onPress={() => setConfirm(c.id)}>
+                  امسح
+                </Text>
+              </View>
             )}
           </View>
         </View>
@@ -92,7 +109,22 @@ export function CustomerBook(p: Props) {
   );
 }
 
+function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'onForm' | 'onSave' | 'saving' | 'error'> & { form: CustomerForm }) {
+  const set = (patch: Partial<CustomerForm>) => onForm({ ...form, ...patch });
+  return (
+    <Panel title={form.id ? 'تعديل العميل' : 'عميل جديد'}>
+      <Field testID="customer-phone" label="رقم الموبايل" value={form.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" ltr />
+      <Field testID="customer-name" label="الاسم" value={form.name} onChangeText={(name) => set({ name })} />
+      <Field testID="customer-address" label="العنوان" value={form.address} onChangeText={(address) => set({ address })} hint={form.id ? 'لو غيّرت العنوان، مكانه المحفوظ على الخريطة بيتمسح وتحدده مع أول أوردر.' : undefined} />
+      <ErrorText>{error}</ErrorText>
+      <Button testID="customer-save" title="احفظ" onPress={onSave} loading={saving} />
+      <Button variant="quiet" title="إلغاء" onPress={() => onForm(null)} />
+    </Panel>
+  );
+}
+
 const styles = StyleSheet.create({
+  links: { flexDirection: 'row', gap: space[4] },
   card: { gap: 2, padding: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
   name: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },

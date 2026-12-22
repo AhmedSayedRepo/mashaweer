@@ -2,8 +2,9 @@ import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { setCourierStatus, type CourierDetail } from '../lib/data';
+import { deletePayment, setCourierStatus, type CourierDetail } from '../lib/data';
 import { courierName } from '../lib/format';
+import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { DayPassSheet } from '../ui/forms';
 import {
   AppHeader,
@@ -42,6 +43,9 @@ export function CourierDetailScreen({
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [erasing, setErasing] = useState(false);
+  const [payment, setPayment] = useState<{ id: string; what: string } | null>(null);
   const c = data?.courier;
 
   if (!data || !c) {
@@ -75,7 +79,7 @@ export function CourierDetailScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader title={name} meta={c.zones?.name ?? undefined} onBack={onBack} />
+      <AppHeader title={name} meta={c.zones?.name ?? undefined} onBack={onBack} action={c.profiles?.phone ? { icon: 'create-outline', label: 'عدّل', onPress: () => setEditing(true) } : undefined} />
       <Page>
         <View style={kit.inline}>
           <Badge tone={tone}>{label}</Badge>
@@ -154,6 +158,7 @@ export function CourierDetailScreen({
               title={formatDate(p.pass_date)}
               badge={<Badge tone="none">{PAYMENT_METHOD_AR[p.method] ?? p.method}</Badge>}
               lines={[formatEgp(p.amount_egp)]}
+              onPress={() => setPayment({ id: p.id, what: `رسوم ${formatDate(p.pass_date)}` })}
             />
           ))}
         </Section>
@@ -164,7 +169,35 @@ export function CourierDetailScreen({
             <OrderRow key={o.id} o={o} now={now} onPress={() => onOpenOrder(o.id)} />
           ))}
         </Section>
+        {c.profiles?.phone ? <Btn variant="danger" icon="trash-outline" title="امسح الحساب نهائيًا" onPress={() => setErasing(true)} /> : null}
       </Page>
+      {editing ? (
+        <AccountSheet
+          role="courier"
+          start={{ id: c.id, name: c.profiles?.full_name ?? '', phone: c.profiles?.phone ?? '', zone: c.zone_id, plate: c.plate_number }}
+          onClose={() => setEditing(false)}
+          onDone={onChanged}
+        />
+      ) : null}
+      {erasing ? (
+        <DeleteSheet
+          {...eraseProps(c.id, name)}
+          onClose={() => setErasing(false)}
+          onDone={() => {
+            onChanged();
+            onBack();
+          }}
+        />
+      ) : null}
+      {payment ? (
+        <DeleteSheet
+          title={`امسح ${payment.what}؟`}
+          lines="امسحها بس لو اتسجّلت بالغلط. هتطلع من التقارير، وهيفضل مكتوب في سجل الإدارة إنك مسحتها."
+          run={() => deletePayment('day_pass', payment.id)}
+          onClose={() => setPayment(null)}
+          onDone={onChanged}
+        />
+      ) : null}
       <DayPassSheet
         courier={{ id: c.id, name }}
         open={recording}

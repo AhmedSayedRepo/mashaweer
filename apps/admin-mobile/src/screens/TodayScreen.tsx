@@ -1,7 +1,7 @@
 import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
-import { formatEgp, minutesAgoAr } from '@mashaweer/shared';
+import { formatEgp, minutesAgoAr, SITE_URL } from '@mashaweer/shared';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import {
   setCourierStatus,
   setShopStatus,
@@ -26,6 +26,7 @@ import {
   PhoneLink,
   Row,
   Section,
+  Sheet,
   Stats,
   ZoneTag,
 } from '../ui/kit';
@@ -62,6 +63,7 @@ export function TodayScreen({
   const [subFor, setSubFor] = useState<Shop | null>(null);
   const [passFor, setPassFor] = useState<Courier | null>(null);
   const [assignFor, setAssignFor] = useState<Order | null>(null);
+  const [menu, setMenu] = useState(false);
   const [actionError, setActionError] = useState('');
 
   async function run(key: string, fn: () => Promise<string | null>) {
@@ -78,7 +80,7 @@ export function TodayScreen({
       <AppHeader
         title="النهارده"
         meta={formatWeekday(net.today)}
-        action={{ icon: 'log-out-outline', label: 'خروج', onPress: onSignOut }}
+        action={{ icon: 'menu', label: 'القايمة', onPress: () => setMenu(true) }}
       />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
@@ -323,9 +325,23 @@ export function TodayScreen({
         <VersionLine />
       </Page>
 
+      <Sheet open={menu} onClose={() => setMenu(false)} title="القايمة">
+        <Btn
+          grow
+          variant="quiet"
+          icon="globe-outline"
+          title="صفحة الموقع"
+          onPress={() => {
+            setMenu(false);
+            Linking.openURL(SITE_URL).catch(() => setActionError('مقدرناش نفتح الصفحة.'));
+          }}
+        />
+        <Btn grow variant="danger" icon="log-out-outline" title="خروج" onPress={onSignOut} />
+      </Sheet>
       <SubscriptionSheet
         key={`sub-${subFor?.id ?? ''}`}
         shop={subFor}
+        endsOn={subFor ? net.latestSub.get(subFor.id) : undefined}
         open={!!subFor}
         onClose={() => setSubFor(null)}
         onDone={onChanged}

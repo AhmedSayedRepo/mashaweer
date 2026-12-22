@@ -1,5 +1,6 @@
 'use client';
 
+import { Trash2 } from 'lucide-react';
 import { useActionState, useId } from 'react';
 import { eraseUser, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
@@ -10,7 +11,10 @@ export function EraseForm({ userId, name }: { userId: string; name: string }) {
   const id = useId();
   return (
     <details className="erase">
-      <summary>امسح الحساب نهائيًا</summary>
+      <summary className="btn btn-danger">
+        <Trash2 aria-hidden="true" size={18} />
+        امسح الحساب نهائيًا
+      </summary>
       <form action={action} className="ticket-form">
         <p>
           هيتمسح اسم ورقم وصور <strong>{name}</strong> وعملاءه، ومش هيقدر يدخل تاني. الأوردرات والمدفوعات بتفضل أرقام في التقارير. المسح مبيرجعش.

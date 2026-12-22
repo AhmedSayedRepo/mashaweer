@@ -4,6 +4,7 @@ import { type BrowserContext, type Page, expect, test } from '@playwright/test';
 const SHOP = 'http://127.0.0.1:4601';
 const COURIER = 'http://127.0.0.1:4602';
 const ADMIN = 'http://127.0.0.1:4603';
+const ADMIN_APP = 'http://127.0.0.1:4605';
 const TRACK = 'http://127.0.0.1:4604';
 const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
 
@@ -16,6 +17,7 @@ async function asServer(path: string, init: RequestInit = {}) {
 
 const phone = { viewport: { width: 390, height: 844 }, permissions: ['geolocation'] };
 const errors: string[] = [];
+const password = randomUUID();
 let shop: Page, courier: Page, admin: Page, employee: Page;
 const contexts: BrowserContext[] = [];
 
@@ -31,7 +33,6 @@ test.beforeAll(async ({ browser }) => {
     page.on('pageerror', (e) => errors.push(e.message));
     return page;
   }
-  const password = randomUUID();
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
@@ -85,7 +86,7 @@ async function signIn(page: Page, url: string, number: string) {
 test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
-  await expect(shop.getByTestId('whats-new')).toContainText('ضيف موظفين');
+  await expect(shop.getByTestId('whats-new')).toContainText('ضيف عميل');
   await expectRoomForLabel(shop, 'whats-new-ok');
   await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
@@ -285,6 +286,115 @@ test('the admin draws a zone', async () => {
   await expect(row).not.toContainText('من غير حدود');
 });
 
+test('the admin adds, edits and deletes', async ({ browser }) => {
+  // A courier who never opened the app.
+  await admin.goto(`${ADMIN}/couriers`);
+  await admin.getByRole('link', { name: 'ضيف طيار' }).click();
+  await admin.getByLabel('اسم الطيار').fill('كريم الجديد');
+  await admin.getByLabel('رقم الموبايل').fill('01000000013');
+  await admin.getByLabel('رقم لوحة الموتوسيكل').fill('ك ر 7');
+  await admin.getByLabel('المنطقة').selectOption({ index: 1 });
+  await shot(admin, 'add-courier');
+  await admin.getByRole('button', { name: 'ضيف الطيار' }).click();
+  await expect(admin.locator('#waiting')).toContainText('كريم الجديد');
+  await shot(admin, 'couriers');
+
+  const first = await browser.newPage(phone);
+  await signIn(first, COURIER, '01000000013');
+  await expect(first.getByTestId('toggle-shift')).toBeVisible();
+
+  // Their number changes: the old phone is signed out and the new number opens the same account.
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.locator('#waiting')).toHaveCount(0);
+  await admin.getByRole('link', { name: 'كريم الجديد' }).click();
+  await expect(admin.getByRole('heading', { name: 'كريم الجديد', level: 1 })).toBeVisible();
+  await admin.getByRole('link', { name: 'عدّل' }).click();
+  await admin.getByLabel('اسم الطيار').fill('كريم سعيد');
+  await admin.getByLabel('رقم الموبايل').fill('01000000014');
+  await admin.getByRole('button', { name: 'احفظ' }).click();
+  await expect(admin.getByRole('heading', { name: 'كريم سعيد' })).toBeVisible();
+  await shot(admin, 'courier');
+  await first.close();
+  const next = await browser.newPage(phone);
+  await signIn(next, COURIER, '01000000014');
+  await expect(next.getByTestId('toggle-shift')).toBeVisible();
+  await next.close();
+
+  // A payment recorded by mistake.
+  await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
+  await admin.getByRole('button', { name: /^امسح رسوم/ }).click();
+  await admin.getByRole('button', { name: 'أيوه، امسح' }).click();
+  await expect(admin.getByText('مفيش رسوم متسجّلة.')).toBeVisible();
+
+  await admin.getByText('امسح الحساب نهائيًا').click();
+  await admin.getByLabel(/للتأكيد/).fill('امسح');
+  await admin.getByRole('button', { name: 'امسح الحساب', exact: true }).click();
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByRole('link', { name: 'محمود الطيار' })).toBeVisible();
+  await expect(admin.getByText(/كريم سعيد|حساب ممسوح/)).toHaveCount(0);
+
+  // On a phone the rest of the sections open from one button.
+  await admin.setViewportSize({ width: 390, height: 844 });
+  await shot(admin, 'phone-couriers');
+  await admin.getByRole('button', { name: 'المزيد' }).click();
+  await shot(admin, 'phone-more');
+  await expect(admin.getByRole('link', { name: 'صفحة الموقع' })).toHaveAttribute('href', 'https://mashaweer-landing.vercel.app');
+  await admin.getByRole('link', { name: 'الإعدادات' }).click();
+  await expect(admin.getByRole('heading', { name: 'الإعدادات' })).toBeVisible();
+  await expect(admin.getByRole('dialog')).toHaveCount(0);
+  await admin.setViewportSize({ width: 1280, height: 900 });
+});
+
+test('the admin adds, edits and deletes from the phone app', async ({ browser }) => {
+  const app = await browser.newPage(phone);
+  app.on('pageerror', (e) => errors.push(e.message));
+  await app.goto(ADMIN_APP);
+  await app.getByTestId('email-input').fill('admin@example.test');
+  await app.getByTestId('password-input').fill(password);
+  await app.getByTestId('sign-in').click();
+  await app.getByRole('button', { name: 'القايمة' }).click();
+  await expect(app.getByRole('button', { name: 'صفحة الموقع' })).toBeVisible();
+  await shot(app, 'app-menu');
+
+  await app.goto(`${ADMIN_APP}/accounts`);
+  await app.getByRole('button', { name: 'ضيف محل' }).click();
+  await app.getByLabel('اسم المحل').fill('مخبز الهرم');
+  await app.getByLabel('موبايل صاحب المحل').fill('01000000015');
+  await app.getByRole('radio', { name: /الهرم/ }).click();
+  await shot(app, 'app-add-shop');
+  await app.getByRole('button', { name: 'ضيف المحل' }).click();
+  await expect(app.getByText('مستنيين أول دخول')).toBeVisible();
+  await shot(app, 'app-accounts');
+  await app.getByText('مخبز الهرم').click();
+  await app.getByRole('button', { name: 'أيوه، امسح' }).click();
+  await expect(app.getByText('مخبز الهرم')).toHaveCount(0);
+
+  await app.getByText('صيدلية الاختبار').click();
+  await app.getByRole('button', { name: 'عدّل' }).click();
+  await app.getByLabel('اسم المحل').fill('صيدلية الاختبار الجديدة');
+  await shot(app, 'app-edit-shop');
+  await app.getByRole('button', { name: 'احفظ' }).click();
+  await expect(app.getByRole('heading', { name: 'صيدلية الاختبار الجديدة' })).toBeVisible();
+  await shot(app, 'app-shop');
+  await app.close();
+});
+
+test('the shop adds a customer and edits them', async () => {
+  await shop.goto(`${SHOP}/customers`);
+  await shop.getByTestId('customer-add').click();
+  await shop.getByTestId('customer-phone').fill('01234567777');
+  await shop.getByTestId('customer-name').fill('هدى');
+  await shop.getByTestId('customer-address').fill('شارع 3');
+  await shop.getByTestId('customer-save').click();
+  await expect(shop.getByTestId('book-+201234567777')).toContainText('هدى');
+  await shop.getByTestId('customer-edit-+201234567777').click();
+  await shop.getByTestId('customer-name').fill('هدى محمود');
+  await shot(shop, 'customer-edit');
+  await shop.getByTestId('customer-save').click();
+  await expect(shop.getByTestId('book-+201234567777')).toContainText('هدى محمود');
+  await shot(shop, 'customers');
+});
+
 test('a courier asks for their account to be erased, and it is', async () => {
   await courier.getByTestId('toggle-shift').click();
   await courier.getByTestId('open-support').click();
@@ -300,7 +410,8 @@ test('a courier asks for their account to be erased, and it is', async () => {
   await expect(admin.getByText('مفيش حاجة مستنية رد')).toBeVisible();
   await admin.goto(`${ADMIN}/couriers`);
   await expect(admin.getByText('محمود الطيار')).toHaveCount(0);
-  await expect(admin.getByText('حساب ممسوح')).toBeVisible();
+  // An erased account is out of the lists; its orders stay as numbers.
+  await expect(admin.getByText('حساب ممسوح')).toHaveCount(0);
   const left = await asServer('/rest/v1/profiles?phone=eq.%2B201000000011&select=id');
   expect(left).toEqual([]);
 });

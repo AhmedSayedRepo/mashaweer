@@ -1,10 +1,12 @@
 'use client';
 
-import { BarChart3, Bike, ScrollText, ShieldCheck, LayoutDashboard, Map as MapIcon, LifeBuoy, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bike, Globe, ScrollText, ShieldCheck, LayoutDashboard, Map as MapIcon, LifeBuoy, Menu, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { SITE_URL } from '@mashaweer/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState, type ReactNode } from 'react';
 
-type Item = { href: string; label: string; short?: string; Icon: LucideIcon; /** Left out of the phone bar, which is full. */ railOnly?: boolean };
+type Item = { href: string; label: string; Icon: LucideIcon; /** Outside the dashboard: opens in its own tab. */ external?: true };
 
 /** The sections, grouped the way the work goes: run the day, look after the network, then the money. */
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -14,10 +16,10 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/', label: 'الرئيسية', Icon: LayoutDashboard },
       { href: '/map', label: 'الخريطة', Icon: MapIcon },
       { href: '/orders', label: 'الأوردرات', Icon: Package },
-      { href: '/support', label: 'الشكاوى والدعم', Icon: LifeBuoy, railOnly: true },
+      { href: '/support', label: 'الشكاوى والدعم', Icon: LifeBuoy },
       { href: '/logs', label: 'السجل', Icon: ScrollText },
-      { href: '/security', label: 'الأمان', Icon: ShieldCheck, railOnly: true },
-      { href: '/settings', label: 'الإعدادات', Icon: Settings, railOnly: true },
+      { href: '/security', label: 'الأمان', Icon: ShieldCheck },
+      { href: '/settings', label: 'الإعدادات', Icon: Settings },
     ],
   },
   {
@@ -25,6 +27,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { href: '/shops', label: 'المحلات', Icon: Store },
       { href: '/couriers', label: 'الطيارين', Icon: Bike },
+      { href: SITE_URL, label: 'صفحة الموقع', Icon: Globe, external: true },
     ],
   },
   {
@@ -42,7 +45,14 @@ function useCurrent() {
 }
 
 function NavLink({ item, count, current }: { item: Item; count: number; current: boolean }) {
-  const { href, label, Icon } = item;
+  const { href, label, Icon, external } = item;
+  if (external)
+    return (
+      <a href={href} target="_blank" rel="noreferrer">
+        <Icon aria-hidden="true" size={18} strokeWidth={2} />
+        <span>{label}</span>
+      </a>
+    );
   return (
     <Link href={href} aria-current={current ? 'page' : undefined}>
       <Icon aria-hidden="true" size={18} strokeWidth={2} />
@@ -77,29 +87,69 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
   );
 }
 
-/** The bar along the bottom on phones: every section as an icon with a short label. */
-export function TabBar({ counts }: { counts: Record<string, number> }) {
+/** On phones four sections sit in the bar and the rest open from «المزيد». */
+const BAR = ['/', '/orders', '/shops', '/couriers'];
+
+export function TabBar({ counts, account }: { counts: Record<string, number>; account: ReactNode }) {
   const isCurrent = useCurrent();
-  const items = GROUPS.flatMap((g) => g.items).filter((i) => !i.railOnly);
+  const path = usePathname();
+  // Remembers the page it was opened on, so going anywhere closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const items = GROUPS.flatMap((g) => g.items);
+  const bar = BAR.map((href) => items.find((i) => i.href === href)!);
+  const rest = items.filter((i) => !BAR.includes(i.href));
+  const restCount = rest.reduce((n, i) => n + (counts[i.href] ?? 0), 0);
   return (
-    <nav aria-label="الأقسام" className="tab-bar">
-      <ul>
-        {items.map((item) => {
-          const { href, label, Icon } = item;
-          const count = counts[href] ?? 0;
-          return (
+    <>
+      {open && (
+        <div className="more-sheet" id="more-sheet" role="dialog" aria-label="باقي الأقسام">
+          <button type="button" className="more-scrim" aria-label="اقفل" onClick={() => setOpenOn(null)} />
+          <nav className="more-panel" aria-label="باقي الأقسام">
+            <ul>
+              {rest.map((item) => (
+                <li key={item.href}>
+                  <NavLink item={item} count={counts[item.href] ?? 0} current={isCurrent(item.href)} />
+                </li>
+              ))}
+            </ul>
+            {account}
+          </nav>
+        </div>
+      )}
+      <nav aria-label="الأقسام" className="tab-bar">
+        <ul>
+          {bar.map(({ href, label, Icon }) => (
             <li key={href}>
-              <Link href={href} aria-current={isCurrent(href) ? 'page' : undefined}>
-                <span className="tab-icon">
-                  <Icon aria-hidden="true" size={20} strokeWidth={2} />
-                  {count > 0 && <span className="tab-dot" aria-label={`${count} محتاجين تتصرف`} />}
-                </span>
+              <Link href={href} aria-current={!open && isCurrent(href) ? 'page' : undefined} onClick={() => setOpenOn(null)}>
+                <TabIcon Icon={Icon} count={counts[href] ?? 0} />
                 <span>{label}</span>
               </Link>
             </li>
-          );
-        })}
-      </ul>
-    </nav>
+          ))}
+          <li>
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="more-sheet"
+              aria-current={open || rest.some((i) => isCurrent(i.href)) ? 'page' : undefined}
+              onClick={() => setOpenOn(open ? null : path)}
+            >
+              <TabIcon Icon={Menu} count={restCount} />
+              <span>المزيد</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+function TabIcon({ Icon, count }: { Icon: LucideIcon; count: number }) {
+  return (
+    <span className="tab-icon">
+      <Icon aria-hidden="true" size={24} strokeWidth={2} />
+      {count > 0 && <span className="tab-dot" aria-label={`${count} محتاجين تتصرف`} />}
+    </span>
   );
 }

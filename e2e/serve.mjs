@@ -20,6 +20,7 @@ function serve(port, dir, fallback, edit = (html) => html) {
 const root = new URL('.', import.meta.url).pathname;
 serve(4601, join(root, '.work/shop'), 'index.html');
 serve(4602, join(root, '.work/courier'), 'index.html');
+serve(4605, join(root, '.work/admin-mobile'), 'index.html');
 serve(4604, join(root, '../apps/landing/public'), 'track.html', (html) =>
   html
     .replace(/const SUPABASE_URL = '[^']*'/, `const SUPABASE_URL = '${process.env.API_URL}'`)

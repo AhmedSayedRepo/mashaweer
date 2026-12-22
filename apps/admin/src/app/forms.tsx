@@ -1,6 +1,6 @@
 'use client';
 
-import { cairoToday } from '@mashaweer/shared';
+import { cairoToday, nextSubscriptionStart } from '@mashaweer/shared';
 import { useActionState, useId, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import { assignOrder, closeOrder, reassignOrder, recordDayPass, recordSubscription, type ActionState } from './actions';
@@ -72,9 +72,10 @@ function daysBetween(from: string, to: string) {
 /** A month is 30 days counting the first day: 21 Dec -> 19 Jan. */
 const MONTH_DAYS = 29;
 
-export function SubscriptionForm({ shopId, shopName }: { shopId: string; shopName: string }) {
+/** `endsOn` is the last day the shop paid for: a renewal starts the day after it. */
+export function SubscriptionForm({ shopId, shopName, endsOn }: { shopId: string; shopName: string; endsOn?: string }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(recordSubscription, {});
-  const today = cairoToday();
+  const start = nextSubscriptionStart(endsOn, cairoToday());
   const v = state.values;
   return (
     <SubscriptionFields
@@ -86,8 +87,8 @@ export function SubscriptionForm({ shopId, shopName }: { shopId: string; shopNam
       shopName={shopName}
       initial={{
         amount: v?.amount ?? '2500',
-        starts: v?.starts_on ?? today,
-        ends: v?.ends_on ?? addDays(today, MONTH_DAYS),
+        starts: v?.starts_on ?? start,
+        ends: v?.ends_on ?? addDays(start, MONTH_DAYS),
         method: v?.method,
       }}
     />

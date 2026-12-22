@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cairoToday, subscriptionState } from './subscription';
+import { cairoToday, subscriptionState, nextSubscriptionStart } from './subscription';
 
 describe('subscriptionState', () => {
   const today = '2026-12-19';
@@ -23,5 +23,16 @@ describe('cairoToday', () => {
     // 23:30 UTC on Dec 19 is already Dec 20 in Cairo (UTC+2).
     expect(cairoToday(new Date('2026-12-19T23:30:00Z'))).toBe('2026-12-20');
     expect(cairoToday(new Date('2026-12-19T10:00:00Z'))).toBe('2026-12-19');
+  });
+});
+
+describe('nextSubscriptionStart', () => {
+  it('starts the day after a subscription that still runs, so no paid day is lost', () => {
+    expect(nextSubscriptionStart('2026-12-23', '2026-12-22')).toBe('2026-12-24');
+    expect(nextSubscriptionStart('2026-12-22', '2026-12-22')).toBe('2026-12-23');
+  });
+  it('starts today when the last one is over, or there was none', () => {
+    expect(nextSubscriptionStart('2026-12-20', '2026-12-22')).toBe('2026-12-22');
+    expect(nextSubscriptionStart(null, '2026-12-22')).toBe('2026-12-22');
   });
 });

@@ -1,8 +1,9 @@
-import { Ban, Check } from 'lucide-react';
+import { Check, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
+import { Invites } from '@/components/invites';
 import { ExpandableRow } from '@/components/disclosure';
 import { ListFilters, matches } from '@/components/filters';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
@@ -24,7 +25,12 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
 
   return (
     <>
-      <PageHeader title="المحلات" meta={`${all.length} محل مسجّل`} />
+      <PageHeader title="المحلات" meta={`${all.length} محل مسجّل`}>
+        <Link className="btn btn-primary" href="/shops/new">
+          <Plus aria-hidden="true" size={18} />
+          ضيف محل
+        </Link>
+      </PageHeader>
       <LoadError show={!!net.error} />
       <ListFilters
         base="/shops"
@@ -61,7 +67,7 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                   key={s.id}
                   colSpan={6}
                   label="سجّل اشتراك"
-                  panel={<SubscriptionForm shopId={s.id} shopName={s.name} />}
+                  panel={<SubscriptionForm shopId={s.id} shopName={s.name} endsOn={net.latestSub.get(s.id)} />}
                   cells={
                     <>
                       <td data-label="المحل">
@@ -94,12 +100,10 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                           فعّل
                         </button>
                       )}
-                      {s.status !== 'suspended' && (
-                        <button className="btn btn-danger btn-sm" formAction={setShopStatus.bind(null, s.id, 'suspended')}>
-                          <Ban aria-hidden="true" size={16} />
-                          أوقف
-                        </button>
-                      )}
+                      <Link className="btn btn-quiet btn-sm" href={`/shops/${s.id}/edit`}>
+                        <Pencil aria-hidden="true" size={16} />
+                        عدّل
+                      </Link>
                     </form>
                   }
                 />
@@ -110,11 +114,12 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
         {rows.length === 0 && (
           <p className="table-empty">
             {all.length === 0
-              ? 'لسه مفيش محلات. أول ما محل يسجّل من تطبيق المحل هيظهر هنا.'
+              ? 'لسه مفيش محلات. ضيف واحد، أو استنى لما محل يسجّل من التطبيق.'
               : 'مفيش محلات بالفلتر ده. جرّب "الكل" أو امسح البحث.'}
           </p>
         )}
       </div>
+      <Invites invites={net.invites.filter((i) => i.role === 'shop')} note="لما صاحب المحل يدخل تطبيق المحل بالرقم ده ويحدد مكانه، هيظهر في القايمة اللي فوق." />
     </>
   );
 }

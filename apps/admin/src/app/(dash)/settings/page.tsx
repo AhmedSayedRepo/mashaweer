@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ConfirmDelete } from '@/components/confirm-delete';
 import { Badge, LoadError, PageHeader } from '@/components/ui';
 import { loadSettings } from '@/lib/data';
 import { SettingsForm } from './forms';
@@ -46,6 +47,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <Link className="btn btn-quiet btn-sm" href={`/settings?zone=${z.id}#zone-h`}>
                   عدّل
                 </Link>
+                {z.shops + z.couriers === 0 && <ConfirmDelete kind="zone" id={z.id} what={z.name} />}
               </div>
             </li>
           ))}

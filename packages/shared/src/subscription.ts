@@ -1,3 +1,4 @@
+import { addDays } from './report';
 export const SUBSCRIPTION_WARNING_DAYS = 5;
 
 export type SubscriptionState =
@@ -20,6 +21,11 @@ export function subscriptionState(endsOn: string | null, today: string = cairoTo
   if (daysLeft <= 0) return { kind: 'expired' };
   if (daysLeft <= SUBSCRIPTION_WARNING_DAYS) return { kind: 'ending_soon', daysLeft };
   return { kind: 'active' };
+}
+
+/** Where a renewal starts: the day after the last paid day, or today when nothing is running. */
+export function nextSubscriptionStart(endsOn: string | null | undefined, today: string = cairoToday()): string {
+  return endsOn && endsOn >= today ? addDays(endsOn, 1) : today;
 }
 
 export const PAYMENT_METHOD_AR: Record<string, string> = {
