@@ -64,7 +64,7 @@ export function InlineDisclosure({ label, children }: { label: string; children:
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'إلغاء' : label}
+        {open ? 'اقفل' : label}
       </button>
       {open && (
         <div id={id} className="inline-panel">

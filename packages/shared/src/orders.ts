@@ -18,6 +18,20 @@ export function isStaleOrder(status: OrderStatus, requestedAt: string, now: numb
   return status === 'requested' && now - new Date(requestedAt).getTime() >= STALE_ORDER_SECONDS * 1000;
 }
 
+/** A courier with an order whose phone has been silent for this long is flagged to the admin. */
+export const LOST_COURIER_SECONDS = 300;
+
+/** `seenAt` is the courier's last position. The clock starts at accepting, for one who was off before. */
+export function isLostCourier(
+  order: { status: OrderStatus; accepted_at: string | null },
+  seenAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (order.status !== 'accepted' && order.status !== 'picked_up') return false;
+  const last = Math.max(seenAt ? Date.parse(seenAt) : 0, order.accepted_at ? Date.parse(order.accepted_at) : 0);
+  return now - last >= LOST_COURIER_SECONDS * 1000;
+}
+
 /** "350 م" under a kilometre, otherwise "2.4 كم". */
 export function formatDistanceAr(meters: number | null | undefined): string {
   if (meters == null || !Number.isFinite(meters)) return '';

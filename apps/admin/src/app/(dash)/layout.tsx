@@ -2,12 +2,15 @@ import { LogOut } from 'lucide-react';
 import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
 import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
+import { hasLostCourier } from '@/components/orders';
 import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
+import { CodeScreen } from './security/forms';
 import { Nav, TabBar } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin } = await requireAdmin();
+  const { user, isAdmin, needsCode } = await requireAdmin();
+  if (needsCode) return <CodeScreen />;
   if (!user || !isAdmin) {
     return (
       <main className="center-screen">
@@ -35,10 +38,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now)).length;
+  const lost = net.orders.filter((o) => hasLostCourier(o, now)).length;
 
   const counts = {
-    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + net.unregistered.length,
-    '/orders': stale,
+    '/': pendingShops + pendingCouriers + subsDue + unpaid + stale + lost + net.unregistered.length,
+    '/orders': stale + lost,
     '/shops': pendingShops + subsDue,
     '/couriers': pendingCouriers,
     '/payments': unpaid,

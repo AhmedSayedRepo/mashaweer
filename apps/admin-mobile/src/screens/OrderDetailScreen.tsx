@@ -8,14 +8,14 @@ import {
 } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { cancelOrder, type MapData, type Network, type Order } from '../lib/data';
+import { cancelOrder, completeOrder, type MapData, type Network, type Order } from '../lib/data';
 import { courierName, courierOptions, formatTime } from '../lib/format';
-import { isOpen } from '../lib/today';
+import { hasLostCourier, isOpen } from '../lib/today';
 import { AssignSheet } from '../ui/forms';
 import { AppHeader, Badge, Btn, Note, Page, PhoneLink, Section } from '../ui/kit';
 import { STATUS_TONE } from './OrdersScreen';
 
-/** One order: where it is in its trip, who has it, and the admin's two moves (assign, cancel). */
+/** One order: where it is in its trip, who has it, and the admin's moves (assign, move to another courier, close, cancel). */
 export function OrderDetailScreen({
   order,
   net,
@@ -36,7 +36,7 @@ export function OrderDetailScreen({
   onOpenCourier: (id: string) => void;
 }) {
   const [assigning, setAssigning] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirm, setConfirm] = useState<'cancel' | 'done' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -68,12 +68,15 @@ export function OrderDetailScreen({
       a.available === b.available ? (a.meters ?? 1e9) - (b.meters ?? 1e9) : a.available ? -1 : 1,
     );
 
-  async function cancel() {
+  const lost = hasLostCourier(order, now);
+  const seen = order.couriers?.courier_locations?.updated_at;
+
+  async function close(how: 'cancel' | 'done') {
     setBusy(true);
     setError('');
-    const err = await cancelOrder(order!.id);
+    const err = await (how === 'done' ? completeOrder : cancelOrder)(order!.id);
     setBusy(false);
-    setConfirmCancel(false);
+    setConfirm(null);
     if (err) setError(err);
     onChanged();
   }
@@ -98,6 +101,34 @@ export function OrderDetailScreen({
         </View>
 
         {error ? <Note tone="bad">{error}</Note> : null}
+
+        {lost ? (
+          <Note tone="bad">
+            {`الطيار مختفي: ${seen ? `آخر مكان وصل منه ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}. كلّمه الأول.`}
+          </Note>
+        ) : null}
+
+        {order.status === 'accepted' || order.status === 'picked_up' ? (
+          <View style={{ gap: 8 }}>
+            <Btn
+              icon="swap-horizontal"
+              variant={lost ? 'primary' : 'quiet'}
+              title="حوّله لطيار تاني"
+              onPress={() => setAssigning(true)}
+            />
+            {order.status === 'picked_up' ? (
+              confirm === 'done' ? (
+                <>
+                  <Note tone="warn">اتأكدت من العميل أو المحل إن الأوردر وصل؟</Note>
+                  <Btn icon="checkmark" title="أيوه، اتسلّم" busy={busy} onPress={() => close('done')} />
+                  <Btn variant="quiet" title="لا، سيبه" onPress={() => setConfirm(null)} />
+                </>
+              ) : (
+                <Btn variant="quiet" icon="checkmark" title="سجّل إنه اتسلّم" onPress={() => setConfirm('done')} />
+              )
+            ) : null}
+          </View>
+        ) : null}
 
         {order.status === 'requested' ? (
           <View style={{ gap: 8 }}>
@@ -158,7 +189,7 @@ export function OrderDetailScreen({
         </Section>
 
         {isOpen(order.status) ? (
-          confirmCancel ? (
+          confirm === 'cancel' ? (
             <View style={{ gap: 8 }}>
               <Note tone="bad">متأكد إنك عايز تلغي الأوردر ده؟ المحل والطيار هيشوفوا إنه اتلغى.</Note>
               <Btn
@@ -166,23 +197,23 @@ export function OrderDetailScreen({
                 icon="close-circle-outline"
                 title="أيوه، الغي الأوردر"
                 busy={busy}
-                onPress={cancel}
+                onPress={() => close('cancel')}
               />
-              <Btn variant="quiet" title="لا، سيبه" onPress={() => setConfirmCancel(false)} />
+              <Btn variant="quiet" title="لا، سيبه" onPress={() => setConfirm(null)} />
             </View>
           ) : (
             <Btn
               variant="danger"
               icon="close-circle-outline"
               title="الغي الأوردر"
-              onPress={() => setConfirmCancel(true)}
+              onPress={() => setConfirm('cancel')}
             />
           )
         ) : null}
       </Page>
 
       <AssignSheet
-        order={{ id: order.id, title: order.shops?.name ?? '' }}
+        order={{ id: order.id, title: order.shops?.name ?? '', from: order.courier_id }}
         options={options}
         open={assigning}
         onClose={() => setAssigning(false)}

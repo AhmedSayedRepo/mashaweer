@@ -3,6 +3,7 @@ import { errorMessageAr } from '@mashaweer/shared';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
+import { useDaySummary } from '../lib/day';
 import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { CourierDocs } from '../screens/CourierDocs';
@@ -44,6 +45,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const [docError, setDocError] = useState('');
   const { items: board, reload } = useCourierBoard(approved);
   const hasActive = (board ?? []).some((o) => o.mine);
+  const day = useDaySummary(approved, board);
 
   // Track while on shift or while carrying an order; register for push once approved.
   const shouldTrack = approved && (onShift || hasActive);
@@ -53,11 +55,11 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       return;
     }
     let live = true;
-    startTracking().then((mode) => live && setTracking(mode));
+    startTracking(hasActive).then((mode) => live && setTracking(mode));
     return () => {
       live = false;
     };
-  }, [shouldTrack]);
+  }, [shouldTrack, hasActive]);
 
   useEffect(() => {
     if (approved) registerForPush().then(setPushReady);
@@ -137,6 +139,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           onToggleShift={toggleShift}
           error={error}
           board={board}
+          day={day}
           busyOrder={busyOrder}
           onAccept={accept}
           onAdvance={advance}

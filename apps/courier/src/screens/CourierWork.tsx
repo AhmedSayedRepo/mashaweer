@@ -1,8 +1,11 @@
 import { Body, Button, ErrorText, Field, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { formatEgp } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { TrackingMode } from '../lib/tracking';
+import type { DaySummary } from '../lib/day';
+import { BatteryHelp } from './BatteryHelp';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
 
 type Props = {
@@ -13,6 +16,7 @@ type Props = {
   onToggleShift: () => void;
   error: string;
   board: BoardOrder[] | null;
+  day: DaySummary | null;
   busyOrder: string | null;
   onAccept: (id: string) => void;
   onAdvance: (o: BoardOrder) => void;
@@ -40,6 +44,13 @@ export function CourierWork(p: Props) {
           <Body muted>مفيش إذن للموقع. افتح الإعدادات واسمح لمشاوير بالموقع عشان المحلات تتابعك.</Body>
         ) : null}
         {p.onShift && !p.pushReady ? <Body muted>الإشعارات مش شغالة هنا، فخلي الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
+        {p.day ? (
+          <Text testID="day-summary" style={styles.day}>
+            {p.day.delivered
+              ? `النهارده: وصّلت ${p.day.delivered} أوردر، وتوصيلهم ${formatEgp(p.day.fees_egp)}`
+              : 'النهارده: لسه ما وصّلتش أوردرات'}
+          </Text>
+        ) : null}
         <Button
           testID="toggle-shift"
           variant={p.onShift ? 'secondary' : 'primary'}
@@ -48,6 +59,8 @@ export function CourierWork(p: Props) {
           loading={p.shiftBusy}
         />
       </Panel>
+
+      {p.onShift && p.tracking === 'background' ? <BatteryHelp /> : null}
 
       <ErrorText>{p.error}</ErrorText>
 
@@ -116,5 +129,6 @@ const styles = StyleSheet.create({
   shiftRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   dot: { width: 12, height: 12, borderRadius: 6 },
   shiftText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  day: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.inkSoft },
   heading: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
 });

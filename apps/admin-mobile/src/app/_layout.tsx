@@ -8,20 +8,30 @@ import {
   startAppLog,
   StatusNote,
   useAppFonts,
+  getSupabase,
   useAuth,
+  useLoad,
   useMyProfile,
 } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { NetworkProvider } from '../lib/network';
+import { CodeScreen } from '../screens/CodeScreen';
 
 startAppLog('admin_mobile');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
 
+/** False while the account still owes the code of two-step sign-in. */
+async function loadAllowed() {
+  const { data } = await getSupabase().rpc('is_admin');
+  return data;
+}
+
 function RootStack() {
   const { session, loading } = useAuth();
   const { profile, loading: profileLoading } = useMyProfile();
-  if (loading || (session && profileLoading)) return <Loading />;
+  const { data: allowed, loading: allowedLoading, refresh } = useLoad(loadAllowed);
+  if (loading || (session && (profileLoading || allowedLoading))) return <Loading />;
 
   // Only admin accounts get past sign-in; the server checks is_admin() on every call anyway.
   if (session && profile?.role !== 'admin') {
@@ -34,6 +44,9 @@ function RootStack() {
       </Screen>
     );
   }
+
+  // Null means the question got no answer (no network): the screens show that themselves.
+  if (session && allowed === false) return <CodeScreen onDone={refresh} />;
 
   const stack = (
     <Stack screenOptions={{ headerShown: false }}>

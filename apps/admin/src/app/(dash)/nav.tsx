@@ -1,10 +1,10 @@
 'use client';
 
-import { BarChart3, Bike, ScrollText, LayoutDashboard, Map as MapIcon, Package, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bike, ScrollText, ShieldCheck, LayoutDashboard, Map as MapIcon, Package, Store, Wallet, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-type Item = { href: string; label: string; short?: string; Icon: LucideIcon };
+type Item = { href: string; label: string; short?: string; Icon: LucideIcon; /** Left out of the phone bar, which is full. */ railOnly?: boolean };
 
 /** The sections, grouped the way the work goes: run the day, look after the network, then the money. */
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -15,6 +15,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/map', label: 'الخريطة', Icon: MapIcon },
       { href: '/orders', label: 'الأوردرات', Icon: Package },
       { href: '/logs', label: 'السجل', Icon: ScrollText },
+      { href: '/security', label: 'الأمان', Icon: ShieldCheck, railOnly: true },
     ],
   },
   {
@@ -77,7 +78,7 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
 /** The bar along the bottom on phones: every section as an icon with a short label. */
 export function TabBar({ counts }: { counts: Record<string, number> }) {
   const isCurrent = useCurrent();
-  const items = GROUPS.flatMap((g) => g.items);
+  const items = GROUPS.flatMap((g) => g.items).filter((i) => !i.railOnly);
   return (
     <nav aria-label="الأقسام" className="tab-bar">
       <ul>

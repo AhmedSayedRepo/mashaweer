@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { cairoToday, formatEgp, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
 import { AutoRefresh } from '@/components/auto-refresh';
-import { OrderItem, OrderStatus } from '@/components/orders';
+import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { courierOptions } from '@/lib/couriers';
@@ -49,6 +49,7 @@ export default async function Dashboard() {
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
+  const lost = net.orders.filter((o) => hasLostCourier(o, now));
   const openOrders = net.orders.filter(
     (o) => o.status === 'requested' || o.status === 'accepted' || o.status === 'picked_up',
   ).length;
@@ -71,7 +72,7 @@ export default async function Dashboard() {
   const feesToday = deliveredToday.reduce((sum, o) => sum + Number(o.delivery_fee_egp), 0);
   const latest = net.orders.slice(0, 6);
   const joinCount = pendingShops.length + pendingCouriers.length;
-  const todo = joinCount + subsDue.length + unpaid.length + stale.length + unregistered.length;
+  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length;
   const nothingToDo = todo === 0;
 
   return (
@@ -138,6 +139,20 @@ export default async function Dashboard() {
             </section>
           ) : (
             <div className="attention">
+              {lost.length > 0 && (
+                <section className="panel" aria-labelledby="lost-h">
+                  <h2 id="lost-h">
+                    أوردرات طيارها مختفي من 5 دقايق <span className="count">{lost.length}</span>
+                  </h2>
+                  <p className="muted">موبايله مش بيبعت مكانه: ممكن يكون فصل، أو من غير نت. كلّمه الأول.</p>
+                  <ul className="items">
+                    {lost.map((o) => (
+                      <OrderItem key={o.id} order={o} now={now} assign={assign} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
               {stale.length > 0 && (
                 <section className="panel" aria-labelledby="stale-h">
                   <h2 id="stale-h">

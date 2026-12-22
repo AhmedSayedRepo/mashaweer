@@ -1,20 +1,28 @@
-import { ORDER_STATUS_AR, formatEgp, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
 import { XCircle } from 'lucide-react';
 import type { Order } from '@/lib/data';
 import { cancelOrder } from '@/app/actions';
-import { AssignForm, type CourierOption } from '@/app/forms';
+import { AssignForm, CloseOrderForm, type CourierOption } from '@/app/forms';
+import { InlineDisclosure } from './disclosure';
 import { Badge, Phone } from './ui';
 
 const TONE = { requested: 'warn', accepted: 'info', picked_up: 'info', delivered: 'ok', cancelled: 'none' } as const;
 
+/** An order whose courier's phone went silent (see isLostCourier). */
+export function hasLostCourier(order: Order, now: number) {
+  return isLostCourier(order, order.couriers?.courier_locations?.updated_at, now);
+}
+
 export function OrderStatus({ order, now }: { order: Order; now: number }) {
   if (isStaleOrder(order.status, order.requested_at, now)) return <Badge tone="bad">محدش قبله</Badge>;
+  if (hasLostCourier(order, now)) return <Badge tone="bad">الطيار مختفي</Badge>;
   return <Badge tone={TONE[order.status]}>{ORDER_STATUS_AR[order.status]}</Badge>;
 }
 
 /** One order as a row in the attention list or the orders table. */
 export function OrderItem({ order, now, assign }: { order: Order; now: number; assign?: CourierOption[] }) {
   const courier = order.couriers;
+  const seen = courier?.courier_locations?.updated_at;
   return (
     <li className="item">
       <div className="item-main">
@@ -30,13 +38,21 @@ export function OrderItem({ order, now, assign }: { order: Order; now: number; a
             {courier.profiles?.full_name || 'طيار من غير اسم'} · <Phone value={courier.profiles?.phone} />
           </span>
         )}
+        {hasLostCourier(order, now) && <span>{seen ? `آخر مكان وصل ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}</span>}
       </div>
       {order.status === 'requested' && assign && (
         <div className="item-assign">
           <AssignForm orderId={order.id} options={assign} />
         </div>
       )}
-      {(order.status === 'requested' || order.status === 'accepted') && (
+      {(order.status === 'accepted' || order.status === 'picked_up') && assign && order.courier_id && (
+        <InlineDisclosure label="اتصرف في الأوردر">
+          <p className="muted">كلّم الطيار والمحل الأول. لو حوّلته، الطيار الجديد هيبدأ من عند المحل.</p>
+          <AssignForm orderId={order.id} options={assign} from={order.courier_id} />
+          <CloseOrderForm orderId={order.id} pickedUp={order.status === 'picked_up'} />
+        </InlineDisclosure>
+      )}
+      {order.status === 'requested' && (
         <form className="item-action">
           <button className="btn btn-quiet btn-sm" formAction={cancelOrder.bind(null, order.id)}>
             <XCircle aria-hidden="true" size={16} />

@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { logEvent, logStep } from './log';
+import { forgetPushToken } from './push-token';
 import { getSupabase } from './supabase';
 
 type AuthState = { session: Session | null; loading: boolean };
@@ -27,6 +28,7 @@ export function useAuth(): AuthState {
   return useContext(AuthContext);
 }
 
-export function signOut() {
+export async function signOut() {
+  await forgetPushToken();
   return getSupabase().auth.signOut();
 }

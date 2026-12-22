@@ -10,7 +10,7 @@ import {
 } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { assignOrder, recordDayPass, recordSubscription } from '../lib/data';
+import { assignOrder, reassignOrder, recordDayPass, recordSubscription } from '../lib/data';
 import {
   DEFAULT_DAY_PASS_EGP,
   DEFAULT_SUBSCRIPTION_EGP,
@@ -252,12 +252,13 @@ export function DayPassSheet({
 /** Give a waiting order to a courier the admin picked (after calling them). */
 export function AssignSheet({
   order,
-  options,
+  options: all,
   open,
   onClose,
   onDone,
 }: {
-  order: { id: string; title: string } | null;
+  /** With `from`, the order moves from that courier to another one. */
+  order: { id: string; title: string; from?: string | null } | null;
   options: (CourierOption & { distance?: string })[];
   open: boolean;
   onClose: () => void;
@@ -267,16 +268,18 @@ export function AssignSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const from = order?.from ?? null;
+  const options = all.filter((o) => o.id !== from);
   const chosen = picked ?? options[0]?.id ?? null;
 
   async function save() {
     if (!order || !chosen) return;
     setBusy(true);
     setError('');
-    const err = await assignOrder(order.id, chosen);
+    const err = from ? await reassignOrder(order.id, from, chosen) : await assignOrder(order.id, chosen);
     setBusy(false);
     if (err) return setError(err);
-    setOk('الأوردر اتسجّل على الطيار.');
+    setOk(from ? 'الأوردر اتحوّل للطيار الجديد.' : 'الأوردر اتسجّل على الطيار.');
     onDone();
   }
 
@@ -288,7 +291,7 @@ export function AssignSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={`ادي الأوردر لطيار: ${order?.title ?? ''}`}>
+    <Sheet open={open} onClose={close} title={`${from ? 'حوّل الأوردر لطيار تاني' : 'ادي الأوردر لطيار'}: ${order?.title ?? ''}`}>
       {options.length === 0 ? (
         <Muted>مفيش طيارين متوافق عليهم لسه.</Muted>
       ) : (
@@ -330,7 +333,7 @@ export function AssignSheet({
       ) : (
         <Btn
           testID="assign-order"
-          title="سجّل الأوردر على الطيار"
+          title={from ? 'حوّل الأوردر للطيار ده' : 'سجّل الأوردر على الطيار'}
           icon="bicycle"
           busy={busy}
           disabled={!chosen}

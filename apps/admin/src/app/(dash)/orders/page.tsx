@@ -3,7 +3,7 @@ import { courierOptions } from '@/lib/couriers';
 import { LoadError, PageHeader } from '@/components/ui';
 import { ListFilters } from '@/components/filters';
 import { AutoRefresh } from '@/components/auto-refresh';
-import { OrderItem } from '@/components/orders';
+import { hasLostCourier, OrderItem } from '@/components/orders';
 import { isStaleOrder } from '@mashaweer/shared';
 
 type Params = Promise<{ status?: string; q?: string }>;
@@ -18,8 +18,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Param
   const now = Date.now();
   const all = net.orders;
   const stale = all.filter((o) => isStaleOrder(o.status, o.requested_at, now));
+  const lost = all.filter((o) => hasLostCourier(o, now));
   const pick = (s: string) =>
-    s === 'open' ? all.filter((o) => OPEN.has(o.status)) : s === 'stale' ? stale : s === 'everything' ? all : all.filter((o) => o.status === s);
+    s === 'open' ? all.filter((o) => OPEN.has(o.status)) : s === 'stale' ? stale : s === 'lost' ? lost : s === 'everything' ? all : all.filter((o) => o.status === s);
   const needle = q.trim();
   const rows = pick(status).filter(
     (o) => !needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle)),
@@ -38,6 +39,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Param
         tabs={[
           { value: 'open', label: 'شغالة', count: pick('open').length },
           { value: 'stale', label: 'محدش قبلها', count: stale.length },
+          { value: 'lost', label: 'طيارها مختفي', count: lost.length },
           { value: 'delivered', label: 'اتسلّمت', count: pick('delivered').length },
           { value: 'cancelled', label: 'اتلغت', count: pick('cancelled').length },
           { value: 'everything', label: 'الكل', count: all.length },

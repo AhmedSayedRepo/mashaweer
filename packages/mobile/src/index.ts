@@ -13,3 +13,4 @@ export * from './useMyProfile';
 export * from './useLoad';
 export * from './live';
 export * from './push';
+export * from './points';
