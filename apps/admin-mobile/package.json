@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/readex-pro": "^0.4.1",
     "@expo/vector-icons": "^15.0.2",
+    "@mashaweer/crash-log": "workspace:*",
     "@mashaweer/mobile": "workspace:*",
     "@mashaweer/shared": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",

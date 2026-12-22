@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { Platform } from 'react-native';
+import { logError, logEvent } from './log';
 import { getSupabase } from './supabase';
 
 Notifications.setNotificationHandler({
@@ -32,12 +33,17 @@ export async function registerForPush(): Promise<boolean> {
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
-    if (status !== 'granted') return false;
+    if (status !== 'granted') {
+      logEvent('warn', 'push.denied', `permission ${status}`);
+      return false;
+    }
     const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
     const { error } = await getSupabase().rpc('register_push_token', { p_token: token });
+    if (!error) logEvent('info', 'push.ready');
     return !error;
-  } catch {
+  } catch (e) {
+    logError('push.failed', e, undefined, 'warn');
     return false;
   }
 }

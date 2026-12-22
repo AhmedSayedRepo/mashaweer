@@ -2059,7 +2059,7 @@ select:focus-visible {
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 
   .tab-bar a {
@@ -2067,7 +2067,7 @@ select:focus-visible {
     justify-items: center;
     gap: 2px;
     padding: 8px 0 6px;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 500;
     color: var(--color-muted);
     text-decoration: none;
@@ -2093,5 +2093,164 @@ select:focus-visible {
     border-radius: var(--radius-pill);
     background: var(--color-warning);
     outline: 2px solid var(--color-surface);
+  }
+}
+
+/* ---------- The log (السجل) ---------- */
+
+.log-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.log-item {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-5);
+}
+
+.log-item + .log-item,
+.log-group + .log-group {
+  border-top: 1px solid var(--color-line);
+}
+
+.log-problem {
+  background: color-mix(in srgb, var(--color-danger-bg) 45%, transparent);
+}
+
+.log-time {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 24px;
+}
+
+.log-body {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.log-title,
+.log-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.log-meta {
+  gap: 4px var(--space-4);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.log-raw {
+  justify-self: start;
+  color: var(--color-ink-soft);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.log-details summary {
+  width: fit-content;
+  color: var(--color-sign);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.log-details > * + * {
+  margin-top: var(--space-2);
+}
+
+.log-details .log-raw {
+  display: block;
+}
+
+.log-details pre,
+.log-steps {
+  width: 100%;
+  max-height: 320px;
+  overflow: auto;
+  margin-block-end: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-xs);
+  line-height: 1.7;
+  text-align: left;
+}
+
+.log-details pre {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log-steps {
+  list-style: none;
+}
+
+.log-steps .num {
+  color: var(--color-muted);
+  margin-inline-end: var(--space-2);
+}
+
+.log-sub {
+  margin-bottom: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.log-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+}
+
+.log-group-link {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-5);
+  color: inherit;
+  text-decoration: none;
+}
+
+.log-group-link:hover strong {
+  color: var(--color-sign);
+  text-decoration: underline;
+}
+
+.log-counts {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-inline-end: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.log-broken {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-6);
+}
+
+@media (max-width: 820px) {
+  .log-item,
+  .log-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .log-counts {
+    display: flex;
+    gap: var(--space-4);
+    padding: 0 var(--space-5) var(--space-3);
   }
 }

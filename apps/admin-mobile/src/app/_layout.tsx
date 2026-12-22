@@ -2,8 +2,10 @@ import {
   AuthProvider,
   Button,
   Loading,
+  LogScreens,
   Screen,
   signOut,
+  startAppLog,
   StatusNote,
   useAppFonts,
   useAuth,
@@ -12,6 +14,9 @@ import {
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { NetworkProvider } from '../lib/network';
+
+startAppLog('admin_mobile');
+export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
 
 function RootStack() {
   const { session, loading } = useAuth();
@@ -50,6 +55,7 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   return (
     <AuthProvider>
+      <LogScreens />
       <StatusBar style="light" />
       {fontsReady ? <RootStack /> : <Loading />}
     </AuthProvider>

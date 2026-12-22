@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@mashaweer/shared';
+import { loggedFetch, type Database } from '@mashaweer/shared';
 import { AppState, Platform } from 'react-native';
+import { logRequest } from './log';
 
 export type MashaweerClient = SupabaseClient<Database>;
 
@@ -25,6 +26,7 @@ export function getSupabase(): MashaweerClient {
       persistSession: true,
       detectSessionInUrl: false,
     },
+    global: { fetch: loggedFetch((input, init) => fetch(input, init), logRequest) },
   });
 
   // Refresh tokens only while the app is in the foreground.

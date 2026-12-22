@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, radius, space, touch } from '@mashaweer/mobile';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -42,7 +42,7 @@ export function AppHeader({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="رجوع"
-            onPress={onBack}
+            onPress={logged('رجوع', onBack)}
             hitSlop={10}
             style={s.headerIcon}
           >
@@ -64,7 +64,7 @@ export function AppHeader({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            onPress={action.onPress}
+            onPress={logged(action.label, action.onPress)}
             hitSlop={8}
             style={({ pressed }) => [s.headerAction, pressed && { backgroundColor: colors.signDeep }]}
           >
@@ -382,7 +382,7 @@ export function Segmented<T extends string>({
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.value)}
+            onPress={logged(o.label, () => onChange(o.value))}
             style={[s.segItem, on && s.segItemOn]}
           >
             <Text style={[s.segText, on && { color: colors.onSign }]} numberOfLines={1}>
@@ -415,7 +415,7 @@ export function Chips<T extends string>({
             key={o.value}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(o.value)}
+            onPress={logged(o.label, () => onChange(o.value))}
             style={[s.chip, on && s.chipOn]}
           >
             <Text style={[s.chipText, on && { color: colors.onSign }]}>
@@ -458,7 +458,7 @@ export function Btn({
       accessibilityRole="button"
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
-      onPress={onPress}
+      onPress={logged(title, onPress)}
       style={({ pressed }) => [
         s.btn,
         small && s.btnSmall,

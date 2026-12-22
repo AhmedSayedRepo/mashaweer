@@ -1,8 +1,11 @@
 // Registers the background location task before anything can fire it.
 import '../lib/tracking';
-import { AuthProvider, Loading, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { AuthProvider, Loading, LogScreens, startAppLog, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+
+startAppLog('courier');
+export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
 
 function RootStack() {
   const { session, loading } = useAuth();
@@ -24,6 +27,7 @@ export default function RootLayout() {
   const fontsReady = useAppFonts();
   return (
     <AuthProvider>
+      <LogScreens />
       {/* Every screen hangs from the petrol sign bar, so the status bar text is white. */}
       <StatusBar style="light" />
       {fontsReady ? <RootStack /> : <Loading />}

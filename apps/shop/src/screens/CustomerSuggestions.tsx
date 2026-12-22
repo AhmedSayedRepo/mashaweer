@@ -1,4 +1,4 @@
-import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, radius, space, logged } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
@@ -14,7 +14,7 @@ export function CustomerSuggestions({ matches, onPick }: { matches: Customer[]; 
           key={c.id}
           testID={`customer-${c.phone}`}
           accessibilityRole="button"
-          onPress={() => onPick(c)}
+          onPress={logged('عميل محفوظ', () => onPick(c))}
           style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.signTint }]}
         >
           <Text style={styles.name}>

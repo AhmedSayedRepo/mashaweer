@@ -1,4 +1,4 @@
-import { getSupabase } from '@mashaweer/mobile';
+import { getSupabase, logError, logEvent } from '@mashaweer/mobile';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -22,12 +22,16 @@ async function send(coords: { latitude: number; longitude: number }) {
   const supabase = getSupabase();
   // In the background the access token may have expired; getSession refreshes it.
   const { data } = await supabase.auth.getSession();
-  if (!data.session) return;
+  if (!data.session) {
+    logEvent('warn', 'location.not_sent', 'signed out');
+    return;
+  }
   await supabase.rpc('update_my_location', { p_lng: coords.longitude, p_lat: coords.latitude });
 }
 
 // Must be defined at module load (imported from the root layout), before any task fires.
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
+  if (error) logEvent('error', 'location.failed', error.message);
   if (error || !data?.locations?.length) return;
   await send(data.locations[data.locations.length - 1].coords);
 });
@@ -58,7 +62,10 @@ function backgroundDisclosure(): Promise<boolean> {
 
 export async function startTracking(): Promise<TrackingMode> {
   const fg = await Location.requestForegroundPermissionsAsync();
-  if (fg.status !== 'granted') return 'denied';
+  if (fg.status !== 'granted') {
+    logEvent('warn', 'location.denied', `permission ${fg.status}`);
+    return 'denied';
+  }
 
   // Expo Go can't run background location at all: skip straight to foreground tracking.
   const expoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
@@ -82,13 +89,17 @@ export async function startTracking(): Promise<TrackingMode> {
           },
         });
       }
+      logEvent('info', 'location.started', 'background');
       return 'background';
     }
-  } catch {
+    logEvent('warn', 'location.no_background', `permission ${bg.status}`);
+  } catch (e) {
+    if (!expoGo) logError('location.background_failed', e);
     // Expo Go, or the system refused: fall through to foreground tracking.
   }
 
   if (!foregroundWatch) {
+    logEvent('info', 'location.started', 'foreground');
     foregroundWatch = await Location.watchPositionAsync(
       { accuracy: Location.Accuracy.High, timeInterval: MIN_SEND_MS, distanceInterval: 30 },
       (pos) => {

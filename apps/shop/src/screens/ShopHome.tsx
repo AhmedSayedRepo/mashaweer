@@ -14,6 +14,7 @@ import {
   fontSize,
   radius,
   space,
+  logged,
 } from '@mashaweer/mobile';
 import { subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
@@ -60,7 +61,7 @@ export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubs
       </View>
 
       {canRequest ? (
-        <Pressable testID="request-courier" accessibilityRole="button" onPress={onRequest} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep }]}>
+        <Pressable testID="request-courier" accessibilityRole="button" onPress={logged('اطلب طيار', onRequest)} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep }]}>
           <View style={styles.ctaIcon}>
             <Icon name="moped" color={colors.sign} size={30} />
           </View>
@@ -77,7 +78,7 @@ export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubs
       )}
 
       {sub.kind === 'ending_soon' || sub.kind === 'expired' ? (
-        <Pressable accessibilityRole="button" onPress={onSubscription}>
+        <Pressable accessibilityRole="button" onPress={logged('الاشتراك', () => onSubscription?.())}>
           <StatusNote
             testID="subscription-status"
             tone={sub.kind === 'expired' ? 'danger' : 'warning'}

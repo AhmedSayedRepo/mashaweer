@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -17,6 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { logEvent, logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 
 /* ---------- Icons ---------- */
@@ -52,7 +53,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="رجوع"
-            onPress={onBack}
+            onPress={logged('رجوع', onBack)}
             hitSlop={8}
             style={({ pressed }) => [styles.signIconBtn, pressed && styles.signPressed]}
           >
@@ -73,7 +74,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={action.label}
-            onPress={action.onPress}
+            onPress={logged(action.label, action.onPress)}
             hitSlop={8}
             style={({ pressed }) => [styles.signAction, pressed && styles.signPressed]}
           >
@@ -141,7 +142,16 @@ export function Body({ children, muted, testID }: { children: ReactNode; muted?:
   );
 }
 
+/** Records the error messages people actually see. */
+function useShownError(text: ReactNode) {
+  const shown = typeof text === 'string' ? text : '';
+  useEffect(() => {
+    if (shown) logEvent('info', 'shown_error', shown);
+  }, [shown]);
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
+  useShownError(children);
   if (!children) return null;
   return (
     <View style={[styles.edgeBox, { backgroundColor: colors.dangerBg }]}>
@@ -182,6 +192,7 @@ const TONE: Record<Tone, { fg: string; bg: string }> = {
 /** A state block: a coloured edge, a short headline and one or two lines of what to do. */
 export function StatusNote({ tone, title, children, testID }: { tone: Tone; title: string; children?: ReactNode; testID?: string }) {
   const t = TONE[tone];
+  useShownError(tone === 'danger' ? title : null);
   return (
     <View testID={testID} style={[styles.edgeBox, { backgroundColor: t.bg }]}>
       {/* The coloured edge is a View, not borderStart, so it sits on the reading-start side on every platform. */}
@@ -289,7 +300,7 @@ export function Button({
       accessibilityRole="button"
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={logged(title, onPress)}
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
@@ -343,7 +354,7 @@ export function Action({
       accessibilityLabel={label}
       accessibilityState={{ busy: loading }}
       disabled={loading}
-      onPress={onPress}
+      onPress={logged(label, onPress)}
       style={({ pressed }) => [styles.action, pressed && { opacity: 0.7 }]}
     >
       <View style={[styles.actionIcon, { backgroundColor: bg }]}>
@@ -377,7 +388,7 @@ export function MenuRow({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={logged(title, onPress)}
       style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.ground }]}
     >
       <View style={[styles.menuIcon, { backgroundColor: tone === 'danger' ? colors.dangerBg : colors.signTint }]}>
@@ -414,7 +425,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
         {children}
       </Text>
       {action ? (
-        <Pressable accessibilityRole="button" onPress={action.onPress} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={logged(action.label, action.onPress)} hitSlop={8}>
           <Text style={styles.sectionAction}>{action.label}</Text>
         </Pressable>
       ) : null}

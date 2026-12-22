@@ -1,6 +1,6 @@
 'use client';
 
-import { BarChart3, Bike, LayoutDashboard, Map as MapIcon, Package, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bike, ScrollText, LayoutDashboard, Map as MapIcon, Package, Store, Wallet, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -14,6 +14,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/', label: 'الرئيسية', Icon: LayoutDashboard },
       { href: '/map', label: 'الخريطة', Icon: MapIcon },
       { href: '/orders', label: 'الأوردرات', Icon: Package },
+      { href: '/logs', label: 'السجل', Icon: ScrollText },
     ],
   },
   {

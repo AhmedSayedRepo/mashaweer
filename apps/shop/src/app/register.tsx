@@ -1,4 +1,4 @@
-import { ZonePicker, getSupabase } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, logError } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -24,7 +24,8 @@ export default function Register() {
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-    } catch {
+    } catch (e) {
+      logError('location.failed', e, undefined, 'warn');
       setError('مقدرناش نحدد المكان. اتأكد إن الـ GPS شغال.');
     } finally {
       setLocating(false);

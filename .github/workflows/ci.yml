@@ -41,7 +41,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       - name: Bundle mobile apps (Android JS)
         run: |
-          for app in courier shop; do
+          for app in courier shop admin-mobile; do
             (cd apps/$app && npx expo export --platform android --output-dir /tmp/$app-export)
           done
         env:

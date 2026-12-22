@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr';
 import type { Database } from '@mashaweer/shared';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
+import { supabaseFetch } from './log';
 
 export function supabaseEnv() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -15,6 +16,7 @@ export async function getSupabase() {
   const cookieStore = await cookies();
   const { url, key } = supabaseEnv();
   return createServerClient<Database>(url, key, {
+    global: { fetch: supabaseFetch },
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (toSet) => {

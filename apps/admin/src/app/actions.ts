@@ -4,6 +4,7 @@ import { errorMessageAr } from '@mashaweer/shared';
 import type { Enums } from '@mashaweer/shared';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { logWebError } from '@/lib/log';
 import { getSupabase, requireAdmin } from '@/lib/supabase';
 
 export type ActionState = { error?: string; ok?: string; values?: Record<string, string> };
@@ -101,4 +102,18 @@ export async function assignOrder(orderId: string, _prev: ActionState, form: For
   if (error) return { error: errorMessageAr(error) };
   revalidatePath('/', 'layout');
   return { ok: 'الأوردر اتسجّل على الطيار.' };
+}
+
+/** An error in the admin's own browser (see components/error-report.tsx). */
+export async function reportBrowserError(error: { message: string; stack?: string }, path: string) {
+  const { supabase, isAdmin } = await requireAdmin();
+  if (!isAdmin) return;
+  const { data } = await supabase.auth.getSession();
+  await logWebError(
+    'crash.browser',
+    { message: String(error.message).slice(0, 1000), stack: error.stack ? String(error.stack).slice(0, 8000) : undefined },
+    String(path).slice(0, 120),
+    undefined,
+    data.session ? `Bearer ${data.session.access_token}` : null,
+  );
 }
