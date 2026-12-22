@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { setShopStatus } from '@/app/actions';
 import { SubscriptionForm } from '@/app/forms';
 import { InlineDisclosure } from '@/components/disclosure';
+import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
 import { loadShop } from '@/lib/data';
@@ -123,6 +124,7 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
           <p className="muted">لسه مطلبش أوردرات.</p>
         )}
       </section>
+      {s.profiles?.phone && <EraseForm userId={s.owner_id} name={s.name} />}
     </>
   );
 }

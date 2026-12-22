@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { TrackingMode } from '../lib/tracking';
-import type { DaySummary } from '../lib/day';
+import type { DaySummary, MyRating } from '../lib/day';
 import { BatteryHelp } from './BatteryHelp';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
 
@@ -19,7 +19,9 @@ type Props = {
   day: DaySummary | null;
   busyOrder: string | null;
   onAccept: (id: string) => void;
-  onAdvance: (o: BoardOrder) => void;
+  onAdvance: (o: BoardOrder, code?: string) => void;
+  codeError: string;
+  rating: MyRating | null;
   onCall: (phone: string) => void;
   onDirections: (lat: number, lng: number) => void;
 };
@@ -51,6 +53,11 @@ export function CourierWork(p: Props) {
               : 'النهارده: لسه ما وصّلتش أوردرات'}
           </Text>
         ) : null}
+        {p.rating?.ratings ? (
+          <Text testID="my-rating" style={styles.day}>
+            تقييمك من المحلات: {p.rating.average} من 5 ({p.rating.ratings})
+          </Text>
+        ) : null}
         <Button
           testID="toggle-shift"
           variant={p.onShift ? 'secondary' : 'primary'}
@@ -69,7 +76,8 @@ export function CourierWork(p: Props) {
           key={o.id}
           order={o}
           busy={p.busyOrder === o.id}
-          onAdvance={() => p.onAdvance(o)}
+          onAdvance={(code) => p.onAdvance(o, code)}
+          codeError={p.codeError}
           onCallShop={() => o.shop_phone && p.onCall(o.shop_phone)}
           onCallCustomer={() => o.customer_phone && p.onCall(o.customer_phone)}
           onDirectionsShop={() => p.onDirections(o.shop_lat, o.shop_lng)}

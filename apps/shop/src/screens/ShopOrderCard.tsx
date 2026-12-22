@@ -48,6 +48,11 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : order.status === 'requested' ? (
           <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
         ) : null}
+        {order.delivery_code ? (
+          <Text testID={`code-${order.id}`} style={styles.meta}>
+            كود التسليم <Text style={styles.code}>{order.delivery_code}</Text> · العميل بيقوله للطيار، وظاهرله في لينك المتابعة
+          </Text>
+        ) : null}
       </Pressable>
 
       <View style={styles.actions}>
@@ -69,6 +74,7 @@ const styles = StyleSheet.create({
   body: { padding: space[4], gap: space[2] },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, lineHeight: 26 },
+  code: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.ink, letterSpacing: 2 },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },

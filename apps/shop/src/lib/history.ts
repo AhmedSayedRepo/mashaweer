@@ -1,4 +1,5 @@
-import { getSupabase, useLiveList } from '@mashaweer/mobile';
+import { getSupabase, useAutoRefresh, useLiveList, useLoad } from '@mashaweer/mobile';
+import type { Database } from '@mashaweer/shared';
 import type { ShopOrder } from './orders';
 
 /** The shop's last 200 orders (the most shop_board returns), for the history screen. */
@@ -11,4 +12,19 @@ export function useOrderHistory() {
     },
     { tables: ['orders'], channel: 'shop-history', pollMs: 10000 },
   );
+}
+
+export type ShopMonth = Database['public']['Functions']['shop_month_summary']['Returns'][number];
+
+async function loadMonths(): Promise<ShopMonth[]> {
+  const { data, error } = await getSupabase().rpc('shop_month_summary');
+  if (error) throw error;
+  return data;
+}
+
+/** Totals of the last 12 months, counted by the server because the list above stops at 200 orders. */
+export function useMonths() {
+  const { latest, refresh } = useLoad(loadMonths);
+  useAutoRefresh(refresh, 60_000);
+  return { months: latest ?? [], refresh };
 }

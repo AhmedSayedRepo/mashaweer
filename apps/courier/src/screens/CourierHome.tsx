@@ -1,4 +1,4 @@
-import { Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
+import { Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
@@ -20,12 +20,13 @@ type Props = {
   courier: MyCourier;
   onRefresh: () => unknown;
   onSignOut: () => void;
+  onSupport: () => void;
   namePrompt?: ReactNode;
   work?: ReactNode;
   docs?: ReactNode;
 };
 
-export function CourierHome({ courier, onRefresh, onSignOut, namePrompt, work, docs }: Props) {
+export function CourierHome({ courier, onRefresh, onSignOut, onSupport, namePrompt, work, docs }: Props) {
   const name = courier.profile?.full_name?.trim();
   const status = courier.status === 'approved' ? null : STATUS[courier.status];
   return (
@@ -50,6 +51,9 @@ export function CourierHome({ courier, onRefresh, onSignOut, namePrompt, work, d
       ) : (
         work
       )}
+      <Menu>
+        <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
+      </Menu>
       <VersionLine />
     </Screen>
   );

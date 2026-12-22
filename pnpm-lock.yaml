@@ -438,12 +438,15 @@ importers:
 
   packages/shared:
     devDependencies:
+      '@types/node':
+        specifier: ^20.19.43
+        version: 20.19.43
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
       vitest:
         specifier: ^4.0.0
-        version: 4.1.12(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4))
+        version: 4.1.12(@types/node@20.19.43)(vite@8.4.4(@types/node@20.19.43)(terser@5.51.4))
 
 packages:
 
@@ -7212,6 +7215,14 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
+  '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@20.19.43)(terser@5.51.4))':
+    dependencies:
+      '@vitest/spy': 4.1.12
+      estree-walker: 3.0.3
+      magic-string: 0.30.21
+    optionalDependencies:
+      vite: 8.4.4(@types/node@20.19.43)(terser@5.51.4)
+
   '@vitest/mocker@4.1.12(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4))':
     dependencies:
       '@vitest/spy': 4.1.12
@@ -7913,7 +7924,7 @@ snapshots:
       eslint: 10.17.0
       eslint-import-resolver-node: 0.3.10
       eslint-import-resolver-typescript: 3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0))(eslint@10.17.0)
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0)
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0))(eslint@10.17.0))(eslint@10.17.0)
       eslint-plugin-jsx-a11y: 6.10.2(eslint@10.17.0)
       eslint-plugin-react: 7.37.5(eslint@10.17.0)
       eslint-plugin-react-hooks: 7.1.1(eslint@10.17.0)
@@ -7948,7 +7959,7 @@ snapshots:
       tinyglobby: 0.2.17
       unrs-resolver: 1.13.0
     optionalDependencies:
-      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0)
+      eslint-plugin-import: 2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0))(eslint@10.17.0))(eslint@10.17.0)
     transitivePeerDependencies:
       - supports-color
 
@@ -8000,7 +8011,7 @@ snapshots:
       - tsrs
       - typescript
 
-  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1)(eslint@10.17.0):
+  eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint-import-resolver-typescript@3.10.1(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0)(typescript@6.0.3))(eslint@10.17.0))(eslint@10.17.0))(eslint@10.17.0):
     dependencies:
       '@rtsao/scc': 1.1.0
       array-includes: 3.2.1
@@ -10664,6 +10675,19 @@ snapshots:
 
   vary@1.1.2: {}
 
+  vite@8.4.4(@types/node@20.19.43)(terser@5.51.4):
+    dependencies:
+      lightningcss: 1.33.0
+      picomatch: 4.0.7
+      postcss: 8.5.35
+      rolldown: 1.5.1
+      tinyglobby: 0.2.17
+    optionalDependencies:
+      '@types/node': 20.19.43
+      fsevents: 2.3.3
+      napi-windows-process-start-time: 0.1.0
+      terser: 5.51.4
+
   vite@8.4.4(@types/node@26.6.12)(terser@5.51.4):
     dependencies:
       lightningcss: 1.33.0
@@ -10676,6 +10700,33 @@ snapshots:
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
       terser: 5.51.4
+
+  vitest@4.1.12(@types/node@20.19.43)(vite@8.4.4(@types/node@20.19.43)(terser@5.51.4)):
+    dependencies:
+      '@vitest/expect': 4.1.12
+      '@vitest/mocker': 4.1.12(vite@8.4.4(@types/node@20.19.43)(terser@5.51.4))
+      '@vitest/pretty-format': 4.1.12
+      '@vitest/runner': 4.1.12
+      '@vitest/snapshot': 4.1.12
+      '@vitest/spy': 4.1.12
+      '@vitest/utils': 4.1.12
+      es-module-lexer: 2.3.2
+      expect-type: 1.4.0
+      magic-string: 0.30.21
+      obug: 2.2.1
+      pathe: 2.0.3
+      picomatch: 4.0.7
+      std-env: 4.3.0
+      tinybench: 2.9.0
+      tinyexec: 1.6.0
+      tinyglobby: 0.2.17
+      tinyrainbow: 3.2.1
+      vite: 8.4.4(@types/node@20.19.43)(terser@5.51.4)
+      why-is-node-running: 2.3.0
+    optionalDependencies:
+      '@types/node': 20.19.43
+    transitivePeerDependencies:
+      - msw
 
   vitest@4.1.12(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4)):
     dependencies:

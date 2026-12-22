@@ -1,4 +1,4 @@
-import { getSupabase } from '@mashaweer/mobile';
+import { getSupabase, useAutoRefresh, useLoad } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import type { BoardOrder } from './board';
 
@@ -22,4 +22,19 @@ export function useDaySummary(enabled: boolean, board: BoardOrder[] | null): Day
     };
   }, [enabled, mine]);
   return day;
+}
+
+export type MyRating = { average: number | null; ratings: number };
+
+async function loadRating(): Promise<MyRating> {
+  const { data, error } = await getSupabase().rpc('my_courier_rating').single();
+  if (error) throw error;
+  return data;
+}
+
+/** The average the shops gave this courier; who gave what stays with the admin. */
+export function useMyRating(): MyRating | null {
+  const { latest, refresh } = useLoad(loadRating);
+  useAutoRefresh(refresh, 60_000);
+  return latest ?? null;
 }

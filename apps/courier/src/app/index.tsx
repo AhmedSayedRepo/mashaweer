@@ -1,9 +1,9 @@
 import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, registerForPush, signOut, useAuth, useHoldUpdate, useMyProfile } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
-import { useDaySummary } from '../lib/day';
+import { useDaySummary, useMyRating } from '../lib/day';
 import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { CourierDocs } from '../screens/CourierDocs';
@@ -46,6 +46,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const { items: board, reload } = useCourierBoard(approved);
   const hasActive = (board ?? []).some((o) => o.mine);
   const day = useDaySummary(approved, board);
+  const rating = useMyRating();
+  const [codeError, setCodeError] = useState('');
   // On shift the location is being sent; a restart waits for the end of it.
   useHoldUpdate(!!docBusy || (approved && (onShift || hasActive || board === null)));
 
@@ -86,12 +88,17 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     reload();
   }
 
-  async function advance(o: BoardOrder) {
+  async function advance(o: BoardOrder, code?: string) {
     setBusyOrder(o.id);
     setError('');
-    const next = o.status === 'accepted' ? 'picked_up' : 'delivered';
-    const { error: err } = await getSupabase().rpc('advance_order', { p_order: o.id, p_status: next });
+    setCodeError('');
+    const { data, error: err } =
+      code !== undefined
+        ? await getSupabase().rpc('deliver_order', { p_order: o.id, p_code: code })
+        : await getSupabase().rpc('advance_order', { p_order: o.id, p_status: o.status === 'accepted' ? 'picked_up' : 'delivered' });
     setBusyOrder(null);
+    if (data === 'wrong') setCodeError('الكود غلط. اسأل العميل عليه تاني.');
+    if (data === 'locked') setCodeError('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.');
     if (err) setError(errorMessageAr(err));
     reload();
   }
@@ -126,6 +133,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
         return reload();
       }}
       onSignOut={leave}
+      onSupport={() => router.push('/support')}
       namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
       docs={
         <CourierDocs
@@ -148,6 +156,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           busyOrder={busyOrder}
           onAccept={accept}
           onAdvance={advance}
+          codeError={codeError}
+          rating={rating}
           onCall={callPhone}
           onDirections={openDirections}
         />

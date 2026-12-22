@@ -1,15 +1,41 @@
-import { Body, Panel, Screen, colors, font, fontSize, formatDate, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, relativeDayAr } from '@mashaweer/shared';
-import { StyleSheet, Text, View } from 'react-native';
+import { Body, ErrorText, Icon, Panel, Screen, colors, font, fontSize, formatDate, logged, space } from '@mashaweer/mobile';
+import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, relativeDayAr } from '@mashaweer/shared';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ShopMonth } from '../lib/history';
 import type { ShopOrder } from '../lib/orders';
 
-type Props = { orders: ShopOrder[] | null; failed: boolean; onRefresh?: () => unknown; today?: string };
+type Props = {
+  orders: ShopOrder[] | null;
+  months: ShopMonth[];
+  failed: boolean;
+  error: string;
+  onRate: (id: string, stars: number) => void;
+  onComplain: (o: ShopOrder) => void;
+  onRefresh?: () => unknown;
+  today?: string;
+};
 
-export function OrderHistory({ orders, failed, onRefresh, today }: Props) {
+export function OrderHistory({ orders, months, failed, error, onRate, onComplain, onRefresh, today }: Props) {
   const days = orders ? groupOrdersByDay(orders) : [];
   return (
     <Screen tabbed sign={{ title: 'الأوردرات' }} onRefresh={onRefresh}>
       <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.</Body>
+      <ErrorText>{error}</ErrorText>
+      {months.length ? (
+        <Panel title="إجمالي كل شهر">
+          {months.map((m, i) => (
+            <View key={m.month} testID={`month-${m.month}`} style={i > 0 && styles.row}>
+              <Text style={styles.address}>{monthAr(m.month)}</Text>
+              <View style={styles.totals}>
+                <Total label="اتسلّم" value={String(m.delivered)} />
+                <Total label="اتلغى" value={String(m.cancelled)} />
+                <Total label="رسوم التوصيل" value={formatEgp(m.fees_egp)} />
+                {Number(m.collected_egp) > 0 ? <Total label="الطيارين حصّلوا" value={formatEgp(m.collected_egp)} /> : null}
+              </View>
+            </View>
+          ))}
+        </Panel>
+      ) : null}
       {orders === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
       {orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
       {days.map((d) => (
@@ -32,12 +58,41 @@ export function OrderHistory({ orders, failed, onRefresh, today }: Props) {
               <Text style={styles.meta}>
                 {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
               </Text>
+              {o.courier_name || o.my_rating ? (
+                <View style={styles.after}>
+                  {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}
+                  <Pressable testID={`complain-${o.id}`} accessibilityRole="button" onPress={logged('شكوى', () => onComplain(o))} hitSlop={8} style={styles.complain}>
+                    <Text style={styles.complainText}>عندك شكوى؟</Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
           ))}
         </Panel>
       ))}
       {orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
     </Screen>
+  );
+}
+
+/** Rates the courier who delivered the order: one tap, and another tap changes it. */
+function Stars({ id, value, onRate }: { id: string; value: number; onRate: (stars: number) => void }) {
+  return (
+    <View style={styles.stars}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable
+          key={n}
+          testID={`star-${n}-${id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`قيّم الطيار ${n} من 5`}
+          accessibilityState={{ selected: n <= value }}
+          onPress={logged(`تقييم ${n}`, () => onRate(n))}
+          style={styles.star}
+        >
+          <Icon name={n <= value ? 'star' : 'star-outline'} size={24} color={n <= value ? colors.warning : colors.lineStrong} />
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -58,5 +113,10 @@ const styles = StyleSheet.create({
   rowHead: { flexDirection: 'row', justifyContent: 'space-between' },
   status: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.success },
   address: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.ink },
+  after: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  stars: { flexDirection: 'row' },
+  star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
+  complain: { minHeight: 44, justifyContent: 'center' },
+  complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
 });

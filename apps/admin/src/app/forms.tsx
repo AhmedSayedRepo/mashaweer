@@ -42,7 +42,7 @@ function AmountField({ value, step }: { value: string | number; step: number }) 
   );
 }
 
-function Feedback({ state }: { state: ActionState }) {
+export function Feedback({ state }: { state: ActionState }) {
   if (state.error)
     return (
       <p role="alert" className="form-msg form-msg-bad">

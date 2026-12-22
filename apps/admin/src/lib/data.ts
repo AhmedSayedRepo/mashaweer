@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
@@ -21,18 +21,20 @@ export async function loadNetwork(supabase: Client) {
       .order('requested_at', { ascending: false })
       .limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
+    supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    supabase.rpc('admin_courier_ratings'),
   ]);
 
   const latestSub = new Map<string, string>();
   for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error;
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error;
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
   const shopOwners = new Set((shops.data ?? []).map((s) => s.owner_id));
   const courierIds = new Set((couriers.data ?? []).map((c) => c.id));
-  const unregistered = (profiles.data ?? []).filter((p) => (p.role === 'shop' ? !shopOwners.has(p.id) : !courierIds.has(p.id)));
+  const unregistered = (profiles.data ?? []).filter((p) => p.phone !== null && (p.role === 'shop' ? !shopOwners.has(p.id) : !courierIds.has(p.id)));
 
   return {
     today,
@@ -42,6 +44,8 @@ export async function loadNetwork(supabase: Client) {
     unregistered,
     latestSub,
     paidToday,
+    openTickets: tickets.count ?? 0,
+    ratings: new Map((ratings.data ?? []).map((r) => [r.courier_id, r])),
     error,
   };
 }
@@ -138,7 +142,7 @@ const ORDER_COLUMNS =
 /** One courier with their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const { supabase } = await requireAdmin();
-  const [courier, passes, orders] = await Promise.all([
+  const [courier, passes, orders, ratings] = await Promise.all([
     supabase
       .from('couriers')
       .select('id, plate_number, status, is_available, national_id_path, license_path, created_at, zones(name), profiles(full_name, phone)')
@@ -146,6 +150,7 @@ export async function loadCourier(id: string) {
       .maybeSingle(),
     supabase.from('courier_day_passes').select('id, pass_date, amount_egp, method').eq('courier_id', id).order('pass_date', { ascending: false }).limit(30),
     supabase.from('orders').select(ORDER_COLUMNS).eq('courier_id', id).order('requested_at', { ascending: false }).limit(30),
+    supabase.from('courier_ratings').select('order_id, stars, comment, created_at, shops(name)').eq('courier_id', id).order('created_at', { ascending: false }).limit(20),
   ]);
   const c = courier.data;
   const docs = { national_id: null as string | null, license: null as string | null };
@@ -157,14 +162,14 @@ export async function loadCourier(id: string) {
     };
     [docs.national_id, docs.license] = await Promise.all([sign(c.national_id_path), sign(c.license_path)]);
   }
-  return { courier: c, docs, passes: passes.data ?? [], orders: orders.data ?? [], error: courier.error ?? passes.error ?? orders.error };
+  return { courier: c, docs, passes: passes.data ?? [], orders: orders.data ?? [], ratings: ratings.data ?? [], error: courier.error ?? passes.error ?? orders.error ?? ratings.error };
 }
 
 /** One shop with its subscriptions and latest orders. */
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
   const [shop, subs, orders, customers] = await Promise.all([
-    supabase.from('shops').select('id, name, category, status, address_text, phone, created_at, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
+    supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
     supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, created_at').eq('shop_id', id).order('ends_on', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.from('shop_customers').select('id', { count: 'exact', head: true }).eq('shop_id', id),
@@ -176,4 +181,35 @@ export async function loadShop(id: string) {
     customers: customers.count ?? 0,
     error: shop.error ?? subs.error ?? orders.error,
   };
+}
+
+/** The numbers on the settings page, and the zones with their borders. */
+export async function loadSettings() {
+  const { supabase } = await requireAdmin();
+  const [rows, zones] = await Promise.all([supabase.from('app_settings').select('key, value'), supabase.rpc('admin_zones')]);
+  const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
+  return {
+    settings: {
+      radius: number('dispatch_radius_m'),
+      wide: number('dispatch_wide_radius_m'),
+      wait: number('dispatch_widen_after_s'),
+      code: number('delivery_code_required') === 1,
+    },
+    zones: zones.data ?? [],
+    error: rows.error ?? zones.error,
+  };
+}
+export type Zone = Awaited<ReturnType<typeof loadSettings>>['zones'][number];
+
+/** The latest messages from shops and couriers, newest first. */
+export async function loadTickets() {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select(
+      'id, user_id, kind, body, status, reply, created_at, profiles(full_name, phone), orders(dropoff_address, shops(name), couriers(profiles(full_name)))',
+    )
+    .order('created_at', { ascending: false })
+    .limit(200);
+  return { tickets: data ?? [], error };
 }

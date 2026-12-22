@@ -16,3 +16,4 @@ export * from './push';
 export * from './points';
 export * from './UpdateBar';
 export { useHoldUpdate } from './updates';
+export * from './Support';
