@@ -174,6 +174,11 @@ export async function flushLog() {
 }
 
 /** "1.0.0 · 01a29d5a": the installed version and the update it is running. */
+/** The app that startAppLog named; null before that. */
+export function appName() {
+  return app;
+}
+
 export function appVersion() {
   const update = Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
   return `${Constants.expoConfig?.version ?? '?'}${update}`;

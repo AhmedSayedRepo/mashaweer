@@ -68,6 +68,18 @@ async function signIn(page: Page, url: string, number: string) {
   await page.getByTestId('verify-code').click();
 }
 
+test('an updated app says what is new, once', async () => {
+  await shop.goto(SHOP);
+  await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
+  await expect(shop.getByTestId('whats-new')).toContainText('ضيف موظفين');
+  await shot(shop, 'whats-new');
+  await shop.getByTestId('whats-new-ok').click();
+  await expect(shop.getByTestId('whats-new')).toHaveCount(0);
+  await shop.reload();
+  await expect(shop.getByTestId('phone-input')).toBeVisible();
+  await expect(shop.getByTestId('whats-new')).toHaveCount(0);
+});
+
 test('a shop and a courier register', async () => {
   await signIn(shop, SHOP, '01000000002');
   await shop.getByTestId('shop-name').fill('صيدلية الاختبار');
@@ -217,6 +229,8 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
 
   await employee.getByRole('tab', { name: /حسابي/ }).click();
   await expect(employee.getByTestId('leave-shop')).toBeVisible();
+  await employee.getByTestId('app-version').click();
+  await expect(employee.getByTestId('release-1')).toBeVisible();
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
