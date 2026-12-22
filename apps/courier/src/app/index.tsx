@@ -7,6 +7,7 @@ import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { useDaySummary, useMyRating } from '../lib/day';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
+import { photographReceipt } from '../lib/receipt';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
@@ -48,6 +49,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const day = useDaySummary(approved, board);
   const rating = useMyRating();
   const [codeError, setCodeError] = useState('');
+  const [receiptBusy, setReceiptBusy] = useState<string | null>(null);
+  const [receiptError, setReceiptError] = useState('');
   // On shift the location is being sent; a restart waits for the end of it.
   useHoldUpdate(!!docBusy || (approved && (onShift || hasActive || board === null)));
 
@@ -110,6 +113,16 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     reload();
   }
 
+  async function photograph(id: string) {
+    setReceiptBusy(id);
+    setReceiptError('');
+    const err = await photographReceipt(id).catch(() => 'الكاميرا ما فتحتش. جرّب تاني.');
+    // Known before the button changes, so the first photo isn't asked for twice.
+    await reload();
+    setReceiptBusy(null);
+    if (err) setReceiptError(err);
+  }
+
   async function saveName(name: string) {
     const { error: err } = await getSupabase().from('profiles').update({ full_name: name }).eq('id', session!.user.id);
     if (err) return errorMessageAr(err);
@@ -164,6 +177,9 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           onAccept={accept}
           onAdvance={advance}
           codeError={codeError}
+          receiptBusy={receiptBusy}
+          receiptError={receiptError}
+          onReceipt={photograph}
           rating={rating}
           onCall={callPhone}
           onDirections={openDirections}

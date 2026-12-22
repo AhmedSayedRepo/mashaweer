@@ -1,4 +1,4 @@
-import { Action, Actions, Icon, Pill, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Pill, Receipt, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
@@ -61,6 +61,9 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           {live && order.courier_phone ? <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} /> : null}
           {order.customer_phone ? (
             <Action testID={`share-${order.id}`} icon="whatsapp" label="لينك للعميل" tone="success" onPress={onShare} loading={sharing} />
+          ) : null}
+          {order.has_receipt ? (
+            <Receipt orderId={order.id}>{(open) => <Action testID={`receipt-${order.id}`} icon="receipt" label="الريسيت" onPress={open} />}</Receipt>
           ) : null}
           {cancellable ? <Action icon="close" label="إلغاء" tone="danger" onPress={onCancel} loading={busy} /> : null}
         </Actions>

@@ -445,6 +445,12 @@ td,
   color: var(--color-ink-soft);
 }
 
+.receipt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .item-action {
   justify-self: end;
 }

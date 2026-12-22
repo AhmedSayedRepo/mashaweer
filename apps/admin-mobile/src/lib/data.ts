@@ -7,7 +7,7 @@ import { cairoToday, errorMessageAr, isMissingFunction, normalizeEgyptPhone, typ
  */
 
 const ORDER_COLUMNS =
-  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, profiles(phone)), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
+  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, profiles(phone)), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
 
 export async function loadNetwork() {
   const supabase = getSupabase();
@@ -299,6 +299,20 @@ export async function eraseAccount(userId: string): Result {
   if (files.length) {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
+  // A shop's receipts, which carry its customers' names and numbers.
+  for (let from = 0; ; from += 1000) {
+    const { data: orders, error: ordersError } = await supabase
+      .from('orders')
+      .select('id, shops!inner(owner_id)')
+      .eq('shops.owner_id', userId)
+      .not('receipt_at', 'is', null)
+      .order('id')
+      .range(from, from + 999);
+    if (ordersError) return errorMessageAr(ordersError);
+    if (!orders.length) break;
+    const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
+    if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
   return error ? errorMessageAr(error) : null;

@@ -3,6 +3,51 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      account_invites: {
+        Row: {
+          approved: boolean;
+          category: string;
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          plate_number: string;
+          role: Database['public']['Enums']['user_role'];
+          zone_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          approved?: boolean;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          phone: string;
+          plate_number?: string;
+          role: Database['public']['Enums']['user_role'];
+          zone_id: string;
+        };
+        Update: {
+          approved?: boolean;
+          category?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          plate_number?: string;
+          role?: Database['public']['Enums']['user_role'];
+          zone_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'account_invites_zone_id_fkey';
+            columns: ['zone_id'];
+            isOneToOne: false;
+            referencedRelation: 'zones';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       admin_actions: {
         Row: {
           action: string;
@@ -35,21 +80,6 @@ export type Database = {
             columns: ['actor_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
-            referencedColumns: ['id'];
-          },
-        ];
-      };
-      account_invites: {
-        Row: { approved: boolean; category: string; created_at: string; id: string; name: string; phone: string; plate_number: string; role: Database['public']['Enums']['user_role']; zone_id: string };
-        ComputedFields: never;
-        Insert: { approved?: boolean; category?: string; created_at?: string; id?: string; name?: string; phone?: string; plate_number?: string; role?: Database['public']['Enums']['user_role']; zone_id?: string };
-        Update: { approved?: boolean; category?: string; created_at?: string; id?: string; name?: string; phone?: string; plate_number?: string; role?: Database['public']['Enums']['user_role']; zone_id?: string };
-        Relationships: [
-          {
-            foreignKeyName: 'account_invites_zone_id_fkey';
-            columns: ['zone_id'];
-            isOneToOne: false;
-            referencedRelation: 'zones';
             referencedColumns: ['id'];
           },
         ];
@@ -116,6 +146,40 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      app_releases: {
+        Row: {
+          app: string;
+          build: number;
+          created_at: string;
+          expires_at: string | null;
+          id: string;
+          size_bytes: number | null;
+          url: string;
+          version: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          app: string;
+          build: number;
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          size_bytes?: number | null;
+          url: string;
+          version: string;
+        };
+        Update: {
+          app?: string;
+          build?: number;
+          created_at?: string;
+          expires_at?: string | null;
+          id?: string;
+          size_bytes?: number | null;
+          url?: string;
+          version?: string;
+        };
+        Relationships: [];
       };
       app_settings: {
         Row: {
@@ -348,6 +412,25 @@ export type Database = {
           },
         ];
       };
+      login_codes: {
+        Row: {
+          code: string;
+          created_at: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          created_at?: string;
+          phone: string;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       order_codes: {
         Row: {
           code: string;
@@ -455,6 +538,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -475,6 +559,7 @@ export type Database = {
           note?: string;
           order_value_egp?: number;
           picked_up_at?: string | null;
+          receipt_at?: string | null;
           requested_at?: string;
           shop_id: string;
           status?: Database['public']['Enums']['order_status'];
@@ -494,6 +579,7 @@ export type Database = {
           note?: string;
           order_value_egp?: number;
           picked_up_at?: string | null;
+          receipt_at?: string | null;
           requested_at?: string;
           shop_id?: string;
           status?: Database['public']['Enums']['order_status'];
@@ -777,11 +863,48 @@ export type Database = {
           },
         ];
       };
-      signup_requests: {
-        Row: { area: string; created_at: string; id: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] };
+      signup_attempts: {
+        Row: {
+          at: string;
+          ip: string;
+        };
         ComputedFields: never;
-        Insert: { area?: string; created_at?: string; id?: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] };
-        Update: { area?: string; created_at?: string; id?: string; name?: string; phone?: string; role?: Database['public']['Enums']['user_role'] };
+        Insert: {
+          at?: string;
+          ip: string;
+        };
+        Update: {
+          at?: string;
+          ip?: string;
+        };
+        Relationships: [];
+      };
+      signup_requests: {
+        Row: {
+          area: string;
+          created_at: string;
+          id: string;
+          name: string;
+          phone: string;
+          role: Database['public']['Enums']['user_role'];
+        };
+        ComputedFields: never;
+        Insert: {
+          area?: string;
+          created_at?: string;
+          id?: string;
+          name: string;
+          phone: string;
+          role: Database['public']['Enums']['user_role'];
+        };
+        Update: {
+          area?: string;
+          created_at?: string;
+          id?: string;
+          name?: string;
+          phone?: string;
+          role?: Database['public']['Enums']['user_role'];
+        };
         Relationships: [];
       };
       subscriptions: {
@@ -929,6 +1052,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -956,6 +1080,18 @@ export type Database = {
           target_name: string;
         }[];
       };
+      admin_add_account: {
+        Args: {
+          p_approved?: boolean;
+          p_category?: string;
+          p_name: string;
+          p_phone: string;
+          p_plate?: string;
+          p_role: Database['public']['Enums']['user_role'];
+          p_zone: string;
+        };
+        Returns: string;
+      };
       admin_answer_ticket: {
         Args: { p_close: boolean; p_reply: string; p_ticket: string };
         Returns: undefined;
@@ -974,6 +1110,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1002,6 +1139,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1024,24 +1162,8 @@ export type Database = {
           ratings: number;
         }[];
       };
-      admin_add_account: {
-        Args: {
-          p_approved?: boolean;
-          p_category?: string;
-          p_name: string;
-          p_phone: string;
-          p_plate?: string;
-          p_role: Database['public']['Enums']['user_role'];
-          p_zone: string;
-        };
-        Returns: string;
-      };
       admin_delete_invite: { Args: { p_invite: string }; Returns: undefined };
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
-      admin_login_codes: {
-        Args: Record<PropertyKey, never>;
-        Returns: { code: string; created_at: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] | null }[];
-      };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
@@ -1059,6 +1181,16 @@ export type Database = {
           message: string;
           people: number;
           times: number;
+        }[];
+      };
+      admin_login_codes: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          code: string;
+          created_at: string;
+          name: string;
+          phone: string;
+          role: Database['public']['Enums']['user_role'];
         }[];
       };
       admin_map_couriers: {
@@ -1106,6 +1238,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1121,6 +1254,10 @@ export type Database = {
         };
       };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_save_courier: {
+        Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
+        Returns: undefined;
+      };
       admin_save_settings: {
         Args: {
           p_delivery_code: boolean;
@@ -1130,12 +1267,15 @@ export type Database = {
         };
         Returns: undefined;
       };
-      admin_save_courier: {
-        Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
-        Returns: undefined;
-      };
       admin_save_shop: {
-        Args: { p_address: string; p_category: string; p_name: string; p_phone: string; p_shop: string; p_zone: string };
+        Args: {
+          p_address: string;
+          p_category: string;
+          p_name: string;
+          p_phone: string;
+          p_shop: string;
+          p_zone: string;
+        };
         Returns: undefined;
       };
       admin_save_zone: {
@@ -1225,6 +1365,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1239,6 +1380,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      attach_order_receipt: { Args: { p_order: string }; Returns: undefined };
       cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       can_see_order: { Args: { p_order: string }; Returns: boolean };
       cancel_order: {
@@ -1255,6 +1397,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1269,6 +1412,8 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
+      change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
       courier_board: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1280,6 +1425,7 @@ export type Database = {
           dropoff_address: string;
           dropoff_lat: number;
           dropoff_lng: number;
+          has_receipt: boolean;
           id: string;
           mine: boolean;
           needs_code: boolean;
@@ -1320,6 +1466,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1340,7 +1487,26 @@ export type Database = {
       i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      latest_apps: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          app: string;
+          build: number;
+          created_at: string;
+          size_bytes: number;
+          url: string;
+          version: string;
+        }[];
+      };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
+      my_account_invite: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category: string;
+          name: string;
+          zone_id: string;
+        }[];
+      };
       my_courier_rating: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1355,14 +1521,6 @@ export type Database = {
           delivered: number;
           fees_egp: number;
         }[];
-      };
-      latest_apps: {
-        Args: Record<PropertyKey, never>;
-        Returns: { app: string; build: number; created_at: string; size_bytes: number | null; url: string; version: string }[];
-      };
-      my_account_invite: {
-        Args: Record<PropertyKey, never>;
-        Returns: { category: string; name: string; zone_id: string }[];
       };
       my_shop: {
         Args: Record<PropertyKey, never>;
@@ -1419,7 +1577,10 @@ export type Database = {
         Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
         Returns: boolean;
       };
+      order_receipt_file: { Args: { p_token: string }; Returns: string };
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
+      phone_digits: { Args: { p_phone: string }; Returns: string };
+      phone_is_taken: { Args: { p_except?: string; p_phone: string }; Returns: boolean };
       public_order_track: {
         Args: { p_token: string };
         Returns: {
@@ -1433,6 +1594,7 @@ export type Database = {
           delivery_code: string;
           dropoff_lat: number;
           dropoff_lng: number;
+          has_receipt: boolean;
           picked_up_at: string;
           requested_at: string;
           shop_lat: number;
@@ -1578,6 +1740,7 @@ export type Database = {
           note: string;
           order_value_egp: number;
           picked_up_at: string | null;
+          receipt_at: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1592,8 +1755,17 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      request_signup: {
+        Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
+        Returns: undefined;
+      };
       safe_timestamptz: { Args: { p: string }; Returns: string };
       save_my_locations: { Args: { p_points: Json }; Returns: number };
+      save_shop_customer: {
+        Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };
+        Returns: undefined;
+      };
+      send_login_code: { Args: { event: Json }; Returns: Json };
       send_push: {
         Args: { p_body: string; p_data: Json; p_title: string; p_tokens: string[] };
         Returns: undefined;
@@ -1616,14 +1788,6 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
-      };
-      request_signup: {
-        Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
-        Returns: undefined;
-      };
-      save_shop_customer: {
-        Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };
-        Returns: undefined;
       };
       set_my_courier_doc: {
         Args: { p_kind: string; p_path: string };
@@ -1663,6 +1827,7 @@ export type Database = {
           delivery_code: string;
           delivery_fee_egp: number;
           dropoff_address: string;
+          has_receipt: boolean;
           id: string;
           my_rating: number;
           note: string;
