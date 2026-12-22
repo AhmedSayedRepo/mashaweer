@@ -24,6 +24,9 @@ type Props = {
   onAccept: (id: string) => void;
   onAdvance: (o: BoardOrder, code?: string) => void;
   codeError: string;
+  receiptBusy: string | null;
+  receiptError: string;
+  onReceipt: (id: string) => void;
   rating: MyRating | null;
   onCall: (phone: string) => void;
   onDirections: (lat: number, lng: number) => void;
@@ -83,6 +86,9 @@ export function CourierWork(p: Props) {
           busy={p.busyOrder === o.id}
           onAdvance={(code) => p.onAdvance(o, code)}
           codeError={p.codeError}
+          receiptBusy={p.receiptBusy === o.id}
+          receiptError={p.receiptError}
+          onReceipt={() => p.onReceipt(o.id)}
           onCallShop={() => o.shop_phone && p.onCall(o.shop_phone)}
           onCallCustomer={() => o.customer_phone && p.onCall(o.customer_phone)}
           onDirectionsShop={() => p.onDirections(o.shop_lat, o.shop_lng)}

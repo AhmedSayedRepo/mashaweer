@@ -33,6 +33,9 @@ type ActiveProps = {
   onAdvance: (code?: string) => void;
   /** Why the last code was refused. */
   codeError?: string;
+  receiptBusy: boolean;
+  receiptError: string;
+  onReceipt: () => void;
   onCallShop: () => void;
   onCallCustomer: () => void;
   onDirectionsShop: () => void;
@@ -40,8 +43,10 @@ type ActiveProps = {
 };
 
 /** The order the courier is carrying, with the one next step as the main button. */
-export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
+export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
   const pickingUp = order.status === 'accepted';
+  // The photo comes first but never holds an order back: the shop may have no receipt, or the net may be down.
+  const needsPhoto = pickingUp && !order.has_receipt;
   const needsCode = !pickingUp && order.needs_code;
   const [code, setCode] = useState('');
   useHoldUpdate(code !== '');
@@ -59,7 +64,15 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop,
         <Actions>
           {order.shop_phone ? <Action icon="phone-outline" label="اتصل بالمحل" onPress={onCallShop} /> : null}
           {pickingUp ? <Action icon="directions" label="الطريق للمحل" onPress={onDirectionsShop} /> : null}
+          {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={order.has_receipt ? 'صوّر تاني' : 'صوّر الريسيت'} onPress={onReceipt} loading={receiptBusy} /> : null}
         </Actions>
+        {needsPhoto ? <Body muted>صوّر الريسيت قبل ما تمشي. الصورة بتظهر للمحل والعميل والإدارة.</Body> : null}
+        {order.has_receipt ? (
+          <Text testID="receipt-done" style={styles.done}>
+            الريسيت اتصوّر ✓
+          </Text>
+        ) : null}
+        <ErrorText>{receiptError}</ErrorText>
       </Panel>
 
       <Panel title={pickingUp ? '2. التسليم للعميل' : 'التسليم للعميل'}>
@@ -91,11 +104,13 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop,
         </Panel>
       ) : null}
 
+      {needsPhoto ? <Button testID="receipt" icon="camera" title="صوّر الريسيت" onPress={onReceipt} loading={receiptBusy} disabled={busy} /> : null}
       <Button
         testID="advance-order"
-        title={pickingUp ? 'استلمت الأوردر من المحل' : 'سلّمت الأوردر للعميل'}
+        variant={needsPhoto ? 'secondary' : 'primary'}
+        title={needsPhoto ? 'استلمت من غير ريسيت' : pickingUp ? 'استلمت الأوردر من المحل' : 'سلّمت الأوردر للعميل'}
         onPress={() => onAdvance(needsCode ? code : undefined)}
-        disabled={needsCode && code.length !== 4}
+        disabled={receiptBusy || (needsCode && code.length !== 4)}
         loading={busy}
       />
     </View>
@@ -105,5 +120,6 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, onCallShop,
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] },
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   fee: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.sign },
 });
