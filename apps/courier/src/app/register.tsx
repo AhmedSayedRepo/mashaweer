@@ -1,10 +1,11 @@
-import { ZonePicker, getSupabase } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, useHoldUpdate } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { CourierRegister } from '../screens/CourierRegister';
 
 export default function Register() {
+  useHoldUpdate();
   const [name, setName] = useState('');
   const [plate, setPlate] = useState('');
   const [zone, setZone] = useState<string | null>(null);

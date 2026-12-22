@@ -9,7 +9,7 @@ export default function Map() {
   const { data, error, refresh, refreshing } = useLive(loadMap, {
     tables: ['courier_locations', 'orders', 'couriers'],
     channel: 'admin-map',
-    pollMs: 15000,
+    pollMs: 10000,
   });
   const now = useNow(15000);
   return (

@@ -1,18 +1,22 @@
-import { getSupabase, useLoad } from '@mashaweer/mobile';
+import { getSupabase, useAutoRefresh, useLoad } from '@mashaweer/mobile';
 import type { Tables } from '@mashaweer/shared';
 
 export type MyCourier = Tables<'couriers'> & { zone: { name: string } | null; profile: { full_name: string } | null };
 
 async function loadCourier(userId: string): Promise<MyCourier | null> {
-  const { data } = await getSupabase()
+  const { data, error } = await getSupabase()
     .from('couriers')
     .select('*, zone:zones(name), profile:profiles(full_name)')
     .eq('id', userId)
     .maybeSingle();
+  // Without this, no network would look like "not registered yet".
+  if (error) throw error;
   return data;
 }
 
 export function useMyCourier() {
-  const { data, loading, refresh } = useLoad(loadCourier);
-  return { courier: data, loading, refresh };
+  const { latest, refresh } = useLoad(loadCourier);
+  // The admin's approval or suspension shows without anyone pressing anything.
+  useAutoRefresh(refresh);
+  return { courier: latest, loading: latest === undefined, refresh };
 }

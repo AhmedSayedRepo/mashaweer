@@ -15,3 +15,4 @@ export * from './live';
 export * from './push';
 export * from './points';
 export * from './UpdateBar';
+export { useHoldUpdate } from './updates';

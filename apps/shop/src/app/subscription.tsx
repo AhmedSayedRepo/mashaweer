@@ -1,4 +1,4 @@
-import { getSupabase, useLoad } from '@mashaweer/mobile';
+import { getSupabase, useAutoRefresh, useLoad } from '@mashaweer/mobile';
 import { router } from 'expo-router';
 import { SubscriptionDetails, type Payment } from '../screens/SubscriptionDetails';
 
@@ -15,6 +15,7 @@ async function loadPayments(userId: string): Promise<Payment[]> {
 }
 
 export default function Subscription() {
-  const { data } = useLoad(loadPayments);
-  return <SubscriptionDetails payments={data} onBack={() => router.back()} />;
+  const { latest, refresh } = useLoad(loadPayments);
+  useAutoRefresh(refresh);
+  return <SubscriptionDetails payments={latest} onBack={() => router.back()} />;
 }

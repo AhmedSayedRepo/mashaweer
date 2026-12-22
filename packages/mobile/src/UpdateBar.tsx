@@ -4,22 +4,35 @@ import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { logged, appVersion } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
-import { lookForUpdate, startUpdate } from './updates';
+import { cameBack, lookForUpdate, markOpened, startUpdate, startUpdateIfFree } from './updates';
 
 /**
- * Wraps the whole app. When a new version has been downloaded, a bar above every screen offers to
- * start it. It waits for the press: restarting by itself could wipe a form that is being filled in.
+ * Wraps the whole app. A downloaded version starts by itself while the app is being opened, unless a
+ * screen holds it (useHoldUpdate). Later than that, a bar above every screen offers it instead:
+ * a restart in the middle of something could wipe it.
  */
 export function UpdateBar({ children }: { children: ReactNode }) {
-  const { isUpdatePending } = useUpdates();
+  const { isUpdatePending, downloadedUpdate } = useUpdates();
+  const updateId = isUpdatePending ? downloadedUpdate?.updateId : undefined;
 
   useEffect(() => {
     // The first look, at launch, is done by expo-updates itself.
+    let leftAt = Date.now();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void lookForUpdate();
+      if (state === 'background') leftAt = Date.now();
+      if (state !== 'active') return;
+      if (cameBack(Date.now() - leftAt)) markOpened();
+      leftAt = Date.now();
+      void lookForUpdate();
     });
     return () => sub.remove();
   }, []);
+
+  useEffect(() => {
+    if (!updateId) return;
+    const timer = setInterval(() => void startUpdateIfFree(updateId), 1000);
+    return () => clearInterval(timer);
+  }, [updateId]);
 
   return (
     <View style={styles.page}>

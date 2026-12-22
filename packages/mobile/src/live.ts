@@ -31,10 +31,12 @@ export function useLiveList<T>(
   const [items, setItems] = useState<T[] | null>(null);
   const [error, setError] = useState(false);
   const loaderRef = useRef(loader);
+  const loadedAt = useRef(0);
   loaderRef.current = loader;
 
   const channelName = opts.channel;
   const reload = useCallback(async () => {
+    loadedAt.current = Date.now();
     try {
       setItems(await loaderRef.current());
       setError(false);
@@ -56,7 +58,10 @@ export function useLiveList<T>(
       });
     }
     channel.subscribe((status, error) => logChannel(opts.channel, status, error));
-    const timer = setInterval(reload, opts.pollMs ?? 30000);
+    const timer = setInterval(() => {
+      // In the background (a courier's shift) nobody is looking: ask less, to save the battery.
+      if (AppState.currentState === 'active' || Date.now() - loadedAt.current >= 30000) reload();
+    }, opts.pollMs ?? 30000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reload();
     });

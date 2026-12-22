@@ -8,6 +8,10 @@ const updates = vi.hoisted(() => ({
 }));
 const constants = vi.hoisted(() => ({ executionEnvironment: 'standalone' }));
 const log = vi.hoisted(() => ({ logError: vi.fn(), pauseLog: vi.fn(), resumeLog: vi.fn() }));
+const store = vi.hoisted(() => new Map<string, string>());
+vi.mock('@react-native-async-storage/async-storage', () => ({
+  default: { getItem: async (k: string) => store.get(k) ?? null, setItem: async (k: string, v: string) => void store.set(k, v) },
+}));
 vi.mock('expo-updates', () => updates);
 vi.mock('expo-constants', () => ({ default: constants, ExecutionEnvironment: { StoreClient: 'storeClient' } }));
 vi.mock('./log', () => log);
@@ -18,6 +22,7 @@ const load = async () => {
 };
 
 beforeEach(() => {
+  store.clear();
   vi.useFakeTimers();
   vi.stubGlobal('__DEV__', false);
   updates.isEnabled = true;
@@ -89,5 +94,66 @@ describe('starting the new version', () => {
     expect(await startUpdate()).toBe(false);
     expect(log.resumeLog).toHaveBeenCalledTimes(1);
     expect(log.logError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('starting it without being asked', () => {
+  it('starts a version that arrives just after the app is opened', async () => {
+    const { startUpdateIfFree, markOpened } = await load();
+    markOpened();
+    await vi.advanceTimersByTimeAsync(5000);
+    await startUpdateIfFree('u1');
+    expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits a moment for the first screen to say whether it is busy', async () => {
+    const { startUpdateIfFree, markOpened } = await load();
+    markOpened();
+    await vi.advanceTimersByTimeAsync(500);
+    await startUpdateIfFree('u1');
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+  });
+
+  it('leaves someone alone who has been using the app for a while', async () => {
+    const { startUpdateIfFree, markOpened } = await load();
+    markOpened();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await startUpdateIfFree('u1');
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+  });
+
+  it('never cuts off a form or a delivery, and goes on once it is over', async () => {
+    const { startUpdateIfFree, markOpened, holdUpdate } = await load();
+    markOpened();
+    const release = holdUpdate();
+    const other = holdUpdate();
+    await vi.advanceTimersByTimeAsync(5000);
+    release();
+    release();
+    await startUpdateIfFree('u1');
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+    other();
+    await startUpdateIfFree('u1');
+    expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('tries each version once, so a broken one cannot restart the app forever', async () => {
+    const first = await load();
+    first.markOpened();
+    await vi.advanceTimersByTimeAsync(5000);
+    await first.startUpdateIfFree('u1');
+    const second = await load();
+    second.markOpened();
+    await vi.advanceTimersByTimeAsync(5000);
+    await second.startUpdateIfFree('u1');
+    expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+    await second.startUpdateIfFree('u2');
+    expect(updates.reloadAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it('counts coming back as opening only after two minutes away', async () => {
+    const { cameBack } = await load();
+    expect(cameBack(60_000)).toBe(false);
+    expect(cameBack(3 * 60_000)).toBe(true);
   });
 });

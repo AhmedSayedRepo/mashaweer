@@ -67,7 +67,7 @@ export default function Home() {
       numbers={numbers}
       onRefresh={() => {
         refresh();
-        reload();
+        return reload();
       }}
       onRequest={() => router.push('/request')}
       onSubscription={() => router.push('/subscription')}

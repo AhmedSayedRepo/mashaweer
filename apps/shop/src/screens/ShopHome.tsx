@@ -45,7 +45,7 @@ type Props = {
   /** The live order cards. */
   orders?: ReactNode;
   refreshing?: boolean;
-  onRefresh: () => void;
+  onRefresh: () => unknown;
 };
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */

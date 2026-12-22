@@ -17,6 +17,7 @@ export function useLive<T>(
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const loaderRef = useRef(loader);
+  const loadedAt = useRef(0);
   // Declared before the loading effect, so a new loader (a new key) is in place when that effect runs.
   useEffect(() => {
     loaderRef.current = loader;
@@ -24,6 +25,7 @@ export function useLive<T>(
 
   const channelName = opts.channel;
   const reload = useCallback(async () => {
+    loadedAt.current = Date.now();
     try {
       setData(await loaderRef.current());
       setError(false);
@@ -52,7 +54,10 @@ export function useLive<T>(
       });
     }
     channel.subscribe((status, error) => logChannel(opts.channel, status, error));
-    const timer = setInterval(reload, opts.pollMs ?? 30000);
+    const timer = setInterval(() => {
+      // In the background (a courier's shift) nobody is looking: ask less, to save the battery.
+      if (AppState.currentState === 'active' || Date.now() - loadedAt.current >= 30000) reload();
+    }, opts.pollMs ?? 30000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reload();
     });

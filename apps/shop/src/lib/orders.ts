@@ -14,6 +14,6 @@ export function useShopOrders(enabled: boolean) {
   return useLiveList<ShopOrder>(enabled ? loadOrders : async () => [], {
     tables: ['orders'],
     channel: 'shop-orders',
-    pollMs: 15000,
+    pollMs: 10000,
   });
 }

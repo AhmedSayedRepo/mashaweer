@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, StatusNote, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Panel, StatusNote, colors, font, fontSize, space, useHoldUpdate } from '@mashaweer/mobile';
 import { formatEgp } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -104,6 +104,7 @@ export function CourierWork(p: Props) {
 /** Asks for the courier's name when it is missing (accounts registered before names existed). */
 export function NamePrompt({ onSave }: { onSave: (name: string) => Promise<string | null> }) {
   const [name, setName] = useState('');
+  useHoldUpdate(name !== '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (

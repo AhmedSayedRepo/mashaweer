@@ -10,7 +10,7 @@ export default function OrderPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { net, reload } = useNetwork();
   // Positions, to sort couriers by distance from the shop when assigning.
-  const { data: map } = useLive(loadMap, { tables: [], channel: 'admin-order-map', pollMs: 30000, key: id });
+  const { data: map } = useLive(loadMap, { tables: [], channel: 'admin-order-map', pollMs: 10000, key: id });
   const now = useNow();
   if (!net) return <Spinner />;
   return (
