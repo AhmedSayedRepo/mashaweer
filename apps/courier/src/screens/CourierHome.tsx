@@ -1,4 +1,4 @@
-import { Button, Plate, Screen, StatusNote, Title, ZoneSign, space } from '@mashaweer/mobile';
+import { Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
@@ -18,7 +18,7 @@ const STATUS = {
 
 type Props = {
   courier: MyCourier;
-  onRefresh: () => void;
+  onRefresh: () => unknown;
   onSignOut: () => void;
   namePrompt?: ReactNode;
   work?: ReactNode;
@@ -29,7 +29,7 @@ export function CourierHome({ courier, onRefresh, onSignOut, namePrompt, work, d
   const name = courier.profile?.full_name?.trim();
   const status = courier.status === 'approved' ? null : STATUS[courier.status];
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للطيارين', action: { label: 'خروج', onPress: onSignOut } }}>
+    <Screen sign={{ title: 'مشاوير', sub: 'للطيارين', action: { label: 'خروج', onPress: onSignOut } }} onRefresh={onRefresh}>
       <View style={{ gap: space[3] }}>
         <Title>{name ? `أهلاً يا ${name.split(' ')[0]}` : 'أهلاً بيك'}</Title>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
@@ -46,11 +46,11 @@ export function CourierHome({ courier, onRefresh, onSignOut, namePrompt, work, d
             {status.text}
           </StatusNote>
           {courier.status === 'pending' ? docs : null}
-          <Button variant="secondary" title="تحديث" onPress={onRefresh} />
         </>
       ) : (
         work
       )}
+      <VersionLine />
     </Screen>
   );
 }

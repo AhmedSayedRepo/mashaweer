@@ -7,6 +7,7 @@ import {
   signOut,
   startAppLog,
   StatusNote,
+  UpdateBar,
   useAppFonts,
   getSupabase,
   useAuth,
@@ -70,7 +71,7 @@ export default function RootLayout() {
     <AuthProvider>
       <LogScreens />
       <StatusBar style="light" />
-      {fontsReady ? <RootStack /> : <Loading />}
+      <UpdateBar>{fontsReady ? <RootStack /> : <Loading />}</UpdateBar>
     </AuthProvider>
   );
 }

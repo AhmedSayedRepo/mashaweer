@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, space } from './theme';
 import { Body, Button, ErrorText, Field, Panel, Screen, Title, ZoneSign } from './ui';
+import { useHoldUpdate } from './updates';
 
 type Role = 'shop' | 'courier';
 type Props = { role: Role };
@@ -15,6 +16,7 @@ const ROLE = {
 
 /** Two steps: phone number -> 6-digit SMS code. New numbers are signed up with the given role. */
 export function PhoneLogin({ role }: Props) {
+  useHoldUpdate();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
   const [phoneInput, setPhoneInput] = useState('');
   const [phone, setPhone] = useState('');

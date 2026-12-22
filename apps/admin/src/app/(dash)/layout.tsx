@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
 import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
 import { hasLostCourier } from '@/components/orders';
+import { AutoRefresh } from '@/components/auto-refresh';
 import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
 import { CodeScreen } from './security/forms';
@@ -51,6 +52,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div className="shell">
       <BrowserErrors />
+      <AutoRefresh />
       <aside className="rail">
         <div className="rail-brand">
           <span className="rail-word">مشاوير</span>

@@ -14,6 +14,6 @@ export function useCourierBoard(enabled: boolean) {
   return useLiveList<BoardOrder>(enabled ? loadBoard : async () => [], {
     tables: ['orders'],
     channel: 'courier-board',
-    pollMs: 20000,
+    pollMs: 10000,
   });
 }

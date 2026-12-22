@@ -23,7 +23,7 @@ export function NetworkProvider({ children }: { children: ReactNode }) {
   const { data, error, reload, refresh, refreshing } = useLive(loadNetwork, {
     tables: ['orders', 'shops', 'couriers', 'subscriptions', 'courier_day_passes'],
     channel: 'admin-network',
-    pollMs: 30000,
+    pollMs: 10000,
   });
   return <Ctx.Provider value={{ net: data, error, reload, refresh, refreshing }}>{children}</Ctx.Provider>;
 }

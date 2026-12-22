@@ -11,7 +11,7 @@ export default function Reports() {
   const { data, error, refresh, refreshing } = useLive(() => loadReport(r.from, r.to), {
     tables: [],
     channel: 'admin-report',
-    pollMs: 120000,
+    pollMs: 60000,
     key: `${r.from}:${r.to}`,
   });
   return (

@@ -1,4 +1,4 @@
-import { getSupabase, useLoad } from '@mashaweer/mobile';
+import { getSupabase, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone, parseLatLng, searchCustomers, toLocalEgyptPhone, toWesternDigits } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +16,7 @@ async function loadShopPoint(): Promise<Point | null> {
 const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', fee: '25', orderValue: '', location: '', note: '' };
 
 export default function Request() {
+  useHoldUpdate();
   const [form, setForm] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

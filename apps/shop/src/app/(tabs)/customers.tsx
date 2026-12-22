@@ -1,7 +1,8 @@
-import { getSupabase, logError } from '@mashaweer/mobile';
+import { getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
 import { type ImportedCustomer, errorMessageAr, parseCustomersCsv } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
+import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { useCustomers } from '../../lib/customers';
 import { CustomerBook } from '../../screens/CustomerBook';
@@ -16,6 +17,10 @@ export default function Customers() {
   const [imported, setImported] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState('');
+
+  useHoldUpdate(!!rows || importing || !!deleting);
+  // A new order can add a customer while this tab is in the background.
+  useFocusEffect(refresh);
 
   async function pickFile() {
     setError('');

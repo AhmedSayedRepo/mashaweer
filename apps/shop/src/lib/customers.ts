@@ -15,6 +15,6 @@ async function loadCustomers(): Promise<Customer[]> {
 
 /** The shop's whole customer book (RLS keeps it to the shop's own), most recent customers first. */
 export function useCustomers() {
-  const { data, refresh } = useLoad(loadCustomers);
-  return { customers: data ?? null, refresh };
+  const { latest, refresh } = useLoad(loadCustomers);
+  return { customers: latest ?? null, refresh };
 }

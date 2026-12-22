@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent, logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
+import { useHoldUpdate } from './updates';
 
 /* ---------- Icons ---------- */
 
@@ -101,8 +102,15 @@ export function Screen({
   tabbed?: boolean;
   /** Pull down to reload. */
   refreshing?: boolean;
-  onRefresh?: () => void;
+  onRefresh?: () => unknown;
 }) {
+  const [pulled, setPulled] = useState(false);
+  async function pull() {
+    setPulled(true);
+    // Long enough to see that the pull did something.
+    await Promise.all([onRefresh?.(), new Promise((r) => setTimeout(r, 700))]);
+    setPulled(false);
+  }
   const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
@@ -113,7 +121,7 @@ export function Screen({
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.sign} colors={[colors.sign]} /> : undefined
+              onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.sign} colors={[colors.sign]} /> : undefined
             }
           >
             {children}
@@ -463,6 +471,8 @@ export function Pill({ label, tone = 'info', testID }: { label: string; tone?: T
 }
 
 export function Loading() {
+  // Not known yet what is behind it: perhaps a delivery.
+  useHoldUpdate();
   return (
     <View style={styles.loading}>
       {/* Shown before Readex Pro has loaded, so it uses the system font: measuring the word with

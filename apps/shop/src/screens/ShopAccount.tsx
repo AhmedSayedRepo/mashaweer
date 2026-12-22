@@ -1,4 +1,4 @@
-import { InfoRow, Menu, MenuRow, Panel, Screen, Title, ZoneSign, formatDate, space } from '@mashaweer/mobile';
+import { InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
 import { subscriptionState } from '@mashaweer/shared';
 import { View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
@@ -34,6 +34,7 @@ export function ShopAccount({ shop, subscription, onSubscription, onSignOut, tod
       <Menu>
         <MenuRow icon="logout" title="خروج" tone="danger" onPress={onSignOut} />
       </Menu>
+      <VersionLine />
     </Screen>
   );
 }

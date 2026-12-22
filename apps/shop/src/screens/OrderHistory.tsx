@@ -3,12 +3,12 @@ import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, relativeDayA
 import { StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
 
-type Props = { orders: ShopOrder[] | null; failed: boolean; onRefresh?: () => void; today?: string };
+type Props = { orders: ShopOrder[] | null; failed: boolean; onRefresh?: () => unknown; today?: string };
 
 export function OrderHistory({ orders, failed, onRefresh, today }: Props) {
   const days = orders ? groupOrdersByDay(orders) : [];
   return (
-    <Screen tabbed sign={{ title: 'الأوردرات' }} refreshing={false} onRefresh={onRefresh}>
+    <Screen tabbed sign={{ title: 'الأوردرات' }} onRefresh={onRefresh}>
       <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.</Body>
       {orders === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
       {orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}

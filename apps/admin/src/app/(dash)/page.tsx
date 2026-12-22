@@ -9,7 +9,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cairoToday, formatEgp, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
-import { AutoRefresh } from '@/components/auto-refresh';
 import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
@@ -77,8 +76,7 @@ export default async function Dashboard() {
 
   return (
     <>
-      <AutoRefresh seconds={30} />
-      <PageHeader title="الرئيسية" meta={`${formatWeekday(today)} · بتتحدّث لوحدها كل 30 ثانية`} />
+      <PageHeader title="الرئيسية" meta={`${formatWeekday(today)} · بتتحدّث لوحدها كل 10 ثواني`} />
       <LoadError show={!!net.error} />
 
       <div className="kpis">

@@ -1,6 +1,6 @@
 // Registers the background location task before anything can fire it.
 import '../lib/tracking';
-import { AuthProvider, Loading, LogScreens, startAppLog, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { AuthProvider, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -30,7 +30,7 @@ export default function RootLayout() {
       <LogScreens />
       {/* Every screen hangs from the petrol sign bar, so the status bar text is white. */}
       <StatusBar style="light" />
-      {fontsReady ? <RootStack /> : <Loading />}
+      <UpdateBar>{fontsReady ? <RootStack /> : <Loading />}</UpdateBar>
     </AuthProvider>
   );
 }

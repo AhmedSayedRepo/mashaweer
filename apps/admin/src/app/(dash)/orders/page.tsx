@@ -2,7 +2,6 @@ import { getNetwork } from '@/lib/data';
 import { courierOptions } from '@/lib/couriers';
 import { LoadError, PageHeader } from '@/components/ui';
 import { ListFilters } from '@/components/filters';
-import { AutoRefresh } from '@/components/auto-refresh';
 import { hasLostCourier, OrderItem } from '@/components/orders';
 import { isStaleOrder } from '@mashaweer/shared';
 
@@ -28,8 +27,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Param
 
   return (
     <>
-      <AutoRefresh seconds={20} />
-      <PageHeader title="الأوردرات" meta="بتتحدّث لوحدها كل 20 ثانية" />
+      <PageHeader title="الأوردرات" meta="بتتحدّث لوحدها كل 10 ثواني" />
       <LoadError show={!!net.error} />
       <ListFilters
         base="/orders"

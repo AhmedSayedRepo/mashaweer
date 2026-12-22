@@ -9,6 +9,6 @@ export function useOrderHistory() {
       if (error) throw error;
       return data ?? [];
     },
-    { tables: ['orders'], channel: 'shop-history', pollMs: 60000 },
+    { tables: ['orders'], channel: 'shop-history', pollMs: 10000 },
   );
 }

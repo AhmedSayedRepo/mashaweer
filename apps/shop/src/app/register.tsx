@@ -1,4 +1,4 @@
-import { ZonePicker, getSupabase, logError } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ShopRegister, type ShopForm } from '../screens/ShopRegister';
 
 export default function Register() {
+  useHoldUpdate();
   const [form, setForm] = useState<ShopForm>({ name: '', category: '', phone: '', address: '' });
   const [zone, setZone] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);

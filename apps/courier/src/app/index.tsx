@@ -1,4 +1,4 @@
-import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, registerForPush, signOut, useAuth, useMyProfile } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, registerForPush, signOut, useAuth, useHoldUpdate, useMyProfile } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -46,6 +46,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const { items: board, reload } = useCourierBoard(approved);
   const hasActive = (board ?? []).some((o) => o.mine);
   const day = useDaySummary(approved, board);
+  // On shift the location is being sent; a restart waits for the end of it.
+  useHoldUpdate(!!docBusy || (approved && (onShift || hasActive || board === null)));
 
   // Track while on shift or while carrying an order; register for push once approved.
   const shouldTrack = approved && (onShift || hasActive);
@@ -119,7 +121,10 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   return (
     <CourierHome
       courier={courier}
-      onRefresh={refresh}
+      onRefresh={() => {
+        refresh();
+        return reload();
+      }}
       onSignOut={leave}
       namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
       docs={
