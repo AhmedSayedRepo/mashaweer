@@ -236,6 +236,7 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
 
   // The receipt: the courier photographs it, and everyone on the order can open it.
   await expect(courier.getByTestId('advance-order')).toContainText('استلمت من غير ريسيت');
+  await courier.getByTestId('advance-order').scrollIntoViewIfNeeded();
   await shot(courier, 'courier-receipt');
   await expect(customer.locator('#receiptCard')).toBeHidden();
   const receipt = courier.waitForEvent('filechooser');
@@ -243,10 +244,16 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await (await receipt).setFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
   await expect(courier.getByTestId('receipt-done')).toBeVisible();
   await expect(courier.getByTestId('advance-order')).toContainText('استلمت الأوردر من المحل');
+  await courier.getByTestId('receipt-done').scrollIntoViewIfNeeded();
   await shot(courier, 'courier-receipt-done');
+  await expect(shop.getByTestId(`receipt-${id}`)).toBeVisible();
+  await shop.getByTestId(`receipt-${id}`).scrollIntoViewIfNeeded();
+  await shot(shop, 'shop-order-receipt');
   await shop.getByTestId(`receipt-${id}`).click();
   await expect(shop.getByRole('button', { name: 'كبّرها في المتصفح' })).toBeVisible();
   await expect(shop.getByTestId('receipt-photo')).toBeVisible();
+  // The photo fades in over the screen behind it.
+  await shop.waitForTimeout(500);
   await shot(shop, 'shop-receipt');
   await shop.getByTestId('receipt-done').click();
   await expect(customer.locator('#receiptCard')).toBeVisible();

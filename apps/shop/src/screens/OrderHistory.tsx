@@ -1,8 +1,9 @@
-import { Body, ErrorText, Icon, Panel, Receipt, Screen, colors, font, fontSize, formatDate, logged, space } from '@mashaweer/mobile';
+import { Body, ErrorText, Icon, Panel, Screen, colors, font, fontSize, formatDate, logged, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, relativeDayAr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopMonth } from '../lib/history';
 import type { ShopOrder } from '../lib/orders';
+import { ReceiptLink } from './ReceiptLink';
 
 type Props = {
   orders: ShopOrder[] | null;
@@ -58,16 +59,7 @@ export function OrderHistory({ orders, months, failed, error, onRate, onComplain
               <Text style={styles.meta}>
                 {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
               </Text>
-              {o.has_receipt ? (
-                <Receipt orderId={o.id}>
-                  {(open) => (
-                    <Pressable testID={`receipt-${o.id}`} accessibilityRole="button" onPress={logged('صورة الريسيت', open)} hitSlop={8} style={styles.receipt}>
-                      <Icon name="receipt" size={18} />
-                      <Text style={styles.complainText}>صورة الريسيت</Text>
-                    </Pressable>
-                  )}
-                </Receipt>
-              ) : null}
+              {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
               {o.courier_name || o.my_rating ? (
                 <View style={styles.after}>
                   {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}
@@ -126,7 +118,6 @@ const styles = StyleSheet.create({
   after: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stars: { flexDirection: 'row' },
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
-  receipt: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44, alignSelf: 'flex-start' },
   complain: { minHeight: 44, justifyContent: 'center' },
   complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },

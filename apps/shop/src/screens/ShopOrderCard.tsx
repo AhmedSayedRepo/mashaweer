@@ -1,7 +1,8 @@
-import { Action, Actions, Icon, Pill, Receipt, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Pill, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopOrder } from '../lib/orders';
+import { ReceiptLink } from './ReceiptLink';
 
 const TONE = {
   requested: 'warning',
@@ -55,15 +56,17 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : null}
       </Pressable>
 
+      {order.has_receipt ? (
+        <View style={styles.receipt}>
+          <ReceiptLink orderId={order.id} />
+        </View>
+      ) : null}
       <View style={styles.actions}>
         <Actions>
           <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? 'الطيار فين؟' : 'الخريطة'} onPress={onTrack} />
           {live && order.courier_phone ? <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} /> : null}
           {order.customer_phone ? (
             <Action testID={`share-${order.id}`} icon="whatsapp" label="لينك للعميل" tone="success" onPress={onShare} loading={sharing} />
-          ) : null}
-          {order.has_receipt ? (
-            <Receipt orderId={order.id}>{(open) => <Action testID={`receipt-${order.id}`} icon="receipt" label="الريسيت" onPress={open} />}</Receipt>
           ) : null}
           {cancellable ? <Action icon="close" label="إلغاء" tone="danger" onPress={onCancel} loading={busy} /> : null}
         </Actions>
@@ -81,5 +84,6 @@ const styles = StyleSheet.create({
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  receipt: { paddingHorizontal: space[4], paddingBottom: space[2] },
   actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
 });
