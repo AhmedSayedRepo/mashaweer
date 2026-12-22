@@ -61,9 +61,6 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "owner": "ahmedmashaweer",
     "extra": {
       "eas": {

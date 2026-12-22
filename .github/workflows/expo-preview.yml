@@ -61,7 +61,8 @@ jobs:
           npx -y eas-cli@28.5.0 update --channel preview --platform android \
             --environment preview --non-interactive --message "$(echo "$COMMIT_MSG" | head -1)"
           PROJECT_ID=$(node -e "console.log(require('./app.json').expo.extra.eas.projectId)")
-          LINK="exp://u.expo.dev/${PROJECT_ID}?channel-name=preview&runtime-version=1.0.0"
+          RUNTIME=$(npx expo config --type public --json | node -e 'const c=JSON.parse(require("fs").readFileSync(0,"utf8"));const r=c.runtimeVersion;console.log(typeof r==="string"?r:c.version)')
+          LINK="exp://u.expo.dev/${PROJECT_ID}?channel-name=preview&runtime-version=${RUNTIME}"
           {
             echo "### ${{ matrix.app }}"
             echo "Expo project id: \`${PROJECT_ID}\`"

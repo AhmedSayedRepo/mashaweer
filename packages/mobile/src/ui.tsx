@@ -61,7 +61,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
           </Pressable>
         ) : null}
         <View style={styles.signTitleBox} accessibilityRole="header">
-          <Text numberOfLines={1} style={[styles.signTitle, tagline && styles.signTitleXl]}>
+          <Text numberOfLines={1} textBreakStrategy="simple" style={[styles.signTitle, tagline && styles.signTitleXl]}>
             {title}
           </Text>
           {sub ? (
@@ -465,7 +465,11 @@ export function Pill({ label, tone = 'info', testID }: { label: string; tone?: T
 export function Loading() {
   return (
     <View style={styles.loading}>
-      <Text style={[styles.signTitle, styles.signTitleXl]}>مشاوير</Text>
+      {/* Shown before Readex Pro has loaded, so it uses the system font: measuring the word with
+          one font and drawing it with another cut it to "مشا" on Android. */}
+      <Text style={styles.loadingTitle} textBreakStrategy="simple" numberOfLines={1}>
+        مشاوير
+      </Text>
       <ActivityIndicator size="large" color={colors.onSign} accessibilityLabel="بنحمّل" />
     </View>
   );
@@ -488,6 +492,7 @@ const styles = StyleSheet.create({
   signTitleBox: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: space[2], paddingHorizontal: space[1] },
   signTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign, lineHeight: 30 },
   signTitleXl: { fontSize: 32, lineHeight: 44 },
+  loadingTitle: { fontSize: 34, lineHeight: 48, fontWeight: '800', color: colors.onSign, paddingHorizontal: space[4], textAlign: 'center' },
   signSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.onSignMuted, flexShrink: 1 },
   signIconBtn: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   signPressed: { backgroundColor: colors.signDeep },

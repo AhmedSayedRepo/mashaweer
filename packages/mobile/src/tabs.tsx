@@ -1,4 +1,5 @@
 import type { ColorValue } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, fontSize } from './theme';
 import { Icon, type IconName } from './ui';
 
@@ -10,6 +11,20 @@ export const tabScreenOptions = {
   tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, paddingTop: 4 },
   tabBarLabelStyle: { fontFamily: font.semibold, fontSize: fontSize.xs + 1 },
 } as const;
+
+/**
+ * The tab bar with its height spelled out: room for the icon and a Readex Pro label, plus the
+ * phone's own bottom bar (Android's 3-button navigation or the gesture handle) underneath it.
+ * Left to the default 49 pt, the taller Arabic label slid down under Android's navigation buttons.
+ */
+export function useTabScreenOptions() {
+  const { bottom } = useSafeAreaInsets();
+  return {
+    ...tabScreenOptions,
+    tabBarStyle: { ...tabScreenOptions.tabBarStyle, height: 64 + bottom, paddingTop: 6, paddingBottom: bottom + 6 },
+    tabBarItemStyle: { paddingVertical: 2 },
+  };
+}
 
 /** tabBarIcon for a tab: the outline icon when idle, the filled one when selected. */
 export function TabIcon(idle: IconName, active: IconName) {
