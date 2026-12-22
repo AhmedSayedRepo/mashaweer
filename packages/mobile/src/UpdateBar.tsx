@@ -2,6 +2,7 @@ import { useUpdates } from 'expo-updates';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AskSheetHost } from './AskSheet';
 import { logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 import { cameBack, lookForUpdate, markOpened, startUpdate, startUpdateIfFree } from './updates';
@@ -40,6 +41,7 @@ export function UpdateBar({ children }: { children: ReactNode }) {
       {isUpdatePending ? <UpdateNotice onStart={startUpdate} /> : <WhatsNew />}
       {/* Measures again under the bar, so the screens don't leave room for the status bar twice. */}
       <SafeAreaProvider style={styles.page}>{children}</SafeAreaProvider>
+      <AskSheetHost />
     </View>
   );
 }
