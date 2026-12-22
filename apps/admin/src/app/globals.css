@@ -2258,3 +2258,36 @@ select:focus-visible {
     padding: 0 var(--space-5) var(--space-3);
   }
 }
+
+/* ---------- Security page ---------- */
+.security-body {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+.factor-setup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+}
+
+.factor-setup > div {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: var(--space-3);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+/* Scanners need dark on light, whatever the page behind it. */
+.factor-setup img {
+  background: #fff;
+  padding: var(--space-2);
+}
+
+.factor-secret {
+  overflow-wrap: anywhere;
+}

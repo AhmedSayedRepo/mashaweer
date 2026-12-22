@@ -1,0 +1,23 @@
+import { formatEgp, type Json } from '@mashaweer/shared';
+
+type Change = [Json, Json];
+
+const STATUS: Record<string, Record<string, string>> = {
+  shops: { active: 'فعّل المحل', suspended: 'وقف المحل', pending: 'رجّع المحل للانتظار' },
+  couriers: { approved: 'وافق على الطيار', suspended: 'وقف الطيار', pending: 'رجّع الطيار للانتظار' },
+  orders: { cancelled: 'لغى أوردر', delivered: 'سجّل إن أوردر اتسلّم' },
+};
+
+/** What an admin did, in words. `details` is {"column": [before, after]} (see log_admin_action). */
+export function describeAction(action: string, details: Json): string {
+  const [table = '', op] = action.split('.');
+  const d = (details ?? {}) as Record<string, Change | undefined>;
+  const after = (c: string) => d[c]?.[1];
+  if (op === 'delete') return `مسح سطر من ${table}`;
+  if (table === 'orders' && d.courier_id && after('status') !== 'cancelled') return d.courier_id[0] ? 'حوّل أوردر لطيار تاني' : 'ادى أوردر لطيار';
+  if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${formatEgp(Number(after('amount_egp')))}`;
+  if (table === 'courier_day_passes' && op === 'insert') return `سجّل رسوم يوم ${formatEgp(Number(after('amount_egp')))}`;
+  if (table === 'profiles') return after('role') === 'courier' ? 'غيّر حساب لطيار' : after('role') === 'shop' ? 'غيّر حساب لمحل' : 'غيّر صلاحية حساب';
+  if (table === 'app_settings') return `غيّر إعداد لـ ${String(after('value') ?? '')}`;
+  return STATUS[table]?.[String(after('status'))] ?? `عدّل ${table}`;
+}

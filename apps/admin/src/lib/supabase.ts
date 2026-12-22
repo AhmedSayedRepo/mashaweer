@@ -30,11 +30,18 @@ export async function getSupabase() {
   });
 }
 
-/** Returns the signed-in user if they are an admin, otherwise null. */
+/**
+ * The signed-in user and whether they are an admin. `needsCode`: an admin account with two-step
+ * sign-in that has only given the password; the database refuses everything until the code is given.
+ */
 export const requireAdmin = cache(async () => {
   const supabase = await getSupabase();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { supabase, user: null, isAdmin: false } as const;
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', auth.user.id).maybeSingle();
-  return { supabase, user: auth.user, isAdmin: profile?.role === 'admin' } as const;
+  if (!auth.user) return { supabase, user: null, isAdmin: false, needsCode: false } as const;
+  const [{ data: profile }, { data: allowed }] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', auth.user.id).maybeSingle(),
+    supabase.rpc('is_admin'),
+  ]);
+  const hasRole = profile?.role === 'admin';
+  return { supabase, user: auth.user, isAdmin: hasRole && allowed === true, needsCode: hasRole && allowed === false } as const;
 });

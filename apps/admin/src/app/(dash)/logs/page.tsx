@@ -24,7 +24,11 @@ export default async function LogsPage({ searchParams }: { searchParams: Params 
 
   return (
     <>
-      <PageHeader title="السجل" meta="كل اللي بيحصل في التطبيقات، وأسباب أي مشكلة" />
+      <PageHeader title="السجل" meta="كل اللي بيحصل في التطبيقات، وأسباب أي مشكلة">
+        <Link href="/security" className="panel-link">
+          الأمان وسجل الإدارة
+        </Link>
+      </PageHeader>
       <div className="filters">
         <nav className="tabs" aria-label="العرض">
           <Link href={href({ view: 'problems', q: undefined })} aria-current={view === 'problems' ? 'page' : undefined}>

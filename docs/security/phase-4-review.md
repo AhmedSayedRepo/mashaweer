@@ -45,6 +45,19 @@ Tests: `supabase/tests/120_security_hardening.test.sql`.
 
 Tests: `supabase/tests/140_field_ready.test.sql`.
 
+## Admin access (migration `20261222001500_admin_security.sql`)
+
+- **Two-step sign-in** with an authenticator app, turned on by each admin under «الأمان». Once on,
+  `is_admin()` is false until the session has given the code, so the database refuses a stolen
+  password in the dashboard, the admin app and direct API calls. It is optional: an admin who has
+  not turned it on still signs in with the password. Turn it on for every admin before launch.
+- **Lost phone:** add a second phone as a spare. With no spare, the project owner removes the
+  factor: Supabase dashboard, Authentication, Users, the admin, remove the MFA factor.
+- **`admin_actions`** records every approval, suspension, order change, payment, role and setting
+  changed by an admin. It is filled by triggers and nobody can edit it through the API.
+- **Signed-out logging** (found in the review of `log_events`, low): one sender could fill the log
+  table. Signed-out events are now limited to 2 KB of data and half of the table.
+
 ## Accepted for now (decide before launch)
 
 1. **A shop keeps seeing couriers who delivered for it.** `couriers_of_my_orders` and
@@ -66,7 +79,7 @@ Tests: `supabase/tests/140_field_ready.test.sql`.
 
 - Real SMS provider, with Supabase Auth rate limits for OTP and CAPTCHA (Turnstile) on sign-in,
   to stop SMS pumping (each SMS to Egypt costs money).
-- Admin accounts: strong passwords; leaked password protection needs the Pro plan.
+- Admin accounts: strong passwords and two-step sign-in on for each; leaked password protection needs the Pro plan.
 - Production project with Point-in-Time Recovery or daily backups, and a separate Expo
   channel (`production`).
 - Rotate nothing secret into the apps: only the publishable key ships in them (correct as is).

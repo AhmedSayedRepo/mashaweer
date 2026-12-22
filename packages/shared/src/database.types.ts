@@ -3,6 +3,42 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      admin_actions: {
+        Row: {
+          action: string;
+          actor_id: string | null;
+          at: string;
+          details: NonNullable<Json>;
+          id: number;
+          target_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action: string;
+          actor_id?: string | null;
+          at?: string;
+          details?: NonNullable<Json>;
+          id?: never;
+          target_id?: string | null;
+        };
+        Update: {
+          action?: string;
+          actor_id?: string | null;
+          at?: string;
+          details?: NonNullable<Json>;
+          id?: never;
+          target_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'admin_actions_actor_id_fkey';
+            columns: ['actor_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       app_logs: {
         Row: {
           app: string;
@@ -708,6 +744,17 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      admin_action_log: {
+        Args: { p_limit?: number };
+        Returns: {
+          action: string;
+          actor: string;
+          at: string;
+          details: Json;
+          id: number;
+          target_name: string;
+        }[];
       };
       admin_assign_order: {
         Args: { p_courier: string; p_order: string };

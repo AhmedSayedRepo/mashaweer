@@ -5,10 +5,12 @@ import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
 import { hasLostCourier } from '@/components/orders';
 import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
+import { CodeScreen } from './security/forms';
 import { Nav, TabBar } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin } = await requireAdmin();
+  const { user, isAdmin, needsCode } = await requireAdmin();
+  if (needsCode) return <CodeScreen />;
   if (!user || !isAdmin) {
     return (
       <main className="center-screen">

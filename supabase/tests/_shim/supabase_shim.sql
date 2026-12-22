@@ -27,9 +27,19 @@ language sql stable as $$
   select nullif(
     coalesce(
       current_setting('request.jwt.claim.sub', true),
-      (current_setting('request.jwt.claims', true)::jsonb ->> 'sub')
+      (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
     ), '')::uuid
 $$;
+
+create function auth.jwt() returns jsonb
+language sql stable as $$ select nullif(current_setting('request.jwt.claims', true), '')::jsonb $$;
+
+-- Second steps of sign-in. Users never read this table themselves.
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status text not null
+);
 
 -- Supabase's default privileges on public: API roles get everything,
 -- so every migration must revoke what it does not want exposed.

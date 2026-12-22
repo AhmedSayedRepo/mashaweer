@@ -127,6 +127,61 @@ export async function closeOrder(orderId: string, _prev: ActionState, form: Form
   return { ok: 'اتسجّل.' };
 }
 
+const WRONG_CODE = 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.';
+
+function readCode(form: FormData) {
+  const code = String(form.get('code') ?? '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/\s/g, '');
+  return /^\d{6}$/.test(code) ? code : null;
+}
+
+/** The second step of signing in. The code can come from any of the admin's authenticator apps. */
+export async function enterCode(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireAdmin();
+  const code = readCode(form);
+  if (!user || !code) return { error: 'اكتب الـ 6 أرقام.' };
+  for (const factor of (user.factors ?? []).filter((f) => f.status === 'verified' && f.factor_type === 'totp')) {
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    if (!error) redirect('/');
+    if (error.status === 429) return { error: 'جرّبت كتير. استنى دقيقة وجرّب تاني.' };
+  }
+  return { error: WRONG_CODE };
+}
+
+export type NewFactor = { error?: string; id?: string; qr?: string; secret?: string };
+
+/** Starts linking an authenticator app. Nothing changes for the account until confirmFactor. */
+export async function startFactor(): Promise<NewFactor> {
+  const supabase = await adminClient();
+  const { data: list } = await supabase.auth.mfa.listFactors();
+  // Left over from set-ups that were never finished.
+  for (const f of list?.all ?? []) if (f.status === 'unverified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await supabase.auth.mfa.enroll({
+    factorType: 'totp',
+    issuer: 'Mashaweer',
+    friendlyName: `mashaweer-${Date.now()}`,
+  });
+  if (error) return { error: 'ما قدرناش نبدأ. جرّب تاني.' };
+  return { id: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+}
+
+export async function confirmFactor(factorId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const code = readCode(form);
+  if (!code) return { error: 'اكتب الـ 6 أرقام.' };
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) return { error: WRONG_CODE };
+  revalidatePath('/', 'layout');
+  return { ok: 'اشتغل. من دلوقتي الدخول محتاج الكود.' };
+}
+
+export async function removeFactor(factorId: string): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } = await supabase.auth.mfa.unenroll({ factorId });
+  if (error) return { error: 'ما اتشالش. جرّب تاني.' };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتشال.' };
+}
+
 /** An error in the admin's own browser (see components/error-report.tsx). */
 export async function reportBrowserError(error: { message: string; stack?: string }, path: string) {
   const { supabase, isAdmin } = await requireAdmin();
