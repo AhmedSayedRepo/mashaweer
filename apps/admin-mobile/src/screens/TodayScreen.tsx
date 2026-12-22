@@ -1,5 +1,5 @@
 import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
-import { formatEgp, minutesAgoAr, SITE_URL } from '@mashaweer/shared';
+import { formatEgp, loginCodeMessageAr, minutesAgoAr, SITE_URL, whatsAppLink } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
@@ -167,6 +167,37 @@ export function TodayScreen({
                 meta={<PhoneLink value={o.shops?.phone ?? o.shops?.profiles?.phone} />}
                 onPress={() => open.order(o.id)}
                 actions={<Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {net.logins.length > 0 ? (
+          <Section
+            title="مستنيين كود الدخول"
+            count={net.logins.length}
+            hint="ابعت الكود للرقم نفسه بس. لو حد كلّمك من رقم تاني وطلب الكود، متديهوش له."
+          >
+            {net.logins.map((l) => (
+              <Row
+                key={l.phone}
+                testID="login-code"
+                kind={l.role === 'shop' ? 'محل' : l.role === 'courier' ? 'طيار' : 'جديد'}
+                title={l.name || 'رقم جديد'}
+                lines={[`الكود ${l.code}`, `اتطلب ${minutesAgoAr(l.created_at, now)}`]}
+                meta={<PhoneLink value={l.phone} />}
+                actions={
+                  <Btn
+                    small
+                    icon="logo-whatsapp"
+                    title="ابعته واتساب"
+                    onPress={() => {
+                      Linking.openURL(whatsAppLink(l.phone, loginCodeMessageAr(l.code))).catch(() =>
+                        setActionError('واتساب مش متسطّب على الموبايل ده.'),
+                      );
+                    }}
+                  />
+                }
               />
             ))}
           </Section>

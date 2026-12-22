@@ -1038,6 +1038,10 @@ export type Database = {
       };
       admin_delete_invite: { Args: { p_invite: string }; Returns: undefined };
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
+      admin_login_codes: {
+        Args: Record<PropertyKey, never>;
+        Returns: { code: string; created_at: string; name: string; phone: string; role: Database['public']['Enums']['user_role'] | null }[];
+      };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };

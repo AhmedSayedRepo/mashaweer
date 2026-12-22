@@ -492,6 +492,41 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
   await shot(admin, 'settings-apps');
 });
 
+test('a number without a test code gets it from the admin', async ({ browser }) => {
+  const page = await browser.newPage(phone);
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(SHOP);
+  await page.getByTestId('phone-input').fill('01234567890');
+  await page.getByTestId('send-code').click();
+  await expect(page.getByTestId('code-input')).toBeVisible();
+  await shot(page, 'login-code');
+
+  await admin.goto(ADMIN);
+  const waiting = admin.locator('#logins li');
+  await expect(waiting).toContainText('01234567890');
+  await shot(admin, 'logins');
+  const link = new URL((await waiting.getByRole('link', { name: 'ابعته واتساب' }).getAttribute('href'))!);
+  expect(link.pathname).toBe('/201234567890');
+  const code = /\d{6}/.exec(link.searchParams.get('text')!)![0];
+
+  const app = await browser.newPage(phone);
+  await app.goto(ADMIN_APP);
+  await app.getByTestId('email-input').fill('admin@example.test');
+  await app.getByTestId('password-input').fill(password);
+  await app.getByTestId('sign-in').click();
+  await expect(app.getByTestId('login-code')).toContainText(code);
+  await shot(app, 'app-logins');
+  await app.close();
+
+  await page.getByTestId('code-input').fill(code);
+  await page.getByTestId('verify-code').click();
+  await expect(page.getByTestId('shop-name')).toBeVisible();
+  await page.close();
+  await admin.goto(ADMIN);
+  await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
+  await expect(admin.locator('#logins')).toHaveCount(0);
+});
+
 test('the shop adds a customer and edits them', async () => {
   await shop.goto(`${SHOP}/customers`);
   await shop.getByTestId('customer-add').click();

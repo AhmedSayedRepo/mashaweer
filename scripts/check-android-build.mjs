@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs';
 const SIGNED_BY = {
   shop: '2a00b49543ac05bf9911b59f02f3432dee783f9dd58b07db5298024e8fd199d3',
   courier: '4f891dbc8bcaff3cac148b899dd37d569513a6e9dd630cc439dc60a21439455e',
+  'admin-mobile': 'e4816c79db16896efea47791ad59770142c567688de5c50dfc6446bd439b6b74',
 };
 
 // Built for the first time without a key to compare: pin it above once it exists.
