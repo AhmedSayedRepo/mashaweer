@@ -48,15 +48,6 @@ appId: com.mashaweer.shop
     file: scroll-to.yaml
     env:
       APP: com.mashaweer.shop
-      ID: shop-address
-- tapOn:
-    id: shop-address
-- inputText: Street 3
-- hideKeyboard
-- runFlow:
-    file: scroll-to.yaml
-    env:
-      APP: com.mashaweer.shop
       ID: use-location
 - tapOn:
     id: use-location
@@ -64,6 +55,15 @@ appId: com.mashaweer.shop
     visible: اتحدد مكان المحل
     timeout: 60000
 # Android opens the keyboard again when its location window closes.
+- hideKeyboard
+- runFlow:
+    file: scroll-to.yaml
+    env:
+      APP: com.mashaweer.shop
+      ID: shop-address
+- tapOn:
+    id: shop-address
+- inputText: Street 3
 - hideKeyboard
 - runFlow:
     file: scroll-to.yaml
