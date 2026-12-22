@@ -2,6 +2,7 @@ import { LogOut } from 'lucide-react';
 import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
 import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
+import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
 import { Nav, TabBar } from './nav';
 
@@ -45,6 +46,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="shell">
+      <BrowserErrors />
       <aside className="rail">
         <div className="rail-brand">
           <span className="rail-word">مشاوير</span>

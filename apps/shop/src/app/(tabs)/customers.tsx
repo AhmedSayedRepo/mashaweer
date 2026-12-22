@@ -1,4 +1,4 @@
-import { getSupabase } from '@mashaweer/mobile';
+import { getSupabase, logError } from '@mashaweer/mobile';
 import { type ImportedCustomer, errorMessageAr, parseCustomersCsv } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -32,7 +32,8 @@ export default function Customers() {
       const parsed = parseCustomersCsv(text);
       setRows(parsed.customers);
       setSkipped(parsed.skipped);
-    } catch {
+    } catch (e) {
+      logError('error.read_file', e, undefined, 'warn');
       setError('مقدرناش نقرا الملف ده.');
     }
   }

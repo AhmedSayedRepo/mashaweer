@@ -1,7 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { useAuth } from './auth';
+import { logError, logEvent, logStep } from './log';
 import { getSupabase } from './supabase';
+
+/** Live updates dropping out explains "the order didn't change on my screen". */
+export function logChannel(channel: string, status: string, error?: Error) {
+  // Track screens put the order's id in the channel name.
+  const name = channel.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/i, '#');
+  if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') logEvent('warn', 'live.disconnected', `${name}: ${error?.message ?? status}`);
+  else logStep(`live ${name} ${status}`);
+}
+
+/** A failed call is already logged by the Supabase client; this is for bugs in our own loading code. */
+export function logLoadError(channel: string, error: unknown) {
+  if (error instanceof Error && !('code' in error) && !/network|fetch/i.test(error.message)) logError('error.load', error, { channel });
+}
 
 /**
  * Loads a list and keeps it fresh: reloads when a watched table changes (Supabase Realtime,
@@ -19,14 +33,16 @@ export function useLiveList<T>(
   const loaderRef = useRef(loader);
   loaderRef.current = loader;
 
+  const channelName = opts.channel;
   const reload = useCallback(async () => {
     try {
       setItems(await loaderRef.current());
       setError(false);
-    } catch {
+    } catch (e) {
+      logLoadError(channelName, e);
       setError(true);
     }
-  }, []);
+  }, [channelName]);
 
   const tablesKey = opts.tables.join(',');
   useEffect(() => {
@@ -39,7 +55,7 @@ export function useLiveList<T>(
         reload();
       });
     }
-    channel.subscribe();
+    channel.subscribe((status, error) => logChannel(opts.channel, status, error));
     const timer = setInterval(reload, opts.pollMs ?? 30000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reload();
@@ -56,10 +72,14 @@ export function useLiveList<T>(
 
 /** Opens the phone dialer. */
 export function callPhone(phone: string) {
-  Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`);
+  logEvent('info', 'open_dialer');
+  Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch((e) => logError('error.open_dialer', e));
 }
 
 /** Opens Google Maps (or the default maps app) with directions to a point. */
 export function openDirections(lat: number, lng: number) {
-  Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`);
+  logEvent('info', 'open_maps');
+  Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`).catch((e) =>
+    logError('error.open_maps', e),
+  );
 }

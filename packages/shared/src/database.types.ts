@@ -3,6 +3,69 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      app_logs: {
+        Row: {
+          app: string;
+          app_version: string | null;
+          created_at: string;
+          data: NonNullable<Json>;
+          device: string | null;
+          event: string;
+          fingerprint: string;
+          id: number;
+          install_id: string | null;
+          level: string;
+          message: string;
+          occurred_at: string;
+          screen: string | null;
+          session_id: string | null;
+          user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          app: string;
+          app_version?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          device?: string | null;
+          event: string;
+          fingerprint?: never;
+          id?: never;
+          install_id?: string | null;
+          level: string;
+          message?: string;
+          occurred_at: string;
+          screen?: string | null;
+          session_id?: string | null;
+          user_id?: string | null;
+        };
+        Update: {
+          app?: string;
+          app_version?: string | null;
+          created_at?: string;
+          data?: NonNullable<Json>;
+          device?: string | null;
+          event?: string;
+          fingerprint?: never;
+          id?: never;
+          install_id?: string | null;
+          level?: string;
+          message?: string;
+          occurred_at?: string;
+          screen?: string | null;
+          session_id?: string | null;
+          user_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'app_logs_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       app_settings: {
         Row: {
           key: string;
@@ -673,6 +736,22 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_log_problems: {
+        Args: { p_app?: string; p_since: string };
+        Returns: {
+          app: string;
+          event: string;
+          fingerprint: string;
+          first_at: string;
+          last_at: string;
+          last_screen: string;
+          last_version: string;
+          level: string;
+          message: string;
+          people: number;
+          times: number;
+        }[];
+      };
       admin_map_couriers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -884,6 +963,7 @@ export type Database = {
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
       my_shop_location: {
         Args: Record<PropertyKey, never>;
@@ -921,6 +1001,7 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      purge_app_logs: { Args: Record<PropertyKey, never>; Returns: undefined };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
       record_day_pass: {
         Args: {
@@ -1067,6 +1148,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      safe_timestamptz: { Args: { p: string }; Returns: string };
       send_push: {
         Args: { p_body: string; p_data: Json; p_title: string; p_tokens: string[] };
         Returns: undefined;

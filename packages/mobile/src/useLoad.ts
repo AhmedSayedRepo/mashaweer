@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from './auth';
+import { logError } from './log';
 
 /**
  * Loads data for the signed-in user. `data` is undefined while loading, null when signed out
@@ -15,9 +16,12 @@ export function useLoad<T>(loader: (userId: string) => Promise<T | null>) {
     if (!userId) return;
     let live = true;
     const key = `${userId}:${version}`;
-    loader(userId).then((data) => {
-      if (live) setResult({ key, data });
-    });
+    loader(userId).then(
+      (data) => {
+        if (live) setResult({ key, data });
+      },
+      (e) => logError('error.load', e),
+    );
     return () => {
       live = false;
     };

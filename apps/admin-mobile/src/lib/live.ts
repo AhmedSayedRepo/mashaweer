@@ -1,4 +1,4 @@
-import { getSupabase, useAuth } from '@mashaweer/mobile';
+import { getSupabase, logChannel, logLoadError, useAuth } from '@mashaweer/mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -22,14 +22,16 @@ export function useLive<T>(
     loaderRef.current = loader;
   });
 
+  const channelName = opts.channel;
   const reload = useCallback(async () => {
     try {
       setData(await loaderRef.current());
       setError(false);
-    } catch {
+    } catch (e) {
+      logLoadError(channelName, e);
       setError(true);
     }
-  }, []);
+  }, [channelName]);
 
   /** Pull-to-refresh: shows the spinner until the load ends. */
   const refresh = useCallback(async () => {
@@ -49,7 +51,7 @@ export function useLive<T>(
         reload();
       });
     }
-    channel.subscribe();
+    channel.subscribe((status, error) => logChannel(opts.channel, status, error));
     const timer = setInterval(reload, opts.pollMs ?? 30000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reload();
