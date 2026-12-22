@@ -42,5 +42,6 @@ pnpm --filter admin dev
 
 - كل جدول عليه RLS. التطبيقات بتقرا بس من الجداول، وأي كتابة مهمة بتعدّي على دالة في الداتابيز (`create_order`, `accept_order`, ...).
 - أي تغيير في الداتابيز = migration جديدة في `supabase/migrations` + اختبار في `supabase/tests` + `pnpm db:types`.
+- أي تغيير هيلاحظه اللي بيستخدم التطبيق = نسخة جديدة فوق في `packages/shared/src/releases.ts`. بتظهرله مرة واحدة بعد التحديث.
 - الأدمن بيتعمل يدوي (مش من التسجيل): `update public.profiles set role = 'admin' where id = '<user id>';`
 - الخطة التقنية: https://claude.ai/artifact/JjbVZsjWvB9uErFGUCbbUE

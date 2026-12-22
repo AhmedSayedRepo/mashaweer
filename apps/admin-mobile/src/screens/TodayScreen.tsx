@@ -1,4 +1,4 @@
-import { colors, formatDate } from '@mashaweer/mobile';
+import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
 import { formatEgp, minutesAgoAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -320,6 +320,7 @@ export function TodayScreen({
             ))}
           </Section>
         ) : null}
+        <VersionLine />
       </Page>
 
       <SubscriptionSheet

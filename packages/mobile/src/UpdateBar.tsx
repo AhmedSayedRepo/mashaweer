@@ -2,9 +2,10 @@ import { useUpdates } from 'expo-updates';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { logged, appVersion } from './log';
+import { logged } from './log';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 import { cameBack, lookForUpdate, markOpened, startUpdate, startUpdateIfFree } from './updates';
+import { WhatsNew } from './WhatsNew';
 
 /**
  * Wraps the whole app. A downloaded version starts by itself while the app is being opened, unless a
@@ -36,7 +37,7 @@ export function UpdateBar({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.page}>
-      {isUpdatePending ? <UpdateNotice onStart={startUpdate} /> : null}
+      {isUpdatePending ? <UpdateNotice onStart={startUpdate} /> : <WhatsNew />}
       {/* Measures again under the bar, so the screens don't leave room for the status bar twice. */}
       <SafeAreaProvider style={styles.page}>{children}</SafeAreaProvider>
     </View>
@@ -70,15 +71,6 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
   );
 }
 
-/** Which version is running, to compare with the one that was published. */
-export function VersionLine() {
-  return (
-    <Text testID="app-version" style={styles.version}>
-      نسخة {appVersion()}
-    </Text>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { flex: 1 },
   bar: { backgroundColor: colors.signDeep },
@@ -94,5 +86,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.sign },
-  version: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, textAlign: 'center' },
 });
