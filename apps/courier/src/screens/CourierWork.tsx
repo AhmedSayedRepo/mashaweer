@@ -1,18 +1,21 @@
-import { Body, Button, ErrorText, Field, Panel, StatusNote, colors, font, fontSize, space, useHoldUpdate } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Panel, PushHelp, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
 import { formatEgp } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
-import type { TrackingMode } from '../lib/tracking';
+import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
 import type { DaySummary, MyRating } from '../lib/day';
 import { BatteryHelp } from './BatteryHelp';
+import { LocationHelp } from './LocationHelp';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
+
+export const PUSH_WHY = 'الإشعار بيرن أول ما محل قريب منك يطلب طيار. من غيره مش هتعرف بالأوردر الجديد إلا والتطبيق مفتوح قدامك.';
 
 type Props = {
   onShift: boolean;
   tracking: TrackingMode | null;
-  pushReady: boolean;
   shiftBusy: boolean;
+  onAllowLocation: () => void;
   onToggleShift: () => void;
   error: string;
   board: BoardOrder[] | null;
@@ -29,6 +32,7 @@ type Props = {
 /** The approved courier's working screen: shift switch, the order in hand, then open orders. */
 export function CourierWork(p: Props) {
   const mine = (p.board ?? []).filter((o) => o.mine);
+  const push = usePushState();
   const open = (p.board ?? []).filter((o) => !o.mine);
   return (
     <View style={{ gap: space[4] }}>
@@ -39,13 +43,10 @@ export function CourierWork(p: Props) {
             {p.onShift ? 'إنت في الوردية' : 'إنت خارج الوردية'}
           </Text>
         </View>
-        {p.onShift && p.tracking === 'foreground' ? (
+        {p.onShift && p.tracking === 'foreground' && !canTrackInBackground ? (
           <Body muted>خلي التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة هيشتغل في نسخة الـ APK.</Body>
         ) : null}
-        {p.onShift && p.tracking === 'denied' ? (
-          <Body muted>مفيش إذن للموقع. افتح الإعدادات واسمح لمشاوير بالموقع عشان المحلات تتابعك.</Body>
-        ) : null}
-        {p.onShift && !p.pushReady ? <Body muted>الإشعارات مش شغالة هنا، فخلي الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
+        {p.onShift && push === 'unavailable' ? <Body muted>الإشعارات مش شغالة هنا، فخلي الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
         {p.day ? (
           <Text testID="day-summary" style={styles.day}>
             {p.day.delivered
@@ -67,6 +68,10 @@ export function CourierWork(p: Props) {
         />
       </Panel>
 
+      {p.onShift && (p.tracking === 'denied' || (p.tracking === 'foreground' && canTrackInBackground)) ? (
+        <LocationHelp denied={p.tracking === 'denied'} onAllow={p.onAllowLocation} />
+      ) : null}
+      {p.onShift ? <PushHelp why={PUSH_WHY} /> : null}
       {p.onShift && p.tracking === 'background' ? <BatteryHelp /> : null}
 
       <ErrorText>{p.error}</ErrorText>

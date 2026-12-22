@@ -1,6 +1,6 @@
-import { Button, Loading, Screen, StatusNote, registerForPush, signOut, TabIcon, useTabScreenOptions } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, signOut, TabIcon, usePush, useTabScreenOptions } from '@mashaweer/mobile';
 import { Redirect, Tabs } from 'expo-router';
-import { useEffect } from 'react';
+import { PUSH_WHY } from '../../lib/push';
 import { ShopProvider, useShop } from '../../lib/shop';
 
 function ShopTabs() {
@@ -9,9 +9,7 @@ function ShopTabs() {
   const tabOptions = useTabScreenOptions();
 
   // Courier accepted / picked up / delivered alerts. Works in the APK, not in Expo Go.
-  useEffect(() => {
-    if (active) registerForPush();
-  }, [active]);
+  usePush(active, PUSH_WHY);
 
   if (profile.loading || loading) return <Loading />;
 

@@ -1,9 +1,9 @@
-import { type SendResult, createPointSender, getSupabase, logError, logEvent } from '@mashaweer/mobile';
+import { type SendResult, askSheet, createPointSender, getSupabase, logError, logEvent, oneAtATime, permissionStep } from '@mashaweer/mobile';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { Alert } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 /**
  * Sends the courier's position to update_my_location while they are on shift.
@@ -15,6 +15,7 @@ import { Alert } from 'react-native';
  */
 export const LOCATION_TASK = 'mashaweer-courier-location';
 const POINTS_KEY = 'mashaweer-unsent-points';
+const ASKED_KEY = 'mashaweer-background-asked';
 /** Android can be a little early; a point just under the interval must not be thrown away. */
 const MIN_SEND_MS = 13000;
 let lastSent = 0;
@@ -75,24 +76,39 @@ let watchCarrying = false;
 
 export type TrackingMode = 'background' | 'foreground' | 'denied';
 
+/** Expo Go can't run background location at all, whatever the courier allows. */
+export const canTrackInBackground = Constants.executionEnvironment !== ExecutionEnvironment.StoreClient && Platform.OS !== 'web';
+
 /**
  * Google Play requires a clear notice in the app, before the system prompt, saying that the
- * location is collected in the background, why, and when. Shown only when the system would ask.
+ * location is collected in the background, why, and when. Always comes before the system prompt.
  */
 function backgroundDisclosure(): Promise<boolean> {
-  return new Promise((resolve) => {
-    Alert.alert(
-      'مشاوير محتاج موقعك في الخلفية',
-      'وإنت في الوردية، مشاوير بياخد موقعك حتى لو التطبيق مقفول أو الشاشة مطفية، عشان يوصّلك الأوردرات القريبة ' +
-        'ويوري المحل والعميل مكان الأوردر. بنوقف أول ما تقفل الوردية، ومش بنستخدم الموقع في أي حاجة تانية.\n\n' +
-        'في الشاشة الجاية اختار "السماح طول الوقت".',
-      [
-        { text: 'مش دلوقتي', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'موافق', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) },
-    );
+  return askSheet({
+    icon: 'map-marker-radius-outline',
+    title: 'مشاوير محتاج موقعك في الخلفية',
+    lines: [
+      'وإنت في الوردية، مشاوير بياخد موقعك حتى لو التطبيق مقفول أو الشاشة مطفية، عشان يوصّلك الأوردرات القريبة ويوري المحل والعميل مكان الأوردر.',
+      'بنوقف أول ما تقفل الوردية، ومش بنستخدم الموقع في أي حاجة تانية.',
+      'في الشاشة الجاية اختار «السماح طول الوقت».',
+    ],
+    ok: 'موافق',
   });
+}
+
+/** True when the location may be read all the time. Asks by itself once, then only when the courier presses the button. */
+async function allowBackground(pressed: boolean): Promise<boolean> {
+  const now = await Location.getBackgroundPermissionsAsync();
+  const asked = !!(await AsyncStorage.getItem(ASKED_KEY).catch(() => null));
+  const step = permissionStep({ granted: now.granted, canAskAgain: now.canAskAgain, asked, pressed });
+  if (step === 'start') return true;
+  if (step === 'wait') return false;
+  const yes = await backgroundDisclosure();
+  await AsyncStorage.setItem(ASKED_KEY, '1').catch(() => {});
+  if (!yes) return false;
+  if (step === 'ask') return (await Location.requestBackgroundPermissionsAsync()).granted;
+  await Linking.openSettings();
+  return false;
 }
 
 function startBackground(carrying: boolean) {
@@ -107,23 +123,29 @@ function startBackground(carrying: boolean) {
   });
 }
 
-/** Call again when `carrying` changes: it moves a running tracker to the new rate. */
-export async function startTracking(carrying: boolean): Promise<TrackingMode> {
-  const fg = await Location.requestForegroundPermissionsAsync();
+/** Whether the courier has since allowed more than the running tracker uses, for example in the phone's settings. */
+export async function canTrackMore(mode: TrackingMode | null): Promise<boolean> {
+  if (mode === 'denied') return (await Location.getForegroundPermissionsAsync()).granted;
+  return mode === 'foreground' && canTrackInBackground && (await Location.getBackgroundPermissionsAsync()).granted;
+}
+
+/**
+ * Call again when `carrying` changes: it moves a running tracker to the new rate.
+ * `pressed`: the courier asked to allow the location all the time.
+ */
+export async function startTracking(carrying: boolean, pressed = false): Promise<TrackingMode> {
+  const fg = await oneAtATime(() => Location.requestForegroundPermissionsAsync());
   if (fg.status !== 'granted') {
     logEvent('warn', 'location.denied', `permission ${fg.status}`);
+    if (pressed && !fg.canAskAgain) await Linking.openSettings();
     return 'denied';
   }
 
-  // Expo Go can't run background location at all: skip straight to foreground tracking.
-  const expoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
   try {
-    if (expoGo) throw new Error('expo_go');
-    let bg = await Location.getBackgroundPermissionsAsync();
-    if (bg.status !== 'granted' && bg.canAskAgain && (await backgroundDisclosure())) {
-      bg = await Location.requestBackgroundPermissionsAsync();
-    }
-    if (bg.status === 'granted') {
+    if (!canTrackInBackground) throw new Error('expo_go');
+    if (await oneAtATime(() => allowBackground(pressed))) {
+      foregroundWatch?.remove();
+      foregroundWatch = null;
       if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) {
         // Android may refuse a change while the app is in the background: it goes on at the old rate.
         await startBackground(carrying).catch((e) => logError('location.rate_failed', e, undefined, 'warn'));
@@ -133,9 +155,9 @@ export async function startTracking(carrying: boolean): Promise<TrackingMode> {
       logEvent('info', 'location.started', 'background');
       return 'background';
     }
-    logEvent('warn', 'location.no_background', `permission ${bg.status}`);
+    logEvent('warn', 'location.no_background', 'permission denied');
   } catch (e) {
-    if (!expoGo) logError('location.background_failed', e);
+    if (canTrackInBackground) logError('location.background_failed', e);
     // Expo Go, or the system refused: fall through to foreground tracking.
   }
 

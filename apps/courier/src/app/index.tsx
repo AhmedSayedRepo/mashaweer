@@ -1,14 +1,15 @@
-import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, registerForPush, signOut, useAuth, useHoldUpdate, useMyProfile } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { useDaySummary, useMyRating } from '../lib/day';
-import { type TrackingMode, startTracking, stopTracking } from '../lib/tracking';
+import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
-import { CourierWork, NamePrompt } from '../screens/CourierWork';
+import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
 import { type MyCourier, useMyCourier } from '../useMyCourier';
 
 export default function Home() {
@@ -37,7 +38,6 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const approved = courier.status === 'approved';
   const [onShift, setOnShift] = useState(courier.is_available);
   const [tracking, setTracking] = useState<TrackingMode | null>(null);
-  const [pushReady, setPushReady] = useState(false);
   const [shiftBusy, setShiftBusy] = useState(false);
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -65,9 +65,16 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     };
   }, [shouldTrack, hasActive]);
 
+  // Back from the phone's settings with more allowed: use it at once.
   useEffect(() => {
-    if (approved) registerForPush().then(setPushReady);
-  }, [approved]);
+    if (!shouldTrack) return;
+    const sub = AppState.addEventListener('change', async (state) => {
+      if (state === 'active' && (await canTrackMore(tracking).catch(() => false))) setTracking(await startTracking(hasActive));
+    });
+    return () => sub.remove();
+  }, [shouldTrack, hasActive, tracking]);
+
+  usePush(approved, PUSH_WHY);
 
   async function toggleShift() {
     setShiftBusy(true);
@@ -147,9 +154,9 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
         <CourierWork
           onShift={onShift}
           tracking={tracking}
-          pushReady={pushReady}
           shiftBusy={shiftBusy}
           onToggleShift={toggleShift}
+          onAllowLocation={() => startTracking(hasActive, true).then(setTracking)}
           error={error}
           board={board}
           day={day}

@@ -1,9 +1,10 @@
-import { Body, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
+import { Body, PushHelp, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
 import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useShopOrders } from '../../lib/orders';
+import { PUSH_WHY } from '../../lib/push';
 import { useShop } from '../../lib/shop';
 import { ShopHome } from '../../screens/ShopHome';
 import { ShopOrderCard } from '../../screens/ShopOrderCard';
@@ -43,6 +44,7 @@ export default function Home() {
   const list = (
     <View style={{ gap: space[3] }}>
       {error ? <StatusNote tone="danger" title={error} /> : null}
+      <PushHelp why={PUSH_WHY} canHide />
       {current === null ? <Body muted>بنحمّل…</Body> : null}
       {current?.length === 0 ? <Body muted>مفيش أوردرات في الطريق دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
       {current?.map((o) => (
