@@ -25,7 +25,7 @@ const response = await fetch('https://api.expo.dev/graphql', {
         environmentVariables(filterNames: ["GOOGLE_SERVICES_JSON"]) { name environments visibility type }
         androidAppCredentials(filter: { applicationIdentifier: $package }) {
           googleServiceAccountKeyForFcmV1 { projectIdentifier }
-          androidAppBuildCredentialsList { isDefault name androidKeystore { sha256CertificateFingerprint createdAt } }
+          androidAppBuildCredentialsList { isDefault name androidKeystore { sha1CertificateFingerprint sha256CertificateFingerprint createdAt } }
         }
       } }
     }`,
@@ -54,6 +54,8 @@ if (!fcm) problems.push('No FCM V1 service account key in Credentials');
 const keys = androidAppCredentials.flatMap((c) => c.androidAppBuildCredentialsList);
 for (const k of keys) {
   console.log(`Signing key "${k.name}"${k.isDefault ? ' (default)' : ''}: ${plain(k.androidKeystore?.sha256CertificateFingerprint)}, added ${k.androidKeystore?.createdAt}`);
+  // The form Google Cloud asks for when a Maps key is restricted to the app.
+  console.log(`  SHA-1 ${k.androidKeystore?.sha1CertificateFingerprint}`);
 }
 const signing = plain(keys.find((k) => k.isDefault)?.androidKeystore?.sha256CertificateFingerprint);
 if (!signing) problems.push('No default signing key: the build would make a new one');
