@@ -36,7 +36,13 @@ export function PhoneLogin({ role }: Props) {
     });
     setBusy(false);
     if (error) {
-      setError(error.status === 429 ? 'استنى دقيقة قبل ما تطلب كود جديد.' : errorMessageAr(error));
+      setError(
+        error.status === 429
+          ? 'استنى دقيقة قبل ما تطلب كود جديد.'
+          : error.code === 'sms_send_failed' || error.code === 'sms_provider_disabled'
+            ? 'مقدرناش نبعت رسالة الكود للرقم ده دلوقتي. التجربة شغالة بأرقام الاختبار بس لحد ما نفعّل خدمة الرسايل.'
+            : errorMessageAr(error),
+      );
       return;
     }
     setPhone(normalized);

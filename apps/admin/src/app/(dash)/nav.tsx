@@ -1,14 +1,17 @@
 'use client';
 
-import { Bike, CalendarCheck, Package, Store } from 'lucide-react';
+import { BarChart3, Bike, CalendarCheck, Map as MapIcon, Package, Store, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 const ITEMS = [
   { href: '/', label: 'النهارده', Icon: CalendarCheck },
+  { href: '/map', label: 'الخريطة', Icon: MapIcon },
   { href: '/orders', label: 'الأوردرات', Icon: Package },
   { href: '/shops', label: 'المحلات', Icon: Store },
   { href: '/couriers', label: 'الطيارين', Icon: Bike },
+  { href: '/payments', label: 'المدفوعات', Icon: Wallet },
+  { href: '/reports', label: 'التقارير', Icon: BarChart3 },
 ] as const;
 
 export function Nav({ counts }: { counts: Record<string, number> }) {

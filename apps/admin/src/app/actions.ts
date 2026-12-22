@@ -91,3 +91,14 @@ export async function setUserRole(userId: string, role: 'shop' | 'courier') {
   await supabase.rpc('admin_set_user_role', { p_user: userId, p_role: role });
   revalidatePath('/', 'layout');
 }
+
+/** Gives a waiting order to the courier the admin picked (see admin_assign_order). */
+export async function assignOrder(orderId: string, _prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const courierId = String(form.get('courier_id') ?? '');
+  if (!courierId) return { error: 'اختار الطيار.' };
+  const { error } = await supabase.rpc('admin_assign_order', { p_order: orderId, p_courier: courierId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return { ok: 'الأوردر اتسجّل على الطيار.' };
+}

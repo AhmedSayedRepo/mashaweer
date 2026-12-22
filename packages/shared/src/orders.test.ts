@@ -60,3 +60,12 @@ describe('trackMessageAr', () => {
     expect(whatsAppLink('+201234567890', 'a b')).toBe('https://wa.me/201234567890?text=a%20b');
   });
 });
+
+describe('distanceMeters', () => {
+  it('measures about a kilometre across Hadayek El Ahram', async () => {
+    const { distanceMeters } = await import('./orders');
+    const d = distanceMeters({ lat: 29.976, lng: 31.085 }, { lat: 29.985, lng: 31.085 });
+    expect(Math.round(d / 10) * 10).toBe(1000);
+    expect(distanceMeters({ lat: 1, lng: 1 }, { lat: 1, lng: 1 })).toBe(0);
+  });
+});

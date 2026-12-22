@@ -1,4 +1,5 @@
 import { Ban, Check } from 'lucide-react';
+import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { ExpandableRow } from '@/components/disclosure';
@@ -65,7 +66,9 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                   cells={
                     <>
                       <td data-label="الطيار">
-                        <strong className={c.profiles?.full_name ? 'row-title' : 'row-title muted'}>{name}</strong>
+                        <Link href={`/couriers/${c.id}`} className={c.profiles?.full_name ? 'row-title' : 'row-title muted'}>
+                          {name}
+                        </Link>
                         <div className="row-sub">
                           <Phone value={c.profiles?.phone} />
                         </div>
@@ -77,6 +80,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                       <td data-label="الحالة">
                         <span className="status-stack">
                           <Badge tone={st.tone}>{st.label}</Badge>
+                          {c.status === 'pending' && (!c.national_id_path || !c.license_path) && <Badge tone="warn">الأوراق ناقصة</Badge>}
                           {c.status === 'approved' && (
                             <span className={c.is_available ? 'avail avail-on' : 'avail'}>{c.is_available ? 'متاح' : 'مش متاح'}</span>
                           )}
