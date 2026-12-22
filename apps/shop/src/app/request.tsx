@@ -3,11 +3,13 @@ import {
   type CustomerFill,
   MAP_HOME,
   type PlaceMatch,
+  type ReceiptCustomer,
   applyPlace,
   errorMessageAr,
   fillFromCustomer,
   normalizeEgyptPhone,
   parseLatLng,
+  placeInAddress,
   searchCustomers,
   suggestPlaces,
   toLocalEgyptPhone,
@@ -18,9 +20,11 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { useCustomerLocation } from '../lib/customer-location';
 import { type Customer, useCustomers } from '../lib/customers';
 import { usePlaces } from '../lib/places';
+import { useReceiptReader } from '../lib/receipt-reader';
 import { CustomerSuggestions } from '../screens/CustomerSuggestions';
 import type { Point } from '../screens/maps';
 import { PlaceSuggestions } from '../screens/PlaceSuggestions';
+import { ReceiptReader } from '../screens/ReceiptReader';
 import { RequestCourier, type RequestForm } from '../screens/RequestCourier';
 
 async function loadShopPoint(): Promise<Point | null> {
@@ -99,6 +103,23 @@ export default function Request() {
     setLook(exact ? null : point);
   }
 
+  function takeAddress(address: string) {
+    setForm((f) => ({ ...f, address }));
+    setTypedAddress('');
+    // Only the street is known, not the door: the map goes there and waits for the pin.
+    const street = placeInAddress(places, address, shop ?? MAP_HOME);
+    if (street) setLook({ lat: street.lat, lng: street.lng });
+  }
+
+  // Reading takes a while, and the shop may go on writing meanwhile: only what is still empty is filled.
+  const receipt = useReceiptReader((read: ReceiptCustomer) => {
+    const number = form.customerPhone.trim() ? '' : read.phone;
+    const saved = number ? customers?.find((c) => c.phone === number) : null;
+    if (number) typePhone(toLocalEgyptPhone(number));
+    if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
+    if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
+  });
+
   async function submit() {
     const fee = Number(toWesternDigits(form.fee));
     const value = form.orderValue.trim() ? Number(toWesternDigits(form.orderValue)) : 0;
@@ -148,6 +169,7 @@ export default function Request() {
       pin={pin}
       onPick={setPin}
       look={look}
+      receipt={receipt.ready ? <ReceiptReader {...receipt} address={form.address} onUse={takeAddress} /> : null}
       suggestions={<CustomerSuggestions matches={matches} onPick={(c) => fill(c, true, toLocalEgyptPhone(c.phone))} />}
       suggestUnder={typing}
       known={!!filled?.address && form.address === filled.address}

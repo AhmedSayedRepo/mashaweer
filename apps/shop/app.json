@@ -63,6 +63,14 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#0A5677"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "مشاوير محتاج الكاميرا عشان تصوّر الريسيت ويكتب عنوان العميل.",
+          "photosPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

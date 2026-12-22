@@ -22,6 +22,8 @@ type Props = {
   /** A street to show on the map while there is no pin. */
   look: Point | null;
   onPick: (p: Point | null) => void;
+  /** Filling the customer in from a photo of the receipt. */
+  receipt?: ReactNode;
   /** Saved customers matching the phone or name being typed. */
   suggestions?: ReactNode;
   /** The field they belong under. */
@@ -38,11 +40,12 @@ type Props = {
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPick, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'اطلب طيار', onBack }}>
       <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       <Panel title="العميل">
+        {receipt}
         <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو العميل محفوظ عندك، هيظهر تحت أول ما تكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         {suggestUnder === 'phone' ? suggestions : null}
         <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />

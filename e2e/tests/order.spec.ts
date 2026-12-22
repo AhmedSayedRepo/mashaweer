@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
 
@@ -7,7 +7,7 @@ const COURIER = 'http://127.0.0.1:4602';
 const ADMIN = 'http://127.0.0.1:4603';
 const ADMIN_APP = 'http://127.0.0.1:4605';
 const TRACK = 'http://127.0.0.1:4604';
-const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
+const { API_URL, SECRET_KEY, PUBLISHABLE_KEY } = process.env as Record<string, string>;
 
 /** Calls Supabase as the server itself: only to make the first admin and to read what a person would get by WhatsApp. */
 async function asServer(path: string, init: RequestInit = {}) {
@@ -93,10 +93,10 @@ async function expectRoomForLabel(page: Page, testId: string) {
 }
 
 /** A photo of a paper receipt, for the tests. */
-async function drawReceipt(browser: Browser) {
+async function drawReceipt(browser: Browser, customer = '') {
   const page = await browser.newPage({ viewport: { width: 600, height: 800 } });
   await page.setContent(`<body dir="rtl" style="margin:0;background:#8a7a66;font:28px sans-serif"><div style="background:#fff;margin:40px 70px;padding:30px;height:640px">
-    <h2 style="text-align:center">صيدلية الاختبار</h2><p>بانادول × 2 … 90 جنيه</p><p>فيتامين سي … 60 جنيه</p><hr><b>الإجمالي … 150 جنيه</b></div>`);
+    <h2 style="text-align:center">صيدلية الاختبار</h2>${customer}<p>بانادول × 2 … 90 جنيه</p><p>فيتامين سي … 60 جنيه</p><hr><b>الإجمالي … 150 جنيه</b></div>`);
   const photo = await page.screenshot();
   await page.close();
   return photo;
@@ -485,6 +485,49 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await home.close();
   await shop.goto(SHOP);
   await shop.getByRole('button', { name: 'إلغاء' }).first().click();
+});
+
+test('a photo of the receipt writes the customer in the order', async ({ browser }) => {
+  // The model runs on our own server. Here the test answers for it, unless server/receipt-reader is
+  // running against this database with READER_KEY=e2e-reader (REAL_READER=1).
+  const asReader = async (name: string, body: object) => {
+    const res = await fetch(`${API_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY!, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: 'e2e-reader', ...body }) });
+    if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
+    return res.status === 204 ? null : res.json();
+  };
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await expect(shop.getByTestId('customer-phone-input')).toBeVisible();
+  await expect(shop.getByTestId('read-receipt')).toHaveCount(0);
+  await asServer('/rest/v1/receipt_readers', { method: 'POST', body: JSON.stringify({ key_hash: createHash('sha256').update('e2e-reader').digest('hex') }) });
+  expect(await asReader('take_receipt', {})).toEqual([]);
+
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  const photo = await drawReceipt(browser, '<p>العميل: سارة محمود<br>موبايل: 01234567894</p><p>العنوان: 111 شارع جاردينيا<br>الدور 5 شقة 2</p>');
+  const chooser = shop.waitForEvent('filechooser');
+  await shop.getByTestId('read-receipt').click();
+  await (await chooser).setFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: photo });
+  await expect(shop.getByTestId('receipt-reading')).toBeVisible();
+  await shot(shop, 'receipt-reading');
+  if (!process.env.REAL_READER) {
+    let waiting: { id: string; photo: string }[] = [];
+    await expect.poll(async () => (waiting = await asReader('take_receipt', {})).length).toBe(1);
+    expect(Buffer.from(waiting[0]!.photo, 'base64').equals(photo)).toBe(true);
+    await asReader('finish_receipt', { p_id: waiting[0]!.id, p_words: '# صيدلية الاختبار\nالعميل: سارة محمود\nموبايل: 01234567894\nالعنوان: 111 شارع جاردينيا\nالدور 5 شقة 2\nبانادول × 2 … 90 جنيه' });
+  }
+  await expect(shop.getByTestId('receipt-found')).toBeVisible({ timeout: 120_000 });
+  await expect(shop.getByTestId('address-input')).toHaveValue('111 شارع جاردينيا، الدور 5 شقة 2');
+  await expect(shop.getByTestId('customer-phone-input')).toHaveValue('01234567894');
+  await expect(shop.getByTestId('customer-name-input')).toHaveValue('سارة محمود');
+  await shot(shop, 'receipt-read');
+
+  // What the shop writes itself stays, and the receipt's address is there to take.
+  await shop.getByTestId('address-input').fill('شارع 9');
+  await expect(shop.getByTestId('receipt-found')).toContainText('111 شارع جاردينيا');
+  await shop.getByTestId('use-receipt-address').click();
+  await expect(shop.getByTestId('address-input')).toHaveValue('111 شارع جاردينيا، الدور 5 شقة 2');
+  await shop.goto(SHOP);
 });
 
 test('the admin draws a zone', async () => {

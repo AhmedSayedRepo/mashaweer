@@ -766,6 +766,64 @@ export type Database = {
           },
         ];
       };
+      receipt_readers: {
+        Row: {
+          key_hash: string;
+          seen_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          key_hash: string;
+          seen_at?: string | null;
+        };
+        Update: {
+          key_hash?: string;
+          seen_at?: string | null;
+        };
+        Relationships: [];
+      };
+      receipt_reads: {
+        Row: {
+          created_at: string;
+          id: string;
+          photo: string | null;
+          shop_id: string;
+          state: string;
+          taken_at: string | null;
+          tries: number;
+          words: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          photo?: string | null;
+          shop_id: string;
+          state?: string;
+          taken_at?: string | null;
+          tries?: number;
+          words?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          photo?: string | null;
+          shop_id?: string;
+          state?: string;
+          taken_at?: string | null;
+          tries?: number;
+          words?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'receipt_reads_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shop_customers: {
         Row: {
           address: string;
@@ -1536,9 +1594,11 @@ export type Database = {
       delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
       deliver_order: { Args: { p_code: string; p_order: string }; Returns: string };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
+      finish_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
       i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_receipt_reader: { Args: { p_key: string }; Returns: boolean };
       latest_apps: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1669,6 +1729,15 @@ export type Database = {
       purge_app_logs: { Args: Record<PropertyKey, never>; Returns: undefined };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
       rate_courier: { Args: { p_comment?: string; p_order: string; p_stars: number }; Returns: undefined };
+      read_receipt: { Args: { p_photo: string }; Returns: string };
+      receipt_read: {
+        Args: { p_id: string };
+        Returns: {
+          state: string;
+          words: string;
+        }[];
+      };
+      receipt_reader_ready: { Args: Record<PropertyKey, never>; Returns: boolean };
       record_day_pass: {
         Args: {
           p_amount: number;
@@ -1957,6 +2026,13 @@ export type Database = {
       shown_delivery_code: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: string;
+      };
+      take_receipt: {
+        Args: { p_key: string };
+        Returns: {
+          id: string;
+          photo: string;
+        }[];
       };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };

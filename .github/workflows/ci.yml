@@ -65,6 +65,8 @@ jobs:
           NEXT_TELEMETRY_DISABLED: 1
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
+      - name: Receipt reader
+        run: pip install --quiet pillow==12.0.0 && cd server/receipt-reader && python3 -m unittest
       - name: Bundle mobile apps (Android JS)
         run: |
           for app in courier shop admin-mobile; do
