@@ -113,7 +113,7 @@ async function signIn(page: Page, url: string, number: string) {
 test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
-  await expect(shop.getByTestId('whats-new')).toContainText('خريطة جديدة');
+  await expect(shop.getByTestId('whats-new')).toContainText('سهم الرجوع');
   await expectRoomForLabel(shop, 'whats-new-ok');
   await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
@@ -122,6 +122,19 @@ test('an updated app says what is new, once', async () => {
   await shop.reload();
   await expect(shop.getByTestId('phone-input')).toBeVisible();
   await expect(shop.getByTestId('whats-new')).toHaveCount(0);
+});
+
+test('a shop that will not register now goes back to signing in, even with no network', async () => {
+  await signIn(shop, SHOP, '01000000012');
+  await expect(shop.getByTestId('shop-name')).toBeVisible();
+  await shot(shop, 'shop-register');
+  await shop.context().setOffline(true);
+  await shop.getByRole('button', { name: 'رجوع' }).click();
+  await expect(shop.getByTestId('phone-input')).toBeVisible();
+  await shop.context().setOffline(false);
+  // It stays signed out when the app opens again.
+  await shop.goto(SHOP);
+  await expect(shop.getByTestId('phone-input')).toBeVisible();
 });
 
 test('a shop and a courier register', async () => {

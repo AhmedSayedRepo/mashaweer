@@ -17,11 +17,13 @@ type Props = {
   error: string;
   busy: boolean;
   onSubmit: () => void;
+  /** Back to the sign-in page, without registering. */
+  onBack: () => void;
 };
 
-export function ShopRegister({ form, onChange, located, locating, onLocate, zonePicker, invites, onJoin, error, busy, onSubmit }: Props) {
+export function ShopRegister({ form, onChange, located, locating, onLocate, zonePicker, invites, onJoin, error, busy, onSubmit, onBack }: Props) {
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للمحلات' }}>
+    <Screen sign={{ title: 'مشاوير', sub: 'للمحلات', onBack }}>
       {invites.map((i) => (
         <Panel key={i.id} title={`بتشتغل في ${i.shop_name}؟`}>
           <Body muted>صاحب المحل ضاف رقمك. لو وافقت هتطلب طيارين وتتابع أوردرات المحل من هنا.</Body>

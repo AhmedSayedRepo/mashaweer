@@ -12,6 +12,11 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 9,
+    date: '2026-12-23',
+    shop: ['مش عايز تسجّل المحل دلوقتي؟ سهم الرجوع فوق بيرجّعك لصفحة الدخول.'],
+  },
+  {
     n: 8,
     date: '2026-12-22',
     shop: [

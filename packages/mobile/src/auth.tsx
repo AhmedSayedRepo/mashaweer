@@ -32,3 +32,9 @@ export async function signOut() {
   await forgetPushToken();
   return getSupabase().auth.signOut();
 }
+
+/** Signs out this phone only. Works without a network too, so a person can always get back to the sign-in page. */
+export async function signOutHere() {
+  await forgetPushToken();
+  return getSupabase().auth.signOut({ scope: 'local' });
+}
