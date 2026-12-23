@@ -1,4 +1,4 @@
-import { ZonePicker, getSupabase, logError, useAutoRefresh, useHoldUpdate, useLoad } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, logError, useAutoRefresh, useBackToSignIn, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
@@ -38,6 +38,8 @@ export default function Register() {
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const leave = useBackToSignIn(busy);
 
   async function useCurrentLocation() {
     setLocating(true);
@@ -109,6 +111,7 @@ export default function Register() {
       error={error}
       busy={busy}
       onSubmit={submit}
+      onBack={leave}
     />
   );
 }

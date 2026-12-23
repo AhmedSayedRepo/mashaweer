@@ -1,4 +1,4 @@
-import { ZonePicker, getSupabase, useHoldUpdate } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, useBackToSignIn, useHoldUpdate } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -11,6 +11,7 @@ export default function Register() {
   const [zone, setZone] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const leave = useBackToSignIn(busy);
 
   async function submit() {
     if (name.trim().length < 2) return setError('اكتب اسمك.');
@@ -38,6 +39,7 @@ export default function Register() {
       error={error}
       busy={busy}
       onSubmit={submit}
+      onBack={leave}
     />
   );
 }
