@@ -300,7 +300,7 @@ export async function eraseAccount(userId: string): Result {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
-  // A shop's receipts, which carry its customers' names and numbers.
+  // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
     const { data: orders, error: ordersError } = await supabase
       .from('orders')
@@ -312,6 +312,18 @@ export async function eraseAccount(userId: string): Result {
     if (ordersError) return errorMessageAr(ordersError);
     if (!orders.length) break;
     const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
+    if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data: transfers, error: ordersError } = await supabase
+      .from('order_transfers')
+      .select('order_id, orders!inner(shops!inner(owner_id))')
+      .eq('orders.shops.owner_id', userId)
+      .order('order_id')
+      .range(from, from + 999);
+    if (ordersError) return errorMessageAr(ordersError);
+    if (!transfers.length) break;
+    const { error } = await supabase.storage.from('order-receipts').remove(transfers.map((t) => `${t.order_id}/transfer`));
     if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });

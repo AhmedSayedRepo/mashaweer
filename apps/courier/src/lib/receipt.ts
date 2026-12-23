@@ -1,4 +1,4 @@
-import { RECEIPTS, getSupabase, receiptFile } from '@mashaweer/mobile';
+import { RECEIPTS, getSupabase, receiptFile, transferFile } from '@mashaweer/mobile';
 import { errorMessageAr } from '@mashaweer/shared';
 import { getPhoto } from './photo';
 
@@ -17,5 +17,22 @@ export async function photographReceipt(orderId: string): Promise<string | null>
   if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
 
   const { error } = await supabase.rpc('attach_order_receipt', { p_order: orderId });
+  return error ? errorMessageAr(error) : null;
+}
+
+/**
+ * Photographs the transfer on the customer's phone and sends it to the shop. Sharper than a receipt:
+ * a program reads its small numbers. Returns an error message, or null when it worked or was cancelled.
+ */
+export async function photographTransfer(orderId: string): Promise<string | null> {
+  const photo = await getPhoto('camera', 0.7);
+  if (photo === 'denied') return 'محتاجين إذن الكاميرا عشان تصوّر التحويل.';
+  if (!photo) return null;
+
+  const supabase = getSupabase();
+  const { error: upErr } = await supabase.storage.from(RECEIPTS).upload(transferFile(orderId), photo.bytes, { contentType: photo.type, upsert: true });
+  if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+
+  const { error } = await supabase.rpc('attach_order_transfer', { p_order: orderId });
   return error ? errorMessageAr(error) : null;
 }

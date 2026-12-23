@@ -8,9 +8,11 @@ import { Body, Button, ErrorText } from './ui';
 /** Where the photo of an order's receipt is kept (see 20261227002100_order_receipts.sql). */
 export const RECEIPTS = 'order-receipts';
 export const receiptFile = (orderId: string) => `${orderId}/receipt`;
+/** The photo of the customer's transfer, beside it (20261227003000_transfers.sql). */
+export const transferFile = (orderId: string) => `${orderId}/transfer`;
 
-/** The receipt of an order, on the whole screen. `children` draws the button that opens it. */
-export function Receipt({ orderId, children }: { orderId: string; children: (open: () => void) => ReactNode }) {
+/** The receipt of an order, or another photo of it, on the whole screen. `children` draws the button that opens it. */
+export function Receipt({ orderId, file = receiptFile(orderId), title = 'صورة الريسيت', children }: { orderId: string; file?: string; title?: string; children: (open: () => void) => ReactNode }) {
   const [shown, setShown] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -20,7 +22,7 @@ export function Receipt({ orderId, children }: { orderId: string; children: (ope
     setUrl(null);
     setState('loading');
     // The address works for ten minutes, and the database gives it only to someone who may see this order's receipt.
-    const { data, error } = await getSupabase().storage.from(RECEIPTS).createSignedUrl(receiptFile(orderId), 600);
+    const { data, error } = await getSupabase().storage.from(RECEIPTS).createSignedUrl(file, 600);
     if (error) setState('failed');
     else setUrl(data.signedUrl);
   }
@@ -37,7 +39,7 @@ export function Receipt({ orderId, children }: { orderId: string; children: (ope
                 <Image
                   testID="receipt-photo"
                   source={{ uri: url }}
-                  accessibilityLabel="صورة الريسيت"
+                  accessibilityLabel={title}
                   resizeMode="contain"
                   style={StyleSheet.absoluteFill}
                   onLoad={() => setState('ready')}

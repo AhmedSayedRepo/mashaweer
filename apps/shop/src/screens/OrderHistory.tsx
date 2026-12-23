@@ -1,6 +1,7 @@
 import { Body, ErrorText, Icon, Panel, Screen, colors, font, fontSize, formatDate, logged, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, relativeDayAr } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ShopCashRow } from '../lib/cash';
 import type { ShopMonth } from '../lib/history';
 import type { ShopOrder } from '../lib/orders';
 import { ReceiptLink } from './ReceiptLink';
@@ -10,13 +11,16 @@ type Props = {
   months: ShopMonth[];
   failed: boolean;
   error: string;
+  /** The money of each order, by order; an order from before this was followed has none. */
+  cash: Record<string, ShopCashRow>;
+  onCash: () => void;
   onRate: (id: string, stars: number) => void;
   onComplain: (o: ShopOrder) => void;
   onRefresh?: () => unknown;
   today?: string;
 };
 
-export function OrderHistory({ orders, months, failed, error, onRate, onComplain, onRefresh, today }: Props) {
+export function OrderHistory({ orders, months, failed, error, cash, onCash, onRate, onComplain, onRefresh, today }: Props) {
   const days = orders ? groupOrdersByDay(orders) : [];
   return (
     <Screen tabbed sign={{ title: 'الأوردرات' }} onRefresh={onRefresh}>
@@ -59,6 +63,7 @@ export function OrderHistory({ orders, months, failed, error, onRate, onComplain
               <Text style={styles.meta}>
                 {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
               </Text>
+              {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
               {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
               {o.courier_name || o.my_rating ? (
                 <View style={styles.after}>
@@ -74,6 +79,19 @@ export function OrderHistory({ orders, months, failed, error, onRate, onComplain
       ))}
       {orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
     </Screen>
+  );
+}
+
+/** Where the money of a delivered order is; what is still out opens the screen that confirms it. */
+function CashLine({ row, onPress }: { row: ShopCashRow; onPress: () => void }) {
+  if (row.received_at) return <Text testID={`cash-line-${row.order_id}`} style={[styles.meta, { color: colors.success }]}>استلمت الفلوس: {formatEgp(row.amount_egp)} ✓</Text>;
+  return (
+    <Pressable testID={`cash-line-${row.order_id}`} accessibilityRole="button" onPress={logged('الفلوس مع الطيار', onPress)} hitSlop={8} style={styles.cash}>
+      <Icon name="cash-clock" size={20} color={colors.warning} />
+      <Text style={styles.cashText}>
+        {isTransfer(row.transfer_state) ? 'تحويل مستني تأكيد' : 'الفلوس مع الطيار'}: {formatEgp(row.amount_egp)}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -120,5 +138,7 @@ const styles = StyleSheet.create({
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   complain: { minHeight: 44, justifyContent: 'center' },
   complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  cash: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44 },
+  cashText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.warning },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
 });
