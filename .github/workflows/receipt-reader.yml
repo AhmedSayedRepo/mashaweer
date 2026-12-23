@@ -1,0 +1,46 @@
+# Puts the receipt reader on our server, or updates it, with one button (Actions → Receipt reader →
+# Run workflow). It runs beside Relay and changes nothing of Relay's.
+# Needs the repository secret RELAY_SSH_KEY: the same private key that the Relay repository has.
+name: Receipt reader
+
+on:
+  workflow_dispatch:
+    inputs:
+      stop:
+        description: Stop it instead
+        type: boolean
+        default: false
+
+concurrency: receipt-reader
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KEY: ${{ secrets.RELAY_SSH_KEY }}
+      HOST: 84.235.254.121
+      STOP: ${{ inputs.stop }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install on the server
+        run: |
+          test -n "$KEY" || { echo "Add the RELAY_SSH_KEY secret first."; exit 1; }
+          mkdir -p ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/relay)
+          # The server's own key, as in Relay's deploy: a machine that pretends to be it gets nothing.
+          printf '%s\n' "$HOST ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICD9gMegSKU+LBVlczQsbNYipV0tXU2wWaizXf7yX7kV" > ~/.ssh/known_hosts
+          server() { ssh -i ~/.ssh/relay -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "ubuntu@$HOST" "$@"; }
+          if [ "$STOP" = true ]; then
+            server 'cd ~/mashaweer-receipts && sudo docker compose down'
+            exit
+          fi
+          tar -C server/receipt-reader -cz . | server 'mkdir -p ~/mashaweer-receipts && tar -C ~/mashaweer-receipts -xz'
+          # The same project and public key that the apps have.
+          url=$(jq -er '[.. | .EXPO_PUBLIC_SUPABASE_URL? // empty][0]' apps/shop/eas.json)
+          anon=$(jq -er '[.. | .EXPO_PUBLIC_SUPABASE_ANON_KEY? // empty][0]' apps/shop/eas.json)
+          server "cd ~/mashaweer-receipts && sudo SUPABASE_URL='$url' SUPABASE_ANON_KEY='$anon' ./install.sh"

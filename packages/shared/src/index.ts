@@ -13,3 +13,4 @@ export * from './zones';
 export * from './releases';
 export * from './map';
 export * from './places';
+export * from './receipt-text';

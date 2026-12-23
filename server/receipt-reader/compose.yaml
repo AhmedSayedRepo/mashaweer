@@ -1,0 +1,41 @@
+# The receipt reader: a model that reads Arabic, and a small program that brings it the photos.
+# Runs beside whatever else is on the server and touches none of it. No port is opened.
+name: mashaweer-receipts
+
+services:
+  model:
+    image: ghcr.io/ggml-org/llama.cpp:server@sha256:5b43086e3ba7ea5794d72904654f6cd41224a9b1c6ac0398f4940ee380d30f23
+    restart: unless-stopped
+    command:
+      ["-m", "/models/nuqta-ocr-0.8b-Q8_0.gguf", "--mmproj", "/models/nuqta-ocr-0.8b-mmproj-f16.gguf",
+       "--host", "0.0.0.0", "--port", "8080", "-c", "8192", "--parallel", "1", "--threads", "2",
+       "--image-min-tokens", "64", "--image-max-tokens", "4096", "--temp", "0"]
+    volumes: ["./models:/models:ro"]
+    networks: [inside]
+    # When something else on the server needs the processor, it goes first.
+    cpu_shares: 128
+    mem_limit: 3g
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: &logs { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+      interval: 30s
+      start_period: 2m
+
+  reader:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    networks: [inside, outside]
+    depends_on: { model: { condition: service_healthy } }
+    read_only: true
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logs
+
+networks:
+  # The model sees customers' receipts, so it can't reach the internet.
+  inside: { internal: true }
+  outside: {}
