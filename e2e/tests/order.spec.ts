@@ -390,7 +390,8 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await employee.getByRole('tab', { name: /حسابي/ }).click();
   await expect(employee.getByTestId('leave-shop')).toBeVisible();
   await employee.getByTestId('app-version').click();
-  await expect(employee.getByTestId('release-1')).toBeVisible();
+  // What changed, for the last ten updates.
+  await expect(employee.getByTestId(/^release-\d+$/)).toHaveCount(10);
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
