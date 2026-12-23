@@ -34,3 +34,14 @@
 ## التكلفة
 
 حوالي 0.0036 دولار لرسالة Utility لرقم مصري (مصادر خارجية، أكتوبر 2026)؛ راجع جدول أسعار Meta.
+
+## الدخول برسالة واتساب
+
+الشخص بيدوس «ادخل بواتساب»، يبعت رسالة جاهزة لرقم مشاوير، ويرجع يلاقي نفسه داخل. إحنا مابنبعتش أي رسالة، فمفيش تكلفة.
+الكود اليدوي من اللوحة شغال جنبه، وهو البديل لو الرسالة ما وصلتش أو لو الشخص مخبّي رقمه على واتساب.
+
+محتاج الخطوات 1 و2 و3 اللي فوق (مش محتاج القالب ولا التوكن)، وبعدهم:
+
+1. Meta App ← Settings ← Basic: انسخ الـ App secret. في Supabase ← Edge Functions ← Secrets حطه باسم `WHATSAPP_APP_SECRET`، وحط كلمة طويلة من عندك باسم `WHATSAPP_VERIFY_TOKEN`.
+2. Meta App ← WhatsApp ← Configuration ← Webhook: الـ Callback URL هو `https://xsruopliktoktcixeeqe.supabase.co/functions/v1/whatsapp-webhook`، والـ Verify token نفس الكلمة. وبعدها اشترك في `messages`.
+3. حط الرقم في `app_settings`، المفتاح `whatsapp_login_number`، بالشكل `"201xxxxxxxxx"`. الزرار بيظهر ساعتها، ولو فضّيته `""` بيختفي.

@@ -112,6 +112,11 @@ export function loginCodeMessageAr(code: string): string {
   return `كود الدخول لتطبيق مشاوير: ${code}\nصالح 10 دقايق. لو مش إنت اللي طلبته، متديهوش لحد.`;
 }
 
+/** What someone signing in sends to Mashaweer's WhatsApp. `word` ties the message to the phone that is waiting. */
+export function whatsAppLoginMessageAr(word: string): string {
+  return `أنا بدخل على تطبيق مشاوير دلوقتي.\n${word}\nلو حد تاني طلب منك تبعت الرسالة دي، ماتبعتهاش.`;
+}
+
 /** wa.me link that opens WhatsApp on the customer's chat with the text ready. */
 export function whatsAppLink(phoneE164: string, text: string): string {
   return `https://wa.me/${phoneE164.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`;

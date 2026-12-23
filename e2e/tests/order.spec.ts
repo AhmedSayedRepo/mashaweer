@@ -777,6 +777,34 @@ test('a number without a test code gets it from the admin', async ({ browser }) 
   await expect(admin.locator('#logins')).toHaveCount(0);
 });
 
+test('someone signs in by sending a WhatsApp message, and the code by hand still works', async ({ browser }) => {
+  await asServer('/rest/v1/app_settings?key=eq.whatsapp_login_number', { method: 'PATCH', body: JSON.stringify({ value: '201000000099' }) });
+  const page = await browser.newPage(phone);
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.open = (url) => ((window as unknown as { opened: string }).opened = String(url), null);
+  });
+  await page.goto(SHOP);
+  await page.getByTestId('phone-input').fill('01234567892');
+  await page.getByTestId('send-code').click();
+  await expect(page.getByTestId('whatsapp-login')).toBeVisible();
+  await expect(page.getByTestId('code-input')).toBeVisible();
+  await shot(page, 'whatsapp-login');
+  await page.getByTestId('whatsapp-login').click();
+  const link = new URL(await page.evaluate(() => (window as unknown as { opened: string }).opened));
+  expect(link.pathname).toBe('/201000000099');
+  // The admin can still send the code by hand.
+  await admin.goto(ADMIN);
+  await expect(admin.locator('#logins li')).toContainText('01234567892');
+  // What the webhook does once WhatsApp has delivered the message.
+  const arrived = (from: string) => asServer('/rest/v1/rpc/confirm_whatsapp_login', { method: 'POST', body: JSON.stringify({ p_phone: from, p_text: link.searchParams.get('text') }) });
+  expect(await arrived('201234567899')).toBe(false);
+  expect(await arrived('201234567892')).toBe(true);
+  await expect(page.getByTestId('shop-name')).toBeVisible();
+  await page.close();
+  await asServer('/rest/v1/app_settings?key=eq.whatsapp_login_number', { method: 'PATCH', body: JSON.stringify({ value: '' }) });
+});
+
 test('the shop adds a customer and edits them', async () => {
   await shop.goto(`${SHOP}/customers`);
   await shop.getByTestId('customer-add').click();

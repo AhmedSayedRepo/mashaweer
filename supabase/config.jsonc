@@ -516,6 +516,8 @@
     // Checks GitHub's own signature instead (see the function).
     "publish-apk": { "verify_jwt": false },
     // The customer has no account: the token in their link lets them in (see the function).
-    "order-receipt": { "verify_jwt": false }
+    "order-receipt": { "verify_jwt": false },
+    // Checks Meta's own signature instead (see the function).
+    "whatsapp-webhook": { "verify_jwt": false }
   }
 }

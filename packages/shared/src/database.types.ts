@@ -1143,6 +1143,31 @@ export type Database = {
           },
         ];
       };
+      whatsapp_logins: {
+        Row: {
+          confirmed_at: string | null;
+          created_at: string;
+          phone: string;
+          ticket: string;
+          word: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_at?: string | null;
+          created_at?: string;
+          phone: string;
+          ticket?: string;
+          word: string;
+        };
+        Update: {
+          confirmed_at?: string | null;
+          created_at?: string;
+          phone?: string;
+          ticket?: string;
+          word?: string;
+        };
+        Relationships: [];
+      };
       zones: {
         Row: {
           boundary: unknown;
@@ -1581,6 +1606,7 @@ export type Database = {
       };
       carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
       change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
+      confirm_whatsapp_login: { Args: { p_phone: string; p_text: string }; Returns: boolean };
       courier_board: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2101,6 +2127,14 @@ export type Database = {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: string;
       };
+      start_whatsapp_login: {
+        Args: { p_phone: string };
+        Returns: {
+          send_to: string;
+          ticket: string;
+          word: string;
+        }[];
+      };
       take_receipt: {
         Args: { p_key: string };
         Returns: {
@@ -2115,6 +2149,7 @@ export type Database = {
         Returns: undefined;
       };
       user_push_tokens: { Args: { p_user: string }; Returns: string[] };
+      whatsapp_login_code: { Args: { p_ticket: string }; Returns: string };
       widen_dispatch: { Args: Record<PropertyKey, never>; Returns: number };
       widened_push_tokens: { Args: { p_order: string }; Returns: string[] };
     };
