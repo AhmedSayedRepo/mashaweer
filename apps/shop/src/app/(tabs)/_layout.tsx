@@ -1,6 +1,7 @@
-import { Button, Loading, Screen, StatusNote, signOut, TabIcon, usePush, useTabScreenOptions } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, signOut, TabIcon, useNotificationTap, usePush, useTabScreenOptions } from '@mashaweer/mobile';
 import { Redirect, Tabs } from 'expo-router';
 import { PUSH_WHY } from '../../lib/push';
+import { shareFromNotification } from '../../lib/share';
 import { ShopProvider, useShop } from '../../lib/shop';
 
 function ShopTabs() {
@@ -10,6 +11,7 @@ function ShopTabs() {
 
   // Courier accepted / picked up / delivered alerts. Works in the APK, not in Expo Go.
   usePush(active, PUSH_WHY);
+  useNotificationTap(shareFromNotification);
 
   if (profile.loading || loading) return <Loading />;
 
