@@ -11,11 +11,11 @@ function straight(a: Point, b: Point): number {
 }
 
 /**
- * Where the map misses a street or a gate, a service sends the courier around the whole district: 10 km
- * for a customer 450 m away, seen in Hadayek El Ahram. No answer is better than that one: the database
- * then keeps to the straight line.
+ * A long way around is real here: Hadayek El Ahram has few crossings, and TomTom, OpenStreetMap and
+ * Google agree on 7 km for places under 2 km apart. But next to the door, a position on the wrong side
+ * of a wide road would send the courier back to the last crossing. There, the straight line knows better.
  */
-const believable = (metres: number, a: Point, b: Point) => metres <= 3 * straight(a, b) + 500;
+const believable = (metres: number, a: Point, b: Point) => straight(a, b) > 300 || metres <= 3 * straight(a, b) + 500;
 
 function read(source: Answer['source'], legs: { s: unknown; m: unknown }[], points: Point[]): Answer | null {
   if (legs.length !== points.length - 1) return null;

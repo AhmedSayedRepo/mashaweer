@@ -43,7 +43,9 @@ describe('routing services', () => {
     expect(readRoad({ code: 'NoRoute' }, two)).toBeNull();
     expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 5, distance: 10 }] }] }, points)).toBeNull();
   });
-  it('refuses a road that goes around the whole district', () => {
-    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 1040, distance: 10521 }] }] }, two)).toBeNull();
+  it('believes a long way around, but not from next to the door', () => {
+    const around = { code: 'Ok', routes: [{ legs: [{ duration: 1280, distance: 8163 }] }] };
+    expect(readRoad(around, [{ lat: 29.976, lng: 31.085 }, { lat: 29.985, lng: 31.1 }])).toEqual({ source: 'road', legs: [1280] });
+    expect(readRoad(around, [{ lat: 29.976, lng: 31.085 }, { lat: 29.9765, lng: 31.0855 }])).toBeNull();
   });
 });
