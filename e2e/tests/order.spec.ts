@@ -339,6 +339,15 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   // Without a code to give, nothing on the page talks about one.
   await expect(customer.locator('#codeCard')).toBeHidden();
   await expect(customer.locator('#riderCard')).toBeHidden();
+  // The customer rates the courier, and thinks again.
+  await expect(customer.locator('#rateAverage')).toContainText('لسه من غير تقييمات');
+  await customer.getByRole('button', { name: '3 من 5' }).click();
+  await expect(customer.locator('#rateAverage')).toContainText('3 من 5 (تقييم واحد)');
+  await customer.getByRole('button', { name: '5 من 5' }).click();
+  await expect(customer.locator('#rateAverage')).toContainText('5 من 5 (تقييم واحد)');
+  await shot(customer, 'customer-rating');
+  await customer.reload();
+  await expect(customer.getByRole('button', { name: '5 من 5' })).toHaveAttribute('aria-pressed', 'true');
   await customer.close();
 });
 
@@ -348,6 +357,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
   await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
+  await expect(shop.getByTestId(/^courier-rating-/)).toContainText('5 من 5 (تقييم واحد)');
   await shot(shop, 'shop-history');
 
   await shop.getByTestId(/^complain-/).click();

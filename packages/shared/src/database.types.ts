@@ -372,6 +372,43 @@ export type Database = {
           },
         ];
       };
+      customer_ratings: {
+        Row: {
+          courier_id: string;
+          created_at: string;
+          order_id: string;
+          stars: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          created_at?: string;
+          order_id: string;
+          stars: number;
+        };
+        Update: {
+          courier_id?: string;
+          created_at?: string;
+          order_id?: string;
+          stars?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'customer_ratings_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'customer_ratings_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       eta_samples: {
         Row: {
           actual_s: number;
@@ -1582,6 +1619,14 @@ export type Database = {
           ratings: number;
         }[];
       };
+      admin_customer_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          average: number;
+          courier_id: string;
+          ratings: number;
+        }[];
+      };
       admin_delete_invite: { Args: { p_invite: string }; Returns: undefined };
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
@@ -1915,6 +1960,13 @@ export type Database = {
           transfer_state: string;
         }[];
       };
+      courier_customer_rating: {
+        Args: { p_courier: string };
+        Returns: {
+          average: number;
+          ratings: number;
+        }[];
+      };
       courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
       courier_serves_my_shop: { Args: { p_courier: string }; Returns: boolean };
       create_order: {
@@ -2101,6 +2153,14 @@ export type Database = {
           traffic: boolean;
         }[];
       };
+      public_order_rating: {
+        Args: { p_token: string };
+        Returns: {
+          average: number;
+          my_stars: number;
+          ratings: number;
+        }[];
+      };
       public_order_track: {
         Args: { p_token: string };
         Returns: {
@@ -2124,6 +2184,7 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      public_rate_courier: { Args: { p_stars: number; p_token: string }; Returns: undefined };
       purge_app_logs: { Args: Record<PropertyKey, never>; Returns: undefined };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
       rate_courier: { Args: { p_comment?: string; p_order: string; p_stars: number }; Returns: undefined };
@@ -2431,6 +2492,14 @@ export type Database = {
           received_by_name: string;
           received_via: string;
           transfer_state: string;
+        }[];
+      };
+      shop_courier_ratings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          average: number;
+          order_id: string;
+          ratings: number;
         }[];
       };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };

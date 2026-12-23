@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -27,6 +27,7 @@ export async function loadNetwork(supabase: Client) {
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
     supabase.from('signup_requests').select('id, role, name, phone, area, created_at').order('created_at'),
     supabase.rpc('admin_login_codes'),
+    supabase.rpc('admin_customer_ratings'),
   ]);
 
   const latestSub = new Map<string, string>();
@@ -38,7 +39,7 @@ export async function loadNetwork(supabase: Client) {
     if (s.with_relay) relayPlan.add(s.shop_id);
   }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error);
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(customerRatings.error) ? null : customerRatings.error);
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
@@ -67,6 +68,8 @@ export async function loadNetwork(supabase: Client) {
     paidToday,
     openTickets: tickets.count ?? 0,
     ratings: new Map((ratings.data ?? []).map((r) => [r.courier_id, r])),
+    /** What the customers gave, from the tracking link. */
+    customerRatings: new Map((customerRatings.data ?? []).map((r) => [r.courier_id, r])),
     error,
   };
 }
@@ -163,7 +166,7 @@ const ORDER_COLUMNS =
 /** One courier with their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const { supabase } = await requireAdmin();
-  const [courier, passes, orders, ratings] = await Promise.all([
+  const [courier, passes, orders, ratings, customerAverages, customerRatings] = await Promise.all([
     supabase
       .from('couriers')
       .select('id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone)')
@@ -172,6 +175,8 @@ export async function loadCourier(id: string) {
     supabase.from('courier_day_passes').select('id, pass_date, amount_egp, method').eq('courier_id', id).order('pass_date', { ascending: false }).limit(30),
     supabase.from('orders').select(ORDER_COLUMNS).eq('courier_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.from('courier_ratings').select('order_id, stars, comment, created_at, shops(name)').eq('courier_id', id).order('created_at', { ascending: false }).limit(20),
+    supabase.rpc('admin_customer_ratings'),
+    supabase.from('customer_ratings').select('order_id, stars, created_at, orders(shops(name))').eq('courier_id', id).order('created_at', { ascending: false }).limit(20),
   ]);
   const c = courier.data;
   const docs = { national_id: null as string | null, license: null as string | null };
@@ -183,7 +188,17 @@ export async function loadCourier(id: string) {
     };
     [docs.national_id, docs.license] = await Promise.all([sign(c.national_id_path), sign(c.license_path)]);
   }
-  return { courier: c, docs, passes: passes.data ?? [], orders: orders.data ?? [], ratings: ratings.data ?? [], error: courier.error ?? passes.error ?? orders.error ?? ratings.error };
+  return {
+    courier: c,
+    docs,
+    passes: passes.data ?? [],
+    orders: orders.data ?? [],
+    ratings: ratings.data ?? [],
+    customerAverage: customerAverages.data?.find((r) => r.courier_id === id) ?? null,
+    customerRatings: customerRatings.data ?? [],
+    error:
+      courier.error ?? passes.error ?? orders.error ?? ratings.error ?? (isMissingFunction(customerAverages.error) ? null : (customerAverages.error ?? customerRatings.error)),
+  };
 }
 
 /** One shop with its subscriptions and latest orders. */

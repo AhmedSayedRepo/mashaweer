@@ -67,7 +67,7 @@ export type RequestLog = {
 
 const SLOW_MS = 5000;
 /** Functions that only read, called again and again to keep a screen fresh. */
-const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$|shop_month_summary$|admin_zones$|admin_courier_ratings$|admin_shop_customer_count$)|_board$/;
+const READ_FUNCTIONS = /^(is_admin$|admin_action_log$|my_|admin_map_|admin_report$|admin_log_|shop_order_map$|shop_order_share$|shop_month_summary$|admin_zones$|admin_courier_ratings$|admin_customer_ratings$|shop_courier_ratings$|admin_shop_customer_count$)|_board$/;
 /** The courier's position, sent every 15 seconds. */
 const FREQUENT_WRITES = /^(update|save)_my_locations?$/;
 

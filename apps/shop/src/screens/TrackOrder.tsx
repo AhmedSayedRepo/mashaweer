@@ -3,6 +3,7 @@ import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { TrackedOrder } from '../lib/track';
+import { CourierStars } from './CourierStars';
 import { TrackMap, useTrail } from './maps';
 
 type Props = {
@@ -82,6 +83,7 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
               <Text style={styles.meta}>
                 {[order.courier_plate, live && order.courier_seen_at ? `آخر مكان ${minutesAgoAr(order.courier_seen_at)}` : null].filter(Boolean).join(' · ')}
               </Text>
+              <CourierStars rating={order.courier_rating} />
             </View>
           </View>
           {live && order.courier_phone ? (
