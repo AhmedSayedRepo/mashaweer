@@ -1,7 +1,7 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import { distanceMeters, formatDistanceAr, minutesAgoAr, ORDER_STATUS_AR } from '@mashaweer/shared';
+import { distanceMeters, formatDistanceAr, isSilentCourier, minutesAgoAr, ORDER_STATUS_AR } from '@mashaweer/shared';
 import type * as Leaflet from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -31,7 +31,11 @@ function esc(s: string) {
 
 const hasPoint = (c: MapCourier) => c.lat != null && c.lng != null;
 
-export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; orders: MapOrder[]; now: number }) {
+/** On shift, and the position stopped arriving. The map only gets approved couriers. */
+const isSilent = (c: MapCourier, now: number) => isSilentCourier({ status: 'approved', is_available: c.is_available }, c.seen_at, now);
+
+/** `start`: the courier to open on, instead of everything. */
+export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier[]; orders: MapOrder[]; now: number; start?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const L = useRef<typeof Leaflet | null>(null);
   const map = useRef<Leaflet.Map | null>(null);
@@ -111,10 +115,14 @@ export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; ord
 
     if (!fitted.current && points.length) {
       fitted.current = true;
-      if (points.length === 1) m.setView(points[0]!, 15);
+      const first = start ? byId.get(start) : undefined;
+      if (first && hasPoint(first)) {
+        m.setView([first.lat!, first.lng!], 16);
+        markers.current.get(first.courier_id)?.openTooltip();
+      } else if (points.length === 1) m.setView(points[0]!, 15);
       else m.fitBounds(mod.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
     }
-  }, [ready, couriers, orders, now]);
+  }, [ready, couriers, orders, now, start]);
 
   function focus(c: MapCourier) {
     if (!hasPoint(c) || !map.current) return;
@@ -205,6 +213,7 @@ export function LiveMap({ couriers, orders, now }: { couriers: MapCourier[]; ord
                         ) : (
                           <strong>{c.full_name || 'من غير اسم'}</strong>
                         )}
+                        {isSilent(c, now) && <Badge tone="bad">مكانه مش واصل</Badge>}
                         {!c.has_day_pass && <Badge tone="warn">ما دفعش النهارده</Badge>}
                       </div>
                       <div className="item-meta">
