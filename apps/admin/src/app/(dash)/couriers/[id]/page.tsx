@@ -1,4 +1,4 @@
-import { cairoToday, formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR } from '@mashaweer/shared';
 import { Ban, Check, FileWarning, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -23,6 +23,7 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
   const missingDocs = !c.national_id_path || !c.license_path;
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
+  const seen = c.courier_locations?.updated_at;
 
   return (
     <>
@@ -80,6 +81,16 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
                 <ZoneSign name={c.zones?.name} />
               </dd>
             </div>
+            {c.status === 'approved' && (
+              <div>
+                <dt>آخر مكان</dt>
+                <dd>
+                  {seen ? minutesAgoAr(seen, now) : 'لسه مبعتش مكانه'}
+                  {isSilentCourier(c, seen, now) && <Badge tone="bad">مكانه مش واصل</Badge>}
+                  {seen && <Link href={`/map?courier=${c.id}`}>شوفه على الخريطة</Link>}
+                </dd>
+              </div>
+            )}
             <div>
               <dt>رسوم النهارده</dt>
               <dd>{paidToday ? <Badge tone="ok">مدفوعة</Badge> : <Badge tone="warn">لسه</Badge>}</dd>

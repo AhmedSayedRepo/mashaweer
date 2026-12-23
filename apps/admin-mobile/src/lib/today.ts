@@ -1,4 +1,4 @@
-import { cairoToday, isLostCourier, isStaleOrder } from '@mashaweer/shared';
+import { cairoToday, isLostCourier, isSilentCourier, isStaleOrder } from '@mashaweer/shared';
 import type { Network, Order } from './data';
 import { subscriptionView } from './format';
 
@@ -14,6 +14,10 @@ export function todayView(net: Network, now: number) {
   const { shops, couriers, today, latestSub, paidToday, unregistered } = net;
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
   const lost = net.orders.filter((o) => hasLostCourier(o, now));
+  // On shift and the position stopped arriving. Those with an order are already in `lost`.
+  const silent = couriers.filter(
+    (c) => isSilentCourier(c, c.courier_locations?.updated_at, now) && !lost.some((o) => o.courier_id === c.id),
+  );
   const openOrders = net.orders.filter((o) => isOpen(o.status));
   const pendingShops = shops.filter((s) => s.status === 'pending');
   const pendingCouriers = couriers.filter((c) => c.status === 'pending');
@@ -30,6 +34,7 @@ export function todayView(net: Network, now: number) {
   return {
     stale,
     lost,
+    silent,
     openOrders,
     pendingShops,
     pendingCouriers,
@@ -43,6 +48,7 @@ export function todayView(net: Network, now: number) {
     attention:
       stale.length +
       lost.length +
+      silent.length +
       pendingShops.length +
       pendingCouriers.length +
       subsDue.length +

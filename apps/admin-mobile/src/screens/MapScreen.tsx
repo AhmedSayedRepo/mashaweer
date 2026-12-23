@@ -114,8 +114,8 @@ export function MapScreen({
                 key={c.courier_id}
                 title={c.full_name || `طيار ${c.plate_number}`}
                 badge={
-                  <Badge tone={k.stale && k.kind !== 'off' ? 'warn' : KIND_TONE[k.kind]}>
-                    {KIND_AR[k.kind]}
+                  <Badge tone={k.silent ? 'bad' : k.stale && k.kind !== 'off' ? 'warn' : KIND_TONE[k.kind]}>
+                    {k.silent ? `${KIND_AR[k.kind]}، ومكانه مش واصل` : KIND_AR[k.kind]}
                   </Badge>
                 }
                 lines={[
