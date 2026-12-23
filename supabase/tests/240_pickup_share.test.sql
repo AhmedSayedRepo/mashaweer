@@ -1,5 +1,5 @@
 begin;
-select plan(5);
+select plan(8);
 select tests.seed_world();
 
 -- Records what would be pushed, instead of sending it.
@@ -9,8 +9,8 @@ language sql security definer set search_path = '' as $$ insert into tests.pushe
 
 create function tests.pick_up(p_name text) returns void language plpgsql as $$
 begin
-  update public.orders set status = 'accepted', courier_id = tests.id('c1'), accepted_at = now() where id = tests.id(p_name);
   truncate tests.pushed;
+  update public.orders set status = 'accepted', courier_id = tests.id('c1'), accepted_at = now() where id = tests.id(p_name);
   update public.orders set status = 'picked_up', picked_up_at = now() where id = tests.id(p_name);
   update public.orders set status = 'delivered', delivered_at = now() where id = tests.id(p_name);
 end $$;
@@ -20,6 +20,8 @@ insert into tests.ids values ('o1', tests.place_order());
 select tests.pick_up('o1');
 select is((select data ->> 'share' from tests.pushed where title = 'الأوردر خرج'), 'true', 'at pickup the shop is offered to send the message');
 select ok((select body like '%دوس هنا تبعت للعميل كود التسليم%' from tests.pushed where title = 'الأوردر خرج'), 'and reads what a press does');
+select is((select data ->> 'share' from tests.pushed where title = 'طيار قبل الأوردر'), 'true', 'and already when a courier accepts');
+select ok((select body like '%جاي يستلم. دوس هنا تبعت للعميل كود التسليم%' from tests.pushed where title = 'طيار قبل الأوردر'), 'with the same words');
 select ok((select not data ? 'share' from tests.pushed where title = 'اتسلّم'), 'the other notifications only open the app');
 
 update public.app_settings set value = '0' where key = 'delivery_code_required';
@@ -31,6 +33,8 @@ insert into tests.ids values ('o3', tests.place_order());
 delete from public.order_contacts where order_id = tests.id('o3');
 select tests.pick_up('o3');
 select is((select data ->> 'share' from tests.pushed where title = 'الأوردر خرج'), 'false', 'nobody to send to without a number');
+
+select ok((select body not like '%دوس%' from tests.pushed where title = 'طيار قبل الأوردر'), 'and no offer in the words');
 
 select * from finish();
 rollback;
