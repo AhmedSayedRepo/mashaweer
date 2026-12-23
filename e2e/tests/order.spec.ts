@@ -262,6 +262,9 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   expect(code).toMatch(/^\d{4}$/);
   await expect(customer.locator('#codeCard')).toBeVisible();
   await expect(shop.getByTestId(`code-${id}`)).toContainText(code);
+  // When it should arrive. No routing service is asked in the tests, so this is the database's own estimate.
+  await expect(customer.locator('#etaTime')).toHaveText(/^هيوصلك خلال/);
+  await expect(shop.getByTestId(`eta-${id}`)).toHaveText([/^الطيار هيوصل المحل خلال/, /^هيوصل للعميل خلال/]);
   // The customer's message opens in WhatsApp, on their number, with the code and the link.
   await shop.context().route(/wa\.me/, (r) => r.fulfill({ contentType: 'text/html', body: 'WhatsApp' }));
   const [chat] = await Promise.all([shop.context().waitForEvent('page'), shop.getByTestId(`share-${id}`).click()]);
@@ -276,6 +279,7 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
 
   await shop.getByRole('button', { name: /الطيار فين/ }).first().click();
   await expect(shop.getByTestId('track-map').frameLocator('iframe').locator('.rider')).toHaveCount(1);
+  await expect(shop.getByText(/^هيوصل للعميل خلال/).last()).toBeVisible();
   await shot(shop, 'shop-track');
   await shop.goBack();
   await admin.goto(`${ADMIN}/map`);
@@ -319,6 +323,8 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   // The address alone opens nothing.
   expect((await fetch(`${API_URL}/storage/v1/object/public/order-receipts/${id}/receipt`)).ok).toBe(false);
   expect((await fetch(`${API_URL}/functions/v1/order-receipt?t=${'0'.repeat(32)}`)).status).toBe(404);
+  // Nor does calling for a road by hand.
+  expect(await (await fetch(`${API_URL}/functions/v1/order-eta`, { method: 'POST', body: JSON.stringify({ id: randomUUID() }) })).json()).toEqual({ skipped: true });
 
   await courier.getByTestId('advance-order').click();
   await courier.getByTestId('delivery-code').fill(code === '0000' ? '1111' : '0000');

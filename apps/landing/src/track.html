@@ -60,6 +60,9 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 @keyframes run{from{background-position:100% 0}to{background-position:0 0}}
 /* The fill moves the way the text reads: right to left in Arabic, left to right in English. */
 [dir=rtl] .progress i.now{background-image:linear-gradient(270deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-position:100% 0;animation-direction:reverse}
+.eta{background:var(--color-sign-tint);border-radius:var(--radius-md);padding:10px 14px;display:grid}
+.eta b{color:var(--color-sign);font-size:1.25rem;line-height:1.5}
+.eta small{color:var(--color-ink-soft);font-size:.8125rem}
 .steplabel{display:flex;justify-content:space-between;font-size:.75rem;color:var(--color-muted)}
 .who{display:flex;align-items:center;gap:12px}
 .avatar{width:48px;height:48px;border-radius:50%;background:var(--color-sign);display:grid;place-items:center;flex:none}
@@ -112,6 +115,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     <section class="card" aria-live="polite">
       <h1 id="title">بنحمّل طلبك…</h1>
       <p class="muted" id="sub"></p>
+      <div class="eta" id="eta" hidden><b id="etaTime"></b><small id="etaNote"></small></div>
       <div id="progressBox" hidden>
         <div class="progress" id="progress"><i></i><i></i><i></i><i></i></div>
         <div class="steplabel"><span>اتطلب</span><span>الطيار قبل</span><span>في الطريق</span><span>وصل</span></div>
@@ -224,6 +228,28 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   addEventListener('popstate', () => setFull(!!(history.state && history.state.full)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') leaveFull(); });
 
+  {{ETA_FUNCTIONS}}
+
+  // Asked apart from the order, so that the page works without it.
+  let eta = null;
+  async function loadEta() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_order_eta`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token }),
+      });
+      if (res.ok) eta = (await res.json())[0] || null;
+    } catch { /* The last one stays; the page tries again with the order. */ }
+  }
+  function renderEta(live) {
+    $('eta').hidden = !live || !eta;
+    if ($('eta').hidden) return;
+    const left = etaAr(eta.arrive_from, eta.arrive_to);
+    $('etaTime').textContent = left ? `هيوصلك ${left}` : 'المفروض يوصلك في أي لحظة';
+    $('etaNote').textContent = !left ? 'اتأخر شوية عن الوقت المتوقع.' : eta.traffic ? 'وقت تقريبي حسب الطريق والزحمة، وبيتغيّر مع حركة الطيار.' : 'وقت تقريبي، وبيتغيّر مع حركة الطيار.';
+  }
+
   function render(o) {
     $('title').textContent = TITLE[o.status] || '';
     const courier = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
@@ -254,6 +280,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
 
     const live = o.status === 'accepted' || o.status === 'picked_up';
     const hasRider = live && o.courier_lat != null && o.courier_lng != null;
+    renderEta(live);
     $('riderCard').hidden = !live;
     $('riderName').textContent = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
     $('seen').textContent = hasRider && o.courier_seen_at ? `آخر مكان ${ago(o.courier_seen_at)}` : live ? 'لسه مستنيين مكانه' : '';
@@ -311,6 +338,8 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
         $('sub').textContent = 'يمكن الطلب خلص من أكتر من يوم، أو اللينك ناقص حرف.';
         return false;
       }
+      const status = rows[0].status;
+      if (status === 'accepted' || status === 'picked_up') await loadEta();
       return render(rows[0]);
     } catch {
       $('sub').textContent = 'مش قادرين نوصل دلوقتي. هنحاول تاني لوحدنا.';

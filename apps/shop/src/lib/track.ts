@@ -1,7 +1,8 @@
 import { getSupabase, useLiveList } from '@mashaweer/mobile';
 import type { Database } from '@mashaweer/shared';
+import { type OrderEta, loadEtas } from './eta';
 
-export type TrackedOrder = Database['public']['Functions']['shop_order_map']['Returns'][number];
+export type TrackedOrder = Database['public']['Functions']['shop_order_map']['Returns'][number] & { eta?: OrderEta };
 
 /** One order's map data, refreshed on order changes and every 10 seconds for the courier's position. */
 export function useTrackedOrder(id: string) {
@@ -9,7 +10,10 @@ export function useTrackedOrder(id: string) {
     async () => {
       const { data, error } = await getSupabase().rpc('shop_order_map', { p_order: id });
       if (error) throw error;
-      return data ?? [];
+      const order = data?.[0];
+      if (!order) return [];
+      const live = order.status === 'accepted' || order.status === 'picked_up';
+      return [{ ...order, eta: live ? (await loadEtas()).get(id) : undefined }];
     },
     { tables: ['orders'], channel: `shop-track-${id}`, pollMs: 10000 },
   );

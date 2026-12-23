@@ -1,6 +1,7 @@
 import { Action, Actions, Icon, Pill, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { etaLines } from '../lib/eta';
 import type { ShopOrder } from '../lib/orders';
 import { ReceiptLink } from './ReceiptLink';
 
@@ -49,6 +50,14 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : order.status === 'requested' ? (
           <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
         ) : null}
+        {etaLines(order).map((line) => (
+          <View key={line} style={styles.eta}>
+            <Icon name="clock-outline" size={18} color={colors.sign} />
+            <Text testID={`eta-${order.id}`} style={styles.etaText}>
+              {line}
+            </Text>
+          </View>
+        ))}
         {order.delivery_code ? (
           <Text testID={`code-${order.id}`} style={styles.meta}>
             كود التسليم <Text style={styles.code}>{order.delivery_code}</Text> · ابعته للعميل من «لينك للعميل»، وهو بيقوله للطيار لما يستلم
@@ -83,6 +92,8 @@ const styles = StyleSheet.create({
   code: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.ink, letterSpacing: 2 },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
+  eta: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3] },
+  etaText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
   courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   receipt: { paddingHorizontal: space[4], paddingBottom: space[2] },
   actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
