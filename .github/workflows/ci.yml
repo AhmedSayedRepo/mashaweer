@@ -1,9 +1,15 @@
 name: CI
 
+# A private repository has about 2,000 free minutes a month, for the whole account. A pull request is
+# tested as it will be once merged, so main isn't tested again after it.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+
+# A newer push makes the running tests of the same pull request useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   database:

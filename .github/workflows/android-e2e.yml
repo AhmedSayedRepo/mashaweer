@@ -2,13 +2,12 @@ name: Android emulator tests
 
 # The shop and courier apps as Android runs them: sign in, register, leave with the back button, open again.
 # The browser tests in CI cover the rest of the order on every change. Building two APKs and starting an
-# emulator takes much longer, so this runs once a week, by hand, or when these files change.
+# emulator takes an hour of the account's free minutes, so this runs once a month, or by hand:
+# before a new APK, and after changing e2e/emulator (Actions → Android emulator tests → Run workflow).
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * 5'
-  push:
-    paths: ['.github/workflows/android-e2e.yml', 'e2e/emulator/**']
+    - cron: '0 3 2 * *'
 
 permissions:
   contents: read
