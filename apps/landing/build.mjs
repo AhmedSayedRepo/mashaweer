@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
 import { MAP_TILES } from '../../packages/shared/src/map.ts';
+import { ratingAr } from '../../packages/shared/src/rating.ts';
 import { cssVariables } from '../../packages/shared/src/tokens.ts';
 
 const here = new URL('.', import.meta.url);
@@ -14,13 +15,13 @@ const qr = async (path) => (await QRCode.toString(SITE + path, { type: 'svg', ma
 const CONTACT = '';
 const values = {
   TOKENS: cssVariables(),
-  // Meant to be public: without an account it opens public_order_track, the customer's location link, latest_apps and request_signup only.
+  // Meant to be public: without an account it opens public_order_track, the customer's rating and location link, latest_apps and request_signup only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
   TILE_URL: JSON.stringify(MAP_TILES.url),
   TILE_OPTIONS: JSON.stringify(MAP_TILES.options),
-  // The page says the time in the same words as the shop's app. Their types are already stripped.
-  ETA_FUNCTIONS: `${durationAr}\n${etaAr}`,
+  // The page says the time and the rating in the same words as the shop's app. Their types are already stripped.
+  SHARED_FUNCTIONS: `${durationAr}\n${etaAr}\n${ratingAr}`,
   QR_SHOP: await qr('/get/shop'),
   QR_COURIER: await qr('/get/courier'),
   CONTACT: CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`,

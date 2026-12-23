@@ -131,7 +131,7 @@ export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
 /** One courier with signed links to their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const supabase = getSupabase();
-  const [courier, passes, orders, places] = await Promise.all([
+  const [courier, passes, orders, averages, customerRatings, places] = await Promise.all([
     supabase
       .from('couriers')
       .select(
@@ -151,6 +151,13 @@ export async function loadCourier(id: string) {
       .eq('courier_id', id)
       .order('requested_at', { ascending: false })
       .limit(30),
+    supabase.rpc('admin_customer_ratings'),
+    supabase
+      .from('customer_ratings')
+      .select('order_id, stars, created_at, orders(shops(name))')
+      .eq('courier_id', id)
+      .order('created_at', { ascending: false })
+      .limit(10),
     supabase.rpc('admin_map_couriers').eq('courier_id', id),
   ]);
   const error = courier.error ?? passes.error ?? orders.error ?? places.error;
@@ -169,6 +176,9 @@ export async function loadCourier(id: string) {
     docs: { nationalId, license },
     passes: passes.data ?? [],
     orders: orders.data ?? [],
+    // The rest of the page works without the ratings, so their failure is said in their own place.
+    rating: averages.error ? null : (averages.data.find((r) => r.courier_id === id) ?? { average: null, ratings: 0 }),
+    customerRatings: customerRatings.data ?? [],
     /** As on the live map: approved couriers only. */
     place: places.data?.[0] ?? null,
   };

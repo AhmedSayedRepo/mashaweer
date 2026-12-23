@@ -69,6 +69,15 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 .avatar svg{width:26px;height:26px;fill:#fff}
 .who b{display:block;font-size:1rem}
 .who small{color:var(--color-muted);font-size:.8125rem}
+.rating{display:flex;align-items:center;gap:4px;margin:0;font-size:.875rem;color:var(--color-ink-soft)}
+.rating svg{width:18px;height:18px;fill:var(--color-warning);flex:none}
+h2{margin:0;font-size:1.125rem;line-height:1.4}
+.stars{display:flex;gap:4px}
+.stars button{width:48px;height:48px;border:0;padding:0;background:none;border-radius:var(--radius-md);display:grid;place-items:center;cursor:pointer}
+.stars button:focus-visible{outline:3px solid var(--color-sign);outline-offset:-3px}
+.stars svg{width:36px;height:36px;fill:var(--color-line-strong)}
+.stars .on svg{fill:var(--color-warning)}
+.stars[aria-busy=true]{opacity:.6}
 .code{font-size:2rem;letter-spacing:.3em;line-height:1.2}
 .receipt{display:block;border-radius:var(--radius-md);overflow:hidden;background:var(--color-sign-tint)}
 .receipt img{display:block;width:100%;max-height:360px;object-fit:cover;object-position:top}
@@ -98,6 +107,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   <symbol id="i-shop" viewBox="0 0 24 24"><path d="M5.06 3C4.63 3 4.22 3.14 3.84 3.42C3.46 3.7 3.24 4.06 3.14 4.5L2.11 8.91C1.86 10 2.06 10.92 2.69 11.73C2.81 11.85 2.93 11.97 3.04 12.07C3.63 12.64 4.28 13 5.22 13C6.16 13 6.91 12.59 7.47 12.05C8.1 12.67 8.86 13 9.8 13C10.64 13 11.44 12.63 12 12.07C12.68 12.7 13.45 13 14.3 13C15.17 13 15.91 12.67 16.54 12.05C17.11 12.62 17.86 13 18.81 13C19.76 13 20.43 12.65 21 12.06C21.09 11.97 21.18 11.87 21.28 11.77C21.94 10.95 22.14 10 21.89 8.91L20.86 4.5C20.73 4.06 20.5 3.7 20.13 3.42C19.77 3.14 19.38 3 18.94 3M3 14.03V19C3 20.11 3.89 21 5 21C9.67 21 14.33 21 19 21C20.1 21 21 20.11 21 19V14.05C20.45 14.63 19.75 14.96 19 15C18 15.03 17.25 14.74 16.54 14.05C15.94 14.65 15.14 15 14.3 15C13.4 15 12.6 14.64 12 14.07C11.43 14.64 10.65 15 9.78 15C8.87 15 8.07 14.65 7.47 14.05C6.89 14.64 6.1 15 5.23 15C4.33 15 3.66 14.65 3 14.03Z"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.62,10.79C8.06,13.62 10.38,15.94 13.21,17.38L15.41,15.18C15.69,14.9 16.08,14.82 16.43,14.93C17.55,15.3 18.75,15.5 20,15.5A1,1 0 0,1 21,16.5V20A1,1 0 0,1 20,21A17,17 0 0,1 3,4A1,1 0 0,1 4,3H7.5A1,1 0 0,1 8.5,4C8.5,5.25 8.7,6.45 9.07,7.57C9.18,7.92 9.1,8.31 8.82,8.59L6.62,10.79Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12,17.27L18.18,21L16.54,13.97L22,9.24L14.81,8.62L12,2L9.19,8.62L2,9.24L7.45,13.97L5.82,21L12,17.27Z"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path d="M5,5H10V7H7V10H5V5M14,5H19V10H17V7H14V5M17,14H19V19H14V17H17V14M10,17V19H5V14H7V17H10Z"/></symbol>
   <symbol id="i-full-exit" viewBox="0 0 24 24"><path d="M14,14H19V16H16V19H14V14M5,14H10V19H8V16H5V14M8,5H10V10H5V8H8V5M19,8V10H14V5H16V8H19Z"/></symbol>
   <symbol id="i-gps" viewBox="0 0 24 24"><path d="M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M3.05,13H1V11H3.05C3.5,6.83 6.83,3.5 11,3.05V1H13V3.05C17.17,3.5 20.5,6.83 20.95,11H23V13H20.95C20.5,17.17 17.17,20.5 13,20.95V23H11V20.95C6.83,20.5 3.5,17.17 3.05,13M12,5A7,7 0 0,0 5,12A7,7 0 0,0 12,19A7,7 0 0,0 19,12A7,7 0 0,0 12,5Z"/></symbol>
@@ -133,8 +143,14 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     <section class="card" id="riderCard" hidden>
       <div class="who">
         <div class="avatar"><svg><use href="#i-moped"/></svg></div>
-        <div><b id="riderName">الطيار</b><small id="seen"></small></div>
+        <div><b id="riderName">الطيار</b><p class="rating" id="riderRating" hidden><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p><small id="seen"></small></div>
       </div>
+    </section>
+    <section class="card" id="rateCard" aria-labelledby="rateTitle" hidden>
+      <h2 id="rateTitle"></h2>
+      <div class="stars" id="stars" role="group" aria-labelledby="rateTitle"></div>
+      <p class="muted" id="rateNote" role="status"></p>
+      <p class="rating" id="rateAverage"><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p>
     </section>
     <section class="card" id="codeCard" hidden>
       <p class="muted">كود التسليم. قوله للطيار لما تستلم الطلب، مش قبل كده.</p>
@@ -228,7 +244,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   addEventListener('popstate', () => setFull(!!(history.state && history.state.full)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') leaveFull(); });
 
-  {{ETA_FUNCTIONS}}
+  {{SHARED_FUNCTIONS}}
 
   // Asked apart from the order, so that the page works without it.
   let eta = null;
@@ -250,7 +266,69 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     $('etaNote').textContent = !left ? 'اتأخر شوية عن الوقت المتوقع.' : eta.traffic ? 'وقت تقريبي حسب الطريق والزحمة، وبيتغيّر مع حركة الطيار.' : 'وقت تقريبي، وبيتغيّر مع حركة الطيار.';
   }
 
+  // What customers think of the courier, and what this one said. Asked apart, like the time of arrival.
+  let rating = null;
+  async function loadRating() {
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_order_rating`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token }),
+      });
+      if (res.ok) rating = (await res.json())[0] || null;
+    } catch { /* The last one stays. */ }
+  }
+  const starButtons = [1, 2, 3, 4, 5].map((n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `${n} من 5`);
+    b.innerHTML = svg('i-star');
+    b.onclick = () => rate(n);
+    $('stars').append(b);
+    return b;
+  });
+  function renderStars(stars) {
+    starButtons.forEach((b, i) => {
+      b.classList.toggle('on', i < stars);
+      b.setAttribute('aria-pressed', String(i + 1 === stars));
+    });
+  }
+  function renderRating(o, live) {
+    const said = rating && ratingAr(rating.average, rating.ratings);
+    $('riderRating').hidden = !live || !rating;
+    $('riderRating').querySelector('span').textContent = said || '';
+    $('rateCard').hidden = o.status !== 'delivered' || !rating;
+    if ($('rateCard').hidden) return;
+    $('rateTitle').textContent = o.courier_name ? `إيه رأيك في الطيار ${o.courier_name}؟` : 'إيه رأيك في الطيار؟';
+    $('rateNote').textContent = rating.my_stars ? 'شكراً على تقييمك. تقدر تغيّره من هنا.' : 'اختار من نجمة لـ 5 نجوم.';
+    $('rateAverage').querySelector('span').textContent = `تقييم العملاء: ${said}`;
+    renderStars(rating.my_stars || 0);
+  }
+  async function rate(n) {
+    if ($('stars').getAttribute('aria-busy') === 'true') return;
+    $('stars').setAttribute('aria-busy', 'true');
+    renderStars(n);
+    let sent = false;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_rate_courier`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_token: token, p_stars: n }),
+      });
+      sent = res.ok;
+    } catch { /* Said below. */ }
+    if (sent) {
+      rating.my_stars = n;
+      await loadRating();
+    }
+    renderRating(order, false);
+    if (!sent) $('rateNote').textContent = 'التقييم ما اتبعتش. اتأكد من النت وجرّب تاني.';
+    $('stars').removeAttribute('aria-busy');
+  }
+
+  let order = null;
   function render(o) {
+    order = o;
     $('title').textContent = TITLE[o.status] || '';
     const courier = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
     $('sub').textContent = o.status === 'picked_up' ? `${courier} معاه طلبك من ${o.shop_name}.`
@@ -281,6 +359,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
     const live = o.status === 'accepted' || o.status === 'picked_up';
     const hasRider = live && o.courier_lat != null && o.courier_lng != null;
     renderEta(live);
+    renderRating(o, live);
     $('riderCard').hidden = !live;
     $('riderName').textContent = o.courier_name ? `الطيار ${o.courier_name}` : 'الطيار';
     $('seen').textContent = hasRider && o.courier_seen_at ? `آخر مكان ${ago(o.courier_seen_at)}` : live ? 'لسه مستنيين مكانه' : '';
@@ -339,7 +418,8 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
         return false;
       }
       const status = rows[0].status;
-      if (status === 'accepted' || status === 'picked_up') await loadEta();
+      const live = status === 'accepted' || status === 'picked_up';
+      await Promise.all([live && loadEta(), (live || status === 'delivered') && loadRating()]);
       return render(rows[0]);
     } catch {
       $('sub').textContent = 'مش قادرين نوصل دلوقتي. هنحاول تاني لوحدنا.';

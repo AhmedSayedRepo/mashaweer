@@ -1,5 +1,5 @@
 import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
-import { formatEgp, minutesAgoAr, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { formatEgp, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { deletePayment, endShift, setCourierStatus, type CourierDetail } from '../lib/data';
@@ -145,6 +145,7 @@ export function CourierDetailScreen({
         <Section title="بيانات الطيار">
           <View style={{ padding: 16, gap: 10 }}>
             {c.plate_number ? <Plate value={c.plate_number} /> : null}
+            <InfoRow label="تقييم العملاء" testID="customer-rating">{data.rating ? ratingAr(data.rating.average, data.rating.ratings) : 'مقدرناش نجيبه'}</InfoRow>
             <InfoRow label="سجّل">{formatDate(c.created_at.slice(0, 10))}</InfoRow>
             <View style={kit.inline}>
               <ZoneTag name={c.zones?.name} />
@@ -176,6 +177,20 @@ export function CourierDetailScreen({
             </View>
           </View>
         </Section>
+
+        {data.customerRatings.length ? (
+          <Section title="آخر تقييمات العملاء" count={data.customerRatings.length}>
+            {data.customerRatings.map((r) => (
+              <Row
+                key={r.order_id}
+                title={`أوردر من ${r.orders?.shops?.name ?? 'محل'}`}
+                badge={<Badge tone={r.stars >= 4 ? 'ok' : r.stars === 3 ? 'warn' : 'bad'}>{`${r.stars} من 5`}</Badge>}
+                lines={[formatDate(r.created_at.slice(0, 10))]}
+                onPress={() => onOpenOrder(r.order_id)}
+              />
+            ))}
+          </Section>
+        ) : null}
 
         <Section title="رسوم الأيام" count={data.passes.length}>
           {data.passes.length === 0 ? <Empty icon="cash-outline" title="مفيش رسوم متسجّلة" /> : null}
