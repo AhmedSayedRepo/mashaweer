@@ -172,6 +172,10 @@ test('the admin accepts both, records their payments and asks for a delivery cod
   await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
   await admin.getByRole('button', { name: 'فعّل المحل' }).click();
   await expect(admin.getByText('مفعّل', { exact: true })).toBeVisible();
+  // Accepted but not paid: the shop reads why it cannot order yet.
+  await expect(shop.getByText('المحل اتفعّل، ناقص الاشتراك')).toBeVisible({ timeout: 30_000 });
+  await expect(shop.getByTestId('request-courier')).toHaveCount(0);
+  await shot(shop, 'shop-unpaid');
   const record = admin.getByRole('button', { name: /سجّل/ });
   if (!(await admin.locator('input[name=amount]').isVisible())) await record.first().click();
   await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
