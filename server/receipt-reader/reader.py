@@ -1,7 +1,7 @@
 """Reads the receipts that shops photograph.
 
-Asks the database for the next photo, has the model on this machine read it, and brings the text
-back. It only makes outgoing requests, and keeps nothing: a photo lives in memory while it is read.
+Asks the database for the next photo, finds the customer's part of it, has the model on this machine
+read that, and brings the text back. It only makes outgoing requests, and keeps nothing: a photo lives in memory while it is read.
 """
 
 import base64
@@ -15,12 +15,15 @@ import urllib.request
 
 from PIL import Image, ImageOps
 
+import finder
+
 API = os.environ['SUPABASE_URL'].rstrip('/') + '/rest/v1/rpc/'
 ANON = os.environ['SUPABASE_ANON_KEY']
 KEY = os.environ['READER_KEY']
 MODEL = os.environ.get('MODEL_URL', 'http://model:8080') + '/v1/chat/completions'
-# What the model sees. More is slower: 0.8 megapixels takes about 25 seconds on two cores.
+# The most the model sees. More is slower: a whole photo of 0.8 megapixels took 69 seconds on the server.
 PIXELS = int(os.environ.get('PIXELS', 768 * 1024))
+LINE = 64  # The same for one line of text, when the customer's part was found.
 PROMPT = 'Convert this document to Markdown: headings, paragraphs, lists and tables in reading order. Include only the diacritics visible in the image.'
 
 Image.MAX_IMAGE_PIXELS = 60_000_000
@@ -38,10 +41,20 @@ def rpc(name, **args):
 
 
 def prepare(photo):
-    """Upright (phones note the turn beside the picture) and of the size the model reads well."""
+    """Upright (phones note the turn beside the picture), the customer's part, as large as the model reads well."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
-    k = (PIXELS / (im.width * im.height)) ** 0.5
-    im = im.resize((max(32, round(im.width * k)), max(32, round(im.height * k))), Image.LANCZOS)
+    try:
+        found = finder.find(im)
+    except Exception as e:  # The whole photo is slower, and still right.
+        print('the finder failed:', type(e).__name__, flush=True)
+        found = None
+    scale = 1.0  # Never larger than it is: enlarged letters are slower to read, and read worse.
+    if found:
+        box, line = found
+        im = im.crop(box)
+        scale = min(scale, LINE / line)
+    scale = min(scale, (PIXELS / (im.width * im.height)) ** 0.5)
+    im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, 'JPEG', quality=95)
     return out.getvalue()
