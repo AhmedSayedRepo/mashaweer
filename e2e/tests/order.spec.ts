@@ -440,8 +440,12 @@ async function carryOrder(address: string, value: string) {
   return id;
 }
 
-async function deliverOrder(id: string) {
+async function deliverOrder(id: string, paid?: 'cash' | 'wallet' | 'instapay') {
   const [{ code }] = await asServer(`/rest/v1/order_codes?order_id=eq.${id}&select=code`);
+  if (paid) {
+    await courier.getByTestId(`pay-${paid}`).click();
+    await expect(courier.getByTestId(`pay-${paid}`)).toBeChecked();
+  }
   await courier.getByTestId('delivery-code').fill(code);
   await courier.getByTestId('advance-order').click();
   await expect(courier.getByTestId('advance-order')).toHaveCount(0);
@@ -921,13 +925,37 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await expect(shop.getByTestId('request-courier')).toBeVisible();
   await expect(shop.getByTestId('open-cash')).toHaveCount(0);
 
+  // The owner takes no wallets.
+  await shop.getByRole('tab', { name: /حسابي/ }).click();
+  await expect(shop.getByTestId('open-payments')).toContainText('كاش ومحفظة وإنستاباي');
+  await shop.getByTestId('open-payments').click();
+  await shop.getByTestId('accepts-cash-instapay').click();
+  await expect(shop.getByTestId('accepts-saved')).toBeVisible();
+  await expect(shop.getByTestId('accepts-cash-instapay')).toBeChecked();
+  await shot(shop, 'payment-methods');
+  await shop.reload();
+  await expect(shop.getByTestId('accepts-cash-instapay')).toBeChecked();
+
   await courier.getByTestId('whats-new').getByRole('button').click();
   const first = await carryOrder('شارع 11، عمارة 3', '300');
   await expect(shop.getByTestId('open-cash')).toHaveCount(0);
-  await deliverOrder(first);
+  // This shop takes cash and InstaPay: the courier is asked, and cash has no photo to take.
+  await expect(courier.getByTestId('pay-instapay')).toBeVisible();
+  await expect(courier.getByTestId('pay-wallet')).toHaveCount(0);
+  await expect(courier.getByTestId('transfer')).toHaveCount(0);
+  await courier.getByTestId('delivery-code').fill('0000');
+  await expect(courier.getByTestId('advance-order')).toBeDisabled();
+  await courier.getByTestId('pay-instapay').scrollIntoViewIfNeeded();
+  await shot(courier, 'pay-ask');
+  await courier.getByTestId('pay-instapay').click();
+  await expect(courier.getByTestId('transfer')).toBeVisible();
+  await courier.getByTestId('pay-cash').click();
+  await expect(courier.getByTestId('transfer')).toHaveCount(0);
+  await shot(courier, 'pay-cash');
+  await deliverOrder(first, 'cash');
   await expect(courier.getByTestId('cash-total')).toContainText('300');
   const second = await carryOrder('شارع 14، عمارة 8، الدور 2', '450.5');
-  await deliverOrder(second);
+  await deliverOrder(second, 'instapay');
   await expect(courier.getByTestId('cash-total')).toContainText('750.5');
   await courier.getByTestId('cash-total').scrollIntoViewIfNeeded();
   await shot(courier, 'cash-courier');
@@ -985,6 +1013,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
     await (await chooser).setFiles({ name: 'transfer.png', mimeType: 'image/png', buffer: photo });
   };
   await courier.getByTestId(/^owed-open-/).click();
+  await expect(courier.getByTestId(`late-transfer-${first}`)).toHaveCount(0);
   await send(`late-transfer-${second}`);
   await expect(courier.getByTestId(`sent-${second}`)).toContainText('مستني تأكيد');
   await expect(courier.getByTestId('cash-total')).toHaveCount(0);
@@ -1036,6 +1065,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   };
   expect(await asRelay('relay_transfers', {})).toEqual([]);
   const third = await carryOrder('شارع 17، عمارة 6', '200');
+  await courier.getByTestId('pay-instapay').click();
   await courier.getByTestId('transfer').scrollIntoViewIfNeeded();
   await shot(courier, 'transfer-door');
   await send('transfer');

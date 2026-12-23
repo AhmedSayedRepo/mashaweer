@@ -1,5 +1,5 @@
 import { Action, Actions, Body, Button, ErrorText, Icon, Label, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
-import { formatEgp, groupCash, minutesAgoAr, ordersCountAr, transferStateAr } from '@mashaweer/shared';
+import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type ShopCashRow, splitCash } from '../lib/cash';
@@ -17,6 +17,9 @@ type Props = {
   onBack: () => void;
   onRefresh: () => unknown;
 };
+
+/** Empty when the courier's app was too old to ask. */
+const paidByAr = (r: ShopCashRow) => (r.paid_by ? PAID_BY_AR[r.paid_by as PayMethod] : '');
 
 const sum = (rows: ShopCashRow[]) => rows.reduce((n, r) => n + (Number(r.amount_egp) || 0), 0);
 
@@ -73,7 +76,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                       </Text>
                       <Text style={styles.meta}>
                         اتسلّم {minutesAgoAr(r.delivered_at)}
-                        {r.transfer_state === 'refused' ? ' · التحويل ما وصلش' : ''}
+                        {r.transfer_state === 'refused' ? ' · التحويل ما وصلش' : paidByTransfer(r.paid_by) ? ` · العميل دفع ${paidByAr(r)}، ولسه مفيش صورة تحويل` : ''}
                       </Text>
                     </View>
                     <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>
@@ -111,7 +114,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                 {r.dropoff_address}
               </Text>
               <Text style={styles.meta}>
-                {r.courier_name || 'الطيار'} · {minutesAgoAr(r.delivered_at)}
+                {[r.courier_name || 'الطيار', paidByAr(r), minutesAgoAr(r.delivered_at)].filter(Boolean).join(' · ')}
               </Text>
             </View>
             <Text style={styles.total}>{formatEgp(r.amount_egp)}</Text>
@@ -142,7 +145,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                   {r.dropoff_address}
                 </Text>
                 <Text style={styles.meta}>
-                  {[r.courier_name, minutesAgoAr(r.received_at!), r.received_via === 'relay' ? 'أكّدها Relay' : r.received_by_me ? null : r.received_by_name && `استلمها ${r.received_by_name}`].filter(Boolean).join(' · ')}
+                  {[r.courier_name, paidByAr(r), minutesAgoAr(r.received_at!), r.received_via === 'relay' ? 'أكّدها Relay' : r.received_by_me ? null : r.received_by_name && `استلمها ${r.received_by_name}`].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>

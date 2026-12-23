@@ -7,6 +7,7 @@ export * from './orders';
 export * from './eta';
 export * from './history';
 export * from './cash';
+export * from './payment';
 export * from './customers';
 export * from './report';
 export * from './logging';
