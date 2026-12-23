@@ -12,6 +12,14 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 22,
+    date: '2026-12-23',
+    admin_mobile: [
+      'زرار «الطيارين» وزرار «المحلات» في أول «النهارده».',
+      'مين لسه معاه فلوس ما اتسلمتش؟ كل طيار عليه كام، ولأنهي محل، ومن إمتى، حتى لو ورديته خلصت. في «النهارده» وفي صفحة الطيار.',
+    ],
+  },
+  {
     n: 21,
     date: '2026-12-23',
     shop: [

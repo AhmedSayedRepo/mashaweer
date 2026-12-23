@@ -16,6 +16,7 @@ import { getNetwork } from '@/lib/data';
 import { courierOptions } from '@/lib/couriers';
 import { formatWeekday, subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
+import { CourierCash } from '@/components/courier-cash';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { InlineDisclosure } from '@/components/disclosure';
 import { setCourierStatus, setShopStatus, setUserRole } from '../actions';
@@ -129,6 +130,7 @@ export default async function Dashboard() {
 
       <div className="dash">
         <div className="dash-main">
+          <CourierCash rows={net.cash} now={now} onShift={new Set(availableList.map((c) => c.id))} />
           <h2 className="section-title">
             محتاج تتصرف {!nothingToDo && <span className="count">{todo}</span>}
           </h2>

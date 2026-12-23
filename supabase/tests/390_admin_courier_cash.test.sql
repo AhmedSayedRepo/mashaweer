@@ -1,0 +1,34 @@
+begin;
+select plan(8);
+select tests.seed_world();
+create temp table o (name text primary key, id uuid);
+grant all on o to public;
+create function tests.oid(p_name text) returns uuid language sql stable security definer as $$ select id from o where name = p_name $$;
+insert into o select 'a', tests.place_order();
+insert into o select 'sent', tests.place_order();
+update public.orders set status = 'accepted', courier_id = tests.id('c1'), accepted_at = now() where id in (select id from o);
+update public.orders set status = 'picked_up', picked_up_at = now() where id in (select id from o);
+update public.orders set status = 'delivered', delivered_at = now() where id in (select id from o);
+insert into public.order_transfers (order_id, state) values (tests.oid('sent'), 'waiting');
+
+select tests.login_as(tests.id('c1'));
+select throws_ok('select * from public.admin_courier_cash()', '42501', 'admin_only', 'admins only');
+select tests.login_as(tests.id('admin'));
+select results_eq('select order_id, courier_name, shop_name, amount_egp from public.admin_courier_cash()',
+  $$ values (tests.oid('a'), 'محمود', 'صيدلية الهرم', 300::numeric) $$, 'who holds how much for which shop, without transfers');
+select public.admin_end_shift(tests.id('c1'));
+select isnt_empty('select 1 from public.admin_courier_cash()', 'still there after the admin ends the shift');
+select isnt_empty(format('select 1 from public.admin_courier_cash(%L)', tests.id('c1')), 'of one courier');
+select is_empty(format('select 1 from public.admin_courier_cash(%L)', tests.id('c2')), 'and nothing of another');
+select tests.login_as(tests.id('shop_owner'));
+select public.shop_receive_cash(array[tests.oid('a')]);
+select tests.login_as(tests.id('admin'));
+select is_empty('select 1 from public.admin_courier_cash()', 'gone once the shop has it');
+select tests.logout();
+update public.order_transfers set state = 'refused' where order_id = tests.oid('sent');
+select tests.login_as(tests.id('admin'));
+select isnt_empty('select 1 from public.admin_courier_cash()', 'a refused transfer is with the courier again');
+select tests.logout();
+select ok(not has_function_privilege('anon', 'public.admin_courier_cash(uuid)', 'execute'), 'closed to visitors');
+select * from finish();
+rollback;

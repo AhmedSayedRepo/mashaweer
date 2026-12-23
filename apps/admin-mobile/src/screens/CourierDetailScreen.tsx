@@ -1,5 +1,5 @@
 import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
-import { formatEgp, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
+import { PAYMENT_METHOD_AR, cashLineAr, formatEgp, groupCash, minutesAgoAr, ratingAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { deletePayment, endShift, setCourierStatus, type CourierDetail } from '../lib/data';
@@ -138,6 +138,16 @@ export function CourierDetailScreen({
                   now={now}
                 />
               ) : null}
+            </View>
+          </Section>
+        ) : null}
+
+        {data.cash.length ? (
+          <Section title="فلوس معاه لسه ما اتسلمتش" tone="warn">
+            <View style={{ padding: 16, gap: 10 }}>
+              {groupCash(data.cash, (r) => r.shop_id).map((g) => (
+                <Note key={g.key} tone="warn">{cashLineAr(g, now)}</Note>
+              ))}
             </View>
           </Section>
         ) : null}

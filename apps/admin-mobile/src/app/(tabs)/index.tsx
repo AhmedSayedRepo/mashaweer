@@ -22,6 +22,7 @@ export default function Today() {
         shop: (id) => router.push({ pathname: '/shop/[id]', params: { id } }),
         courier: (id) => router.push({ pathname: '/courier/[id]', params: { id } }),
         order: (id) => router.push({ pathname: '/order/[id]', params: { id } }),
+        accounts: (kind) => router.navigate({ pathname: '/accounts', params: { kind, at: String(Date.now()) } }),
         tab: (name) => router.navigate(`/${name}`),
       }}
     />
