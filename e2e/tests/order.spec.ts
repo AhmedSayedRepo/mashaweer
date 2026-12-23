@@ -1,3 +1,4 @@
+import { RELEASES } from '../../packages/shared/src/releases';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
@@ -113,7 +114,7 @@ async function signIn(page: Page, url: string, number: string) {
 test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
-  await expect(shop.getByTestId('whats-new')).toContainText('سهم الرجوع');
+  await expect(shop.getByTestId('whats-new')).toContainText(RELEASES.find((r) => r.shop)!.shop![0]!);
   await expectRoomForLabel(shop, 'whats-new-ok');
   await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
@@ -190,8 +191,15 @@ test('the admin accepts both, records their payments and asks for a delivery cod
 
   await admin.goto(`${ADMIN}/settings`);
   await admin.getByRole('checkbox', { name: /كود التسليم/ }).check();
-  await admin.getByRole('button', { name: 'احفظ' }).click();
+  await admin.locator('form').filter({ has: admin.locator('input[name=code]') }).getByRole('button', { name: 'احفظ' }).click();
   await expect(admin.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  const auto = admin.locator('form').filter({ has: admin.locator('input[name=auto]') });
+  await expect(auto.getByRole('checkbox', { name: /لأقرب طيار/ })).toBeChecked();
+  await auto.getByLabel('متأخر لو محدش قبله بعد').fill('15');
+  await auto.getByRole('button', { name: 'احفظ' }).click();
+  await expect(auto.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  await admin.reload();
+  await expect(auto.getByLabel('متأخر لو محدش قبله بعد')).toHaveValue('15');
   await shot(admin, 'settings');
 });
 
@@ -219,6 +227,9 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
 
   const accept = courier.getByTestId(/^accept-/);
   await expect(accept).toBeVisible();
+  // The only free courier near the shop has it alone for now.
+  await expect(courier.getByTestId('offer')).toBeVisible();
+  await shot(courier, 'courier-offer');
   const id = (await accept.getAttribute('data-testid'))!.replace('accept-', '');
   await expect(courier.getByText('01234567890')).toHaveCount(0);
   await accept.click();
@@ -384,7 +395,7 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await employee.getByRole('tab', { name: /حسابي/ }).click();
   await expect(employee.getByTestId('leave-shop')).toBeVisible();
   await employee.getByTestId('app-version').click();
-  await expect(employee.getByTestId('release-1')).toBeVisible();
+  await expect(employee.getByTestId(`release-${RELEASES.find((r) => r.shop)!.n}`)).toBeVisible();
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
