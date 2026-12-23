@@ -39,6 +39,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const { session } = useAuth();
   const approved = courier.status === 'approved';
   const [onShift, setOnShift] = useState(courier.is_available);
+  // The admin can end the shift from the dashboard.
+  useEffect(() => setOnShift(courier.is_available), [courier.is_available]);
   const [tracking, setTracking] = useState<TrackingMode | null>(null);
   const [shiftBusy, setShiftBusy] = useState(false);
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
@@ -101,6 +103,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       return;
     }
     setOnShift(data.is_available);
+    refresh();
     reload();
   }
 

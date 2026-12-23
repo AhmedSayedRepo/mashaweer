@@ -40,3 +40,27 @@ begin
   if v_new = v_old then raise exception 'accept_order changed: lock the courier here too'; end if;
   execute v_new;
 end $$;
+
+-- The way out for a courier who handed the money over while the shop forgot to confirm it. The money
+-- stays on the courier until the shop does. An order in hand is moved or closed first.
+create function public.admin_end_shift(p_courier uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_on boolean;
+begin
+  if not public.is_admin() then raise exception 'admin_only' using errcode = '42501'; end if;
+  select is_available into v_on from public.couriers where id = p_courier for no key update;
+  if not found then raise exception 'user_not_found' using errcode = 'P0002'; end if;
+  if not v_on then return; end if;
+  if exists (select 1 from public.orders where courier_id = p_courier and status in ('accepted', 'picked_up')) then
+    raise exception 'courier_has_orders' using errcode = 'P0001';
+  end if;
+  update public.couriers set is_available = false where id = p_courier;
+  perform public.send_push(public.user_push_tokens(p_courier), 'ورديتك انتهت', 'الإدارة أنهت ورديتك. لو لسه معاك فلوس لمحل، هتفضل مكتوبة عليك لحد ما يأكّد إنه استلمها.',
+    jsonb_build_object('cash', true));
+end $$;
+revoke execute on function public.admin_end_shift(uuid) from anon, public;
+grant execute on function public.admin_end_shift(uuid) to authenticated;
+
+drop trigger couriers_admin_log on public.couriers;
+create trigger couriers_admin_log after update or delete on public.couriers
+  for each row execute function public.log_admin_action('status', 'plate_number', 'zone_id', 'is_available');

@@ -1,5 +1,5 @@
 begin;
-select plan(18);
+select plan(27);
 select tests.seed_world();
 create temp table o (name text primary key, id uuid);
 grant all on o to public;
@@ -82,13 +82,33 @@ update public.orders set status = 'accepted', courier_id = tests.id('c1'), accep
 select tests.login_as(tests.id('c1'));
 select lives_ok('select public.set_courier_availability(false)', 'a shift that is not on can be ended again');
 
--- ------------------------------------------------ the admin can still stop a courier
+-- ------------------------------------------------ the admin ends the shift of a courier who is stuck
 select tests.login_as(tests.id('c1'));
 select public.set_courier_availability(true);
-select throws_ok('select public.set_courier_availability(false)', 'P0001', 'shift_has_orders', 'c1 is held');
+select throws_ok(format('select public.admin_end_shift(%L)', tests.id('c1')), '42501', 'admin_only', 'not the courier');
+select tests.login_as(tests.id('admin'));
+select throws_ok(format('select public.admin_end_shift(%L)', tests.id('c1')), 'P0001', 'courier_has_orders', 'an order is moved or closed first');
+select ok(tests.on_shift('c1'), 'so the shift goes on');
+select tests.login_as(tests.id('c1'));
+select public.advance_order(tests.oid('late'), 'picked_up');
+select public.advance_order(tests.oid('late'), 'delivered');
+select tests.login_as(tests.id('c1'));
+select throws_ok('select public.set_courier_availability(false)', 'P0001', 'shift_has_cash', 'the shop did not confirm its money');
+select tests.login_as(tests.id('admin'));
+select lives_ok(format('select public.admin_end_shift(%L)', tests.id('c1')), 'the admin ends the shift anyway');
+select ok(not tests.on_shift('c1'), 'and it is over');
+select is((select details -> 'is_available' from public.admin_actions where target_id = tests.id('c1')::text order by at desc, id desc limit 1),
+  '[true, false]'::jsonb, 'the admins'' log says who did it');
+select throws_ok('select public.admin_end_shift(gen_random_uuid())', 'P0002', 'user_not_found', 'nobody to end it for');
+select tests.login_as(tests.id('c1'));
+select isnt_empty($$ select 1 from public.courier_cash() where order_id = tests.oid('late') $$, 'the courier still owes the money');
+select tests.logout();
+select ok(not has_function_privilege('anon', 'public.admin_end_shift(uuid)', 'execute'), 'closed to visitors');
+
+-- ------------------------------------------------ suspending still ends it too
+update public.couriers set is_available = true where id = tests.id('c1');
 select tests.login_as(tests.id('admin'));
 select lives_ok(format('select public.admin_set_courier_status(%L, ''suspended'')', tests.id('c1')), 'the admin suspends');
 select ok(not tests.on_shift('c1'), 'which ends the shift');
-
 select * from finish();
 rollback;

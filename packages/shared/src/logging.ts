@@ -257,6 +257,7 @@ const EVENT_AR: Record<string, string> = {
   'api.save_my_locations': 'إرسال أماكن اتحفظت من غير نت',
   'api.unregister_push_token': 'وقف الإشعارات على الموبايل',
   'api.admin_set_shop_status': 'تغيير حالة محل',
+  'api.admin_end_shift': 'إنهاء وردية طيار',
   'api.admin_set_courier_status': 'تغيير حالة طيار',
   'api.admin_set_user_role': 'تغيير نوع حساب',
   'api.record_subscription_payment': 'تسجيل اشتراك',

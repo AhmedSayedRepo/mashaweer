@@ -711,6 +711,11 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByTestId('map-full').frameLocator('iframe').getByText('محمود', { exact: true }).click();
   await expect(app.getByTestId('map-full')).toHaveCount(0);
   await expect(app).toHaveURL(/\/courier\//);
+  await app.getByRole('button', { name: 'إنهاء الوردية' }).click();
+  await expect(app.getByRole('button', { name: 'أيوه، أنهي الوردية' })).toBeVisible();
+  await app.waitForTimeout(500);
+  await shot(app, 'app-end-shift');
+  await app.getByRole('button', { name: 'لأ', exact: true }).click();
 
   await app.goto(`${ADMIN_APP}/accounts`);
   await app.getByRole('button', { name: 'ضيف محل' }).click();
@@ -894,6 +899,18 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await expect(courier.getByText('مينفعش تنهي الوردية ومعاك فلوس محل', { exact: false })).toBeVisible();
   await expect(courier.getByTestId('shift-state')).toHaveText('إنت في الوردية');
   await shot(courier, 'end-shift-held');
+
+  // The shop forgot to confirm: the admin ends the shift, and the money stays on the courier.
+  await admin.goto(`${ADMIN}/couriers`);
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  await admin.getByRole('button', { name: 'إنهاء الوردية' }).click();
+  await shot(admin, 'end-shift-admin');
+  await admin.getByRole('button', { name: 'أيوه، أنهي الوردية' }).click();
+  await expect(admin.getByRole('button', { name: /أنهي الوردية|إنهاء الوردية/ })).toHaveCount(0);
+  await expect(courier.getByTestId('shift-state')).toHaveText('إنت خارج الوردية', { timeout: 20_000 });
+  await expect(courier.getByTestId('cash-total')).toContainText('750.5');
+  await courier.getByTestId('toggle-shift').click();
+  await expect(courier.getByTestId('shift-state')).toHaveText('إنت في الوردية');
 
   await shop.goto(SHOP);
   await expect(shop.getByTestId('open-cash')).toContainText('فلوسك لسه برا: 750.5 جنيه');

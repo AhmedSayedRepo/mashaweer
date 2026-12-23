@@ -16,6 +16,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   courier_not_available: 'ابدأ الوردية الأول عشان تقبل أوردرات.',
   shift_has_orders: 'مينفعش تنهي الوردية ومعاك أوردر. سلّمه الأول.',
   shift_has_cash: 'مينفعش تنهي الوردية ومعاك فلوس محل. سلّمها، وخلّي المحل يدوس «استلمت الفلوس».',
+  courier_has_orders: 'الطيار معاه أوردر. حوّله لطيار تاني أو اقفله الأول.',
   account_has_records: 'الحساب ده متسجّل عليه محل أو طيار، فمينفعش نغيّر نوعه.',
   cannot_change_admin: 'مينفعش تغيّر نوع حساب أدمن.',
   user_not_found: 'الحساب ده مش موجود.',
