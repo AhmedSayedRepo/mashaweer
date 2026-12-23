@@ -13,6 +13,7 @@ export default function CourierPage() {
     tables: ['couriers', 'courier_day_passes'],
     channel: 'admin-courier',
     key: id,
+    pollMs: 15000, // the courier's place on the map
   });
   const now = useNow();
   return (

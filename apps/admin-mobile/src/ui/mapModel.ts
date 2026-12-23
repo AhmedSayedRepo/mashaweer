@@ -1,5 +1,5 @@
 import { colors } from '@mashaweer/mobile';
-import { minutesAgoAr } from '@mashaweer/shared';
+import { isSilentCourier, minutesAgoAr } from '@mashaweer/shared';
 import type { MapCourier } from '../lib/data';
 
 /** A position older than this is shown faded: the app may be closed or offline. */
@@ -20,5 +20,7 @@ export function courierKind(c: MapCourier, now: number) {
   const kind: CourierKind = c.active_order ? 'busy' : c.is_available ? 'free' : 'off';
   const stale = !c.seen_at || now - new Date(c.seen_at).getTime() > STALE_MS;
   const seen = c.seen_at ? `آخر مكان ${minutesAgoAr(c.seen_at, now)}` : 'لسه مبعتش مكانه';
-  return { kind, stale, label: `${KIND_AR[kind]}، ${seen}` };
+  // On shift, and the position stopped arriving. The map only gets approved couriers.
+  const silent = isSilentCourier({ status: 'approved', is_available: c.is_available }, c.seen_at, now);
+  return { kind, stale, silent, label: `${KIND_AR[kind]}، ${seen}` };
 }
