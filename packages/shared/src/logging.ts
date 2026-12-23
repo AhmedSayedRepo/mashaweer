@@ -207,6 +207,8 @@ const EVENT_AR: Record<string, string> = {
   'live.disconnected': 'التحديث اللحظي فصل',
   'push.ready': 'الإشعارات اشتغلت',
   'push.denied': 'رفض إذن الإشعارات',
+  'push.tap': 'داس على إشعار',
+  'share.failed': 'رسالة العميل ما اتفتحتش',
   'push.failed': 'الإشعارات ما اشتغلتش',
   'location.started': 'التتبع بدأ',
   'location.denied': 'رفض إذن الموقع',
