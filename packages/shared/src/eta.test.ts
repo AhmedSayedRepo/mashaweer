@@ -31,15 +31,19 @@ describe('routing services', () => {
     expect(trafficUrl(points, 'k')).toContain('/29.98,31.09:29.976,31.085:29.97,31.1/json?traffic=true');
     expect(roadUrl(points)).toContain('/driving/31.09,29.98;31.085,29.976;31.1,29.97?');
   });
+  const two = points.slice(0, 2);
   it('reads the seconds of each part', () => {
-    const leg = (travelTimeInSeconds: number) => ({ summary: { travelTimeInSeconds } });
-    expect(readTraffic({ routes: [{ legs: [leg(120), leg(300)] }] }, 3)).toEqual({ source: 'traffic', legs: [120, 300] });
-    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 61.6 }] }] }, 2)).toEqual({ source: 'road', legs: [62] });
+    const leg = (travelTimeInSeconds: number, lengthInMeters: number) => ({ summary: { travelTimeInSeconds, lengthInMeters } });
+    expect(readTraffic({ routes: [{ legs: [leg(120, 900), leg(300, 2400)] }] }, points)).toEqual({ source: 'traffic', legs: [120, 300] });
+    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 61.6, distance: 900 }] }] }, two)).toEqual({ source: 'road', legs: [62] });
   });
   it('refuses an answer that is not whole', () => {
-    expect(readTraffic({ error: 'quota' }, 2)).toBeNull();
-    expect(readTraffic({ routes: [{ legs: [{ summary: {} }] }] }, 2)).toBeNull();
-    expect(readRoad({ code: 'NoRoute' }, 2)).toBeNull();
-    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 5 }] }] }, 3)).toBeNull();
+    expect(readTraffic({ error: 'quota' }, two)).toBeNull();
+    expect(readTraffic({ routes: [{ legs: [{ summary: {} }] }] }, two)).toBeNull();
+    expect(readRoad({ code: 'NoRoute' }, two)).toBeNull();
+    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 5, distance: 10 }] }] }, points)).toBeNull();
+  });
+  it('refuses a road that goes around the whole district', () => {
+    expect(readRoad({ code: 'Ok', routes: [{ legs: [{ duration: 1040, distance: 10521 }] }] }, two)).toBeNull();
   });
 });

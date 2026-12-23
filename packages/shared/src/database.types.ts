@@ -688,6 +688,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -709,6 +712,9 @@ export type Database = {
           dropoff_location: unknown;
           id?: string;
           note?: string;
+          offer_tried?: string[];
+          offered_to?: string | null;
+          offered_until?: string | null;
           order_value_egp?: number;
           picked_up_at?: string | null;
           receipt_at?: string | null;
@@ -729,6 +735,9 @@ export type Database = {
           dropoff_location?: unknown;
           id?: string;
           note?: string;
+          offer_tried?: string[];
+          offered_to?: string | null;
+          offered_until?: string | null;
           order_value_egp?: number;
           picked_up_at?: string | null;
           receipt_at?: string | null;
@@ -943,6 +952,22 @@ export type Database = {
           last_road_at?: string;
           only_row?: boolean;
           traffic_calls?: number;
+        };
+        Relationships: [];
+      };
+      sent_automations: {
+        Row: {
+          key: string;
+          sent_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          key: string;
+          sent_at?: string;
+        };
+        Update: {
+          key?: string;
+          sent_at?: string;
         };
         Relationships: [];
       };
@@ -1240,6 +1265,31 @@ export type Database = {
           },
         ];
       };
+      whatsapp_logins: {
+        Row: {
+          confirmed_at: string | null;
+          created_at: string;
+          phone: string;
+          ticket: string;
+          word: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_at?: string | null;
+          created_at?: string;
+          phone: string;
+          ticket?: string;
+          word: string;
+        };
+        Update: {
+          confirmed_at?: string | null;
+          created_at?: string;
+          phone?: string;
+          ticket?: string;
+          word?: string;
+        };
+        Relationships: [];
+      };
       zones: {
         Row: {
           boundary: unknown;
@@ -1282,6 +1332,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1340,6 +1393,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1369,6 +1425,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1456,6 +1515,7 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      admin_push_tokens: { Args: Record<PropertyKey, never>; Returns: string[] };
       admin_reassign_order: {
         Args: { p_from: string; p_order: string; p_to: string };
         Returns: {
@@ -1468,6 +1528,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1486,6 +1549,17 @@ export type Database = {
         };
       };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_save_automations: {
+        Args: {
+          p_auto_dispatch: boolean;
+          p_day_summary: boolean;
+          p_late_accept_min: number;
+          p_late_delivery_min: number;
+          p_late_pickup_min: number;
+          p_offer_seconds: number;
+        };
+        Returns: undefined;
+      };
       admin_save_courier: {
         Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
         Returns: undefined;
@@ -1583,6 +1657,7 @@ export type Database = {
           shops_outside: number;
         }[];
       };
+      advance_offers: { Args: Record<PropertyKey, never>; Returns: number };
       advance_order: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: {
@@ -1595,6 +1670,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1612,6 +1690,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      alert_late_orders: { Args: Record<PropertyKey, never>; Returns: number };
       attach_order_receipt: { Args: { p_order: string }; Returns: undefined };
       cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       can_see_order: { Args: { p_order: string }; Returns: boolean };
@@ -1627,6 +1706,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1660,6 +1742,7 @@ export type Database = {
           traffic_ok: boolean;
         }[];
       };
+      confirm_whatsapp_login: { Args: { p_phone: string; p_text: string }; Returns: boolean };
       courier_board: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1676,6 +1759,7 @@ export type Database = {
           mine: boolean;
           needs_code: boolean;
           note: string;
+          offer_until: string;
           order_value_egp: number;
           picked_up_at: string;
           requested_at: string;
@@ -1710,6 +1794,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -1733,6 +1820,7 @@ export type Database = {
       eta_handover_s: { Args: { p_shop: string }; Returns: number };
       eta_pace: { Args: { p_source: string }; Returns: number };
       finish_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
+      first_time: { Args: { p_key: string }; Returns: boolean };
       i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
@@ -1749,6 +1837,7 @@ export type Database = {
         }[];
       };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
+      minutes_ar: { Args: { p_minutes: number }; Returns: string };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1822,6 +1911,7 @@ export type Database = {
           distance_m: number;
         }[];
       };
+      nearest_free_courier: { Args: { p_shop: string; p_tried: string[]; p_zone: string }; Returns: string };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
       order_eta: {
         Args: { p_order: string };
@@ -1835,6 +1925,10 @@ export type Database = {
       };
       order_has_no_pin: { Args: { p_order: string }; Returns: boolean };
       order_has_pin: { Args: { p_order: string }; Returns: boolean };
+      order_open_to: {
+        Args: { p_courier: string; p_offered_to: string; p_offered_until: string };
+        Returns: boolean;
+      };
       order_reaches: {
         Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
         Returns: boolean;
@@ -2004,6 +2098,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remind_subscriptions: { Args: { p_today: string }; Returns: number };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       request_courier: {
         Args: {
@@ -2026,6 +2121,9 @@ export type Database = {
           dropoff_location: unknown;
           id: string;
           note: string;
+          offer_tried: string[];
+          offered_to: string | null;
+          offered_until: string | null;
           order_value_egp: number;
           picked_up_at: string | null;
           receipt_at: string | null;
@@ -2056,6 +2154,7 @@ export type Database = {
         Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
         Returns: undefined;
       };
+      run_hourly_automations: { Args: { p_now?: string }; Returns: undefined };
       safe_timestamptz: { Args: { p: string }; Returns: string };
       save_my_locations: { Args: { p_points: Json }; Returns: number };
       save_order_route: {
@@ -2072,6 +2171,7 @@ export type Database = {
         Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };
         Returns: undefined;
       };
+      send_day_summaries: { Args: { p_until: string }; Returns: number };
       send_login_code: { Args: { event: Json }; Returns: Json };
       send_push: {
         Args: { p_body: string; p_data: Json; p_title: string; p_tokens: string[] };
@@ -2206,6 +2306,14 @@ export type Database = {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: string;
       };
+      start_whatsapp_login: {
+        Args: { p_phone: string };
+        Returns: {
+          send_to: string;
+          ticket: string;
+          word: string;
+        }[];
+      };
       take_receipt: {
         Args: { p_key: string };
         Returns: {
@@ -2220,6 +2328,7 @@ export type Database = {
         Returns: undefined;
       };
       user_push_tokens: { Args: { p_user: string }; Returns: string[] };
+      whatsapp_login_code: { Args: { p_ticket: string }; Returns: string };
       widen_dispatch: { Args: Record<PropertyKey, never>; Returns: number };
       widened_push_tokens: { Args: { p_order: string }; Returns: string[] };
     };

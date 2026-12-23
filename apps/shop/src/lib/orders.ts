@@ -4,7 +4,7 @@ import { type OrderEta, loadEtas } from './eta';
 
 export type ShopOrder = Database['public']['Functions']['shop_board']['Returns'][number] & { eta?: OrderEta };
 
-async function loadOrders(): Promise<ShopOrder[]> {
+export async function loadOrders(): Promise<ShopOrder[]> {
   const { data, error } = await getSupabase().rpc('shop_board', { p_limit: 30 });
   if (error) throw error;
   const orders: ShopOrder[] = data ?? [];

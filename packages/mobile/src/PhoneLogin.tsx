@@ -1,6 +1,7 @@
-import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits } from '@mashaweer/shared';
-import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { logError, logEvent } from './log';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, space } from './theme';
 import { Body, Button, ErrorText, Field, Panel, Screen, Title, ZoneSign } from './ui';
@@ -8,6 +9,8 @@ import { useHoldUpdate } from './updates';
 
 type Role = 'shop' | 'courier';
 type Props = { role: Role };
+/** Signing in by sending Mashaweer a message: the ticket stays here, the word goes in the message. */
+type WhatsAppLogin = { ticket: string; word: string; send_to: string };
 
 const ROLE = {
   shop: { sub: 'للمحلات', tagline: 'اطلب طيار لأوردراتك من غير مكالمات.' },
@@ -23,6 +26,8 @@ export function PhoneLogin({ role }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [whatsApp, setWhatsApp] = useState<WhatsAppLogin | null>(null);
+  const [waiting, setWaiting] = useState(false);
 
   async function sendCode() {
     const normalized = normalizeEgyptPhone(phoneInput);
@@ -49,7 +54,53 @@ export function PhoneLogin({ role }: Props) {
     }
     setPhone(normalized);
     setStep('code');
+    setWaiting(false);
+    // Nothing comes back when it is not set up: then the code comes by hand, as before.
+    const { data } = await getSupabase().rpc('start_whatsapp_login', { p_phone: normalized });
+    setWhatsApp(data?.[0] ?? null);
   }
+
+  function openWhatsApp() {
+    if (!whatsApp) return;
+    logEvent('info', 'auth.whatsapp_opened');
+    setWaiting(true);
+    Linking.openURL(whatsAppLink(whatsApp.send_to, whatsAppLoginMessageAr(whatsApp.word))).catch((e) => {
+      logError('error.open_whatsapp', e);
+      setWaiting(false);
+      setError('مقدرناش نفتح واتساب. استنى الكود من الإدارة.');
+    });
+  }
+
+  // Once the message is on its way, asks whether it arrived, and signs in with the code it opens.
+  const ticket = waiting ? whatsApp?.ticket : undefined;
+  useEffect(() => {
+    if (!ticket) return;
+    let done = false;
+    let asking = false;
+    async function ask() {
+      if (done || asking) return;
+      asking = true;
+      const { data: token } = await getSupabase().rpc('whatsapp_login_code', { p_ticket: ticket! });
+      if (token && !done) {
+        done = true;
+        const { error } = await getSupabase().auth.verifyOtp({ phone, token, type: 'sms' });
+        if (error) {
+          setWaiting(false);
+          setError('الكود انتهى. دوس «غيّر الرقم» واطلب كود جديد.');
+        }
+      }
+      asking = false;
+    }
+    const timer = setInterval(ask, 3000);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void ask();
+    });
+    return () => {
+      done = true;
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [ticket, phone]);
 
   async function verify() {
     if (!isValidOtp(code)) {
@@ -81,10 +132,14 @@ export function PhoneLogin({ role }: Props) {
       error={error}
       busy={busy}
       onSubmit={verify}
+      onWhatsApp={whatsApp ? openWhatsApp : undefined}
+      waiting={waiting}
       onChangeNumber={() => {
         setStep('phone');
         setCode('');
         setError('');
+        setWhatsApp(null);
+        setWaiting(false);
       }}
     />
   );
@@ -131,7 +186,9 @@ export function CodeStep({
   busy,
   onSubmit,
   onChangeNumber,
-}: StepProps & { phone: string; onChangeNumber: () => void }) {
+  onWhatsApp,
+  waiting,
+}: StepProps & { phone: string; onChangeNumber: () => void; onWhatsApp?: () => void; waiting?: boolean }) {
   return (
     <Screen sign={{ title: 'مشاوير', sub: ROLE[role].sub }}>
       <View style={{ gap: space[2] }}>
@@ -141,7 +198,15 @@ export function CodeStep({
           SMS أو واتساب. ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة.
         </Body>
       </View>
-      <Panel>
+      {onWhatsApp ? (
+        <Panel title="ادخل على طول من واتساب">
+          <Body muted>
+            {waiting ? 'مستنيين رسالتك. ابعتها وارجع هنا، وهتدخل لوحدك.' : 'هيفتحلك رسالة جاهزة لمشاوير. ابعتها من نفس الرقم، وارجع هنا تلاقي نفسك دخلت.'}
+          </Body>
+          <Button testID="whatsapp-login" icon="whatsapp" title={waiting ? 'افتح واتساب تاني' : 'ادخل بواتساب'} onPress={onWhatsApp} />
+        </Panel>
+      ) : null}
+      <Panel title={onWhatsApp ? 'أو استنى الكود' : undefined}>
         <Field
           testID="code-input"
           label="الكود"
@@ -156,7 +221,7 @@ export function CodeStep({
           maxLength={6}
         />
         <ErrorText>{error}</ErrorText>
-        <Button testID="verify-code" title="دخول" onPress={onSubmit} loading={busy} />
+        <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
       </Panel>
       <Button variant="quiet" title="غيّر الرقم" onPress={onChangeNumber} />
     </Screen>

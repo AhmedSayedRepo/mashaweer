@@ -25,7 +25,7 @@ async function ask(service: string, url: string, readAnswer: (body: unknown) => 
     const res = await fetch(url, { headers: { 'user-agent': 'delivery-eta/1.0' }, signal: AbortSignal.timeout(8000) });
     const answer = res.ok ? readAnswer(await res.json()) : null;
     // Never the address of the question: it carries the key and where the customer lives.
-    if (!answer) console.error(`${service}: no answer (${res.status})`);
+    if (!answer) console.error(`${service}: no usable answer (${res.status})`);
     return answer;
   } catch (e) {
     console.error(`${service}: ${(e as Error).name}`);
@@ -48,8 +48,8 @@ Deno.serve(async (req) => {
     if (points.length < 2) return Response.json({ skipped: true });
 
     const key = Deno.env.get('TOMTOM_API_KEY');
-    let answer = key && r.traffic_ok ? await ask('traffic', trafficUrl(points, key), (b) => readTraffic(b, points.length)) : null;
-    if (!answer && r.road_ok) answer = await ask('road', roadUrl(points), (b) => readRoad(b, points.length));
+    let answer = key && r.traffic_ok ? await ask('traffic', trafficUrl(points, key), (b) => readTraffic(b, points)) : null;
+    if (!answer && r.road_ok) answer = await ask('road', roadUrl(points), (b) => readRoad(b, points));
     if (!answer) return Response.json({ skipped: true });
 
     await rpc('save_order_route', {
