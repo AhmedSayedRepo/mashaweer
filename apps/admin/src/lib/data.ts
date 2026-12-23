@@ -10,7 +10,7 @@ export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
   const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
-    supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
+    supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase
@@ -166,7 +166,7 @@ export async function loadCourier(id: string) {
   const [courier, passes, orders, ratings] = await Promise.all([
     supabase
       .from('couriers')
-      .select('id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone)')
+      .select('id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone), courier_locations(updated_at)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('courier_day_passes').select('id, pass_date, amount_egp, method').eq('courier_id', id).order('pass_date', { ascending: false }).limit(30),

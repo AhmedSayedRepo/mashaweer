@@ -172,6 +172,30 @@ export function TodayScreen({
           </Section>
         ) : null}
 
+        {v.silent.length > 0 ? (
+          <Section
+            title="طيارين في الوردية ومكانهم مش واصل"
+            count={v.silent.length}
+            tone="bad"
+            hint="ممكن النت أو الموبايل فاصل، أو إذن الموقع مقفول. كلّمه يفتح التطبيق."
+          >
+            {v.silent.map((c) => (
+              <Row
+                key={c.id}
+                testID="silent-courier"
+                title={courierName(c)}
+                lines={[
+                  c.courier_locations
+                    ? `آخر مكان وصل ${minutesAgoAr(c.courier_locations.updated_at, now)}`
+                    : 'مكانه ما وصلش خالص',
+                ]}
+                meta={<PhoneLink value={c.profiles?.phone} />}
+                onPress={() => open.courier(c.id)}
+              />
+            ))}
+          </Section>
+        ) : null}
+
         {net.logins.length > 0 ? (
           <Section
             title="مستنيين كود الدخول"
