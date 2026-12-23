@@ -11,13 +11,15 @@ export function EndShift({ courierId }: { courierId: string }) {
   const [pending, start] = useTransition();
   if (!asking)
     return (
-      <button type="button" className="btn btn-quiet btn-sm" onClick={() => setAsking(true)}>
-        <CircleStop aria-hidden="true" size={16} />
-        إنهاء الوردية
-      </button>
+      <div className="end-shift">
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => setAsking(true)}>
+          <CircleStop aria-hidden="true" size={16} />
+          إنهاء الوردية
+        </button>
+      </div>
     );
   return (
-    <div>
+    <div className="end-shift">
       <p>لو معاه فلوس لمحل، هتفضل مكتوبة عليه لحد ما المحل يأكّد إنه استلمها.</p>
       {error && (
         <p role="alert" className="form-msg form-msg-bad">
