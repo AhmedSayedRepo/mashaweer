@@ -143,6 +143,23 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
   return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
 }
 
+/** What the network does by itself: who gets an order first, when an order is late, and the shops' daily summary. */
+export async function saveAutomations(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['auto', 'offer', 'accept', 'pickup', 'delivery', 'summary'].map((k) => [k, String(form.get(k) ?? '')]));
+  const { error } = await supabase.rpc('admin_save_automations', {
+    p_auto_dispatch: values.auto === 'on',
+    p_offer_seconds: Math.round(Number(values.offer)),
+    p_late_accept_min: Math.round(Number(values.accept)),
+    p_late_pickup_min: Math.round(Number(values.pickup)),
+    p_late_delivery_min: Math.round(Number(values.delivery)),
+    p_day_summary: values.summary === 'on',
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
+}
+
 export async function saveZone(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
   const values = { name: String(form.get('name') ?? ''), active: String(form.get('active') ?? '') };

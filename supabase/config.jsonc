@@ -518,6 +518,8 @@
     // The customer has no account: the token in their link lets them in (see the function).
     "order-receipt": { "verify_jwt": false },
     // The shop's Relay has no account: its key lets it in (see the function).
-    "relay-transfer": { "verify_jwt": false }
+    "relay-transfer": { "verify_jwt": false },
+    // Checks Meta's own signature instead (see the function).
+    "whatsapp-webhook": { "verify_jwt": false }
   }
 }

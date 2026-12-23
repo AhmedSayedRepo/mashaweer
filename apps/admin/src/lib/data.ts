@@ -217,6 +217,14 @@ export async function loadSettings() {
       wait: number('dispatch_widen_after_s'),
       code: number('delivery_code_required') === 1,
     },
+    automations: {
+      auto: number('auto_dispatch') === 1,
+      offer: number('offer_seconds'),
+      accept: number('late_accept_min'),
+      pickup: number('late_pickup_min'),
+      delivery: number('late_delivery_min'),
+      summary: number('day_summary') === 1,
+    },
     zones: zones.data ?? [],
     error: rows.error ?? zones.error,
   };

@@ -3,6 +3,11 @@ if (process.env.EAS_BUILD_PROFILE === 'production' && /^$|xsruopliktoktcixeeqe/.
   throw new Error('Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY of the production project in the production environment on expo.dev');
 }
 
+// GOOGLE_SERVICES_JSON (file, on expo.dev) is the Firebase config, needed for notifications on Android.
 module.exports = ({ config }) => ({
   ...config,
+  android: {
+    ...config.android,
+    ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+  },
 });

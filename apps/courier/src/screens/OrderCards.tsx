@@ -18,6 +18,7 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
         {distance ? `على بعد ${distance} · ` : ''}
         {minutesAgoAr(order.requested_at)}
       </Body>
+      {order.offer_until ? <Text testID="offer" style={styles.offer}>إنت أقرب طيار، والأوردر ليك إنت الأول. اقبله قبل ما يروح لغيرك.</Text> : null}
       <InfoRow label="التوصيل لـ">{order.dropoff_address}</InfoRow>
       {Number(order.order_value_egp) > 0 ? <InfoRow label="تحصّل من العميل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
       {order.note ? <InfoRow label="ملاحظة">{order.note}</InfoRow> : null}
@@ -140,6 +141,7 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] },
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  offer: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   fee: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.sign },
 });

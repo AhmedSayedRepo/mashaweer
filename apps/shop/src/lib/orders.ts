@@ -3,7 +3,7 @@ import type { Database } from '@mashaweer/shared';
 
 export type ShopOrder = Database['public']['Functions']['shop_board']['Returns'][number];
 
-async function loadOrders(): Promise<ShopOrder[]> {
+export async function loadOrders(): Promise<ShopOrder[]> {
   const { data, error } = await getSupabase().rpc('shop_board', { p_limit: 30 });
   if (error) throw error;
   return data ?? [];
