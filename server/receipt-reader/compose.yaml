@@ -1,4 +1,5 @@
-# The receipt reader: a model that reads Arabic, and a small program that brings it the photos.
+# The receipt reader: a model that reads Arabic, and a small program that brings it the photos and
+# finds the customer's part of them with PaddleOCR.
 # Runs beside whatever else is on the server and touches none of it. No port is opened.
 name: mashaweer-receipts
 
@@ -29,8 +30,11 @@ services:
     env_file: .env
     networks: [inside, outside]
     depends_on: { model: { condition: service_healthy } }
+    volumes: ["./models:/models:ro"]
     read_only: true
-    mem_limit: 512m
+    tmpfs: [/tmp]
+    cpu_shares: 128
+    mem_limit: 1536m
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     logging: *logs

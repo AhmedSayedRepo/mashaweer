@@ -37,6 +37,8 @@ concurrency:
 
 jobs:
   plan:
+    # A skipped job is free; one that only finds nothing to build costs a minute on every push.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apk')
     runs-on: ubuntu-24.04
     outputs:
       apps: ${{ steps.pick.outputs.apps }}

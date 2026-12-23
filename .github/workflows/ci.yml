@@ -1,9 +1,16 @@
 name: CI
 
+# A private repository has about 2,000 free minutes a month, for the whole account. A pull request is
+# tested as merged with main at that moment, and main isn't tested again after the merge: when main has
+# moved on, merge it into the branch first, so that the last run is of what will really be there.
 on:
   pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+
+# A newer push makes the running tests of the same pull request useless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   database:
@@ -66,7 +73,7 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       - name: Receipt reader
-        run: pip install --quiet pillow==12.0.0 && cd server/receipt-reader && python3 -m unittest
+        run: pip install --quiet pillow==12.0.0 numpy && cd server/receipt-reader && python3 -m unittest
       - name: Bundle mobile apps (Android JS)
         run: |
           for app in courier shop admin-mobile; do
