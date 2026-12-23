@@ -55,7 +55,9 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
                       <Text style={styles.meta}>{formatEgp(r.amount_egp)}</Text>
                     </View>
                     {r.transfer_state === 'refused' ? <Text style={styles.refused}>المحل قال إن التحويل ما وصلش.</Text> : null}
-                    <Button testID={`late-transfer-${r.order_id}`} variant="secondary" icon="camera" title="العميل حوّلها؟ صوّر التحويل" onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
+                    {r.paid_by === 'cash' ? null : (
+                      <Button testID={`late-transfer-${r.order_id}`} variant="secondary" icon="camera" title={r.paid_by ? 'صوّر التحويل' : 'العميل حوّلها؟ صوّر التحويل'} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
+                    )}
                   </View>
                 ))}
                 <Button variant="quiet" icon="phone-outline" title="اتصل بالمحل" onPress={() => onCall(shop.shop_phone)} />
