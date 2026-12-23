@@ -5,6 +5,7 @@ export * from './log';
 export * from './LogProvider';
 export * from './supabase';
 export * from './auth';
+export * from './back-to-sign-in';
 export * from './ui';
 export * from './tabs';
 export * from './PhoneLogin';

@@ -124,17 +124,22 @@ test('an updated app says what is new, once', async () => {
   await expect(shop.getByTestId('whats-new')).toHaveCount(0);
 });
 
-test('a shop that will not register now goes back to signing in, even with no network', async () => {
-  await signIn(shop, SHOP, '01000000012');
-  await expect(shop.getByTestId('shop-name')).toBeVisible();
-  await shot(shop, 'shop-register');
-  await shop.context().setOffline(true);
-  await shop.getByRole('button', { name: 'رجوع' }).click();
-  await expect(shop.getByTestId('phone-input')).toBeVisible();
-  await shop.context().setOffline(false);
-  // It stays signed out when the app opens again.
-  await shop.goto(SHOP);
-  await expect(shop.getByTestId('phone-input')).toBeVisible();
+test('who will not register now goes back to signing in, even with no network', async () => {
+  for (const [page, url, number, field, name] of [
+    [shop, SHOP, '01000000012', 'shop-name', 'shop-register'],
+    [courier, COURIER, '01000000015', 'plate-input', 'courier-register'],
+  ] as const) {
+    await signIn(page, url, number);
+    await expect(page.getByTestId(field)).toBeVisible();
+    await shot(page, name);
+    await page.context().setOffline(true);
+    await page.getByRole('button', { name: 'رجوع' }).click();
+    await expect(page.getByTestId('phone-input')).toBeVisible();
+    await page.context().setOffline(false);
+    // It stays signed out when the app opens again.
+    await page.goto(url);
+    await expect(page.getByTestId('phone-input')).toBeVisible();
+  }
 });
 
 test('a shop and a courier register', async () => {

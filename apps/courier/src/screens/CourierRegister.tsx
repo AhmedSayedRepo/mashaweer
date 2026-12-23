@@ -11,11 +11,13 @@ type Props = {
   error: string;
   busy: boolean;
   onSubmit: () => void;
+  /** Back to the sign-in page, without registering. */
+  onBack: () => void;
 };
 
-export function CourierRegister({ name, onName, plate, onPlate, zonePicker, error, busy, onSubmit }: Props) {
+export function CourierRegister({ name, onName, plate, onPlate, zonePicker, error, busy, onSubmit, onBack }: Props) {
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للطيارين' }}>
+    <Screen sign={{ title: 'مشاوير', sub: 'للطيارين', onBack }}>
       <View style={{ gap: space[2] }}>
         <Title>سجّل كطيار</Title>
         <Body muted>البيانات دي بتروح للإدارة تراجعها. بعد ما تسجّل هتصوّر البطاقة والرخصة.</Body>

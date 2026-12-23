@@ -319,7 +319,8 @@
         "201000000011": "123456",
         "201000000012": "123456",
         "201000000013": "123456",
-        "201000000014": "123456"
+        "201000000014": "123456",
+        "201000000015": "123456"
       },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.

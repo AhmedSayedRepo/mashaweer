@@ -1,9 +1,8 @@
-import { ZonePicker, getSupabase, logError, signOutHere, useAutoRefresh, useHoldUpdate, useLoad } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, logError, useAutoRefresh, useBackToSignIn, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import * as Location from 'expo-location';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
 import { describePoint } from '../lib/places';
 import { ShopRegister, type ShopForm } from '../screens/ShopRegister';
 
@@ -40,19 +39,7 @@ export default function Register() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // There is no page before this one: going back is signing out, and the root layout then shows the sign-in page.
-  const leave = useCallback(() => {
-    if (!busy) void signOutHere();
-  }, [busy]);
-  useFocusEffect(
-    useCallback(() => {
-      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-        leave();
-        return true;
-      });
-      return () => sub.remove();
-    }, [leave]),
-  );
+  const leave = useBackToSignIn(busy);
 
   async function useCurrentLocation() {
     setLocating(true);
