@@ -1,4 +1,5 @@
 import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote } from '@mashaweer/mobile';
+import type { Located } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { DropoffPicker, type Point } from './maps';
 
@@ -19,7 +20,11 @@ type Props = {
   /** The shop's own point; without it (still loading) the map is left out. */
   shop: Point | null;
   pin: Point | null;
-  /** A street to show on the map while there is no pin. */
+  /** Where the words of the address say it is, until someone puts the pin. */
+  guess: Located | null;
+  /** The address is written, and names nothing on the map. */
+  notFound: boolean;
+  /** An area to show on the map while there is no pin. */
   look: Point | null;
   onPick: (p: Point | null) => void;
   /** Filling the customer in from a photo of the receipt. */
@@ -40,7 +45,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'اطلب طيار', onBack }}>
       <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
@@ -74,9 +79,20 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPi
         )}
         {shop ? (
           <>
-            <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو مش في مكانه بالظبط.' : 'أو دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
-            <DropoffPicker shop={shop} pin={pin} look={look} onPick={onPick} />
-            {pin ? <Button variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
+            {guess ? (
+              <StatusNote testID="pin-guess" tone={guess.rough ? 'warning' : 'success'} title={guess.rough ? `حطينا الدبوس عند ${guess.name} بالتقريب` : 'الدبوس على مكان وصّلتله قبل كده'}>
+                {guess.rough ? 'اسحبه لباب العميل. لو سبته كده، الطيار هيعرف إن المكان تقريبي.' : 'اسحبه لو مش في مكانه بالظبط.'}
+              </StatusNote>
+            ) : notFound ? (
+              <StatusNote testID="pin-not-found" tone="info" title="مش لاقيين العنوان ده على الخريطة">
+                دوس على الخريطة عند باب العميل، أو اطلب المكان منه.
+              </StatusNote>
+            ) : (
+              <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو مش في مكانه بالظبط.' : 'أو دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
+            )}
+            <DropoffPicker shop={shop} pin={pin ?? guess} look={look} onPick={onPick} />
+            {guess?.rough ? <Button testID="pin-right" variant="secondary" icon="map-marker-check-outline" title="المكان مظبوط" onPress={() => onPick({ lat: guess.lat, lng: guess.lng })} /> : null}
+            {pin || guess ? <Button testID="pin-remove" variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
           </>
         ) : null}
         <Field
@@ -96,7 +112,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPi
       </Panel>
       <Panel title="الفلوس">
         <Field testID="fee-input" label="رسوم التوصيل (للطيار)" keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
-        <Field label="قيمة الأوردر اللي الطيار يحصّلها (اختياري)" keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
+        <Field testID="order-value-input" label="قيمة الأوردر اللي الطيار يحصّلها" hint="من غير رسوم التوصيل. لو العميل دافع قبل كده، اكتب 0." keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
         <Field label="ملاحظة للطيار (اختياري)" value={form.note} onChangeText={(v) => onChange({ note: v })} />
       </Panel>
       <ErrorText>{error}</ErrorText>

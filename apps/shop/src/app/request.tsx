@@ -1,6 +1,7 @@
 import { getSupabase, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import {
   type CustomerFill,
+  type Located,
   MAP_HOME,
   type PlaceMatch,
   type ReceiptCustomer,
@@ -8,15 +9,15 @@ import {
   errorMessageAr,
   fillFromCustomer,
   normalizeEgyptPhone,
+  locateAddress,
   parseLatLng,
-  placeInAddress,
+  parseMoney,
   searchCustomers,
   suggestPlaces,
   toLocalEgyptPhone,
-  toWesternDigits,
 } from '@mashaweer/shared';
 import { router } from 'expo-router';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useCustomerLocation } from '../lib/customer-location';
 import { type Customer, useCustomers } from '../lib/customers';
 import { describePoint, usePlaces } from '../lib/places';
@@ -34,6 +35,10 @@ async function loadShopPoint(): Promise<Point | null> {
 }
 
 const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', fee: '25', orderValue: '', location: '', note: '' };
+
+/** Nobody chose this from a list, so it waits until the shop stops writing. */
+const SETTLED_MS = 700;
+const spot = (p: Point | null) => (p ? `${p.lat},${p.lng}` : '');
 
 const NO_PLACE = 'اكتب عنوان التوصيل، أو حط مكان العميل على الخريطة.';
 
@@ -53,13 +58,29 @@ export default function Request() {
 
   // What the customer book wrote in the form, to take it out again if the number changes.
   const [filled, setFilled] = useState<CustomerFill | null>(null);
-  // A street that was chosen has no door yet: the map goes there and waits for the pin.
+  // An area that was chosen is too big for a pin: the map goes there and waits for one.
   const [look, setLook] = useState<Point | null>(null);
+  // A street that was chosen from the list. Another one may have the same name.
+  const [street, setStreet] = useState<PlaceMatch | null>(null);
   // Empty once a suggestion is chosen, until the shop types again.
   const [typedAddress, setTypedAddress] = useState('');
   const addressQuery = useDeferredValue(typedAddress);
   const places = usePlaces(customers);
   const placeMatches = useMemo(() => suggestPlaces(places, addressQuery, shop ?? MAP_HOME), [places, addressQuery, shop]);
+
+  const [settled, setSettled] = useState('');
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(form.address), SETTLED_MS);
+    return () => clearTimeout(t);
+  }, [form.address]);
+  /** Where the words say it is: a pin for the shop to correct. */
+  const locate = (address: string): Located | null =>
+    street && address.includes(street.name) ? { lat: street.lat, lng: street.lng, name: street.name, rough: true } : locateAddress(places, address, shop ?? MAP_HOME);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const located = useMemo(() => locate(settled), [settled, street, places, shop]);
+  // The one that the shop took off the map doesn't come back.
+  const [refused, setRefused] = useState('');
+  const guess = !pin && spot(located) !== refused ? located : null;
 
   const phone = normalizeEgyptPhone(form.customerPhone);
   const location = useCustomerLocation((from, p) => {
@@ -102,15 +123,13 @@ export default function Request() {
     const point = { lat: p.lat, lng: p.lng };
     const exact = p.kind === 'place' || p.kind === 'saved';
     setPin(exact ? point : null);
-    setLook(exact ? null : point);
+    setStreet(p.kind === 'street' ? p : null);
+    setLook(p.kind === 'area' ? point : null);
   }
 
   function takeAddress(address: string) {
     setForm((f) => ({ ...f, address }));
     setTypedAddress('');
-    // Only the street is known, not the door: the map goes there and waits for the pin.
-    const street = placeInAddress(places, address, shop ?? MAP_HOME);
-    if (street) setLook({ lat: street.lat, lng: street.lng });
   }
 
   // Reading takes a while, and the shop may go on writing meanwhile: only what is still empty is filled.
@@ -118,16 +137,17 @@ export default function Request() {
     const number = form.customerPhone.trim() ? '' : read.phone;
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
+    if (read.amount) setForm((f) => ({ ...f, orderValue: f.orderValue.trim() ? f.orderValue : String(read.amount) }));
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
   });
 
   async function submit() {
-    const fee = Number(toWesternDigits(form.fee));
-    const value = form.orderValue.trim() ? Number(toWesternDigits(form.orderValue)) : 0;
+    const fee = parseMoney(form.fee);
+    const value = parseMoney(form.orderValue);
     if (!phone) return setError('رقم موبايل العميل مش صحيح.');
-    if (!(fee >= 0)) return setError('اكتب رسوم التوصيل بالأرقام.');
-    if (!(value >= 0)) return setError('اكتب قيمة الأوردر بالأرقام.');
+    if (fee == null) return setError('اكتب رسوم التوصيل بالأرقام.');
+    if (value == null) return setError('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.');
     let address = form.address.trim();
     // The pin says where the door is. Without one, or a customer who may be sending it, the words have to.
     if (address.length < 5 && !pin && !asked) return setError(NO_PLACE);
@@ -140,6 +160,8 @@ export default function Request() {
       setBusy(false);
       return setError(NO_PLACE);
     }
+    const words = !door && spot(located) !== refused ? locate(address) : null;
+    const point = door ?? words;
     // Couriers read this before they accept, when they don't see the pin yet.
     if (door && !address) address = (await describePoint(door)) || 'المكان متحدد على الخريطة';
     const { error: err } = await getSupabase().rpc('request_courier', {
@@ -149,7 +171,8 @@ export default function Request() {
       p_order_value: value,
       p_customer_name: form.customerName.trim(),
       p_note: form.note.trim(),
-      ...(door ? { p_dropoff_lat: door.lat, p_dropoff_lng: door.lng } : {}),
+      ...(point ? { p_dropoff_lat: point.lat, p_dropoff_lng: point.lng } : {}),
+      ...(words?.rough ? { p_dropoff_rough: true } : {}),
     });
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
@@ -177,7 +200,12 @@ export default function Request() {
       pinFound={form.location.trim() ? !!parseLatLng(form.location) : null}
       shop={shop ?? null}
       pin={pin}
-      onPick={setPin}
+      guess={guess}
+      notFound={!pin && !located && !asked && places.length > 0 && settled === form.address && form.address.trim().length >= 8}
+      onPick={(p) => {
+        setPin(p);
+        if (!p) setRefused(spot(located));
+      }}
       look={look}
       receipt={receipt.ready ? <ReceiptReader {...receipt} address={form.address} onUse={takeAddress} /> : null}
       suggestions={<CustomerSuggestions matches={matches} onPick={(c) => fill(c, true, toLocalEgyptPhone(c.phone))} />}

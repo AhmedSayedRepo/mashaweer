@@ -39,13 +39,16 @@ const bare = (w: string) => (w.length > 4 && w.startsWith('ال') ? w.slice(2) :
 /** Numbers and block letters must be the same; other words match from their start, with or without "ال". */
 const fits = (word: string, typed: string) => (/^\d+$/.test(typed) || typed.length === 1 ? word === typed : bare(word).startsWith(bare(typed)) || word.startsWith(typed));
 
-type Indexed = Place & { nameWords: string[]; words: string[] };
+/** A door of a block, as in Hadayek El Ahram: 172 ج. */
+type BlockDoor = { number: number; block: string };
+type Indexed = Place & { nameWords: string[]; words: string[]; door: BlockDoor | null };
 export type PlaceIndex = Indexed[];
 
 export function indexPlaces(places: Place[]): PlaceIndex {
   return places.map((p) => {
     const nameWords = addressWords(p.name);
-    return { ...p, nameWords, words: p.address ? [...nameWords, ...addressWords(p.address)] : nameWords };
+    const rest = p.address ? addressWords(p.address) : [];
+    return { ...p, nameWords, words: [...nameWords, ...rest], door: p.kind === 'place' ? blockDoor(rest) : null };
   });
 }
 
@@ -75,6 +78,77 @@ export function suggestPlaces(index: PlaceIndex, text: string, near: { lat: numb
   }
   found.sort((a, b) => a.rank - b.rank || a.meters - b.meters);
   return found.slice(0, limit).map(({ place: { name, address, kind, lat, lng }, meters }) => ({ name, address, kind, lat, lng, meters }));
+}
+
+/** Where an address is, as far as its words tell. `rough`: somewhere on that street, or beside that door, for a person to correct. */
+export type Located = { lat: number; lng: number; name: string; rough: boolean };
+
+/** "172 ج" or "ج 172". The "3 ش" of a street is not one: addressWords made it a word. */
+function blockDoor(words: string[]): BlockDoor | null {
+  for (let i = 0; i + 1 < words.length; i++) {
+    const [number, block] = /^\d/.test(words[i]!) ? [words[i]!, words[i + 1]!] : [words[i + 1]!, words[i]!];
+    // "الدور 3 ب" is inside a building.
+    if (/^\d{1,4}$/.test(number) && /^\p{L}$/u.test(block) && !INSIDE.has(words[i - 1] ?? '')) return { number: Number(number), block };
+  }
+  return null;
+}
+
+/** Where most of the places are, when more than half of them are around one spot. */
+function commonSpot(found: Place[]): Place | null {
+  let best: Place | null = null;
+  let most = found.length / 2;
+  for (const p of found) {
+    const around = found.filter((q) => distanceMeters(p, q) < 300).length;
+    if (around > most) [best, most] = [p, around];
+  }
+  return best;
+}
+
+/**
+ * The point of a whole address: a door the shop delivered to, a door near one that a place in the
+ * list has, or its street. Whole names only, since nobody chose it from a list. Null when it names nothing we know.
+ */
+export function locateAddress(index: PlaceIndex, address: string, near: { lat: number; lng: number }): Located | null {
+  const words = addressWords(address);
+  if (!words.length) return null;
+  const whole = words.join(' ');
+  const saved = index.find((p) => p.kind === 'saved' && p.words.join(' ') === whole);
+  if (saved) return { lat: saved.lat, lng: saved.lng, name: '', rough: false };
+
+  const at = (p: Place, name: string): Located => ({ lat: p.lat, lng: p.lng, name, rough: true });
+  // The doors of a block follow each other: ten doors away is usually still around the corner.
+  const door = blockDoor(words);
+  const doors = door ? index.filter((p) => p.door?.block === door.block && Math.abs(p.door.number - door.number) <= 10 && distanceMeters(near, p) < 5000) : [];
+  doors.sort((a, b) => Math.abs(a.door!.number - door!.number) - Math.abs(b.door!.number - door!.number));
+  const beside = commonSpot(doors);
+  if (beside) return at(beside, `${door!.number} ${door!.block}`);
+
+  for (const part of address.split(/[،,\n–]| - /)) {
+    const typed = addressWords(part);
+    // "12 جاردينيا": with no "شارع" the name has to come first, and be a word.
+    const named = typed.indexOf('شارع');
+    const street = named >= 0 ? named : typed.findIndex((w) => !/^\d+$/.test(w)) - 1;
+    // "228 شارع احمد عرابي خلف البنك": as many words of the name as the list knows.
+    for (let n = Math.min(5, typed.length - street - 1); n > 0; n--) {
+      const name = typed.slice(street + 1, street + 1 + n).map(bare).join(' ');
+      if (named < 0 && !/^\p{L}{4}/u.test(name)) continue;
+      const same = index.filter((p) => p.kind === 'street' && p.nameWords.filter((w) => w !== 'شارع').map(bare).join(' ') === name);
+      if (!same.length) continue;
+      const nearest = same.reduce((a, b) => (distanceMeters(near, a) <= distanceMeters(near, b) ? a : b));
+      // A place on this street that has the same number is nearer to the door than its middle.
+      const number = typed.slice(0, named >= 0 ? street : street + 1).filter((w) => /^\d+$/.test(w)).at(-1) ?? '';
+      const numbered = number && commonSpot(index.filter((p) => p.kind === 'place' && distanceMeters(p, nearest) < 2000 && onStreet(p, number, name)));
+      return numbered ? at(numbered, `${number} ${nearest.name}`) : at(nearest, nearest.name);
+    }
+  }
+  return null;
+}
+
+/** "77 ش الملك فيصل" is number 77 of "ملك فيصل". */
+function onStreet(p: Place, number: string, name: string): boolean {
+  const words = addressWords(p.address);
+  const street = words.indexOf('شارع');
+  return street > 0 && words[street - 1] === number && words.slice(street + 1).map(bare).join(' ').startsWith(name);
 }
 
 /** The nearest street or place to a point, or null when none is close enough to say where it is. */

@@ -819,6 +819,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -844,6 +845,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough?: boolean;
           id?: string;
           note?: string;
           offer_tried?: string[];
@@ -868,6 +870,7 @@ export type Database = {
           delivery_fee_egp?: number;
           dropoff_address?: string;
           dropoff_location?: unknown;
+          dropoff_rough?: boolean;
           id?: string;
           note?: string;
           offer_tried?: string[];
@@ -1502,6 +1505,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1564,6 +1568,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1597,6 +1602,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1710,6 +1716,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1854,6 +1861,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1893,6 +1901,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -2012,6 +2021,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];
@@ -2367,6 +2377,7 @@ export type Database = {
           p_dropoff_address: string;
           p_dropoff_lat?: number;
           p_dropoff_lng?: number;
+          p_dropoff_rough?: boolean;
           p_note?: string;
           p_order_value?: number;
         };
@@ -2378,6 +2389,7 @@ export type Database = {
           delivery_fee_egp: number;
           dropoff_address: string;
           dropoff_location: unknown;
+          dropoff_rough: boolean;
           id: string;
           note: string;
           offer_tried: string[];

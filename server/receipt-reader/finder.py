@@ -1,7 +1,8 @@
-"""Finds the part of a receipt that is about its customer.
+"""Finds the parts of a receipt that an order needs: its customer, and what they pay.
 
 PaddleOCR reads a whole photo in a second or two. It loses numbers inside Arabic text, so its words
-are only used to see where the address is; the slower model then reads that part and nothing else.
+are only used to see where the address and the total are; the slower model then reads those parts and
+nothing else.
 """
 
 import re
@@ -13,6 +14,17 @@ SIDE = 1600  # The photo is looked at no larger than this.
 # As in packages/shared/src/receipt-text.ts, but anywhere in the line and with room for a misread letter.
 ADDRESS = re.compile(r'عنوان|address|deliver to', re.I)
 CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
+# A shop prints its own address too. These say whose an address is, and where the shop's own lines end.
+THEIRS = re.compile(r'العميل|الاسم|المستلم|\bname\b|customer|guest', re.I)
+THEIR_ADDRESS = re.compile(r'عنوان (?:العميل|التوصيل)|(?:delivery|customer) address|deliver to', re.I)
+SHOP_ADDRESS = re.compile(r'عنواننا|عنوان (?:ال)?(?:فرع|محل|شركة|صيدلية|مطعم)|(?:shop|store|branch) address', re.I)
+BILL = re.compile(r'فاتورة|فاتوره|بون|تاريخ|كاشير|اوردر|أوردر|رقم الطلب|invoice|receipt|order|check|\bdate\b|cashier', re.I)
+TOTAL = re.compile(r'جمالي|جمالى|الصاف[يى]|المطلوب|المستحق|\btotal\b|\bnet\b|amount due', re.I)
+NOT_TOTAL = re.compile(
+    r'sub ?total|جمال[يى] (?:الخصم|الضريب|قبل)|\bdisc|itens|\bitems|\bsold\b|www|عدد|الصنف|الكمية|الكميه|السعر|سعر|البيان'
+    r'|\bqty\b|\bprice\b|\bitem\b|description|(?:total|without) (?:tax|vat)', re.I)
+# After the discount and the taxes comes what is really paid.
+FINAL = (re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I), re.compile(r'الصاف[يى]'))
 MORE = re.compile(
     r'شارع|منطقة|منطقه|الحي|دور|طابق|شقة|شقه|عمارة|عماره|مبنى|مبني|برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|اعلى|علامة|علامه'
     r'|street|area|location|building|floor|flat|apartment|landmark', re.I)
@@ -52,22 +64,63 @@ def rows(boxes, texts):
     return lines
 
 
+def owner(texts, at):
+    """How sure it is that the address in this line is the customer's. Under 0 it is the shop's."""
+    if SHOP_ADDRESS.search(texts[at]):
+        return -5
+    sure = 5 if THEIR_ADDRESS.search(texts[at]) else 0
+    if any(THEIRS.search(t) for t in texts[max(0, at - 5):at + 1]):
+        sure += 2
+    else:
+        theirs = next((i for i in range(at + 1, min(len(texts), at + 4)) if THEIRS.search(texts[i])), None)
+        if theirs:
+            sure += -2 if any(BILL.search(t) for t in texts[at + 1:theirs]) else 1
+    # The shop's name and address come before the number and the date of the receipt, or at the very end.
+    if any(BILL.search(t) for t in texts[:at]):
+        sure += 1
+    elif any(BILL.search(t) for t in texts[at + 1:]):
+        sure -= 1
+    if any(TOTAL.search(t) and not NOT_TOTAL.search(t) for t in texts[:at]):
+        sure -= 1
+    return sure
+
+
 def customer(lines):
-    """The first and the last line about the customer, or None when no line says "address"."""
-    at = next((i for i, r in enumerate(lines) if ADDRESS.search(r[5])), None)
-    if at is None:
-        return None
-    first = next((i for i in range(max(0, at - 5), at) if CUSTOMER.search(lines[i][5])), at)
+    """The first and the last line about the customer, or None when no line has their address."""
+    texts = [r[5] for r in lines]
+    sure = {i: owner(texts, i) for i, t in enumerate(texts) if ADDRESS.search(t)}
+    at = max(sure, key=lambda i: (sure[i], -i), default=None)
+    if at is None or sure[at] < 0:
+        # Their own label was misread, or there is none: what follows the name, if it looks like an address.
+        return next(((i, min(i + 4, len(lines) - 1)) for i, t in enumerate(texts)
+                     if THEIRS.search(t) and any(MORE.search(u) for u in texts[i + 1:i + 5])), None)
+    first = next((i for i in range(max(0, at - 5), at) if CUSTOMER.search(texts[i])), at)
     # The line after the label always: the address may be written under it, or be too long for one line.
     last = min(at + 1, len(lines) - 1)
-    while last + 1 < min(len(lines), at + 7) and MORE.search(lines[last + 1][5]):
+    while last + 1 < min(len(lines), at + 7) and MORE.search(texts[last + 1]):
         last += 1
-    last = max([last, *(i for i in range(at + 1, min(len(lines), at + 6)) if CUSTOMER.search(lines[i][5]))])
+    last = max([last, *(i for i in range(at + 1, min(len(lines), at + 6)) if CUSTOMER.search(texts[i]))])
     return first, last
 
 
+def total(lines):
+    """The first and the last line that say what the customer pays, or None."""
+    best = None
+    for i, r in enumerate(lines):
+        final = next((len(FINAL) - n for n, words in enumerate(FINAL) if words.search(r[5])), 0)
+        if not final and (not TOTAL.search(r[5]) or NOT_TOTAL.search(r[5])):
+            continue
+        if best is None or final >= best[0]:
+            best = final, i
+    if best is None:
+        return None
+    i = best[1]
+    # The number may be a line of its own, under the word.
+    return i, i if re.search(r'\d', lines[i][5]) else min(i + 1, len(lines) - 1)
+
+
 def find(image):
-    """(box to cut out, height of its letters) in the pixels of the photo, or None."""
+    """(boxes to cut out from top to bottom, height of the letters) in the pixels of the photo, or None."""
     small = image.copy()
     small.thumbnail((SIDE, SIDE))
     seen = engine()(np.asarray(small)[:, :, ::-1])
@@ -77,14 +130,25 @@ def find(image):
     part = customer(lines)
     if part is None:
         return None
-    first, last = part
+    # Without its word the total is still near the end, where the finder may have missed whole lines.
+    pays = total(lines) or (max(part[1], len(lines) - 6), len(lines) - 1)
+    missed = 0 if total(lines) else 2
+    parts = sorted([part, pays])
     k = image.width / small.width
-    kept = lines[first:last + 1]
-    letters = float(np.median([r[4] for r in kept]))
-    # A line of room (the model reads tight cuts worse), and the full width of the text: a word the
-    # finder missed must not be cut.
-    box = (
-        min(r[2] for r in lines) - letters, min(r[0] for r in kept) - letters,
-        max(r[3] for r in lines) + letters, max(r[1] for r in kept) + letters,
-    )
-    return tuple(round(v * k) for v in (max(0, box[0]), max(0, box[1]), min(small.width, box[2]), min(small.height, box[3]))), letters * k
+    letters = float(np.median([r[4] for r in lines[part[0]:part[1] + 1]]))
+    # The full width of the text: a word the finder missed must not be cut.
+    left, right = min(r[2] for r in lines) - letters, max(r[3] for r in lines) + letters
+    boxes = []
+    for a, b in parts:
+        # A line of room (the model reads tight cuts worse).
+        top, bottom = min(r[0] for r in lines[a:b + 1]) - letters, max(r[1] for r in lines[a:b + 1]) + letters
+        if (a, b) == pays:
+            bottom += missed * letters * 1.5
+        if boxes and top <= boxes[-1][1]:
+            boxes[-1][1] = max(boxes[-1][1], bottom)
+        else:
+            boxes.append([top, bottom])
+    return [
+        tuple(round(v * k) for v in (max(0, left), max(0, top), min(small.width, right), min(small.height, bottom)))
+        for top, bottom in boxes
+    ], letters * k

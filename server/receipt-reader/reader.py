@@ -1,7 +1,7 @@
 """Reads the receipts that shops photograph.
 
-Asks the database for the next photo, finds the customer's part of it, has the model on this machine
-read that, and brings the text back. It only makes outgoing requests, and keeps nothing: a photo lives in memory while it is read.
+Asks the database for the next photo, finds the customer and the total on it, has the model on this machine
+read those, and brings the text back. It only makes outgoing requests, and keeps nothing: a photo lives in memory while it is read.
 """
 
 import base64
@@ -23,7 +23,7 @@ KEY = os.environ['READER_KEY']
 MODEL = os.environ.get('MODEL_URL', 'http://model:8080') + '/v1/chat/completions'
 # The most the model sees. More is slower: a whole photo of 0.8 megapixels took 69 seconds on the server.
 PIXELS = int(os.environ.get('PIXELS', 768 * 1024))
-LINE = 64  # The same for one line of text, when the customer's part was found.
+LINE = 64  # The same for one line of text, when the parts to read were found.
 PROMPT = 'Convert this document to Markdown: headings, paragraphs, lists and tables in reading order. Include only the diacritics visible in the image.'
 
 Image.MAX_IMAGE_PIXELS = 60_000_000
@@ -40,8 +40,20 @@ def rpc(name, **args):
     return post(API + name, {'p_key': KEY, **args}, {'apikey': ANON})
 
 
+def together(parts):
+    """One picture of the parts, one under the other."""
+    if len(parts) == 1:
+        return parts[0]
+    im = Image.new('RGB', (parts[0].width, sum(p.height for p in parts)))
+    top = 0
+    for p in parts:
+        im.paste(p, (0, top))
+        top += p.height
+    return im
+
+
 def prepare(photo):
-    """Upright (phones note the turn beside the picture), the customer's part, as large as the model reads well."""
+    """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
     try:
         found = finder.find(im)
@@ -50,8 +62,8 @@ def prepare(photo):
         found = None
     scale = 1.0  # Never larger than it is: enlarged letters are slower to read, and read worse.
     if found:
-        box, line = found
-        im = im.crop(box)
+        boxes, line = found
+        im = together([im.crop(box) for box in boxes])
         scale = min(scale, LINE / line)
     scale = min(scale, (PIXELS / (im.width * im.height)) ** 0.5)
     im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
