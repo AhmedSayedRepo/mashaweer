@@ -6,15 +6,18 @@ import { courierKind, KIND_COLOR, ORDER_PIN, type MapFocus } from './mapModel';
 type Props = {
   couriers: MapCourier[];
   orders: MapOrder[];
-  focus: MapFocus;
+  focus?: MapFocus;
   now: number;
-  onCourier: (id: string) => void;
-  onOrder: (id: string) => void;
+  onCourier?: (id: string) => void;
+  onOrder?: (id: string) => void;
   legend?: ReactNode;
+  height?: number;
+  label?: string;
+  testID?: string;
 };
 
 /** Couriers and moving orders, drawn as on the dashboard's map. A name opens its page. */
-export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, legend }: Props) {
+export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, legend, height = 420, label = 'خريطة الطيارين والأوردرات', testID = 'live-map' }: Props) {
   const placed = couriers.filter((c) => c.lat != null && c.lng != null);
   const byId = new Map(placed.map((c) => [c.courier_id, { lat: c.lat!, lng: c.lng! }]));
   const marks: MapMark[] = [];
@@ -51,9 +54,9 @@ export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, lege
   }
   return (
     <StreetMap
-      testID="live-map"
-      label="خريطة الطيارين والأوردرات"
-      height={420}
+      testID={testID}
+      label={label}
+      height={height}
       marks={marks}
       lines={lines}
       // Fit again only when what is on the map changes, not on every position update.
@@ -61,8 +64,8 @@ export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, lege
       focus={focus}
       onMark={(mark) => {
         const [kind, id] = mark.split(':') as [string, string];
-        if (kind === 'courier') onCourier(id);
-        else onOrder(id);
+        if (kind === 'courier') onCourier?.(id);
+        else onOrder?.(id);
       }}
       legend={legend}
     />

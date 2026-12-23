@@ -9,7 +9,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { cairoToday, formatEgp, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
+import { cairoToday, formatEgp, isSilentCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
@@ -51,6 +51,10 @@ export default async function Dashboard() {
   const now = Date.now();
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
   const lost = net.orders.filter((o) => hasLostCourier(o, now));
+  // Those with an order are already in `lost`.
+  const silent = couriers.filter(
+    (c) => isSilentCourier(c, c.courier_locations?.updated_at, now) && !lost.some((o) => o.courier_id === c.id),
+  );
   const openOrders = net.orders.filter(
     (o) => o.status === 'requested' || o.status === 'accepted' || o.status === 'picked_up',
   ).length;
@@ -73,7 +77,7 @@ export default async function Dashboard() {
   const feesToday = deliveredToday.reduce((sum, o) => sum + Number(o.delivery_fee_egp), 0);
   const latest = net.orders.slice(0, 6);
   const joinCount = pendingShops.length + pendingCouriers.length;
-  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + unregistered.length + net.signups.length + net.logins.length;
+  const todo = joinCount + subsDue.length + unpaid.length + stale.length + lost.length + silent.length + unregistered.length + net.signups.length + net.logins.length;
   const nothingToDo = todo === 0;
 
   return (
@@ -162,6 +166,31 @@ export default async function Dashboard() {
                   <ul className="items">
                     {stale.map((o) => (
                       <OrderItem key={o.id} order={o} now={now} assign={assign} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+
+              {silent.length > 0 && (
+                <section className="panel" aria-labelledby="silent-h">
+                  <h2 id="silent-h">
+                    طيارين في الوردية ومكانهم مش واصل <span className="count">{silent.length}</span>
+                  </h2>
+                  <p className="muted">ممكن النت أو الموبايل فاصل، أو إذن الموقع مقفول. كلّمه يفتح التطبيق.</p>
+                  <ul className="items">
+                    {silent.map((c) => (
+                      <li key={c.id} className="item">
+                        <div className="item-main">
+                          <Link href={`/couriers/${c.id}`}>
+                            <strong>{c.profiles?.full_name || 'من غير اسم'}</strong>
+                          </Link>
+                          <Badge tone="bad">مكانه مش واصل</Badge>
+                        </div>
+                        <div className="item-meta">
+                          <Phone value={c.profiles?.phone} />
+                          <span>{c.courier_locations ? `آخر مكان وصل ${minutesAgoAr(c.courier_locations.updated_at, now)}` : 'مكانه ما وصلش خالص'}</span>
+                        </div>
+                      </li>
                     ))}
                   </ul>
                 </section>

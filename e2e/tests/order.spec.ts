@@ -351,6 +351,47 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await customer.close();
 });
 
+test('the admin sees a courier on shift without an order, and hears when the position stops', async ({ browser }) => {
+  await admin.goto(`${ADMIN}/couriers`);
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  await expect(admin.getByRole('link', { name: 'شوفه على الخريطة' })).toBeVisible();
+  await expect(admin.getByText('مكانه مش واصل')).toHaveCount(0);
+  await shot(admin, 'courier-place');
+  await admin.getByRole('link', { name: 'شوفه على الخريطة' }).click();
+  await expect(admin).toHaveURL(/\/map\?courier=/);
+  await expect(admin.locator('.pin-courier.pin-free')).toBeInViewport();
+  await shot(admin, 'map-courier');
+
+  // The phone goes silent for ten minutes.
+  await courier.context().setOffline(true);
+  const [{ id }] = await asServer('/rest/v1/profiles?full_name=eq.محمود الطيار&select=id');
+  await asServer(`/rest/v1/courier_locations?courier_id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ updated_at: new Date(Date.now() - 600_000).toISOString() }) });
+  await admin.goto(ADMIN);
+  const silent = admin.getByRole('region', { name: /مكانهم مش واصل/ });
+  await expect(silent).toContainText('محمود الطيار');
+  await expect(silent).toContainText('آخر مكان وصل من 10 دقايق');
+  await shot(admin, 'silent-courier');
+
+  const context = await browser.newContext({ ...phone, locale: 'ar-EG', timezoneId: 'Africa/Cairo' });
+  await drawStreets(context);
+  const app = await context.newPage();
+  await app.goto(ADMIN_APP);
+  await app.getByTestId('email-input').fill('admin@example.test');
+  await app.getByTestId('password-input').fill(password);
+  await app.getByTestId('sign-in').click();
+  await app.getByTestId('silent-courier').click();
+  await expect(app.getByText('في الوردية ومكانه مش واصل. كلّمه يفتح التطبيق.')).toBeVisible();
+  await expect(app.getByTestId('courier-place').frameLocator('iframe').getByText('محمود')).toBeVisible();
+  await shot(app, 'admin-app-courier-place');
+  await context.close();
+
+  await courier.context().setOffline(false);
+  await asServer(`/rest/v1/courier_locations?courier_id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ updated_at: new Date().toISOString() }) });
+  await admin.goto(ADMIN);
+  await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
+  await expect(silent).toHaveCount(0);
+});
+
 test('the shop sees the month, rates the courier and complains, and the admin answers', async () => {
   await shop.getByRole('tab', { name: /الأوردرات/ }).click();
   await expect(shop.getByTestId(/^month-/)).toContainText('30');

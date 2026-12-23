@@ -20,7 +20,7 @@ export async function loadNetwork() {
     supabase
       .from('couriers')
       .select(
-        'id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)',
+        'id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)',
       )
       .order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -131,7 +131,7 @@ export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
 /** One courier with signed links to their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const supabase = getSupabase();
-  const [courier, passes, orders, averages, customerRatings] = await Promise.all([
+  const [courier, passes, orders, averages, customerRatings, places] = await Promise.all([
     supabase
       .from('couriers')
       .select(
@@ -158,8 +158,10 @@ export async function loadCourier(id: string) {
       .eq('courier_id', id)
       .order('created_at', { ascending: false })
       .limit(10),
+    supabase.rpc('admin_map_couriers').eq('courier_id', id),
   ]);
-  if (courier.error ?? passes.error ?? orders.error) throw courier.error ?? passes.error ?? orders.error;
+  const error = courier.error ?? passes.error ?? orders.error ?? places.error;
+  if (error) throw error;
   const c = courier.data;
   const sign = async (path: string | null | undefined) => {
     if (!path) return null;
@@ -177,6 +179,8 @@ export async function loadCourier(id: string) {
     // The rest of the page works without the ratings, so their failure is said in their own place.
     rating: averages.error ? null : (averages.data.find((r) => r.courier_id === id) ?? { average: null, ratings: 0 }),
     customerRatings: customerRatings.data ?? [],
+    /** As on the live map: approved couriers only. */
+    place: places.data?.[0] ?? null,
   };
 }
 export type CourierDetail = Awaited<ReturnType<typeof loadCourier>>;
