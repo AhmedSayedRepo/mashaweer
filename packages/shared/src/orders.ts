@@ -1,4 +1,5 @@
 import type { Enums } from './database.types';
+import { durationAr } from './eta';
 
 export type OrderStatus = Enums<'order_status'>;
 
@@ -49,12 +50,7 @@ export function formatEgp(value: number | string | null | undefined): string {
 export function minutesAgoAr(iso: string, now: number = Date.now()): string {
   const mins = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
   if (mins < 1) return 'دلوقتي';
-  const part = (n: number) => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${n} دقايق` : `${n} دقيقة`);
-  if (mins < 60) return `من ${part(mins)}`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  const hours = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
-  return m ? `من ${hours} و ${part(m)}` : `من ${hours}`;
+  return `من ${durationAr(mins)}`;
 }
 
 /**

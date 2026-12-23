@@ -1,6 +1,7 @@
 import { Action, Actions, Body, Icon, Screen, StatusNote, Title, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
+import { etaLines } from '../lib/eta';
 import type { TrackedOrder } from '../lib/track';
 import { TrackMap, useTrail } from './maps';
 
@@ -48,6 +49,12 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
       <View style={{ gap: space[1] }}>
         <Title>{ORDER_STATUS_AR[order.status]}</Title>
         <Body muted>{LINE[order.status]}</Body>
+        {etaLines(order).map((line) => (
+          <Text key={line} style={styles.eta}>
+            {line}
+          </Text>
+        ))}
+        {order.eta ? <Text style={styles.meta}>{order.eta.traffic ? 'وقت تقريبي حسب الطريق والزحمة.' : 'وقت تقريبي، وبيتغيّر مع حركة الطيار.'}</Text> : null}
       </View>
 
       <TrackMap
@@ -93,6 +100,7 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
 }
 
 const styles = StyleSheet.create({
+  eta: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.sign },
   courier: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space[4], gap: space[3] },
   courierHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.sign, alignItems: 'center', justifyContent: 'center' },

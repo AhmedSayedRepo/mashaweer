@@ -372,6 +372,55 @@ export type Database = {
           },
         ];
       };
+      eta_samples: {
+        Row: {
+          actual_s: number;
+          created_at: string;
+          hour: number;
+          leg: string;
+          order_id: string;
+          predicted_s: number;
+          shop_id: string;
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          actual_s: number;
+          created_at?: string;
+          hour: number;
+          leg: string;
+          order_id: string;
+          predicted_s: number;
+          shop_id: string;
+          source: string;
+        };
+        Update: {
+          actual_s?: number;
+          created_at?: string;
+          hour?: number;
+          leg?: string;
+          order_id?: string;
+          predicted_s?: number;
+          shop_id?: string;
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'eta_samples_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'eta_samples_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       location_pings: {
         Row: {
           courier_id: string;
@@ -572,6 +621,57 @@ export type Database = {
             foreignKeyName: 'order_events_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_routes: {
+        Row: {
+          answered_at: string | null;
+          asked_at: string;
+          claimed_at: string | null;
+          first_at: string | null;
+          first_s: number | null;
+          first_source: string | null;
+          order_id: string;
+          source: string | null;
+          status: Database['public']['Enums']['order_status'];
+          to_customer_s: number | null;
+          to_shop_s: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          answered_at?: string | null;
+          asked_at?: string;
+          claimed_at?: string | null;
+          first_at?: string | null;
+          first_s?: number | null;
+          first_source?: string | null;
+          order_id: string;
+          source?: string | null;
+          status: Database['public']['Enums']['order_status'];
+          to_customer_s?: number | null;
+          to_shop_s?: number | null;
+        };
+        Update: {
+          answered_at?: string | null;
+          asked_at?: string;
+          claimed_at?: string | null;
+          first_at?: string | null;
+          first_s?: number | null;
+          first_source?: string | null;
+          order_id?: string;
+          source?: string | null;
+          status?: Database['public']['Enums']['order_status'];
+          to_customer_s?: number | null;
+          to_shop_s?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_routes_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
             referencedRelation: 'orders';
             referencedColumns: ['id'];
           },
@@ -823,6 +923,28 @@ export type Database = {
             referencedColumns: ['id'];
           },
         ];
+      };
+      route_usage: {
+        Row: {
+          day: string;
+          last_road_at: string;
+          only_row: boolean;
+          traffic_calls: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          day?: string;
+          last_road_at?: string;
+          only_row?: boolean;
+          traffic_calls?: number;
+        };
+        Update: {
+          day?: string;
+          last_road_at?: string;
+          only_row?: boolean;
+          traffic_calls?: number;
+        };
+        Relationships: [];
       };
       shop_customers: {
         Row: {
@@ -1524,6 +1646,20 @@ export type Database = {
       };
       carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
       change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
+      claim_order_route: {
+        Args: { p_order: string };
+        Returns: {
+          customer_lat: number;
+          customer_lng: number;
+          from_lat: number;
+          from_lng: number;
+          road_ok: boolean;
+          shop_lat: number;
+          shop_lng: number;
+          status: Database['public']['Enums']['order_status'];
+          traffic_ok: boolean;
+        }[];
+      };
       courier_board: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1594,6 +1730,8 @@ export type Database = {
       delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
       deliver_order: { Args: { p_code: string; p_order: string }; Returns: string };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
+      eta_handover_s: { Args: { p_shop: string }; Returns: number };
+      eta_pace: { Args: { p_source: string }; Returns: number };
       finish_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
       i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
@@ -1685,7 +1823,18 @@ export type Database = {
         }[];
       };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
+      order_eta: {
+        Args: { p_order: string };
+        Returns: {
+          arrive_from: string;
+          arrive_to: string;
+          pickup_from: string;
+          pickup_to: string;
+          traffic: boolean;
+        }[];
+      };
       order_has_no_pin: { Args: { p_order: string }; Returns: boolean };
+      order_has_pin: { Args: { p_order: string }; Returns: boolean };
       order_reaches: {
         Args: { p_courier: unknown; p_requested_at: string; p_seen_at: string; p_shop: unknown };
         Returns: boolean;
@@ -1701,6 +1850,14 @@ export type Database = {
           shop_lat: number;
           shop_lng: number;
           shop_name: string;
+        }[];
+      };
+      public_order_eta: {
+        Args: { p_token: string };
+        Returns: {
+          arrive_from: string;
+          arrive_to: string;
+          traffic: boolean;
         }[];
       };
       public_order_track: {
@@ -1894,12 +2051,23 @@ export type Database = {
           token: string;
         }[];
       };
+      request_order_route: { Args: { p_order: string }; Returns: undefined };
       request_signup: {
         Args: { p_area?: string; p_name: string; p_phone: string; p_role: string; p_website?: string };
         Returns: undefined;
       };
       safe_timestamptz: { Args: { p: string }; Returns: string };
       save_my_locations: { Args: { p_points: Json }; Returns: number };
+      save_order_route: {
+        Args: {
+          p_order: string;
+          p_source: string;
+          p_status: Database['public']['Enums']['order_status'];
+          p_to_customer_s: number;
+          p_to_shop_s: number;
+        };
+        Returns: undefined;
+      };
       save_shop_customer: {
         Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };
         Returns: undefined;
@@ -1986,6 +2154,17 @@ export type Database = {
           delivered: number;
           fees_egp: number;
           month: string;
+        }[];
+      };
+      shop_order_etas: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          arrive_from: string;
+          arrive_to: string;
+          order_id: string;
+          pickup_from: string;
+          pickup_to: string;
+          traffic: boolean;
         }[];
       };
       shop_order_map: {

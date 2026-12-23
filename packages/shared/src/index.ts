@@ -4,6 +4,7 @@ export * from './subscription';
 export type { Database, Json, Tables, Enums } from './database.types';
 export * from './tokens';
 export * from './orders';
+export * from './eta';
 export * from './history';
 export * from './customers';
 export * from './report';
