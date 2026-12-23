@@ -224,6 +224,10 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await expect(shop.getByTestId('map-full')).toHaveCount(0);
   await expect(shop.getByTestId('dropoff-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
   await shot(shop, 'shop-request');
+  // No amount, no order. Zero says that the customer paid already.
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByText('اكتب قيمة الأوردر بالأرقام')).toBeVisible();
+  await shop.getByTestId('order-value-input').fill('٠');
   await shop.getByTestId('request-submit').click();
 
   const accept = courier.getByTestId(/^accept-/);
@@ -468,6 +472,7 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await employee.getByTestId('customer-phone-input').fill('01234567891');
   await employee.getByTestId('address-input').fill('شارع 20، عمارة 1');
   await employee.getByTestId('fee-input').fill('35');
+  await employee.getByTestId('order-value-input').fill('0');
   await employee.getByTestId('request-submit').click();
   await expect(shop.getByText('شغال معاك')).toBeVisible();
   await shot(shop, 'shop-team');
@@ -535,8 +540,23 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await shop.getByTestId('place-0').click();
   await expect(shop.getByTestId('address-input')).toHaveValue('شارع جاردينيا، ');
   await expect(shop.getByTestId('place-suggestions')).toHaveCount(0);
-  await expect(map.locator('.mk')).toHaveCount(1);
   await shop.getByTestId('address-input').pressSequentially('عمارة 7');
+  // The words put a pin on the street. Taken off, it stays off until the address is another one.
+  await expect(shop.getByTestId('pin-guess')).toContainText('شارع جاردينيا');
+  await expect(map.locator('.mk')).toHaveCount(2);
+  await shop.getByTestId('pin-guess').scrollIntoViewIfNeeded();
+  await shot(shop, 'address-guess');
+  await shop.getByTestId('pin-remove').click();
+  await expect(map.locator('.mk')).toHaveCount(1);
+  await shop.getByTestId('address-input').fill('عمارة لا يعرفها أحد');
+  await expect(shop.getByTestId('pin-not-found')).toBeVisible();
+  await shop.getByTestId('address-input').fill('شارع 9، عمارة 7');
+  await expect(shop.getByTestId('pin-guess')).toContainText('شارع 9');
+  await shop.getByTestId('pin-right').click();
+  await expect(shop.getByTestId('pin-guess')).toHaveCount(0);
+  await expect(map.locator('.mk')).toHaveCount(2);
+  await shop.getByTestId('pin-remove').click();
+  await shop.getByTestId('address-input').fill('شارع جاردينيا، عمارة 7');
 
   const popup = shop.context().waitForEvent('page');
   await shop.getByTestId('ask-location').click();
@@ -548,6 +568,7 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await expect(shop.getByTestId('location-waiting')).toBeVisible();
   await shot(shop, 'address-waiting');
   // The order doesn't wait for the customer.
+  await shop.getByTestId('order-value-input').fill('0');
   await shop.getByTestId('request-submit').click();
   await expect(shop.getByTestId('request-submit')).toHaveCount(0);
   await expect(shop.getByText(/عمارة 7/)).toBeVisible();
@@ -580,6 +601,7 @@ test('the address writes itself: suggestions, a saved customer, and the customer
 
   // While the form is open the pin arrives by itself. This customer's phone refuses to say where it is.
   await shop.getByTestId('customer-phone-input').fill('01234567893');
+  await shop.getByTestId('order-value-input').fill('0');
   await shop.getByTestId('request-submit').click();
   await expect(shop.getByText('أو حط مكان العميل على الخريطة')).toBeVisible();
   const second = shop.context().waitForEvent('page');
@@ -642,12 +664,15 @@ test('a photo of the receipt writes the customer in the order', async ({ browser
     let waiting: { id: string; photo: string }[] = [];
     await expect.poll(async () => (waiting = await asReader('take_receipt', {})).length).toBe(1);
     expect(Buffer.from(waiting[0]!.photo, 'base64').equals(photo)).toBe(true);
-    await asReader('finish_receipt', { p_id: waiting[0]!.id, p_words: '# صيدلية الاختبار\nالعميل: سارة محمود\nموبايل: 01234567894\nالعنوان: 111 شارع جاردينيا\nالدور 5 شقة 2\nبانادول × 2 … 90 جنيه' });
+    await asReader('finish_receipt', { p_id: waiting[0]!.id, p_words: '# صيدلية الاختبار\nالعميل: سارة محمود\nموبايل: 01234567894\nالعنوان: 111 شارع جاردينيا\nالدور 5 شقة 2\nبانادول × 2 … 90 جنيه\nالإجمالي … 150 جنيه' });
   }
   await expect(shop.getByTestId('receipt-found')).toBeVisible({ timeout: 120_000 });
   await expect(shop.getByTestId('address-input')).toHaveValue('111 شارع جاردينيا، الدور 5 شقة 2');
   await expect(shop.getByTestId('customer-phone-input')).toHaveValue('01234567894');
   await expect(shop.getByTestId('customer-name-input')).toHaveValue('سارة محمود');
+  await expect(shop.getByTestId('order-value-input')).toHaveValue('150');
+  await expect(shop.getByTestId('receipt-found')).toContainText('الإجمالي 150 جنيه');
+  await expect(shop.getByTestId('pin-guess')).toContainText('شارع جاردينيا');
   await shot(shop, 'receipt-read');
 
   // What the shop writes itself stays, and the receipt's address is there to take.

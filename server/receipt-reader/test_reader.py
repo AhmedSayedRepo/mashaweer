@@ -40,18 +40,47 @@ class Find(unittest.TestCase):
         with mock.patch.object(finder, 'engine', return_value=lambda _: seen(*lines)):
             return finder.find(Image.new('RGB', size))
 
-    def test_the_customers_lines_only(self):
-        (left, top, right, bottom), height = self.find(*RECEIPT)
+    def test_the_customers_lines(self):
+        [(left, top, right, bottom), _], height = self.find(*RECEIPT)
         self.assertEqual((height, left, right), (20, 80, 420))
         self.assertTrue(160 <= top <= 180, top)  # From the name
         self.assertTrue(320 <= bottom <= 340, bottom)  # to the flat, and not the medicine.
 
     def test_phone_after_the_address(self):
-        (_, _, _, bottom), _ = self.find(*RECEIPT[3:5], line(300, 'تليفون'), line(340, 'بنادول'))
+        [(_, _, _, bottom), _], _ = self.find(*RECEIPT[3:5], line(300, 'تليفون'), line(340, 'بنادول'), *(line(t, 'بنادول') for t in range(380, 700, 40)))
         self.assertTrue(320 <= bottom <= 340, bottom)
 
+    def test_the_total(self):
+        def total(*texts):
+            found = finder.total([[0, 0, 0, 0, 0, t] for t in texts])
+            return found and texts[found[0]:found[1] + 1]
+
+        self.assertEqual(self.find(*RECEIPT)[0][1], (80, 360, 420, 420))
+        self.assertEqual(total('الصنف السعر الإجمالي', 'بنادول 30', 'الإجمالي 30', 'الباقي 0'), ('الإجمالي 30',))
+        self.assertEqual(total('الإجمالي 103', 'المطلوب 93', 'Total items 5'), ('المطلوب 93',))
+        self.assertEqual(total('الصافى', '166.00', 'شكرا'), ('الصافى', '166.00'))
+        self.assertIsNone(total('Sub Total 30', 'عدد الأصناف 3'))
+
+    def test_not_the_shops_address(self):
+        own = line(120, 'العنوان شارع النصر')
+        [(_, top, _, _), _], _ = self.find(RECEIPT[0], own, *RECEIPT[1:])
+        self.assertTrue(160 <= top <= 180, top)
+        [(_, top, _, _), _], _ = self.find(*RECEIPT, line(420, 'العنوان شارع النصر'))
+        self.assertTrue(160 <= top <= 180, top)
+        # Alone: the whole photo is read, and the app decides.
+        self.assertIsNone(self.find(RECEIPT[0], own, RECEIPT[1], RECEIPT[7]))
+
+    def test_their_label_misread(self):
+        boxes, _ = self.find(*RECEIPT[:1], line(120, 'العنوان شارع النصر'), *RECEIPT[1:3], line(220, 'اعنا نا'), *RECEIPT[5:])
+        self.assertTrue(160 <= boxes[0][1] <= 180, boxes)
+        self.assertGreaterEqual(boxes[0][3], 320)
+
+    def test_no_total_reads_to_the_end(self):
+        [(_, _, _, bottom)], _ = self.find(*RECEIPT[:7])
+        self.assertEqual(bottom, 440)  # The last line it saw ends at 360.
+
     def test_large_photo_is_cut_in_its_own_pixels(self):
-        (_, top, _, _), height = self.find(*RECEIPT, size=(3200, 1600))
+        [(_, top, _, _), _], height = self.find(*RECEIPT, size=(3200, 1600))
         self.assertEqual((height, top), (40, 320))
 
     def test_label_beside_its_value_is_one_line(self):
@@ -79,8 +108,15 @@ class Prepare(unittest.TestCase):
 
     def test_found_part_only(self, find):
         for line, size in ((128, (200, 40)), (24, (400, 80))):  # Smaller, but never larger.
-            find.return_value = (0, 0, 400, 80), line
+            find.return_value = [(0, 0, 400, 80)], line
             self.assertEqual(Image.open(io.BytesIO(reader.prepare(photo()))).size, size)
+
+    def test_the_parts_are_one_picture(self, find):
+        find.return_value = [(0, 0, 400, 20), (0, 700, 400, 740)], 64
+        im = Image.open(io.BytesIO(reader.prepare(photo())))
+        self.assertEqual(im.size, (400, 60))
+        self.assertLess(im.getpixel((200, 5))[0], 50)
+        self.assertGreater(im.getpixel((200, 50))[0], 200)
 
     def test_broken_finder_reads_the_whole_photo(self, find):
         find.side_effect = RuntimeError

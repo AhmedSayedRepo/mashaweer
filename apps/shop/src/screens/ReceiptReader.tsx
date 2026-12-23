@@ -1,5 +1,5 @@
 import { Button, ErrorText, StatusNote } from '@mashaweer/mobile';
-import type { ReceiptCustomer } from '@mashaweer/shared';
+import { type ReceiptCustomer, formatEgp } from '@mashaweer/shared';
 
 type Props = {
   busy: boolean;
@@ -12,16 +12,21 @@ type Props = {
   onUse: (address: string) => void;
 };
 
-/** Photographs the receipt, so that the shop doesn't write the customer's address again. */
+/** Photographs the receipt, so that the shop doesn't write the customer and the amount again. */
 export function ReceiptReader({ busy, error, found, start, address, onUse }: Props) {
-  const used = found?.address === address;
+  const used = !!found && (!found.address || found.address === address);
+  const said = found && [
+    found.amount ? `الإجمالي ${formatEgp(found.amount)}.` : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
+    found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
+    used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
+  ];
   return (
     <>
       <Button
         testID="read-receipt"
         variant="secondary"
         icon="camera-outline"
-        title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت واملا العنوان'}
+        title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت واملا العنوان والمبلغ'}
         onPress={start}
         loading={busy}
       />
@@ -34,9 +39,9 @@ export function ReceiptReader({ busy, error, found, start, address, onUse }: Pro
         <StatusNote
           testID="receipt-found"
           tone={used ? 'warning' : 'info'}
-          title={used ? 'كتبنا العنوان من الريسيت. راجعه' : 'المكتوب في الريسيت'}
+          title={used ? 'كتبنا اللي في الريسيت. راجعه' : 'المكتوب في الريسيت'}
         >
-          {used ? 'ممكن رقم أو كلمة تتقري غلط. وبعدها حط الدبوس على باب العميل.' : found.address}
+          {said!.filter(Boolean).join('\n')}
         </StatusNote>
       ) : null}
       {found && !used ? (

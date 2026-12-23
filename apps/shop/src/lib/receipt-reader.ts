@@ -1,5 +1,5 @@
 import { getSupabase, logError, useLoad } from '@mashaweer/mobile';
-import { type ReceiptCustomer, errorMessageAr, readReceipt } from '@mashaweer/shared';
+import { type ReceiptCustomer, type ReceiptShop, errorMessageAr, normalizeEgyptPhone, readReceipt } from '@mashaweer/shared';
 import { useEffect, useRef, useState } from 'react';
 import { getReceiptPhoto } from './receipt-photo';
 
@@ -7,17 +7,25 @@ const EVERY_MS = 2000;
 /** The photos wait in one line, and each takes about half a minute. */
 const GIVE_UP_MS = 4 * 60_000;
 
-const NO_ADDRESS = 'مش لاقيين عنوان العميل في الصورة. صوّر الجزء اللي فيه العنوان من قريب، أو اكتبه بنفسك.';
-const NOT_READ = 'مقدرناش نقرا الصورة. جرّب تاني، أو اكتب العنوان بنفسك.';
+const NOTHING = 'مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.';
+const NOT_READ = 'مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.';
 
 async function loadReady(): Promise<boolean> {
   const { data } = await getSupabase().rpc('receipt_reader_ready');
   return data === true;
 }
 
-/** Photographs a receipt and brings back the customer written on it. */
+/** What the shop's own receipts say about the shop itself. */
+async function loadOwn(): Promise<ReceiptShop | null> {
+  const [{ data: shop }, { data: auth }] = await Promise.all([getSupabase().rpc('my_shop').select('address_text, phone').maybeSingle(), getSupabase().auth.getSession()]);
+  const phones = [shop?.phone, auth.session?.user.phone].map((p) => (p ? normalizeEgyptPhone(p) : null));
+  return { address: shop?.address_text ?? '', phones: phones.filter((p) => p !== null) };
+}
+
+/** Photographs a receipt and brings back the customer written on it, and what they pay. */
 export function useReceiptReader(onRead: (c: ReceiptCustomer) => void) {
   const { data: ready } = useLoad(loadReady);
+  const { data: own } = useLoad(loadOwn);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [found, setFound] = useState<ReceiptCustomer | null>(null);
@@ -68,9 +76,9 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void) {
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
     if (words == null) return setError(NOT_READ);
-    const customer = readReceipt(words);
-    if (!customer.address) setError(NO_ADDRESS);
-    else setFound(customer);
+    const customer = readReceipt(words, own ?? undefined);
+    if (!customer.address && !customer.phone && !customer.amount) return setError(NOTHING);
+    setFound(customer);
     done.current(customer);
   }
 

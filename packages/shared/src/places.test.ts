@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, nearestPlace, placesFromRows, suggestPlaces } from './places';
+import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, locateAddress, nearestPlace, placesFromRows, suggestPlaces } from './places';
 
 const near = { lat: 29.976, lng: 31.085 };
 const P = (name: string, kind: Place['kind'], address = '', dLat = 0): Place => ({ name, address, kind, lat: 29.976 + dLat, lng: 31.085 });
@@ -87,5 +87,44 @@ describe('the list in the shop app', () => {
     const start = performance.now();
     for (let i = 0; i < 20; i++) suggestPlaces(real, 'شارع جاردينيا 172', near);
     expect((performance.now() - start) / 20).toBeLessThan(30);
+  });
+});
+
+describe('locateAddress', () => {
+  const at = (name: string, lat: number, address = '', kind: Place['kind'] = address ? 'place' : 'street'): Place => ({ name, address, kind, lat, lng: 31.085 });
+  const here = indexPlaces([
+    at('شارع أحمد عرابي', 29.99),
+    at('شارع 9', 29.98),
+    at('شارع 9', 29.95),
+    at('شارع 19', 29.98),
+    at('شارع الملك فيصل', 29.985),
+    at('شارع محمد نجيب', 29.985),
+    at('كافيه', 29.981, '77 ش الملك فيصل'),
+    at('صيدلية', 29.971, '170 ج البوابة الأولى'),
+    at('مخبز', 29.9712, '٣٠٠ ح'),
+    at('مكتبة', 29.97, '٣٠٣ ح'),
+    at('مطعم', 29.96, '305 ح'),
+    at('بنك مصر', 29.977, '', 'place'),
+    at('', 29.9751, 'شارع مكه، عمارة 4', 'saved'),
+  ]);
+  const find = (address: string) => locateAddress(here, address, near);
+
+  it('finds the street among the other words, the nearest of its name', () => {
+    expect(find('228 شارع أحمد عرابي خلف بنك مصر، الدور 9')).toMatchObject({ name: 'شارع أحمد عرابي', rough: true });
+    expect(find('عمارة 12 ش ٩')).toMatchObject({ lat: 29.98 });
+    expect(find('12 احمد عرابى')).toMatchObject({ name: 'شارع أحمد عرابي' });
+  });
+  it('goes nearer to the door when a place has the number', () => {
+    expect(find('77 شارع الملك فيصل، الدور 3')).toMatchObject({ lat: 29.981, name: '77 شارع الملك فيصل', rough: true });
+    expect(find('5 شارع الملك فيصل')).toMatchObject({ lat: 29.985 });
+    expect(find('172ج حدائق الأهرام')).toMatchObject({ lat: 29.971, name: '172 ج' });
+    // Two of the three neighbours are together.
+    expect(find('ح ٣٠٢ الدور 2')).toMatchObject({ lat: 29.97 });
+  });
+  it('knows the exact door of an address delivered to before', () => {
+    expect(find('ش مكة عمارة ٤')).toEqual({ lat: 29.9751, lng: 31.085, name: '', rough: false });
+  });
+  it('says nothing when it is not sure', () => {
+    for (const address of ['', 'خلف بنك مصر، الدور 3', 'شارع لا يعرفه أحد', 'شارع أحمد', 'شارع محمد', 'الدور 170 ج', '400 ج']) expect(find(address)).toBeNull();
   });
 });
