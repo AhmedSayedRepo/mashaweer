@@ -50,15 +50,20 @@ describe('trackMessageAr', () => {
   const base = { shop_name: 'صيدلية الهرم', track_token: 'abc', customer_name: 'منى', courier_name: 'محمود علي' };
   it('says the order is out with the courier once picked up', () => {
     expect(trackMessageAr({ ...base, status: 'picked_up' })).toBe(
-      'أهلاً منى، طلبك من صيدلية الهرم خرج مع الطيار محمود وفي الطريق ليك.\nتابع الطلب من هنا: https://mashaweer-landing.vercel.app/t/abc',
+      'أهلاً منى،\nطلبك من *صيدلية الهرم* خرج مع الطيار *محمود* وفي الطريق ليك.\n\nتابع طلبك على الخريطة:\nhttps://mashaweer-landing.vercel.app/t/abc',
     );
   });
   it('works without names', () => {
-    expect(trackMessageAr({ ...base, status: 'requested', customer_name: '', courier_name: null })).toMatch(/^أهلاً بحضرتك، طلبك من صيدلية الهرم بيتجهّز\./);
+    expect(trackMessageAr({ ...base, status: 'requested', customer_name: '', courier_name: null })).toMatch(/^أهلاً بحضرتك،\nطلبك من \*صيدلية الهرم\* بيتجهّز\./);
   });
-  it('gives the customer the delivery code when the order has one', () => {
-    expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: '4071' })).toContain('\nكود التسليم: 4071. قوله للطيار لما تستلم الطلب، مش قبل كده.');
+  it('gives the customer the delivery code on its own line, before the link', () => {
+    const text = trackMessageAr({ ...base, status: 'picked_up', delivery_code: '4071' });
+    expect(text).toContain('\n\nكود التسليم: *4071*\nقوله للطيار لما تستلم الطلب، مش قبل كده.\n\n');
+    expect(text.endsWith('/t/abc')).toBe(true);
     expect(trackMessageAr({ ...base, status: 'picked_up', delivery_code: null })).not.toContain('كود');
+  });
+  it('keeps the bold whole when a shop has a star in its name', () => {
+    expect(trackMessageAr({ ...base, shop_name: 'سوبر * ستار*', status: 'requested' })).toContain('*سوبر  ستار* بيتجهّز');
   });
   it('tells someone signing in their code', () => {
     expect(loginCodeMessageAr('482913')).toContain('كود الدخول لتطبيق مشاوير: 482913\n');

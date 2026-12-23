@@ -79,18 +79,23 @@ export function parseLatLng(input: string): { lat: number; lng: number } | null 
 /** Public page where the end customer follows an order (apps/landing, /t/<token>). */
 export const TRACK_BASE_URL = 'https://mashaweer-landing.vercel.app/t/';
 
-/** The WhatsApp text a shop sends its customer by hand: the words of Mashaweer's automatic template, and the delivery code when there is one. */
+/** WhatsApp bold. A star inside the text itself would end the bold early. */
+const bold = (text: string) => `*${text.replace(/\*/g, '').trim()}*`;
+
+/** The WhatsApp text a shop sends its customer by hand: where the order is, the delivery code on a line of its own when there is one, then the link. */
 export function trackMessageAr(o: { status: string; customer_name?: string | null; shop_name: string; courier_name?: string | null; track_token: string; delivery_code?: string | null }): string {
-  const hello = o.customer_name?.trim() ? `أهلاً ${o.customer_name.trim()}` : 'أهلاً بحضرتك';
-  const courier = o.courier_name?.trim() ? `الطيار ${o.courier_name.trim().split(/\s+/)[0]}` : 'الطيار';
+  const hello = o.customer_name?.trim() ? `أهلاً ${o.customer_name.trim()}،` : 'أهلاً بحضرتك،';
+  const shop = bold(o.shop_name);
+  const courier = o.courier_name?.trim() ? `الطيار ${bold(o.courier_name.trim().split(/\s+/)[0]!)}` : 'الطيار';
   const line =
     o.status === 'picked_up'
-      ? `طلبك من ${o.shop_name} خرج مع ${courier} وفي الطريق ليك.`
+      ? `طلبك من ${shop} خرج مع ${courier} وفي الطريق ليك.`
       : o.status === 'accepted'
-        ? `${courier} رايح ${o.shop_name} يستلم طلبك.`
-        : `طلبك من ${o.shop_name} بيتجهّز.`;
-  const code = o.delivery_code ? `\nكود التسليم: ${o.delivery_code}. قوله للطيار لما تستلم الطلب، مش قبل كده.` : '';
-  return `${hello}، ${line}\nتابع الطلب من هنا: ${TRACK_BASE_URL}${o.track_token}${code}`;
+        ? `${courier} رايح ${shop} يستلم طلبك.`
+        : `طلبك من ${shop} بيتجهّز.`;
+  const code = o.delivery_code ? `كود التسليم: ${bold(o.delivery_code)}\nقوله للطيار لما تستلم الطلب، مش قبل كده.` : null;
+  const link = `تابع طلبك على الخريطة:\n${TRACK_BASE_URL}${o.track_token}`;
+  return [`${hello}\n${line}`, code, link].filter(Boolean).join('\n\n');
 }
 
 /** Public page where the customer sends their own location (apps/landing, /l/<token>). */
