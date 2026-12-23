@@ -16,3 +16,16 @@ export function oneAtATime<T>(ask: () => Promise<T>): Promise<T> {
   last = mine.catch(() => undefined);
   return mine;
 }
+
+/** For a button that can't work without a permission: asks for it, or leads to the settings once Android no longer asks. */
+export async function allowOnPress(p: {
+  get: () => Promise<{ granted: boolean; canAskAgain: boolean }>;
+  request: () => Promise<{ granted: boolean }>;
+  settings: () => Promise<void>;
+}): Promise<boolean> {
+  const step = permissionStep({ ...(await p.get()), asked: true, pressed: true });
+  if (step === 'start') return true;
+  if (step === 'ask') return (await p.request()).granted;
+  await p.settings();
+  return false;
+}

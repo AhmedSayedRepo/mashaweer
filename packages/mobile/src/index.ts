@@ -21,6 +21,7 @@ export * from './map/MapKey';
 export type { MapLine, MapMark, Point } from './map/types';
 export * from './points';
 export * from './permission-step';
+export * from './camera';
 export * from './UpdateBar';
 export * from './WhatsNew';
 export { useHoldUpdate } from './updates';
