@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
 import type { ShopMonth } from '../lib/history';
 import type { ShopOrder } from '../lib/orders';
+import { CourierStars } from './CourierStars';
 import { ReceiptLink } from './ReceiptLink';
 
 type Props = {
@@ -63,6 +64,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
               <Text style={styles.meta}>
                 {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
               </Text>
+              <CourierStars rating={o.courier_rating} />
               {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
               {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
               {o.courier_name || o.my_rating ? (

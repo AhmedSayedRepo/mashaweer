@@ -3,6 +3,7 @@ import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@ma
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { ShopOrder } from '../lib/orders';
+import { CourierStars } from './CourierStars';
 import { ReceiptLink } from './ReceiptLink';
 
 const TONE = {
@@ -42,10 +43,13 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         {order.courier_name || order.courier_phone ? (
           <View style={styles.courier}>
             <Icon name="moped" size={18} color={colors.sign} />
-            <Text style={styles.courierText} numberOfLines={1}>
-              {[order.courier_name || 'الطيار', order.courier_plate].filter(Boolean).join(' · ')}
-              {live && order.courier_seen_at ? <Text style={styles.meta}> · آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.courierText} numberOfLines={1}>
+                {[order.courier_name || 'الطيار', order.courier_plate].filter(Boolean).join(' · ')}
+                {live && order.courier_seen_at ? <Text style={styles.meta}> · آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
+              </Text>
+              <CourierStars rating={order.courier_rating} />
+            </View>
           </View>
         ) : order.status === 'requested' ? (
           <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   eta: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3] },
   etaText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
-  courierText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  courierText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   receipt: { paddingHorizontal: space[4], paddingBottom: space[2] },
   actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
 });

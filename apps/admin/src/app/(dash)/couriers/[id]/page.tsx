@@ -1,4 +1,4 @@
-import { cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
 import { Ban, Check, FileWarning, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/format';
 
 export default async function CourierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { courier: c, docs, passes, orders, ratings, error } = await loadCourier(id);
+  const { courier: c, docs, passes, orders, ratings, customerAverage, customerRatings, error } = await loadCourier(id);
   if (!c && !error) notFound();
   if (!c) return <LoadError show />;
   const name = c.profiles?.full_name || 'من غير اسم';
@@ -101,6 +101,10 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
               <dd className="num">{delivered}</dd>
             </div>
             <div>
+              <dt>تقييم العملاء</dt>
+              <dd className="num">{ratingAr(customerAverage?.average ?? null, customerAverage?.ratings ?? 0)}</dd>
+            </div>
+            <div>
               <dt>تقييم المحلات (آخر 20)</dt>
               <dd className="num">{ratings.length ? `${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5` : '—'}</dd>
             </div>
@@ -156,9 +160,23 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
         </section>
       </div>
 
+      {customerRatings.length > 0 && (
+        <section className="panel" aria-labelledby="customer-ratings-h">
+          <h2 id="customer-ratings-h">تقييمات العملاء</h2>
+          <ul className="ledger">
+            {customerRatings.map((r) => (
+              <li key={r.order_id}>
+                <span>أوردر من {r.orders?.shops?.name}</span>
+                <span className="muted">{formatDate(r.created_at.slice(0, 10))}</span>
+                <strong className="num">{r.stars} من 5</strong>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {ratings.length > 0 && (
         <section className="panel" aria-labelledby="ratings-h">
-          <h2 id="ratings-h">التقييمات</h2>
+          <h2 id="ratings-h">تقييمات المحلات</h2>
           <ul className="ledger">
             {ratings.map((r) => (
               <li key={r.order_id}>
