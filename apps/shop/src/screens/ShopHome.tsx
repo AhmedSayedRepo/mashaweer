@@ -28,6 +28,8 @@ const STATUS = {
     text: 'طلبك وصل للإدارة. هنكلمك نتفق على الاشتراك ونفعّل الحساب.',
   },
   active: { tone: 'success', title: 'المحل مفعّل', text: 'تقدر تطلب طيار لأي أوردر.' },
+  /** Active, but nothing is paid yet: the server refuses orders until the admin records a subscription. */
+  unpaid: { tone: 'warning', title: 'المحل اتفعّل، ناقص الاشتراك', text: 'أول ما الإدارة تسجّل اشتراكك، زرار «اطلب طيار» هيظهر هنا.' },
   suspended: { tone: 'danger', title: 'حساب المحل موقوف', text: 'كلّم الإدارة عشان تعرف السبب وترجّع الحساب.' },
 } as const;
 
@@ -50,8 +52,8 @@ type Props = {
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
 export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubscription, onAllOrders, orders, refreshing, onRefresh }: Props) {
-  const status = STATUS[shop.status];
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
+  const status = STATUS[shop.status === 'active' && sub.kind === 'none' ? 'unpaid' : shop.status];
   const canRequest = shop.status === 'active' && !!onRequest && sub.kind !== 'expired' && sub.kind !== 'none';
   return (
     <Screen tabbed sign={{ title: 'مشاوير', sub: 'للمحلات' }} refreshing={refreshing} onRefresh={onRefresh}>
@@ -71,7 +73,7 @@ export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubs
           </View>
           <Icon name="plus" color={colors.onSign} size={28} />
         </Pressable>
-      ) : (
+      ) : shop.status === 'active' && sub.kind === 'expired' ? null : (
         <StatusNote testID="shop-status" tone={status.tone} title={status.title}>
           {status.text}
         </StatusNote>
