@@ -1,4 +1,5 @@
 import { RELEASES } from '../../packages/shared/src/releases';
+import { cairoToday } from '../../packages/shared/src/subscription';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
@@ -374,6 +375,31 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await admin.setViewportSize({ width: 1280, height: 900 });
 });
 
+/** An order with money to collect, up to the customer's door. */
+async function carryOrder(address: string, value: string) {
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('customer-phone-input').fill('01234567890');
+  await shop.getByTestId('address-input').fill(address);
+  await shop.getByTestId('fee-input').fill('30');
+  await shop.getByLabel(/^قيمة الأوردر/).fill(value);
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByTestId('request-submit')).toHaveCount(0);
+  // Orders of other tests may still wait for a courier.
+  const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent(address)}&select=id`);
+  await courier.getByTestId(`accept-${id}`).click();
+  await courier.getByTestId('advance-order').click();
+  await expect(courier.getByTestId('delivery-code')).toBeVisible();
+  return id;
+}
+
+async function deliverOrder(id: string) {
+  const [{ code }] = await asServer(`/rest/v1/order_codes?order_id=eq.${id}&select=code`);
+  await courier.getByTestId('delivery-code').fill(code);
+  await courier.getByTestId('advance-order').click();
+  await expect(courier.getByTestId('advance-order')).toHaveCount(0);
+}
+
 test('an employee joins the shop, orders a courier, and is removed', async () => {
   await shop.goto(SHOP);
   await shop.getByRole('tab', { name: /حسابي/ }).click();
@@ -700,6 +726,12 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByRole('button', { name: 'احفظ' }).click();
   await expect(app.getByRole('heading', { name: 'صيدلية الاختبار الجديدة' })).toBeVisible();
   await shot(app, 'app-shop');
+  // The two subscriptions have different prices: the one with Relay is not saved before its amount is typed.
+  await app.getByRole('button', { name: 'سجّل اشتراك' }).click();
+  await app.getByTestId('plan-relay').click();
+  await shot(app, 'app-plan');
+  await app.getByTestId('save-subscription').click();
+  await expect(app.getByText('كمّل المبلغ والتواريخ.')).toBeVisible();
   await app.close();
 });
 
@@ -829,6 +861,131 @@ test('the shop adds a customer and edits them', async () => {
   await shop.getByTestId('customer-save').click();
   await expect(shop.getByTestId('book-+201234567777')).toContainText('هدى محمود');
   await shot(shop, 'customers');
+});
+
+test('the shop follows the money of its orders until it has it, and Relay confirms a transfer', async ({ browser }) => {
+  // The orders before this one collected nothing.
+  await shop.goto(SHOP);
+  await expect(shop.getByTestId('request-courier')).toBeVisible();
+  await expect(shop.getByTestId('open-cash')).toHaveCount(0);
+
+  await courier.getByTestId('whats-new').getByRole('button').click();
+  const first = await carryOrder('شارع 11، عمارة 3', '300');
+  await expect(shop.getByTestId('open-cash')).toHaveCount(0);
+  await deliverOrder(first);
+  await expect(courier.getByTestId('cash-total')).toContainText('300');
+  const second = await carryOrder('شارع 14، عمارة 8، الدور 2', '450.5');
+  await deliverOrder(second);
+  await expect(courier.getByTestId('cash-total')).toContainText('750.5');
+  await courier.getByTestId('cash-total').scrollIntoViewIfNeeded();
+  await shot(courier, 'cash-courier');
+
+  await shop.goto(SHOP);
+  await expect(shop.getByTestId('open-cash')).toContainText('فلوسك لسه برا: 750.5 جنيه');
+  await shot(shop, 'cash-home');
+  await shop.getByRole('tab', { name: /الأوردرات/ }).click();
+  await expect(shop.getByTestId(`cash-line-${first}`)).toContainText('الفلوس مع الطيار: 300 جنيه');
+  await shot(shop, 'cash-history');
+  await shop.getByTestId(`cash-line-${first}`).click();
+
+  // The courier brought the money of one order only.
+  const receive = shop.getByTestId(/^cash-receive-/);
+  await expect(receive).toContainText('750.5');
+  await shot(shop, 'cash-shop');
+  await shop.getByTestId(`cash-order-${second}`).click();
+  await expect(receive).toContainText('300');
+  await receive.click();
+  await shop.waitForTimeout(500);
+  await shot(shop, 'cash-confirm');
+  await shop.getByTestId('ask-later').click();
+  await expect(shop.getByTestId(`received-${first}`)).toHaveCount(0);
+  await receive.click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId(`received-${first}`)).toContainText('300');
+  await expect(courier.getByTestId('cash-total')).toContainText('450.5', { timeout: 20_000 });
+
+  // The customer transferred the other one: the courier sends the photo, and the shop does not find the money.
+  const photo = await drawReceipt(browser);
+  const send = async (button: string) => {
+    const chooser = courier.waitForEvent('filechooser');
+    await courier.getByTestId(button).click();
+    await (await chooser).setFiles({ name: 'transfer.png', mimeType: 'image/png', buffer: photo });
+  };
+  await courier.getByTestId(/^owed-open-/).click();
+  await send(`late-transfer-${second}`);
+  await expect(courier.getByTestId(`sent-${second}`)).toContainText('مستني تأكيد');
+  await expect(courier.getByTestId('cash-total')).toHaveCount(0);
+  await expect(shop.getByTestId(`transfer-${second}`)).toBeVisible({ timeout: 15_000 });
+  await shot(shop, 'cash-transfer');
+  await shop.getByTestId(`transfer-photo-${second}`).click();
+  await expect(shop.getByRole('button', { name: 'كبّرها في المتصفح' })).toBeVisible();
+  await shop.getByTestId('receipt-done').click();
+  await shop.getByTestId(`transfer-no-${second}`).click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId(`cash-order-${second}`)).toContainText('التحويل ما وصلش');
+  await receive.click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId('cash-clear')).toBeVisible();
+
+  // Mashaweer alone has no Relay. The admin records the other subscription, from today.
+  await shop.goto(`${SHOP}/relay`);
+  await expect(shop.getByTestId('relay-unpaid')).toBeVisible();
+  await expect(shop.getByTestId('relay-make')).toHaveCount(0);
+  await shot(shop, 'relay-unpaid');
+  await admin.goto(`${ADMIN}/shops`);
+  await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
+  await expect(admin.getByRole('heading', { name: 'صيدلية الاختبار' })).toBeVisible();
+  const amount = admin.locator('input[name=amount]');
+  if (!(await amount.isVisible())) await admin.getByRole('button', { name: 'سجّل اشتراك' }).click();
+  await expect(amount).toHaveValue('2500');
+  await admin.getByRole('radio', { name: 'مشاوير مع Relay' }).check();
+  await expect(amount).toHaveValue('');
+  await amount.fill('3500');
+  await admin.locator('input[name=starts_on]').fill(cairoToday());
+  await shot(admin, 'subscription-plan');
+  await admin.getByRole('button', { name: 'سجّل الاشتراك' }).click();
+  await expect(admin.getByText('3500 جنيه')).toBeVisible();
+  await shot(admin, 'subscriptions');
+  await shop.goto(`${SHOP}/subscription`);
+  await expect(shop.getByText('مشاوير مع Relay')).toBeVisible();
+  await shot(shop, 'subscription');
+
+  // Relay is linked: from here on the photo is enough. The test answers in its place.
+  await shop.goto(`${SHOP}/relay`);
+  await shop.getByTestId('relay-make').click();
+  const [url, publishable, key] = (await shop.getByTestId('relay-code').innerText()).trim().split('|') as [string, string, string];
+  await expect(shop.getByTestId('relay-waiting')).toBeVisible();
+  await shot(shop, 'relay-code');
+  const asRelay = async (name: string, body: object) => {
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: publishable, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: key, ...body }) });
+    if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
+    return res.json();
+  };
+  expect(await asRelay('relay_transfers', {})).toEqual([]);
+  const third = await carryOrder('شارع 17، عمارة 6', '200');
+  await courier.getByTestId('transfer').scrollIntoViewIfNeeded();
+  await shot(courier, 'transfer-door');
+  await send('transfer');
+  await expect(courier.getByTestId('transfer-done')).toHaveText('صورة التحويل اتبعتت ✓');
+  const [waiting] = await asRelay('relay_transfers', {});
+  expect(waiting).toMatchObject({ id: third, amount_egp: 200 });
+  const file = `${url}/functions/v1/relay-transfer?id=${third}`;
+  const got = await fetch(file, { headers: { 'x-relay-key': key } });
+  expect(Buffer.from(await got.arrayBuffer()).equals(photo)).toBe(true);
+  expect((await fetch(file, { headers: { 'x-relay-key': '0'.repeat(64) } })).status).toBe(404);
+  expect((await fetch(file)).status).toBe(404);
+  expect(await asRelay('relay_transfer_result', { p_id: third, p_sent_at: waiting.sent_at, p_state: 'confirmed', p_amount: 200 })).toBe('confirmed');
+  await expect(courier.getByTestId('transfer-done')).toHaveText('التحويل وصل المحل ✓', { timeout: 20_000 });
+  await deliverOrder(third);
+  await shop.goto(`${SHOP}/cash`);
+  await expect(shop.getByTestId(`received-${third}`)).toContainText('أكّدها Relay');
+  await expect(shop.getByTestId('cash-clear')).toBeVisible();
+  await shot(shop, 'cash-relay');
+  await expect(courier.getByTestId(/^(owed|sent)-/)).toHaveCount(0);
+  await shop.goto(`${SHOP}/relay`);
+  await expect(shop.getByTestId('relay-on')).toBeVisible();
+  await shot(shop, 'relay-on');
+  await shop.goto(SHOP);
 });
 
 test('a courier asks for their account to be erased, and it is', async () => {

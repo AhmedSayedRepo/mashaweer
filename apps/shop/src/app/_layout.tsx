@@ -18,6 +18,8 @@ function RootStack() {
         <Stack.Screen name="subscription" />
         <Stack.Screen name="support" />
         <Stack.Screen name="team" />
+        <Stack.Screen name="cash" />
+        <Stack.Screen name="relay" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

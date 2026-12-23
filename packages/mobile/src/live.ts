@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { useAuth } from './auth';
 import { logError, logEvent, logStep } from './log';
@@ -35,6 +35,8 @@ export function useLiveList<T>(
   loaderRef.current = loader;
 
   const channelName = opts.channel;
+  // Two screens that are open together may watch the same list, and a channel can be joined only once.
+  const instance = useId();
   const reload = useCallback(async () => {
     loadedAt.current = Date.now();
     try {
@@ -51,7 +53,7 @@ export function useLiveList<T>(
     if (!userId) return;
     reload();
     const supabase = getSupabase();
-    let channel = supabase.channel(`${opts.channel}:${userId}`);
+    let channel = supabase.channel(`${opts.channel}:${userId}:${instance}`);
     for (const table of tablesKey.split(',')) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
         reload();
@@ -70,7 +72,7 @@ export function useLiveList<T>(
       sub.remove();
       supabase.removeChannel(channel);
     };
-  }, [userId, tablesKey, opts.channel, opts.pollMs, reload]);
+  }, [userId, tablesKey, opts.channel, opts.pollMs, instance, reload]);
 
   return { items, error, reload };
 }

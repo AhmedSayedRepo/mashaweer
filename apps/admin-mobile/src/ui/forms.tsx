@@ -5,6 +5,7 @@ import {
   cairoToday,
   formatEgp,
   nextSubscriptionStart,
+  subscriptionPlanAr,
   PAYMENT_METHOD_AR,
   toWesternDigits,
   type Enums,
@@ -109,6 +110,7 @@ const DURATIONS = [
 export function SubscriptionSheet({
   shop,
   endsOn,
+  withRelay = false,
   open,
   onClose,
   onDone,
@@ -116,12 +118,16 @@ export function SubscriptionSheet({
   shop: { id: string; name: string } | null;
   /** The last day the shop paid for: a renewal starts the day after it. */
   endsOn?: string;
+  /** The plan the shop has now: a renewal keeps it. */
+  withRelay?: boolean;
   open: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
   const today = cairoToday();
-  const [amount, setAmount] = useState(String(DEFAULT_SUBSCRIPTION_EGP));
+  const [relay, setRelay] = useState(withRelay);
+  // With Relay it is more, and the admin types it.
+  const [amount, setAmount] = useState(withRelay ? '' : String(DEFAULT_SUBSCRIPTION_EGP));
   const [starts, setStarts] = useState(() => nextSubscriptionStart(endsOn, today));
   const [duration, setDuration] = useState<(typeof DURATIONS)[number]['key']>('m1');
   const [method, setMethod] = useState<Method>('cash');
@@ -137,15 +143,24 @@ export function SubscriptionSheet({
     setError('');
     const err = await recordSubscription({
       shopId: shop.id,
-      amount: Number(toWesternDigits(amount)),
+      // Left empty is not free.
+      amount: amount.trim() ? Number(toWesternDigits(amount)) : NaN,
       startsOn: starts,
       endsOn: ends,
       method,
+      withRelay: relay,
     });
     setBusy(false);
     if (err) return setError(err);
     setOk('اتسجّل الاشتراك.');
     onDone();
+  }
+
+  function choose(on: boolean) {
+    setRelay(on);
+    // The two have different prices: the usual one is never recorded for the other by mistake.
+    if (on && amount === String(DEFAULT_SUBSCRIPTION_EGP)) setAmount('');
+    if (!on && !amount) setAmount(String(DEFAULT_SUBSCRIPTION_EGP));
   }
 
   function close() {
@@ -156,6 +171,23 @@ export function SubscriptionSheet({
 
   return (
     <Sheet open={open} onClose={close} title={`اشتراك ${shop?.name ?? ''}`}>
+      <View style={{ gap: space[2] }}>
+        <Label>الاشتراك</Label>
+        <View style={s.methods} accessibilityRole="radiogroup">
+          {[false, true].map((on) => (
+            <Pressable
+              key={String(on)}
+              testID={on ? 'plan-relay' : 'plan-alone'}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: relay === on }}
+              onPress={() => choose(on)}
+              style={[s.method, relay === on && s.methodOn]}
+            >
+              <Text style={[s.methodText, relay === on && { color: colors.onSign }]}>{subscriptionPlanAr(on)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
       <AmountInput value={amount} onChange={setAmount} step={50} />
       <View style={{ gap: space[2] }}>
         <Label>يبدأ من</Label>
@@ -188,7 +220,12 @@ export function SubscriptionSheet({
       </View>
       <MethodPicker value={method} onChange={setMethod} />
       <Note>
-        {`الاشتراك من ${formatDate(starts)} لحد ${formatDate(ends)} (${days + 1} يوم)، ${formatEgp(Number(toWesternDigits(amount)) || 0)}.`}
+        {[
+          `${subscriptionPlanAr(relay)}، من ${formatDate(starts)} لحد ${formatDate(ends)} (${days + 1} يوم)${amount.trim() ? `، ${formatEgp(Number(toWesternDigits(amount)) || 0)}` : ''}.`,
+          relay && starts > today ? 'الربط مع Relay هيشتغل من يوم البداية. لو عايزه دلوقتي، خلي البداية النهارده.' : '',
+        ]
+          .join(' ')
+          .trim()}
       </Note>
       <Result error={error} ok={ok} />
       {ok ? (
@@ -373,6 +410,7 @@ const s = StyleSheet.create({
   },
   amount: {
     flex: 1,
+    minWidth: 0,
     minHeight: 48,
     borderWidth: 1.5,
     borderColor: colors.lineStrong,

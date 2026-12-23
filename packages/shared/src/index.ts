@@ -5,6 +5,7 @@ export type { Database, Json, Tables, Enums } from './database.types';
 export * from './tokens';
 export * from './orders';
 export * from './history';
+export * from './cash';
 export * from './customers';
 export * from './report';
 export * from './logging';

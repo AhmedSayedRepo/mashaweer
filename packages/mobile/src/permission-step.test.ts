@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { oneAtATime, permissionStep } from './permission-step';
+import { allowOnPress, oneAtATime, permissionStep } from './permission-step';
 
 const none = { granted: false, canAskAgain: true, asked: false, pressed: false };
 
@@ -36,5 +36,27 @@ describe('one question at a time', () => {
     await expect(first).rejects.toThrow('refused');
     await second;
     expect(seen).toEqual(['first', 'second']);
+  });
+});
+
+describe('allowOnPress', () => {
+  const run = async (now: { granted: boolean; canAskAgain: boolean }, answer = false) => {
+    const did: string[] = [];
+    const ok = await allowOnPress({
+      get: async () => now,
+      request: async () => (did.push('ask'), { granted: answer }),
+      settings: async () => void did.push('settings'),
+    });
+    return { ok, did };
+  };
+  it('goes on without a question when it is allowed', async () => {
+    expect(await run({ granted: true, canAskAgain: true })).toEqual({ ok: true, did: [] });
+  });
+  it('asks while Android still shows the question', async () => {
+    expect(await run({ granted: false, canAskAgain: true }, true)).toEqual({ ok: true, did: ['ask'] });
+    expect(await run({ granted: false, canAskAgain: true })).toEqual({ ok: false, did: ['ask'] });
+  });
+  it('leads to the settings once Android no longer asks', async () => {
+    expect(await run({ granted: false, canAskAgain: false })).toEqual({ ok: false, did: ['settings'] });
   });
 });

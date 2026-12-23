@@ -1,6 +1,8 @@
 import {
   Body,
   Icon,
+  Menu,
+  MenuRow,
   SectionTitle,
   Screen,
   Stat,
@@ -16,7 +18,7 @@ import {
   space,
   logged,
 } from '@mashaweer/mobile';
-import { subscriptionState } from '@mashaweer/shared';
+import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
@@ -41,6 +43,9 @@ type Props = {
   today?: string;
   /** Numbers for today; left out while the orders load. */
   numbers?: TodayNumbers;
+  /** The shop's money that did not reach it yet; left out while there is nothing to follow. */
+  cash?: { withCouriers: number; transfers: number };
+  onCash?: () => void;
   onRequest?: () => void;
   onSubscription?: () => void;
   onAllOrders?: () => void;
@@ -51,7 +56,7 @@ type Props = {
 };
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
-export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubscription, onAllOrders, orders, refreshing, onRefresh }: Props) {
+export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onRequest, onSubscription, onAllOrders, orders, refreshing, onRefresh }: Props) {
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const status = STATUS[shop.status === 'active' && sub.kind === 'none' ? 'unpaid' : shop.status];
   const canRequest = shop.status === 'active' && !!onRequest && sub.kind !== 'expired' && sub.kind !== 'none';
@@ -99,6 +104,21 @@ export function ShopHome({ shop, subscription, today, numbers, onRequest, onSubs
             <Stat label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" />
             <Stat label="جنيه رسوم" value={numbers ? numbers.fees : '–'} />
           </Stats>
+          {cash && onCash ? (
+            <Menu>
+              <MenuRow
+                testID="open-cash"
+                icon="cash-clock"
+                title={cash.withCouriers + cash.transfers > 0 ? `فلوسك لسه برا: ${formatEgp(cash.withCouriers + cash.transfers)}` : 'تحصيل الفلوس'}
+                detail={
+                  [cash.withCouriers > 0 ? `مع الطيارين ${formatEgp(cash.withCouriers)}` : null, cash.transfers > 0 ? `تحويلات مستنية تأكيد ${formatEgp(cash.transfers)}` : null]
+                    .filter(Boolean)
+                    .join(' · ') || 'كله وصلك'
+                }
+                onPress={onCash}
+              />
+            </Menu>
+          ) : null}
 
           <SectionTitle action={onAllOrders ? { label: 'كل الأوردرات', onPress: onAllOrders } : undefined}>الأوردرات الشغالة</SectionTitle>
           {orders}

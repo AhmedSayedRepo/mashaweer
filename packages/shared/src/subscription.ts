@@ -28,6 +28,11 @@ export function nextSubscriptionStart(endsOn: string | null | undefined, today: 
   return endsOn && endsOn >= today ? addDays(endsOn, 1) : today;
 }
 
+/** The two subscriptions a shop can have. */
+export function subscriptionPlanAr(withRelay: boolean): string {
+  return withRelay ? 'مشاوير مع Relay' : 'مشاوير لوحده';
+}
+
 export const PAYMENT_METHOD_AR: Record<string, string> = {
   cash: 'كاش',
   vodafone_cash: 'فودافون كاش',

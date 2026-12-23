@@ -148,7 +148,7 @@ export function AccountsScreen({
                   key={sh.id}
                   title={sh.name}
                   badge={<Badge tone={tone}>{label}</Badge>}
-                  lines={[sh.category, sub ? `الاشتراك: ${sub.label}` : null]}
+                  lines={[sh.category, sub ? `الاشتراك: ${sub.label}${net.relayPlan.has(sh.id) ? ' (مع Relay)' : ''}` : null]}
                   meta={
                     <>
                       <ZoneTag name={sh.zones?.name} />

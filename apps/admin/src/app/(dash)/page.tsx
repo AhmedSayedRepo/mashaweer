@@ -351,7 +351,7 @@ export default async function Dashboard() {
                           <Phone value={s.profiles?.phone} />
                         </div>
                         <InlineDisclosure label="سجّل اشتراك">
-                          <SubscriptionForm shopId={s.id} shopName={s.name} endsOn={net.latestSub.get(s.id)} />
+                          <SubscriptionForm shopId={s.id} shopName={s.name} endsOn={net.latestSub.get(s.id)} withRelay={net.relayPlan.has(s.id)} />
                         </InlineDisclosure>
                       </li>
                     ))}

@@ -1,3 +1,4 @@
+import { allowCamera } from '@mashaweer/mobile';
 import { requireOptionalNativeModule } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -14,7 +15,7 @@ export async function getReceiptPhoto(): Promise<string | 'denied' | null> {
   }
   // Loaded only here: importing it without its native part stops the app.
   const ImagePicker = await import('expo-image-picker');
-  if (Platform.OS !== 'web' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return 'denied';
+  if (!(await allowCamera(ImagePicker))) return 'denied';
   const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.4, base64: true });
   return res.assets?.[0]?.base64 ?? null;
 }
