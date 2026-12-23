@@ -46,6 +46,8 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 .progress i.done{background:var(--color-sign)}
 .progress i.now{background:linear-gradient(90deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-size:200% 100%;animation:run 1.6s linear infinite}
 @keyframes run{from{background-position:100% 0}to{background-position:0 0}}
+/* The fill moves the way the text reads: right to left in Arabic, left to right in English. */
+[dir=rtl] .progress i.now{background-image:linear-gradient(270deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-position:100% 0;animation-direction:reverse}
 .steplabel{display:flex;justify-content:space-between;font-size:.75rem;color:var(--color-muted)}
 .who{display:flex;align-items:center;gap:12px}
 .avatar{width:48px;height:48px;border-radius:50%;background:var(--color-sign);display:grid;place-items:center;flex:none}
