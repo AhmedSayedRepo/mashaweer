@@ -1,10 +1,11 @@
 import { Body, PushHelp, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
+import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { useShopOrders } from '../../lib/orders';
 import { PUSH_WHY } from '../../lib/push';
+import { shareWithCustomer } from '../../lib/share';
 import { useShop } from '../../lib/shop';
 import { ShopHome } from '../../screens/ShopHome';
 import { ShopOrderCard } from '../../screens/ShopOrderCard';
@@ -30,12 +31,9 @@ export default function Home() {
   async function share(id: string) {
     setSharing(id);
     setError('');
-    const { data, error: err } = await getSupabase().rpc('shop_order_share', { p_order: id });
+    const problem = await shareWithCustomer(id);
     setSharing(null);
-    const row = data?.[0];
-    if (err || !row?.customer_phone) return setError(err ? errorMessageAr(err) : 'مفيش رقم للعميل في الأوردر ده.');
-    const code = orders?.find((o) => o.id === id)?.delivery_code;
-    Linking.openURL(whatsAppLink(row.customer_phone, trackMessageAr({ ...row, delivery_code: code }))).catch(() => setError('واتساب مش متسطّب على الموبايل ده.'));
+    if (problem) setError(problem);
   }
 
   const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;

@@ -27,3 +27,4 @@ export { useHoldUpdate } from './updates';
 export * from './Support';
 export * from './Receipt';
 export * from './ExitGuard';
+export * from './useNotificationTap';

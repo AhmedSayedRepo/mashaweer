@@ -250,6 +250,15 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   expect(code).toMatch(/^\d{4}$/);
   await expect(customer.locator('#codeCard')).toBeVisible();
   await expect(shop.getByTestId(`code-${id}`)).toContainText(code);
+  // The customer's message opens in WhatsApp, on their number, with the code and the link.
+  await shop.context().route(/wa\.me/, (r) => r.fulfill({ contentType: 'text/html', body: 'WhatsApp' }));
+  const [chat] = await Promise.all([shop.context().waitForEvent('page'), shop.getByTestId(`share-${id}`).click()]);
+  await chat.waitForURL(/wa\.me/);
+  const message = new URL(chat.url());
+  expect(message.pathname).toBe('/201234567890');
+  expect(message.searchParams.get('text')).toContain(`كود التسليم: *${code}*`);
+  expect(message.searchParams.get('text')).toContain(`/t/${order.track_token}`);
+  await chat.close();
   await shot(shop, 'shop-order');
   await shot(customer, 'customer');
 
@@ -384,7 +393,8 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await employee.getByRole('tab', { name: /حسابي/ }).click();
   await expect(employee.getByTestId('leave-shop')).toBeVisible();
   await employee.getByTestId('app-version').click();
-  await expect(employee.getByTestId('release-1')).toBeVisible();
+  // What changed, for the last ten updates.
+  await expect(employee.getByTestId(/^release-\d+$/)).toHaveCount(10);
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
