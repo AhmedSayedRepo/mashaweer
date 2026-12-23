@@ -23,7 +23,7 @@ export async function loadNetwork() {
         'id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)',
       )
       .order('created_at'),
-    supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
+    supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase.from('orders').select(ORDER_COLUMNS).order('requested_at', { ascending: false }).limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
@@ -36,7 +36,13 @@ export async function loadNetwork() {
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
-  for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
+  // The shops whose latest subscription is with Relay.
+  const relayPlan = new Set<string>();
+  for (const s of subs.data ?? []) {
+    if (latestSub.has(s.shop_id)) continue;
+    latestSub.set(s.shop_id, s.ends_on);
+    if (s.with_relay) relayPlan.add(s.shop_id);
+  }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
   // Accounts that signed in but never registered: usually someone who opened the wrong app first.
   const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...(staff.data ?? []).map((s) => s.user_id)]);
@@ -59,6 +65,7 @@ export async function loadNetwork() {
     orders: orders.data ?? [],
     unregistered,
     latestSub,
+    relayPlan,
     paidToday,
   };
 }
@@ -100,9 +107,9 @@ export async function loadShop(id: string) {
       .maybeSingle(),
     supabase
       .from('subscriptions')
-      .select('id, amount_egp, starts_on, ends_on, method, created_at')
+      .select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at')
       .eq('shop_id', id)
-      .order('ends_on', { ascending: false }),
+      .order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase
       .from('orders')
       .select(ORDER_COLUMNS)
@@ -192,6 +199,7 @@ export async function recordSubscription(p: {
   startsOn: string;
   endsOn: string;
   method: Enums<'payment_method'>;
+  withRelay: boolean;
 }): Result {
   if (!(p.amount >= 0) || !p.startsOn || !p.endsOn) return 'كمّل المبلغ والتواريخ.';
   if (p.endsOn < p.startsOn) return 'تاريخ النهاية قبل البداية.';
@@ -201,6 +209,7 @@ export async function recordSubscription(p: {
     p_starts_on: p.startsOn,
     p_ends_on: p.endsOn,
     p_method: p.method,
+    p_with_relay: p.withRelay,
   });
   return fail(error);
 }
@@ -300,7 +309,7 @@ export async function eraseAccount(userId: string): Result {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
-  // A shop's receipts, which carry its customers' names and numbers.
+  // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
     const { data: orders, error: ordersError } = await supabase
       .from('orders')
@@ -312,6 +321,18 @@ export async function eraseAccount(userId: string): Result {
     if (ordersError) return errorMessageAr(ordersError);
     if (!orders.length) break;
     const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
+    if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data: transfers, error: ordersError } = await supabase
+      .from('order_transfers')
+      .select('order_id, orders!inner(shops!inner(owner_id))')
+      .eq('orders.shops.owner_id', userId)
+      .order('order_id')
+      .range(from, from + 999);
+    if (ordersError) return errorMessageAr(ordersError);
+    if (!transfers.length) break;
+    const { error } = await supabase.storage.from('order-receipts').remove(transfers.map((t) => `${t.order_id}/transfer`));
     if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });

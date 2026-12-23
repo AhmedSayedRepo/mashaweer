@@ -37,6 +37,11 @@ type ActiveProps = {
   receiptBusy: boolean;
   receiptError: string;
   onReceipt: () => void;
+  /** The customer's transfer: its state once the photo was sent. */
+  transfer: string | null;
+  transferBusy: boolean;
+  transferError: string;
+  onTransfer: () => void;
   onCallShop: () => void;
   onCallCustomer: () => void;
   onDirectionsShop: () => void;
@@ -44,7 +49,7 @@ type ActiveProps = {
 };
 
 /** The order the courier is carrying, with the one next step as the main button. */
-export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
+export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, transfer, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
   const pickingUp = order.status === 'accepted';
   // The photo comes first but never holds an order back: the shop may have no receipt, or the net may be down.
   const needsPhoto = pickingUp && !order.has_receipt;
@@ -87,6 +92,21 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
           {order.customer_phone ? <Action icon="phone-outline" label="اتصل بالعميل" onPress={onCallCustomer} /> : null}
           {!pickingUp ? <Action icon="directions" label="الطريق للعميل" onPress={onDirectionsCustomer} /> : null}
         </Actions>
+        {!pickingUp && Number(order.order_value_egp) > 0 ? (
+          <>
+            {transfer ? (
+              <Text testID="transfer-done" style={styles.done}>
+                {transfer === 'confirmed' ? 'التحويل وصل المحل ✓' : 'صورة التحويل اتبعتت ✓'}
+              </Text>
+            ) : (
+              <Body muted>العميل دفع بإنستاباي أو محفظة؟ صوّر التحويل من موبايله. لو دفع كاش، كمّل عادي.</Body>
+            )}
+            {transfer === 'confirmed' ? null : (
+              <Button testID="transfer" variant="secondary" icon="camera" title={transfer ? 'صوّر التحويل تاني' : 'صوّر التحويل'} onPress={onTransfer} loading={transferBusy} disabled={busy} />
+            )}
+            <ErrorText>{transferError}</ErrorText>
+          </>
+        ) : null}
       </Panel>
 
       {needsCode ? (
@@ -111,7 +131,7 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
         variant={needsPhoto ? 'secondary' : 'primary'}
         title={needsPhoto ? 'استلمت من غير ريسيت' : pickingUp ? 'استلمت الأوردر من المحل' : 'سلّمت الأوردر للعميل'}
         onPress={() => onAdvance(needsCode ? code : undefined)}
-        disabled={receiptBusy || (needsCode && code.length !== 4)}
+        disabled={receiptBusy || transferBusy || (needsCode && code.length !== 4)}
         loading={busy}
       />
     </View>

@@ -1,4 +1,4 @@
-import { cairoToday, isMissingFunction, type AdminReport } from '@mashaweer/shared';
+import { cairoToday, isMissingFunction, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -11,7 +11,7 @@ export async function loadNetwork(supabase: Client) {
   const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)').order('created_at'),
-    supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
+    supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase
       .from('orders')
@@ -30,7 +30,13 @@ export async function loadNetwork(supabase: Client) {
   ]);
 
   const latestSub = new Map<string, string>();
-  for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
+  // The shops whose latest subscription is with Relay.
+  const relayPlan = new Set<string>();
+  for (const s of subs.data ?? []) {
+    if (latestSub.has(s.shop_id)) continue;
+    latestSub.set(s.shop_id, s.ends_on);
+    if (s.with_relay) relayPlan.add(s.shop_id);
+  }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
   const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error);
 
@@ -57,6 +63,7 @@ export async function loadNetwork(supabase: Client) {
     /** Which shop each employee works in. */
     employees,
     latestSub,
+    relayPlan,
     paidToday,
     openTickets: tickets.count ?? 0,
     ratings: new Map((ratings.data ?? []).map((r) => [r.courier_id, r])),
@@ -108,7 +115,7 @@ export async function loadPayments(from: string, to: string) {
   const [subs, passes] = await Promise.all([
     supabase
       .from('subscriptions')
-      .select('id, shop_id, amount_egp, starts_on, ends_on, method, created_at, shops(name)')
+      .select('id, shop_id, amount_egp, starts_on, ends_on, method, with_relay, created_at, shops(name)')
       .gte('created_at', `${from}T00:00:00+02:00`)
       .lt('created_at', `${nextDay(to)}T00:00:00+02:00`)
       .order('created_at', { ascending: false }),
@@ -128,7 +135,7 @@ export async function loadPayments(from: string, to: string) {
       whoId: s.shop_id,
       amount: Number(s.amount_egp),
       method: s.method,
-      note: `من ${formatDate(s.starts_on)} لحد ${formatDate(s.ends_on)}`,
+      note: `${subscriptionPlanAr(s.with_relay)}، من ${formatDate(s.starts_on)} لحد ${formatDate(s.ends_on)}`,
     })),
     ...(passes.data ?? []).map((p) => ({
       id: p.id,
@@ -184,7 +191,7 @@ export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
   const [shop, subs, orders, customers, staff] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
-    supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, created_at').eq('shop_id', id).order('ends_on', { ascending: false }),
+    supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at').eq('shop_id', id).order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
     supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),

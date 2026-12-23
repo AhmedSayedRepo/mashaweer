@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
+import type { CourierCashRow } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
 import { BatteryHelp } from './BatteryHelp';
+import { CourierCash } from './CourierCash';
 import { LocationHelp } from './LocationHelp';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
 
@@ -27,6 +29,12 @@ type Props = {
   receiptBusy: string | null;
   receiptError: string;
   onReceipt: (id: string) => void;
+  cash: CourierCashRow[];
+  /** State of the transfers sent for the orders in hand, by order. */
+  transfers: Record<string, string>;
+  transferBusy: string | null;
+  transferError: { id: string; text: string } | null;
+  onTransfer: (id: string) => void;
   rating: MyRating | null;
   onCall: (phone: string) => void;
   onDirections: (lat: number, lng: number) => void;
@@ -89,12 +97,24 @@ export function CourierWork(p: Props) {
           receiptBusy={p.receiptBusy === o.id}
           receiptError={p.receiptError}
           onReceipt={() => p.onReceipt(o.id)}
+          transfer={p.transfers[o.id] ?? null}
+          transferBusy={p.transferBusy === o.id}
+          transferError={p.transferError?.id === o.id ? p.transferError.text : ''}
+          onTransfer={() => p.onTransfer(o.id)}
           onCallShop={() => o.shop_phone && p.onCall(o.shop_phone)}
           onCallCustomer={() => o.customer_phone && p.onCall(o.customer_phone)}
           onDirectionsShop={() => p.onDirections(o.shop_lat, o.shop_lng)}
           onDirectionsCustomer={() => p.onDirections(o.dropoff_lat, o.dropoff_lng)}
         />
       ))}
+
+      <CourierCash
+        rows={p.cash}
+        busy={p.transferBusy}
+        error={p.transferError && p.cash.some((r) => r.order_id === p.transferError!.id) ? p.transferError.text : ''}
+        onTransfer={p.onTransfer}
+        onCall={p.onCall}
+      />
 
       {p.onShift ? (
         <View style={{ gap: space[3] }}>

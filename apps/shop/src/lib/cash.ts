@@ -1,0 +1,27 @@
+import { getSupabase, useLiveList } from '@mashaweer/mobile';
+import { type Database, isMissingFunction, isTransfer } from '@mashaweer/shared';
+
+export type ShopCashRow = Database['public']['Functions']['shop_cash']['Returns'][number];
+
+async function loadCash(): Promise<ShopCashRow[]> {
+  const { data, error } = await getSupabase().rpc('shop_cash');
+  // A database that was not updated yet has nothing to follow.
+  if (isMissingFunction(error)) return [];
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** The money of delivered orders: what is still out, and what came in during the last week. */
+export function useShopCash(enabled = true) {
+  return useLiveList<ShopCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'shop-cash', pollMs: 10000 });
+}
+
+/** Still out: with a courier, or a transfer that nobody confirmed. */
+export function splitCash(rows: ShopCashRow[]) {
+  const out = rows.filter((r) => !r.received_at);
+  return {
+    withCouriers: out.filter((r) => !isTransfer(r.transfer_state)),
+    transfers: out.filter((r) => isTransfer(r.transfer_state)),
+    received: rows.filter((r) => r.received_at),
+  };
+}

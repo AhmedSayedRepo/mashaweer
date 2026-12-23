@@ -4,10 +4,11 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
+import { useCourierCash, useSentTransfers } from '../lib/cash';
 import { useDaySummary, useMyRating } from '../lib/day';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
-import { photographReceipt } from '../lib/receipt';
+import { photographReceipt, photographTransfer } from '../lib/receipt';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
@@ -48,6 +49,10 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const hasActive = (board ?? []).some((o) => o.mine);
   const day = useDaySummary(approved, board);
   const rating = useMyRating();
+  const { items: cash, reload: reloadCash } = useCourierCash(approved);
+  const { items: sent, reload: reloadSent } = useSentTransfers((board ?? []).filter((o) => o.mine).map((o) => o.id));
+  const [transferBusy, setTransferBusy] = useState<string | null>(null);
+  const [transferError, setTransferError] = useState<{ id: string; text: string } | null>(null);
   const [codeError, setCodeError] = useState('');
   const [receiptBusy, setReceiptBusy] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState('');
@@ -111,6 +116,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     if (data === 'locked') setCodeError('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.');
     if (err) setError(errorMessageAr(err));
     reload();
+    reloadCash();
   }
 
   async function photograph(id: string) {
@@ -121,6 +127,15 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     await reload();
     setReceiptBusy(null);
     if (err) setReceiptError(err);
+  }
+
+  async function sendTransfer(id: string) {
+    setTransferBusy(id);
+    setTransferError(null);
+    const err = await photographTransfer(id).catch(() => 'الكاميرا ما فتحتش. جرّب تاني.');
+    await Promise.all([reloadSent(), reloadCash()]);
+    setTransferBusy(null);
+    if (err) setTransferError({ id, text: err });
   }
 
   async function saveName(name: string) {
@@ -150,6 +165,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       courier={courier}
       onRefresh={() => {
         refresh();
+        reloadCash();
         return reload();
       }}
       onSignOut={leave}
@@ -180,6 +196,11 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           receiptBusy={receiptBusy}
           receiptError={receiptError}
           onReceipt={photograph}
+          cash={cash ?? []}
+          transfers={Object.fromEntries((sent ?? []).map((t) => [t.order_id, t.state]))}
+          transferBusy={transferBusy}
+          transferError={transferError}
+          onTransfer={sendTransfer}
           rating={rating}
           onCall={callPhone}
           onDirections={openDirections}

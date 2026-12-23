@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cairoToday, subscriptionState, nextSubscriptionStart } from './subscription';
+import { cairoToday, nextSubscriptionStart, subscriptionPlanAr, subscriptionState } from './subscription';
 
 describe('subscriptionState', () => {
   const today = '2026-12-19';
@@ -34,5 +34,12 @@ describe('nextSubscriptionStart', () => {
   it('starts today when the last one is over, or there was none', () => {
     expect(nextSubscriptionStart('2026-12-20', '2026-12-22')).toBe('2026-12-22');
     expect(nextSubscriptionStart(null, '2026-12-22')).toBe('2026-12-22');
+  });
+});
+
+describe('subscriptionPlanAr', () => {
+  it('names the two subscriptions', () => {
+    expect(subscriptionPlanAr(false)).toBe('مشاوير لوحده');
+    expect(subscriptionPlanAr(true)).toBe('مشاوير مع Relay');
   });
 });

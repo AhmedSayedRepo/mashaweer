@@ -67,7 +67,7 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                   key={s.id}
                   colSpan={6}
                   label="سجّل اشتراك"
-                  panel={<SubscriptionForm shopId={s.id} shopName={s.name} endsOn={net.latestSub.get(s.id)} />}
+                  panel={<SubscriptionForm shopId={s.id} shopName={s.name} endsOn={net.latestSub.get(s.id)} withRelay={net.relayPlan.has(s.id)} />}
                   cells={
                     <>
                       <td data-label="المحل">
@@ -89,6 +89,7 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                       </td>
                       <td data-label="الاشتراك">
                         <Badge tone={sub.tone}>{sub.label}</Badge>
+                        {net.relayPlan.has(s.id) && <div className="muted row-sub">مع Relay</div>}
                       </td>
                     </>
                   }

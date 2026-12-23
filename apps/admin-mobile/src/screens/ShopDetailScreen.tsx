@@ -1,5 +1,5 @@
 import { colors, formatDate, InfoRow } from '@mashaweer/mobile';
-import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { deletePayment, setShopStatus, type ShopDetail } from '../lib/data';
@@ -126,7 +126,7 @@ export function ShopDetailScreen({
               key={x.id}
               title={formatEgp(x.amount_egp)}
               badge={<Badge tone="none">{PAYMENT_METHOD_AR[x.method] ?? x.method}</Badge>}
-              lines={[`من ${formatDate(x.starts_on)}`, `لحد ${formatDate(x.ends_on)}`]}
+              lines={[subscriptionPlanAr(x.with_relay), `من ${formatDate(x.starts_on)}`, `لحد ${formatDate(x.ends_on)}`]}
               onPress={() => setPayment({ id: x.id, what: `اشتراك ${formatDate(x.starts_on)}` })}
             />
           ))}
@@ -170,6 +170,7 @@ export function ShopDetailScreen({
       <SubscriptionSheet
         key={recording ? 'open' : 'closed'}
         endsOn={data.subs[0]?.ends_on}
+        withRelay={data.subs[0]?.with_relay}
         shop={{ id: shop.id, name: shop.name }}
         open={recording}
         onClose={() => setRecording(false)}

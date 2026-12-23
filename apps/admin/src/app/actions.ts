@@ -50,8 +50,8 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
   const startsOn = String(form.get('starts_on') ?? '');
   const endsOn = String(form.get('ends_on') ?? '');
   // React resets the form after every action, so hand back what the admin typed.
-  const values = { amount: String(form.get('amount') ?? ''), starts_on: startsOn, ends_on: endsOn, method: String(form.get('method') ?? 'cash') };
-  if (!(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.', values };
+  const values = { amount: String(form.get('amount') ?? ''), starts_on: startsOn, ends_on: endsOn, method: String(form.get('method') ?? 'cash'), plan: String(form.get('plan') ?? '') };
+  if (!values.amount || !(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.', values };
   if (endsOn < startsOn) return { error: 'تاريخ النهاية قبل البداية.', values };
   const { error } = await supabase.rpc('record_subscription_payment', {
     p_shop: String(form.get('shop_id')),
@@ -59,6 +59,7 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
     p_starts_on: startsOn,
     p_ends_on: endsOn,
     p_method: String(form.get('method')) as Enums<'payment_method'>,
+    p_with_relay: values.plan === 'relay',
   });
   if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/', 'layout');
@@ -271,7 +272,7 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return { error: 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
   }
-  // A shop's receipts, which carry its customers' names and numbers.
+  // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
     const { data: orders, error: ordersError } = await supabase
       .from('orders')
@@ -283,6 +284,18 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
     if (ordersError) return { error: errorMessageAr(ordersError) };
     if (!orders.length) break;
     const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
+    if (error) return { error: 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
+  }
+  for (let from = 0; ; from += 1000) {
+    const { data: transfers, error: ordersError } = await supabase
+      .from('order_transfers')
+      .select('order_id, orders!inner(shops!inner(owner_id))')
+      .eq('orders.shops.owner_id', userId)
+      .order('order_id')
+      .range(from, from + 999);
+    if (ordersError) return { error: errorMessageAr(ordersError) };
+    if (!transfers.length) break;
+    const { error } = await supabase.storage.from('order-receipts').remove(transfers.map((t) => `${t.order_id}/transfer`));
     if (error) return { error: 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });

@@ -532,6 +532,69 @@ export type Database = {
         };
         Relationships: [];
       };
+      order_cash: {
+        Row: {
+          amount_egp: number;
+          courier_id: string;
+          delivered_at: string;
+          order_id: string;
+          received_at: string | null;
+          received_by: string | null;
+          received_via: string | null;
+          shop_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_egp: number;
+          courier_id: string;
+          delivered_at?: string;
+          order_id: string;
+          received_at?: string | null;
+          received_by?: string | null;
+          received_via?: string | null;
+          shop_id: string;
+        };
+        Update: {
+          amount_egp?: number;
+          courier_id?: string;
+          delivered_at?: string;
+          order_id?: string;
+          received_at?: string | null;
+          received_by?: string | null;
+          received_via?: string | null;
+          shop_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_cash_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_cash_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_cash_received_by_fkey';
+            columns: ['received_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'order_cash_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       order_codes: {
         Row: {
           code: string;
@@ -670,6 +733,39 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: 'order_routes_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_transfers: {
+        Row: {
+          amount_found: number | null;
+          order_id: string;
+          sent_at: string;
+          state: string;
+          taken_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_found?: number | null;
+          order_id: string;
+          sent_at?: string;
+          state?: string;
+          taken_at?: string | null;
+        };
+        Update: {
+          amount_found?: number | null;
+          order_id?: string;
+          sent_at?: string;
+          state?: string;
+          taken_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_transfers_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: true;
             referencedRelation: 'orders';
@@ -1022,6 +1118,36 @@ export type Database = {
           },
         ];
       };
+      shop_relays: {
+        Row: {
+          created_at: string;
+          key_hash: string;
+          seen_at: string | null;
+          shop_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key_hash: string;
+          seen_at?: string | null;
+          shop_id: string;
+        };
+        Update: {
+          created_at?: string;
+          key_hash?: string;
+          seen_at?: string | null;
+          shop_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shop_relays_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: true;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shop_staff: {
         Row: {
           created_at: string;
@@ -1174,6 +1300,7 @@ export type Database = {
           recorded_by: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1185,6 +1312,7 @@ export type Database = {
           recorded_by?: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay?: boolean;
         };
         Update: {
           amount_egp?: number;
@@ -1195,6 +1323,7 @@ export type Database = {
           recorded_by?: string | null;
           shop_id?: string;
           starts_on?: string;
+          with_relay?: boolean;
         };
         Relationships: [
           {
@@ -1692,6 +1821,8 @@ export type Database = {
       };
       alert_late_orders: { Args: Record<PropertyKey, never>; Returns: number };
       attach_order_receipt: { Args: { p_order: string }; Returns: undefined };
+      attach_order_transfer: { Args: { p_order: string }; Returns: undefined };
+      awaits_transfer: { Args: { p_order: string }; Returns: boolean };
       cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       can_see_order: { Args: { p_order: string }; Returns: boolean };
       cancel_order: {
@@ -1771,6 +1902,19 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      courier_cash: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          delivered_at: string;
+          dropoff_address: string;
+          order_id: string;
+          shop_id: string;
+          shop_name: string;
+          shop_phone: string;
+          transfer_state: string;
+        }[];
+      };
       courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
       courier_serves_my_shop: { Args: { p_courier: string }; Returns: boolean };
       create_order: {
@@ -1837,6 +1981,7 @@ export type Database = {
         }[];
       };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
+      make_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
       minutes_ar: { Args: { p_minutes: number }; Returns: string };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
@@ -1861,6 +2006,8 @@ export type Database = {
           fees_egp: number;
         }[];
       };
+      my_owned_shop: { Args: Record<PropertyKey, never>; Returns: string };
+      my_relay_plan: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_shop: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2019,6 +2166,7 @@ export type Database = {
           p_method: Database['public']['Enums']['payment_method'];
           p_shop: string;
           p_starts_on: string;
+          p_with_relay?: boolean;
         };
         Returns: {
           amount_egp: number;
@@ -2029,6 +2177,7 @@ export type Database = {
           recorded_by: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay: boolean;
         };
         SetofOptions: {
           from: '*';
@@ -2086,6 +2235,27 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      relay_link: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          seen_at: string;
+        }[];
+      };
+      relay_shop: { Args: { p_key: string }; Returns: string };
+      relay_transfer_file: { Args: { p_id: string; p_key: string }; Returns: string };
+      relay_transfer_result: {
+        Args: { p_amount?: number; p_id: string; p_key: string; p_sent_at: string; p_state: string };
+        Returns: string;
+      };
+      relay_transfers: {
+        Args: { p_key: string };
+        Returns: {
+          amount_egp: number;
+          id: string;
+          sent_at: string;
+        }[];
+      };
       remember_customer: {
         Args: {
           p_address: string;
@@ -2099,6 +2269,7 @@ export type Database = {
         Returns: undefined;
       };
       remind_subscriptions: { Args: { p_today: string }; Returns: number };
+      remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       request_courier: {
         Args: {
@@ -2245,7 +2416,25 @@ export type Database = {
           status: Database['public']['Enums']['order_status'];
         }[];
       };
+      shop_cash: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          courier_id: string;
+          courier_name: string;
+          courier_phone: string;
+          delivered_at: string;
+          dropoff_address: string;
+          order_id: string;
+          received_at: string;
+          received_by_me: boolean;
+          received_by_name: string;
+          received_via: string;
+          transfer_state: string;
+        }[];
+      };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
+      shop_has_relay_plan: { Args: { p_shop: string }; Returns: boolean };
       shop_month_summary: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2301,6 +2490,8 @@ export type Database = {
         }[];
       };
       shop_push_tokens: { Args: { p_shop: string }; Returns: string[] };
+      shop_receive_cash: { Args: { p_orders: string[] }; Returns: number };
+      shop_refuse_transfer: { Args: { p_order: string }; Returns: undefined };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
       shown_delivery_code: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
@@ -2321,6 +2512,7 @@ export type Database = {
           photo: string;
         }[];
       };
+      transfer_order: { Args: { p_name: string }; Returns: string };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
       update_shop_customer: {

@@ -3,6 +3,7 @@ import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder } from '@ma
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { splitCash, useShopCash } from '../../lib/cash';
 import { useShopOrders } from '../../lib/orders';
 import { PUSH_WHY } from '../../lib/push';
 import { shareWithCustomer } from '../../lib/share';
@@ -14,6 +15,7 @@ export default function Home() {
   const { shop, subscription, owner, refresh } = useShop();
   const active = shop?.status === 'active';
   const { items: orders, reload } = useShopOrders(!!active);
+  const { items: cashRows, reload: reloadCash } = useShopCash(!!active);
   const [busy, setBusy] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -39,6 +41,10 @@ export default function Home() {
   const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;
   const today = orders ? groupOrdersByDay(orders).find((d) => d.day === cairoToday()) : undefined;
   const numbers = orders ? { active: current?.length ?? 0, delivered: today?.delivered ?? 0, fees: today?.fees ?? 0 } : undefined;
+
+  const total = (rows: { amount_egp: number }[]) => rows.reduce((n, r) => n + (Number(r.amount_egp) || 0), 0);
+  const out = splitCash(cashRows ?? []);
+  const cash = cashRows?.length ? { withCouriers: total(out.withCouriers), transfers: total(out.transfers) } : undefined;
 
   const list = (
     <View style={{ gap: space[3] }}>
@@ -66,8 +72,11 @@ export default function Home() {
       shop={shop}
       subscription={subscription}
       numbers={numbers}
+      cash={cash}
+      onCash={() => router.push('/cash')}
       onRefresh={() => {
         refresh();
+        reloadCash();
         return reload();
       }}
       onRequest={() => router.push('/request')}

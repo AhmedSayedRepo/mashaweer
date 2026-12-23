@@ -519,6 +519,8 @@
     "order-receipt": { "verify_jwt": false },
     // Called by the database (pg_net) with no user JWT; it only answers what the database asked.
     "order-eta": { "verify_jwt": false },
+    // The shop's Relay has no account: its key lets it in (see the function).
+    "relay-transfer": { "verify_jwt": false },
     // Checks Meta's own signature instead (see the function).
     "whatsapp-webhook": { "verify_jwt": false }
   }

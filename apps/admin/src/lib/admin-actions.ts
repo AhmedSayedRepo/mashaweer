@@ -23,7 +23,7 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'signup_requests') return 'قفل طلب انضمام من صفحة الموقع';
   if (op === 'delete') return DELETED[table]?.(d) ?? `مسح سطر من ${table}`;
   if (table === 'orders' && d.courier_id && after('status') !== 'cancelled') return d.courier_id[0] ? 'حوّل أوردر لطيار تاني' : 'ادى أوردر لطيار';
-  if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${formatEgp(Number(after('amount_egp')))}`;
+  if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${after('with_relay') ? 'مع Relay ' : ''}${formatEgp(Number(after('amount_egp')))}`;
   if (table === 'courier_day_passes' && op === 'insert') return `سجّل رسوم يوم ${formatEgp(Number(after('amount_egp')))}`;
   if (table === 'profiles' && !d.role) return d.phone ? 'غيّر رقم موبايل حساب' : 'غيّر اسم حساب';
   if (table === 'profiles') return after('role') === 'courier' ? 'غيّر حساب لطيار' : after('role') === 'shop' ? 'غيّر حساب لمحل' : 'غيّر صلاحية حساب';

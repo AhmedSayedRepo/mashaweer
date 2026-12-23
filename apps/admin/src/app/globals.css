@@ -905,6 +905,10 @@ input::placeholder {
   grid-template-columns: 150px max-content;
 }
 
+.form-wide {
+  grid-column: 1 / -1;
+}
+
 .form-submit {
   grid-column: 1 / -1;
   display: flex;
