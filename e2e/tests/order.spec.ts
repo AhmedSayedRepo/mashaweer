@@ -365,6 +365,15 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await shop.getByTestId('send-ticket').click();
   await expect(shop.getByTestId('ticket-sent')).toBeVisible();
 
+  // The customer's stars and the shop's are apart.
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByText('العملاء 5 من 5')).toBeVisible();
+  await expect(admin.getByText('المحلات 4 من 5')).toBeVisible();
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  await expect(admin.getByText('5 من 5 (تقييم واحد)')).toBeVisible();
+  await expect(admin.getByRole('heading', { name: 'تقييمات العملاء' })).toBeVisible();
+  await shot(admin, 'courier-ratings');
+
   await admin.goto(`${ADMIN}/support`);
   await expect(admin.getByText('الأوردر اتأخر نص ساعة')).toBeVisible();
   await expect(admin.getByText(/مع الطيار محمود الطيار/)).toBeVisible();
@@ -721,6 +730,9 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByTestId('map-full').frameLocator('iframe').getByText('محمود', { exact: true }).click();
   await expect(app.getByTestId('map-full')).toHaveCount(0);
   await expect(app).toHaveURL(/\/courier\//);
+  await expect(app.getByTestId('customer-rating')).toHaveText('5 من 5 (تقييم واحد)');
+  await expect(app.getByText('أوردر من صيدلية الاختبار')).toBeVisible();
+  await shot(app, 'app-courier');
 
   await app.goto(`${ADMIN_APP}/accounts`);
   await app.getByRole('button', { name: 'ضيف محل' }).click();
