@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId } from 'react';
-import { saveSettings, type ActionState } from '@/app/actions';
+import { saveAutomations, saveSettings, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 
 export type Settings = { radius: number; wide: number; wait: number; code: boolean };
@@ -36,6 +36,43 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           <span className="muted">الطيار ميقدرش يسجّل إن الأوردر اتسلّم غير بكود من 4 أرقام مع العميل. العميل بيشوفه في لينك المتابعة، والمحل بيشوفه في الأوردر.</span>
         </span>
       </label>
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيحفظ…' : 'احفظ'}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+export type Automations = { auto: boolean; offer: number; accept: number; pickup: number; delivery: number; summary: boolean };
+
+export function AutomationsForm({ automations }: { automations: Automations }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveAutomations, {});
+  const v = state.values;
+  return (
+    <form action={action} className="record-form" key={JSON.stringify([automations, v])}>
+      <label className="check-row">
+        <input type="checkbox" name="auto" defaultChecked={v ? v.auto === 'on' : automations.auto} />
+        <span>
+          <strong>الأوردر لأقرب طيار فاضي</strong>
+          <span className="muted">
+            بيتعرض على أقرب طيار لوحده، ولو ما قبلش بيروح للي بعده، لحد 3 طيارين، وبعدهم لكل القريبين. لو مقفول، بيوصل لكل القريبين من الأول.
+          </span>
+        </span>
+      </label>
+      <label className="check-row">
+        <input type="checkbox" name="summary" defaultChecked={v ? v.summary === 'on' : automations.summary} />
+        <span>
+          <strong>ملخص اليوم للمحلات</strong>
+          <span className="muted">إشعار لصاحب المحل الساعة 11 بالليل: اتسلّم كام، واتلغى كام، وفلوس التوصيل والطلبات. اليوم اللي من غير أوردرات مابيتبعتش فيه حاجة.</span>
+        </span>
+      </label>
+      <NumberField name="offer" label="وقت كل طيار" unit="ثانية" value={v?.offer ?? automations.offer} min={20} max={60} step={5} />
+      <NumberField name="accept" label="متأخر لو محدش قبله بعد" unit="دقيقة" value={v?.accept ?? automations.accept} min={5} max={240} step={1} />
+      <NumberField name="pickup" label="متأخر لو ما استلمش بعد" unit="دقيقة" value={v?.pickup ?? automations.pickup} min={5} max={240} step={1} />
+      <NumberField name="delivery" label="متأخر لو ما وصلش بعد" unit="دقيقة" value={v?.delivery ?? automations.delivery} min={5} max={240} step={1} />
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ'}

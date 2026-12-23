@@ -1,3 +1,4 @@
+import { RELEASES } from '../../packages/shared/src/releases';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
@@ -113,7 +114,7 @@ async function signIn(page: Page, url: string, number: string) {
 test('an updated app says what is new, once', async () => {
   await shop.goto(SHOP);
   await expect(shop.getByTestId('whats-new')).toContainText('التطبيق اتحدّث');
-  await expect(shop.getByTestId('whats-new')).toContainText('سهم الرجوع');
+  await expect(shop.getByTestId('whats-new')).toContainText(RELEASES.find((r) => r.shop)!.shop![0]!);
   await expectRoomForLabel(shop, 'whats-new-ok');
   await expectRoomForLabel(shop, 'send-code');
   await shot(shop, 'whats-new');
@@ -190,8 +191,15 @@ test('the admin accepts both, records their payments and asks for a delivery cod
 
   await admin.goto(`${ADMIN}/settings`);
   await admin.getByRole('checkbox', { name: /كود التسليم/ }).check();
-  await admin.getByRole('button', { name: 'احفظ' }).click();
+  await admin.locator('form').filter({ has: admin.locator('input[name=code]') }).getByRole('button', { name: 'احفظ' }).click();
   await expect(admin.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  const auto = admin.locator('form').filter({ has: admin.locator('input[name=auto]') });
+  await expect(auto.getByRole('checkbox', { name: /لأقرب طيار/ })).toBeChecked();
+  await auto.getByLabel('متأخر لو محدش قبله بعد').fill('15');
+  await auto.getByRole('button', { name: 'احفظ' }).click();
+  await expect(auto.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  await admin.reload();
+  await expect(auto.getByLabel('متأخر لو محدش قبله بعد')).toHaveValue('15');
   await shot(admin, 'settings');
 });
 
@@ -219,6 +227,9 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
 
   const accept = courier.getByTestId(/^accept-/);
   await expect(accept).toBeVisible();
+  // The only free courier near the shop has it alone for now.
+  await expect(courier.getByTestId('offer')).toBeVisible();
+  await shot(courier, 'courier-offer');
   const id = (await accept.getAttribute('data-testid'))!.replace('accept-', '');
   await expect(courier.getByText('01234567890')).toHaveCount(0);
   await accept.click();
@@ -774,6 +785,34 @@ test('a number without a test code gets it from the admin', async ({ browser }) 
   await admin.goto(ADMIN);
   await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
   await expect(admin.locator('#logins')).toHaveCount(0);
+});
+
+test('someone signs in by sending a WhatsApp message, and the code by hand still works', async ({ browser }) => {
+  await asServer('/rest/v1/app_settings?key=eq.whatsapp_login_number', { method: 'PATCH', body: JSON.stringify({ value: '201000000099' }) });
+  const page = await browser.newPage(phone);
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.open = (url) => ((window as unknown as { opened: string }).opened = String(url), null);
+  });
+  await page.goto(SHOP);
+  await page.getByTestId('phone-input').fill('01234567892');
+  await page.getByTestId('send-code').click();
+  await expect(page.getByTestId('whatsapp-login')).toBeVisible();
+  await expect(page.getByTestId('code-input')).toBeVisible();
+  await shot(page, 'whatsapp-login');
+  await page.getByTestId('whatsapp-login').click();
+  const link = new URL(await page.evaluate(() => (window as unknown as { opened: string }).opened));
+  expect(link.pathname).toBe('/201000000099');
+  // The admin can still send the code by hand.
+  await admin.goto(ADMIN);
+  await expect(admin.locator('#logins li')).toContainText('01234567892');
+  // What the webhook does once WhatsApp has delivered the message.
+  const arrived = (from: string) => asServer('/rest/v1/rpc/confirm_whatsapp_login', { method: 'POST', body: JSON.stringify({ p_phone: from, p_text: link.searchParams.get('text') }) });
+  expect(await arrived('201234567899')).toBe(false);
+  expect(await arrived('201234567892')).toBe(true);
+  await expect(page.getByTestId('shop-name')).toBeVisible();
+  await page.close();
+  await asServer('/rest/v1/app_settings?key=eq.whatsapp_login_number', { method: 'PATCH', body: JSON.stringify({ value: '' }) });
 });
 
 test('the shop adds a customer and edits them', async () => {
