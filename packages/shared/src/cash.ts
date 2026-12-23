@@ -1,4 +1,4 @@
-import { formatEgp } from './orders';
+import { formatEgp, minutesAgoAr } from './orders';
 
 type Cash = { amount_egp: number; delivered_at: string };
 
@@ -29,6 +29,11 @@ export function ordersCountAr(n: number): string {
   if (n === 1) return 'أوردر واحد';
   if (n === 2) return 'أوردرين';
   return n >= 3 && n <= 10 ? `${n} أوردرات` : `${n} أوردر`;
+}
+
+/** What a courier holds for one shop: how much, of how many orders, and since when. */
+export function cashLineAr(shop: CashGroup<Cash & { shop_name: string }>, now?: number): string {
+  return `${shop.rows[0]!.shop_name}: ${formatEgp(shop.total)}، ${ordersCountAr(shop.rows.length)}، ${minutesAgoAr(shop.since, now)}`;
 }
 
 /** The customer sent the money to the shop, so the courier doesn't hold it. A transfer the shop did not find is cash again. */

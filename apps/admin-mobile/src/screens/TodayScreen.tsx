@@ -1,5 +1,5 @@
 import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
-import { formatEgp, loginCodeMessageAr, minutesAgoAr, SITE_URL, whatsAppLink } from '@mashaweer/shared';
+import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, SITE_URL, whatsAppLink } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
@@ -44,6 +44,7 @@ export type TodayProps = {
     shop: (id: string) => void;
     courier: (id: string) => void;
     order: (id: string) => void;
+    accounts: (kind: 'shops' | 'couriers') => void;
     tab: (name: 'orders' | 'accounts' | 'map') => void;
   };
   onSignOut: () => void;
@@ -61,6 +62,8 @@ export function TodayScreen({
   onSignOut,
 }: TodayProps) {
   const v = todayView(net, now);
+  const held = groupCash(net.cash, (r) => r.courier_id);
+  const onShift = new Set(net.couriers.filter((c) => c.is_available).map((c) => c.id));
   const [busy, setBusy] = useState<string | null>(null);
   const [subFor, setSubFor] = useState<Shop | null>(null);
   const [passFor, setPassFor] = useState<Courier | null>(null);
@@ -88,6 +91,10 @@ export function TodayScreen({
       />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
+        <View style={kit.inline}>
+          <Btn grow testID="open-couriers" icon="bicycle" title="الطيارين" onPress={() => open.accounts('couriers')} />
+          <Btn grow testID="open-shops" variant="quiet" icon="storefront-outline" title="المحلات" onPress={() => open.accounts('shops')} />
+        </View>
         <Stats
           items={[
             { label: 'أوردرات شغالة', value: v.openOrders.length, onPress: () => open.tab('orders') },
@@ -113,6 +120,30 @@ export function TodayScreen({
         />
 
         {actionError ? <Note tone="bad">{actionError}</Note> : null}
+
+        {held.length > 0 ? (
+          <Section
+            title="طيارين معاهم فلوس لسه ما اتسلمتش"
+            count={held.length}
+            tone="warn"
+            hint={`المجموع ${formatEgp(held.reduce((n, g) => n + g.total, 0))}. بتتشال أول ما المحل يدوس «استلمت الفلوس».`}
+          >
+            {held.map((g) => (
+              <Row
+                key={g.key}
+                testID="held-cash"
+                title={g.rows[0]!.courier_name || 'من غير اسم'}
+                badge={<Badge tone="warn">{formatEgp(g.total)}</Badge>}
+                lines={[
+                  ...groupCash(g.rows, (r) => r.shop_id).map((s) => cashLineAr(s, now)),
+                  onShift.has(g.key) ? null : 'خارج الوردية',
+                ]}
+                meta={<PhoneLink value={g.rows[0]!.courier_phone} />}
+                onPress={() => open.courier(g.key)}
+              />
+            ))}
+          </Section>
+        ) : null}
 
         {v.attention === 0 ? (
           <Section title="محتاج تدخّل منك">

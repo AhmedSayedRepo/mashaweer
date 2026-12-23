@@ -2,6 +2,7 @@ import { Check, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
+import { CourierCash } from '@/components/courier-cash';
 import { Invites } from '@/components/invites';
 import { ExpandableRow } from '@/components/disclosure';
 import { ListFilters, matches } from '@/components/filters';
@@ -14,6 +15,8 @@ type Params = Promise<{ status?: string; q?: string }>;
 export default async function CouriersPage({ searchParams }: { searchParams: Params }) {
   const { status = 'all', q = '' } = await searchParams;
   const net = await getNetwork();
+  // eslint-disable-next-line react-hooks/purity
+  const now = Date.now();
   const all = net.couriers;
   const count = (s: string) => all.filter((x) => x.status === s).length;
   const rows = all.filter(
@@ -31,6 +34,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
         </Link>
       </PageHeader>
       <LoadError show={!!net.error} />
+      <CourierCash rows={net.cash} now={now} onShift={new Set(all.filter((c) => c.is_available).map((c) => c.id))} />
       <ListFilters
         base="/couriers"
         status={status}

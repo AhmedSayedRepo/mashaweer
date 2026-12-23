@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { setCourierStatus } from '@/app/actions';
 import { DayPassForm } from '@/app/forms';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { CashByShop } from '@/components/courier-cash';
 import { EndShift } from '@/components/end-shift';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
@@ -14,7 +15,7 @@ import { formatDate } from '@/lib/format';
 
 export default async function CourierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { courier: c, docs, passes, orders, ratings, customerAverage, customerRatings, error } = await loadCourier(id);
+  const { courier: c, docs, passes, orders, ratings, customerAverage, cash, customerRatings, error } = await loadCourier(id);
   if (!c && !error) notFound();
   if (!c) return <LoadError show />;
   const name = c.profiles?.full_name || 'من غير اسم';
@@ -108,6 +109,14 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
               <dt>تقييم المحلات (آخر 20)</dt>
               <dd className="num">{ratings.length ? `${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5` : '—'}</dd>
             </div>
+            {cash.length > 0 && (
+              <div>
+                <dt>فلوس لسه ما اتسلمتش</dt>
+                <dd>
+                  <CashByShop rows={cash} now={now} />
+                </dd>
+              </div>
+            )}
           </dl>
           {c.status === 'approved' && c.is_available && <EndShift courierId={c.id} />}
           {c.status === 'approved' && !paidToday && <DayPassForm courierId={c.id} courierName={name} />}

@@ -12,7 +12,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -31,8 +31,9 @@ export async function loadNetwork() {
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
     supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
     supabase.rpc('admin_login_codes'),
+    supabase.rpc('admin_courier_cash'),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error);
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -63,6 +64,8 @@ export async function loadNetwork() {
     /** Waiting for the admin to send them their sign-in code. */
     logins: logins.data ?? [],
     orders: orders.data ?? [],
+    /** The shops' money that couriers still hold. */
+    cash: cash.data ?? [],
     unregistered,
     latestSub,
     relayPlan,
@@ -71,6 +74,7 @@ export async function loadNetwork() {
 }
 
 export type Network = Awaited<ReturnType<typeof loadNetwork>>;
+export type HeldCash = Network['cash'][number];
 export type Shop = Network['shops'][number];
 export type Courier = Network['couriers'][number];
 export type Order = Network['orders'][number];
@@ -131,7 +135,7 @@ export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
 /** One courier with signed links to their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const supabase = getSupabase();
-  const [courier, passes, orders, averages, customerRatings, places] = await Promise.all([
+  const [courier, passes, orders, averages, customerRatings, places, cash] = await Promise.all([
     supabase
       .from('couriers')
       .select(
@@ -159,8 +163,9 @@ export async function loadCourier(id: string) {
       .order('created_at', { ascending: false })
       .limit(10),
     supabase.rpc('admin_map_couriers').eq('courier_id', id),
+    supabase.rpc('admin_courier_cash', { p_courier: id }),
   ]);
-  const error = courier.error ?? passes.error ?? orders.error ?? places.error;
+  const error = courier.error ?? passes.error ?? orders.error ?? places.error ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
   const c = courier.data;
   const sign = async (path: string | null | undefined) => {
@@ -179,6 +184,7 @@ export async function loadCourier(id: string) {
     // The rest of the page works without the ratings, so their failure is said in their own place.
     rating: averages.error ? null : (averages.data.find((r) => r.courier_id === id) ?? { average: null, ratings: 0 }),
     customerRatings: customerRatings.data ?? [],
+    cash: cash.data ?? [],
     /** As on the live map: approved couriers only. */
     place: places.data?.[0] ?? null,
   };

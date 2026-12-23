@@ -1626,6 +1626,19 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_courier_cash: {
+        Args: { p_courier?: string };
+        Returns: {
+          amount_egp: number;
+          courier_id: string;
+          courier_name: string;
+          courier_phone: string;
+          delivered_at: string;
+          order_id: string;
+          shop_id: string;
+          shop_name: string;
+        }[];
+      };
       admin_courier_ratings: {
         Args: Record<PropertyKey, never>;
         Returns: {
