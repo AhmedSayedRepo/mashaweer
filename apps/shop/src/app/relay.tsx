@@ -5,14 +5,15 @@ import { useState } from 'react';
 import { Share } from 'react-native';
 import { type Link, RelayLink } from '../screens/RelayLink';
 
-async function loadLink(): Promise<Link> {
-  const { data, error } = await getSupabase().rpc('relay_link');
-  if (error) throw error;
-  return data[0] ?? null;
+async function loadLink(): Promise<{ link: Link; paid: boolean }> {
+  const [link, paid] = await Promise.all([getSupabase().rpc('relay_link'), getSupabase().rpc('my_relay_plan')]);
+  if (link.error ?? paid.error) throw link.error ?? paid.error;
+  return { link: link.data![0] ?? null, paid: paid.data! };
 }
 
 export default function Relay() {
-  const { latest: link, refresh } = useLoad(loadLink);
+  const { latest, refresh } = useLoad(loadLink);
+  const link = latest?.link;
   useAutoRefresh(refresh);
   const [code, setCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -45,12 +46,14 @@ export default function Relay() {
   return (
     <RelayLink
       link={link}
+      paid={latest?.paid ?? false}
       code={code}
       busy={busy}
       error={error}
       onMake={make}
       onShare={() => code && Share.share({ message: code }).catch(() => setError('المشاركة ما فتحتش. دوس على الكود دوسة طويلة وانسخه.'))}
       onRemove={remove}
+      onSupport={() => router.push('/support')}
       onBack={() => router.back()}
       onRefresh={refresh}
     />

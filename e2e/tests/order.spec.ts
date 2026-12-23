@@ -1,4 +1,5 @@
 import { RELEASES } from '../../packages/shared/src/releases';
+import { cairoToday } from '../../packages/shared/src/subscription';
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type Browser, type BrowserContext, type Page, expect, test } from '@playwright/test';
@@ -725,6 +726,12 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByRole('button', { name: 'احفظ' }).click();
   await expect(app.getByRole('heading', { name: 'صيدلية الاختبار الجديدة' })).toBeVisible();
   await shot(app, 'app-shop');
+  // The two subscriptions have different prices: the one with Relay is not saved before its amount is typed.
+  await app.getByRole('button', { name: 'سجّل اشتراك' }).click();
+  await app.getByTestId('plan-relay').click();
+  await shot(app, 'app-plan');
+  await app.getByTestId('save-subscription').click();
+  await expect(app.getByText('كمّل المبلغ والتواريخ.')).toBeVisible();
   await app.close();
 });
 
@@ -919,6 +926,29 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await receive.click();
   await shop.getByTestId('ask-ok').click();
   await expect(shop.getByTestId('cash-clear')).toBeVisible();
+
+  // Mashaweer alone has no Relay. The admin records the other subscription, from today.
+  await shop.goto(`${SHOP}/relay`);
+  await expect(shop.getByTestId('relay-unpaid')).toBeVisible();
+  await expect(shop.getByTestId('relay-make')).toHaveCount(0);
+  await shot(shop, 'relay-unpaid');
+  await admin.goto(`${ADMIN}/shops`);
+  await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
+  await expect(admin.getByRole('heading', { name: 'صيدلية الاختبار' })).toBeVisible();
+  const amount = admin.locator('input[name=amount]');
+  if (!(await amount.isVisible())) await admin.getByRole('button', { name: 'سجّل اشتراك' }).click();
+  await expect(amount).toHaveValue('2500');
+  await admin.getByRole('radio', { name: 'مشاوير مع Relay' }).check();
+  await expect(amount).toHaveValue('');
+  await amount.fill('3500');
+  await admin.locator('input[name=starts_on]').fill(cairoToday());
+  await shot(admin, 'subscription-plan');
+  await admin.getByRole('button', { name: 'سجّل الاشتراك' }).click();
+  await expect(admin.getByText('3500 جنيه')).toBeVisible();
+  await shot(admin, 'subscriptions');
+  await shop.goto(`${SHOP}/subscription`);
+  await expect(shop.getByText('مشاوير مع Relay')).toBeVisible();
+  await shot(shop, 'subscription');
 
   // Relay is linked: from here on the photo is enough. The test answers in its place.
   await shop.goto(`${SHOP}/relay`);

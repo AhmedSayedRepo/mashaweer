@@ -23,7 +23,7 @@ export async function loadNetwork() {
         'id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone)',
       )
       .order('created_at'),
-    supabase.from('subscriptions').select('shop_id, ends_on').order('ends_on', { ascending: false }),
+    supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase.from('orders').select(ORDER_COLUMNS).order('requested_at', { ascending: false }).limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
@@ -36,7 +36,13 @@ export async function loadNetwork() {
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
-  for (const s of subs.data ?? []) if (!latestSub.has(s.shop_id)) latestSub.set(s.shop_id, s.ends_on);
+  // The shops whose latest subscription is with Relay.
+  const relayPlan = new Set<string>();
+  for (const s of subs.data ?? []) {
+    if (latestSub.has(s.shop_id)) continue;
+    latestSub.set(s.shop_id, s.ends_on);
+    if (s.with_relay) relayPlan.add(s.shop_id);
+  }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
   // Accounts that signed in but never registered: usually someone who opened the wrong app first.
   const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...(staff.data ?? []).map((s) => s.user_id)]);
@@ -59,6 +65,7 @@ export async function loadNetwork() {
     orders: orders.data ?? [],
     unregistered,
     latestSub,
+    relayPlan,
     paidToday,
   };
 }
@@ -100,9 +107,9 @@ export async function loadShop(id: string) {
       .maybeSingle(),
     supabase
       .from('subscriptions')
-      .select('id, amount_egp, starts_on, ends_on, method, created_at')
+      .select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at')
       .eq('shop_id', id)
-      .order('ends_on', { ascending: false }),
+      .order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase
       .from('orders')
       .select(ORDER_COLUMNS)
@@ -192,6 +199,7 @@ export async function recordSubscription(p: {
   startsOn: string;
   endsOn: string;
   method: Enums<'payment_method'>;
+  withRelay: boolean;
 }): Result {
   if (!(p.amount >= 0) || !p.startsOn || !p.endsOn) return 'كمّل المبلغ والتواريخ.';
   if (p.endsOn < p.startsOn) return 'تاريخ النهاية قبل البداية.';
@@ -201,6 +209,7 @@ export async function recordSubscription(p: {
     p_starts_on: p.startsOn,
     p_ends_on: p.endsOn,
     p_method: p.method,
+    p_with_relay: p.withRelay,
   });
   return fail(error);
 }

@@ -50,8 +50,8 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
   const startsOn = String(form.get('starts_on') ?? '');
   const endsOn = String(form.get('ends_on') ?? '');
   // React resets the form after every action, so hand back what the admin typed.
-  const values = { amount: String(form.get('amount') ?? ''), starts_on: startsOn, ends_on: endsOn, method: String(form.get('method') ?? 'cash') };
-  if (!(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.', values };
+  const values = { amount: String(form.get('amount') ?? ''), starts_on: startsOn, ends_on: endsOn, method: String(form.get('method') ?? 'cash'), plan: String(form.get('plan') ?? '') };
+  if (!values.amount || !(amount >= 0) || !startsOn || !endsOn) return { error: 'كمّل المبلغ والتواريخ.', values };
   if (endsOn < startsOn) return { error: 'تاريخ النهاية قبل البداية.', values };
   const { error } = await supabase.rpc('record_subscription_payment', {
     p_shop: String(form.get('shop_id')),
@@ -59,6 +59,7 @@ export async function recordSubscription(_prev: ActionState, form: FormData): Pr
     p_starts_on: startsOn,
     p_ends_on: endsOn,
     p_method: String(form.get('method')) as Enums<'payment_method'>,
+    p_with_relay: values.plan === 'relay',
   });
   if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/', 'layout');

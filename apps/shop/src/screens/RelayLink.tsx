@@ -6,6 +6,8 @@ export type Link = { created_at: string; seen_at: string | null } | null;
 
 type Props = {
   link: Link | undefined;
+  /** The subscription is Mashaweer with Relay, and runs today. */
+  paid: boolean;
   /** The line to paste in Relay, shown only right after it was made. */
   code: string | null;
   busy: boolean;
@@ -13,12 +15,13 @@ type Props = {
   onMake: () => void;
   onShare: () => void;
   onRemove: () => void;
+  onSupport: () => void;
   onBack: () => void;
   onRefresh: () => void;
 };
 
 /** Links the shop's Relay, which confirms a customer's transfer when the bank's message comes. */
-export function RelayLink({ link, code, busy, error, onMake, onShare, onRemove, onBack, onRefresh }: Props) {
+export function RelayLink({ link, paid, code, busy, error, onMake, onShare, onRemove, onSupport, onBack, onRefresh }: Props) {
   return (
     <Screen sign={{ title: 'ربط Relay', onBack }} onRefresh={onRefresh}>
       <Panel title="بيعمل إيه؟">
@@ -27,7 +30,15 @@ export function RelayLink({ link, code, busy, error, onMake, onShare, onRemove, 
       </Panel>
       <ErrorText>{error}</ErrorText>
       {link === undefined ? <Body muted>بنحمّل…</Body> : null}
-      {link?.seen_at ? (
+      {link !== undefined && !paid ? (
+        <>
+          <StatusNote testID="relay-unpaid" tone="warning" title={link ? 'الربط واقف' : 'اشتراكك من غير Relay'}>
+            {link ? 'اشتراكك دلوقتي من غير Relay. أول ما تجدّده مع Relay، الربط يرجع لوحده بنفس الكود.' : 'الربط بيشتغل مع اشتراك «مشاوير مع Relay». كلّم الإدارة عشان تشترك فيه.'}
+          </StatusNote>
+          <Button testID="relay-support" icon="lifebuoy" title="كلّم الإدارة" onPress={onSupport} />
+        </>
+      ) : null}
+      {!paid ? null : link?.seen_at ? (
         <StatusNote testID="relay-on" tone="success" title="Relay مربوط">
           آخر مرة سأل عن تحويلات: {minutesAgoAr(link.seen_at)}.
         </StatusNote>
@@ -45,7 +56,7 @@ export function RelayLink({ link, code, busy, error, onMake, onShare, onRemove, 
           <Button testID="relay-share" icon="share-variant" title="ابعته لنفسك" onPress={onShare} />
         </Panel>
       ) : null}
-      {link !== undefined && !code ? <Button testID="relay-make" icon="link-variant" variant={link ? 'secondary' : 'primary'} title={link ? 'اعمل كود جديد' : 'اعمل كود الربط'} onPress={onMake} loading={busy} /> : null}
+      {link !== undefined && paid && !code ? <Button testID="relay-make" icon="link-variant" variant={link ? 'secondary' : 'primary'} title={link ? 'اعمل كود جديد' : 'اعمل كود الربط'} onPress={onMake} loading={busy} /> : null}
       {link ? <Button testID="relay-remove" variant="danger" title="افصل Relay" onPress={onRemove} disabled={busy} /> : null}
     </Screen>
   );

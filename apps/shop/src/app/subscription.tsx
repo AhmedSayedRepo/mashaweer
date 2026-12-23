@@ -8,9 +8,9 @@ async function loadPayments(userId: string): Promise<Payment[]> {
   if (!shop) return [];
   const { data } = await supabase
     .from('subscriptions')
-    .select('id, amount_egp, starts_on, ends_on, method')
+    .select('id, amount_egp, starts_on, ends_on, method, with_relay')
     .eq('shop_id', shop.id)
-    .order('ends_on', { ascending: false });
+    .order('ends_on', { ascending: false }).order('created_at', { ascending: false });
   return data ?? [];
 }
 

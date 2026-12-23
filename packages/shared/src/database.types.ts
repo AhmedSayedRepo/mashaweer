@@ -1178,6 +1178,7 @@ export type Database = {
           recorded_by: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -1189,6 +1190,7 @@ export type Database = {
           recorded_by?: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay?: boolean;
         };
         Update: {
           amount_egp?: number;
@@ -1199,6 +1201,7 @@ export type Database = {
           recorded_by?: string | null;
           shop_id?: string;
           starts_on?: string;
+          with_relay?: boolean;
         };
         Relationships: [
           {
@@ -1866,6 +1869,7 @@ export type Database = {
         }[];
       };
       my_owned_shop: { Args: Record<PropertyKey, never>; Returns: string };
+      my_relay_plan: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_shop: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2005,6 +2009,7 @@ export type Database = {
           p_method: Database['public']['Enums']['payment_method'];
           p_shop: string;
           p_starts_on: string;
+          p_with_relay?: boolean;
         };
         Returns: {
           amount_egp: number;
@@ -2015,6 +2020,7 @@ export type Database = {
           recorded_by: string | null;
           shop_id: string;
           starts_on: string;
+          with_relay: boolean;
         };
         SetofOptions: {
           from: '*';
@@ -2260,6 +2266,7 @@ export type Database = {
         }[];
       };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
+      shop_has_relay_plan: { Args: { p_shop: string }; Returns: boolean };
       shop_month_summary: {
         Args: Record<PropertyKey, never>;
         Returns: {

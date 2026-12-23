@@ -1,4 +1,4 @@
-import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/shared';
 import { Ban, Check, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -99,7 +99,7 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
             الاشتراك <Badge tone={sub.tone}>{sub.label}</Badge>
           </h2>
           <InlineDisclosure label="سجّل اشتراك">
-            <SubscriptionForm shopId={s.id} shopName={s.name} endsOn={subs[0]?.ends_on} />
+            <SubscriptionForm shopId={s.id} shopName={s.name} endsOn={subs[0]?.ends_on} withRelay={subs[0]?.with_relay} />
           </InlineDisclosure>
           {subs.length ? (
             <ul className="ledger">
@@ -108,7 +108,9 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
                   <span>
                     {formatDate(x.starts_on)} لحد {formatDate(x.ends_on)}
                   </span>
-                  <span className="muted">{PAYMENT_METHOD_AR[x.method] ?? x.method}</span>
+                  <span className="muted">
+                    {subscriptionPlanAr(x.with_relay)} · {PAYMENT_METHOD_AR[x.method] ?? x.method}
+                  </span>
                   <strong className="num">{formatEgp(x.amount_egp)}</strong>
                   <ConfirmDelete kind="subscription" id={x.id} what={`اشتراك ${formatDate(x.starts_on)}`} />
                 </li>

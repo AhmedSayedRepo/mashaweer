@@ -1,6 +1,7 @@
 begin;
 select plan(65);
 select tests.seed_world();
+update public.subscriptions set with_relay = true;
 insert into tests.ids values ('order', tests.place_order()), ('later', tests.place_order()), ('theirs', tests.place_order('shop2_owner'));
 create function tests.photo(p_order text) returns text language sql stable as $$
   select format('insert into storage.objects (bucket_id, name) values (''order-receipts'', %L)', tests.id(p_order) || '/transfer') $$;

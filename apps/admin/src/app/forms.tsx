@@ -1,6 +1,6 @@
 'use client';
 
-import { cairoToday, nextSubscriptionStart } from '@mashaweer/shared';
+import { cairoToday, nextSubscriptionStart, subscriptionPlanAr } from '@mashaweer/shared';
 import { useActionState, useId, useState } from 'react';
 import { formatDate } from '@/lib/format';
 import { assignOrder, closeOrder, reassignOrder, recordDayPass, recordSubscription, type ActionState } from './actions';
@@ -69,11 +69,14 @@ function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 }
 
+/** The usual price of Mashaweer alone. With Relay it is more, and the admin types it. */
+const ALONE_EGP = '2500';
+
 /** A month is 30 days counting the first day: 21 Dec -> 19 Jan. */
 const MONTH_DAYS = 29;
 
-/** `endsOn` is the last day the shop paid for: a renewal starts the day after it. */
-export function SubscriptionForm({ shopId, shopName, endsOn }: { shopId: string; shopName: string; endsOn?: string }) {
+/** `endsOn` is the last day the shop paid for: a renewal starts the day after it, with the same plan (`withRelay`). */
+export function SubscriptionForm({ shopId, shopName, endsOn, withRelay = false }: { shopId: string; shopName: string; endsOn?: string; withRelay?: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(recordSubscription, {});
   const start = nextSubscriptionStart(endsOn, cairoToday());
   const v = state.values;
@@ -86,7 +89,8 @@ export function SubscriptionForm({ shopId, shopName, endsOn }: { shopId: string;
       shopId={shopId}
       shopName={shopName}
       initial={{
-        amount: v?.amount ?? '2500',
+        amount: v?.amount ?? (withRelay ? '' : ALONE_EGP),
+        relay: v ? v.plan === 'relay' : withRelay,
         starts: v?.starts_on ?? start,
         ends: v?.ends_on ?? addDays(start, MONTH_DAYS),
         method: v?.method,
@@ -108,17 +112,50 @@ function SubscriptionFields({
   state: ActionState;
   shopId: string;
   shopName: string;
-  initial: { amount: string; starts: string; ends: string; method?: string };
+  initial: { amount: string; relay: boolean; starts: string; ends: string; method?: string };
 }) {
+  const [relay, setRelay] = useState(initial.relay);
+  const [amount, setAmount] = useState(initial.amount);
   const [starts, setStarts] = useState(initial.starts);
   const [ends, setEnds] = useState(initial.ends);
   const [endsTouched, setEndsTouched] = useState(initial.ends !== addDays(initial.starts, MONTH_DAYS));
+  const amountId = useId();
   const startsId = useId();
   const endsId = useId();
   return (
     <form action={action} className="record-form" aria-label={`اشتراك ${shopName}`}>
       <input type="hidden" name="shop_id" value={shopId} />
-      <AmountField value={initial.amount} step={50} />
+      <fieldset className="field segmented form-wide">
+        <legend className="field-label">الاشتراك</legend>
+        <div className="segmented-options">
+          {[false, true].map((on) => (
+            <label key={String(on)}>
+              <input
+                type="radio"
+                name="plan"
+                value={on ? 'relay' : 'alone'}
+                checked={relay === on}
+                onChange={() => {
+                  setRelay(on);
+                  // The two have different prices: the usual one is never recorded for the other by mistake.
+                  if (on && amount === ALONE_EGP) setAmount('');
+                  if (!on && !amount) setAmount(ALONE_EGP);
+                }}
+              />
+              <span>{subscriptionPlanAr(on)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="field">
+        <label className="field-label" htmlFor={amountId}>
+          المبلغ
+        </label>
+        <div className="input-affix">
+          <input id={amountId} name="amount" type="number" inputMode="numeric" min={0} step={50} value={amount} onChange={(e) => setAmount(e.target.value)} required />
+          <span aria-hidden="true">ج.م</span>
+        </div>
+      </div>
       <div className="field">
         <label className="field-label" htmlFor={startsId}>
           من
@@ -160,7 +197,8 @@ function SubscriptionFields({
           ) : (
             <>
               الاشتراك من <strong>{formatDate(starts)}</strong> لحد <strong>{formatDate(ends)}</strong> (
-              {daysBetween(starts, ends)} يوم)
+              {daysBetween(starts, ends)} يوم)، {subscriptionPlanAr(relay)}.
+              {relay && starts > cairoToday() ? ' الربط مع Relay هيشتغل من يوم البداية. لو عايزه دلوقتي، خلي البداية النهارده.' : null}
             </>
           )
         ) : (

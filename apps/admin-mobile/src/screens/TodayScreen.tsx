@@ -410,6 +410,7 @@ export function TodayScreen({
         key={`sub-${subFor?.id ?? ''}`}
         shop={subFor}
         endsOn={subFor ? net.latestSub.get(subFor.id) : undefined}
+        withRelay={subFor ? net.relayPlan.has(subFor.id) : false}
         open={!!subFor}
         onClose={() => setSubFor(null)}
         onDone={onChanged}
