@@ -886,6 +886,15 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await courier.getByTestId('cash-total').scrollIntoViewIfNeeded();
   await shot(courier, 'cash-courier');
 
+  // The shift can't end with the shop's money in hand, not even by signing out.
+  await expect(courier.getByTestId('shift-hold')).toContainText('سلّم 750.5');
+  await courier.getByTestId('toggle-shift').click();
+  await expect(courier.getByText('مينفعش تنهي الوردية ومعاك فلوس محل', { exact: false })).toBeVisible();
+  await courier.getByText('خروج', { exact: true }).click();
+  await expect(courier.getByText('مينفعش تنهي الوردية ومعاك فلوس محل', { exact: false })).toBeVisible();
+  await expect(courier.getByTestId('shift-state')).toHaveText('إنت في الوردية');
+  await shot(courier, 'end-shift-held');
+
   await shop.goto(SHOP);
   await expect(shop.getByTestId('open-cash')).toContainText('فلوسك لسه برا: 750.5 جنيه');
   await shot(shop, 'cash-home');
@@ -988,6 +997,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await expect(shop.getByTestId('cash-clear')).toBeVisible();
   await shot(shop, 'cash-relay');
   await expect(courier.getByTestId(/^(owed|sent)-/)).toHaveCount(0);
+  await expect(courier.getByTestId('shift-hold')).toHaveCount(0);
   await shop.goto(`${SHOP}/relay`);
   await expect(shop.getByTestId('relay-on')).toBeVisible();
   await shot(shop, 'relay-on');
