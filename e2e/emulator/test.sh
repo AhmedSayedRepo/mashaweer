@@ -4,7 +4,21 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 out=.work/android
 mkdir -p "$out"
-trap 'adb logcat -d >"$out/logcat.txt" 2>/dev/null || true; adb exec-out screencap -p >"$out/last.png" 2>/dev/null || true' EXIT
+
+# What a failure looked like, in the job's log too: the words on the screen, and what the app and Android said.
+finish() {
+  code=$?
+  adb logcat -d >"$out/logcat.txt" 2>/dev/null || true
+  adb exec-out screencap -p >"$out/last.png" 2>/dev/null || true
+  [ "$code" = 0 ] && return
+  echo "--- on top"; adb shell dumpsys activity activities | grep -m3 ResumedActivity || true
+  echo "--- on the screen"
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  adb shell cat /sdcard/ui.xml 2>/dev/null | grep -oE '(text|resource-id|content-desc|package)="[^"]+"' | sort -u | head -60 || true
+  echo "--- crashes"; adb logcat -d -b crash 2>/dev/null | tail -40 || true
+  echo "--- the app"; grep -E 'ReactNative|mashaweer|expo|ANR in|SoLoader|FATAL' "$out/logcat.txt" | grep -v ' Maestro ' | tail -60 || true
+}
+trap finish EXIT
 
 open() { adb shell dumpsys activity activities | grep -q "ResumedActivity.*$1"; }
 
@@ -25,5 +39,6 @@ for app in shop courier; do
   sleep 8
   open "$id" || { echo "$app did not open again"; exit 1; }
   if adb logcat -d -b crash | grep -q "$id"; then echo "$app crashed"; adb logcat -d -b crash; exit 1; fi
+  if adb logcat -d | grep -q "ANR in $id"; then echo "$app stopped responding"; exit 1; fi
   echo "ok - $app"
 done
