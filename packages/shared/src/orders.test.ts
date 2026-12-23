@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isLostCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { formatDistanceAr, formatEgp, isLostCourier, isSilentCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -98,6 +98,20 @@ describe('isLostCourier', () => {
   it('only looks at orders a courier is carrying', () => {
     for (const status of ['requested', 'delivered', 'cancelled'] as const)
       expect(isLostCourier({ status, accepted_at: at(60) }, at(60), now)).toBe(false);
+  });
+});
+
+describe('isSilentCourier', () => {
+  const at = (minutesAgo: number) => new Date(now - minutesAgo * 60_000).toISOString();
+  const onShift = { status: 'approved', is_available: true } as const;
+  it('flags a courier on shift after 5 minutes without a position', () => {
+    expect(isSilentCourier(onShift, at(4), now)).toBe(false);
+    expect(isSilentCourier(onShift, at(5), now)).toBe(true);
+    expect(isSilentCourier(onShift, null, now)).toBe(true);
+  });
+  it('leaves alone those who ended their shift or are suspended', () => {
+    expect(isSilentCourier({ ...onShift, is_available: false }, at(60), now)).toBe(false);
+    expect(isSilentCourier({ ...onShift, status: 'suspended' }, at(60), now)).toBe(false);
   });
 });
 

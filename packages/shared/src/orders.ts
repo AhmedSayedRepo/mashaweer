@@ -33,6 +33,16 @@ export function isLostCourier(
   return now - last >= LOST_COURIER_SECONDS * 1000;
 }
 
+/** A courier on shift whose position stopped arriving, with or without an order. `seenAt` is their last position. */
+export function isSilentCourier(
+  courier: { status: Enums<'courier_status'>; is_available: boolean },
+  seenAt: string | null | undefined,
+  now: number = Date.now(),
+): boolean {
+  if (courier.status !== 'approved' || !courier.is_available) return false;
+  return !seenAt || now - Date.parse(seenAt) >= LOST_COURIER_SECONDS * 1000;
+}
+
 /** "350 م" under a kilometre, otherwise "2.4 كم". */
 export function formatDistanceAr(meters: number | null | undefined): string {
   if (meters == null || !Number.isFinite(meters)) return '';

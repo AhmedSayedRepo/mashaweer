@@ -1,11 +1,13 @@
 import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
-import { formatEgp, PAYMENT_METHOD_AR } from '@mashaweer/shared';
+import { formatEgp, minutesAgoAr, PAYMENT_METHOD_AR } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { deletePayment, setCourierStatus, type CourierDetail } from '../lib/data';
 import { courierName } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { DayPassSheet } from '../ui/forms';
+import { LiveMap } from '../ui/LiveMap';
+import { courierKind } from '../ui/mapModel';
 import {
   AppHeader,
   Badge,
@@ -66,6 +68,8 @@ export function CourierDetailScreen({
   const name = courierName(c);
   const [label, tone] = COURIER_STATUS[c.status];
   const paidToday = data.passes.some((p) => p.pass_date === today);
+  const place = data.place;
+  const kind = place && courierKind(place, now);
   const docsOk = !!c.national_id_path && !!c.license_path;
 
   async function change(status: 'approved' | 'suspended') {
@@ -114,6 +118,25 @@ export function CourierDetailScreen({
             />
           ) : null}
         </View>
+
+        {place && kind ? (
+          <Section title="مكان الطيار">
+            <View style={{ padding: 16, gap: 10 }}>
+              {kind.silent ? <Note tone="bad">في الوردية ومكانه مش واصل. كلّمه يفتح التطبيق.</Note> : null}
+              <InfoRow label="آخر مكان">{place.seen_at ? minutesAgoAr(place.seen_at, now) : 'لسه مبعتش مكانه'}</InfoRow>
+              {place.lat != null ? (
+                <LiveMap
+                  testID="courier-place"
+                  label="مكان الطيار على الخريطة"
+                  height={260}
+                  couriers={[place]}
+                  orders={[]}
+                  now={now}
+                />
+              ) : null}
+            </View>
+          </Section>
+        ) : null}
 
         <Section title="بيانات الطيار">
           <View style={{ padding: 16, gap: 10 }}>
