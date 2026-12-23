@@ -1,4 +1,4 @@
-import { askSheet, getSupabase } from '@mashaweer/mobile';
+import { askSheet, getSupabase, logEvent } from '@mashaweer/mobile';
 import { errorMessageAr, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
 import { Linking } from 'react-native';
 import { loadOrders } from './orders';
@@ -20,12 +20,14 @@ export async function shareWithCustomer(id: string): Promise<string | null> {
   }
 }
 
-/** The shop pressed the notification that the order is out: the same, from wherever they are in the app. */
+/** The shop pressed a notification that offers the customer's message: the same, from wherever they are in the app. */
 export async function shareFromNotification(data: Record<string, unknown>) {
+  logEvent('info', 'push.tap', String(data.status ?? ''), { share: data.share === true });
   if (data.share !== true || typeof data.order_id !== 'string') return;
   for (;;) {
     const problem = await shareWithCustomer(data.order_id);
     if (!problem) return;
+    logEvent('warn', 'share.failed', problem);
     if (!(await askSheet({ icon: 'whatsapp', title: 'رسالة العميل ما اتفتحتش', lines: [problem], ok: 'حاول تاني' }))) return;
   }
 }

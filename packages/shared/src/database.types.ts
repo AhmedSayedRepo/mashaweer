@@ -2389,6 +2389,7 @@ export type Database = {
       setting_int: { Args: { p_key: string }; Returns: number };
       setting_text: { Args: { p_key: string }; Returns: string };
       share_my_location: { Args: { p_lat: number; p_lng: number; p_token: string }; Returns: undefined };
+      share_offer: { Args: { p_order: string }; Returns: string };
       shop_board: {
         Args: { p_limit?: number };
         Returns: {
