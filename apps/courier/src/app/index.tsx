@@ -1,5 +1,5 @@
 import { Button, Loading, Screen, StatusNote, callPhone, getSupabase, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
-import { errorMessageAr } from '@mashaweer/shared';
+import { errorMessageAr, shiftHoldAr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -39,6 +39,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const { session } = useAuth();
   const approved = courier.status === 'approved';
   const [onShift, setOnShift] = useState(courier.is_available);
+  // The admin can end the shift from the dashboard.
+  useEffect(() => setOnShift(courier.is_available), [courier.is_available]);
   const [tracking, setTracking] = useState<TrackingMode | null>(null);
   const [shiftBusy, setShiftBusy] = useState(false);
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
@@ -56,6 +58,11 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const [codeError, setCodeError] = useState('');
   const [receiptBusy, setReceiptBusy] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState('');
+  // Once everything was handed over, the refusal to end the shift is no longer true.
+  const held = shiftHoldAr((board ?? []).filter((o) => o.mine).length, cash ?? []) !== '';
+  useEffect(() => {
+    if (!held) setError('');
+  }, [held]);
   // On shift the location is being sent; a restart waits for the end of it.
   useHoldUpdate(!!docBusy || (approved && (onShift || hasActive || board === null)));
 
@@ -89,8 +96,14 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     setError('');
     const { data, error: err } = await getSupabase().rpc('set_courier_availability', { p_available: !onShift });
     setShiftBusy(false);
-    if (err) return setError(errorMessageAr(err));
+    if (err) {
+      setError(errorMessageAr(err));
+      reload();
+      reloadCash();
+      return;
+    }
     setOnShift(data.is_available);
+    refresh();
     reload();
   }
 
@@ -155,8 +168,18 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   }
 
   async function leave() {
+    if (onShift) {
+      setError('');
+      const { error: err } = await getSupabase().rpc('set_courier_availability', { p_available: false });
+      // Signing out ends the shift too, so it waits for the same things. No network doesn't stop it.
+      if (err?.message === 'shift_has_orders' || err?.message === 'shift_has_cash') {
+        setError(errorMessageAr(err));
+        reload();
+        reloadCash();
+        return;
+      }
+    }
     await stopTracking();
-    if (onShift) await getSupabase().rpc('set_courier_availability', { p_available: false });
     await signOut();
   }
 

@@ -1586,6 +1586,7 @@ export type Database = {
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
+      admin_end_shift: { Args: { p_courier: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
