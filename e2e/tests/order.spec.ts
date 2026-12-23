@@ -345,11 +345,12 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
 test('the admin sees a courier on shift without an order, and hears when the position stops', async ({ browser }) => {
   await admin.goto(`${ADMIN}/couriers`);
   await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  await expect(admin.getByRole('link', { name: 'شوفه على الخريطة' })).toBeVisible();
   await expect(admin.getByText('مكانه مش واصل')).toHaveCount(0);
   await shot(admin, 'courier-place');
   await admin.getByRole('link', { name: 'شوفه على الخريطة' }).click();
-  await expect(admin.locator('.leaflet-tooltip')).toContainText('محمود الطيار · متاح');
-  await expect(admin.locator('.pin-courier')).toBeInViewport();
+  await expect(admin).toHaveURL(/\/map\?courier=/);
+  await expect(admin.locator('.pin-courier.pin-free')).toBeInViewport();
   await shot(admin, 'map-courier');
 
   // The phone goes silent for ten minutes.

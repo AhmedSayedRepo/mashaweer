@@ -116,10 +116,8 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
     if (!fitted.current && points.length) {
       fitted.current = true;
       const first = start ? byId.get(start) : undefined;
-      if (first && hasPoint(first)) {
-        m.setView([first.lat!, first.lng!], 16);
-        markers.current.get(first.courier_id)?.openTooltip();
-      } else if (points.length === 1) m.setView(points[0]!, 15);
+      if (first && hasPoint(first)) m.setView([first.lat!, first.lng!], 16);
+      else if (points.length === 1) m.setView(points[0]!, 15);
       else m.fitBounds(mod.latLngBounds(points), { padding: [40, 40], maxZoom: 16 });
     }
   }, [ready, couriers, orders, now, start]);
