@@ -1,3 +1,5 @@
+import { formatEgp } from './orders';
+
 type Cash = { amount_egp: number; delivered_at: string };
 
 export type CashGroup<T> = {
@@ -32,6 +34,16 @@ export function ordersCountAr(n: number): string {
 /** The customer sent the money to the shop, so the courier doesn't hold it. A transfer the shop did not find is cash again. */
 export function isTransfer(state: string | null | undefined): boolean {
   return !!state && state !== 'refused';
+}
+
+/** What the courier has to hand over before the shift can end, or nothing. The database has the last word (set_courier_availability). */
+export function shiftHoldAr(orders: number, cash: { amount_egp: number; transfer_state: string | null }[]): string {
+  const money = cash.filter((c) => !isTransfer(c.transfer_state)).reduce((n, c) => n + Number(c.amount_egp), 0);
+  const todo = [
+    orders ? `سلّم ${ordersCountAr(orders)} لسه معاك` : null,
+    money ? `سلّم ${formatEgp(money)} للمحل ويدوس «استلمت الفلوس»` : null,
+  ].filter(Boolean);
+  return todo.length ? `عشان تنهي الوردية: ${todo.join('، و')}.` : '';
 }
 
 const TRANSFER_STATE_AR: Record<string, string> = {

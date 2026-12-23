@@ -789,6 +789,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -814,6 +815,7 @@ export type Database = {
           offered_to?: string | null;
           offered_until?: string | null;
           order_value_egp?: number;
+          paid_by?: string | null;
           picked_up_at?: string | null;
           receipt_at?: string | null;
           requested_at?: string;
@@ -838,6 +840,7 @@ export type Database = {
           offered_to?: string | null;
           offered_until?: string | null;
           order_value_egp?: number;
+          paid_by?: string | null;
           picked_up_at?: string | null;
           receipt_at?: string | null;
           requested_at?: string;
@@ -1196,6 +1199,7 @@ export type Database = {
       };
       shops: {
         Row: {
+          accepts: string[];
           address_text: string;
           category: string;
           created_at: string;
@@ -1209,6 +1213,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          accepts?: string[];
           address_text?: string;
           category?: string;
           created_at?: string;
@@ -1221,6 +1226,7 @@ export type Database = {
           zone_id: string;
         };
         Update: {
+          accepts?: string[];
           address_text?: string;
           category?: string;
           created_at?: string;
@@ -1469,6 +1475,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1531,6 +1538,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1564,6 +1572,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1592,6 +1601,7 @@ export type Database = {
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
+      admin_end_shift: { Args: { p_courier: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
@@ -1668,6 +1678,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1746,6 +1757,7 @@ export type Database = {
       admin_set_shop_status: {
         Args: { p_shop: string; p_status: Database['public']['Enums']['shop_status'] };
         Returns: {
+          accepts: string[];
           address_text: string;
           category: string;
           created_at: string;
@@ -1811,6 +1823,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1850,6 +1863,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -1918,6 +1932,7 @@ export type Database = {
           delivered_at: string;
           dropoff_address: string;
           order_id: string;
+          paid_by: string;
           shop_id: string;
           shop_name: string;
           shop_phone: string;
@@ -1925,6 +1940,15 @@ export type Database = {
         }[];
       };
       courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
+      courier_payments: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          accepts: string[];
+          order_id: string;
+          paid_by: string;
+          transfer_state: string;
+        }[];
+      };
       courier_serves_my_shop: { Args: { p_courier: string }; Returns: boolean };
       create_order: {
         Args: {
@@ -1952,6 +1976,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -2021,6 +2046,7 @@ export type Database = {
       my_shop: {
         Args: Record<PropertyKey, never>;
         Returns: {
+          accepts: string[];
           address_text: string;
           category: string;
           created_at: string;
@@ -2227,6 +2253,7 @@ export type Database = {
           p_zone: string;
         };
         Returns: {
+          accepts: string[];
           address_text: string;
           category: string;
           created_at: string;
@@ -2308,6 +2335,7 @@ export type Database = {
           offered_to: string | null;
           offered_until: string | null;
           order_value_egp: number;
+          paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
           requested_at: string;
@@ -2398,9 +2426,12 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      set_order_payment: { Args: { p_method: string; p_order: string }; Returns: undefined };
+      set_shop_accepts: { Args: { p_accepts: string[] }; Returns: string[] };
       setting_int: { Args: { p_key: string }; Returns: number };
       setting_text: { Args: { p_key: string }; Returns: string };
       share_my_location: { Args: { p_lat: number; p_lng: number; p_token: string }; Returns: undefined };
+      share_offer: { Args: { p_order: string }; Returns: string };
       shop_board: {
         Args: { p_limit?: number };
         Returns: {
@@ -2438,6 +2469,7 @@ export type Database = {
           delivered_at: string;
           dropoff_address: string;
           order_id: string;
+          paid_by: string;
           received_at: string;
           received_by_me: boolean;
           received_by_name: string;

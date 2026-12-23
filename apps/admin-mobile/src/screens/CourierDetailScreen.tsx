@@ -2,7 +2,7 @@ import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
 import { formatEgp, minutesAgoAr, PAYMENT_METHOD_AR } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { deletePayment, setCourierStatus, type CourierDetail } from '../lib/data';
+import { deletePayment, endShift, setCourierStatus, type CourierDetail } from '../lib/data';
 import { courierName } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { DayPassSheet } from '../ui/forms';
@@ -47,6 +47,7 @@ export function CourierDetailScreen({
   const [actionError, setActionError] = useState('');
   const [editing, setEditing] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const [ending, setEnding] = useState(false);
   const [payment, setPayment] = useState<{ id: string; what: string } | null>(null);
   const c = data?.courier;
 
@@ -107,6 +108,9 @@ export function CourierDetailScreen({
             />
           ) : !paidToday ? (
             <Btn grow icon="cash-outline" title="سجّل رسوم النهارده" onPress={() => setRecording(true)} />
+          ) : null}
+          {c.status === 'approved' && c.is_available ? (
+            <Btn variant="quiet" icon="stop-circle-outline" title="إنهاء الوردية" onPress={() => setEnding(true)} />
           ) : null}
           {c.status === 'approved' ? (
             <Btn
@@ -210,6 +214,17 @@ export function CourierDetailScreen({
             onChanged();
             onBack();
           }}
+        />
+      ) : null}
+      {ending ? (
+        <DeleteSheet
+          title={`تنهي وردية ${name}؟`}
+          lines="لو معاه فلوس لمحل، هتفضل مكتوبة عليه لحد ما المحل يأكّد إنه استلمها."
+          yes="أيوه، أنهي الوردية"
+          icon="stop-circle-outline"
+          run={() => endShift(c.id)}
+          onClose={() => setEnding(false)}
+          onDone={onChanged}
         />
       ) : null}
       {payment ? (
