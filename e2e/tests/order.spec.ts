@@ -486,6 +486,8 @@ test('the address writes itself: suggestions, a saved customer, and the customer
 
   // While the form is open the pin arrives by itself. This customer's phone refuses to say where it is.
   await shop.getByTestId('customer-phone-input').fill('01234567893');
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByText('أو حط مكان العميل على الخريطة')).toBeVisible();
   const second = shop.context().waitForEvent('page');
   await shop.getByTestId('ask-location').click();
   const again = await second;
@@ -505,8 +507,18 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await expect(map.locator('.mk')).toHaveCount(2);
   await shot(shop, 'address-arrived');
   await home.close();
-  await shop.goto(SHOP);
-  await shop.getByRole('button', { name: 'إلغاء' }).first().click();
+  // The pin is enough: the address says what is near it.
+  await expect(shop.getByTestId('address-input')).toHaveValue('');
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByTestId('request-submit')).toHaveCount(0);
+  await expect(shop.getByText(/قريب من|المكان متحدد على الخريطة/).first()).toBeVisible();
+  await shot(shop, 'address-from-pin');
+  // These two orders; one from before stays.
+  for (const left of [2, 1]) {
+    await shop.goto(SHOP);
+    await shop.getByRole('button', { name: 'إلغاء' }).first().click();
+    await expect(shop.getByRole('button', { name: 'إلغاء' })).toHaveCount(left);
+  }
 });
 
 test('a photo of the receipt writes the customer in the order', async ({ browser }) => {

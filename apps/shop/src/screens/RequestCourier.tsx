@@ -51,7 +51,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, look, onPi
         <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
         {known ? <StatusNote testID="customer-known" tone="success" title="عميل محفوظ">{pin ? 'كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.' : 'كتبنا عنوانه. راجعه.'}</StatusNote> : null}
-        <Field testID="address-input" label="عنوان التوصيل" placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
+        <Field testID="address-input" label={pin ? 'عنوان التوصيل (اختياري)' : 'عنوان التوصيل'} placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" hint={pin ? 'المكان على الخريطة كفاية. لو تعرف العمارة والدور والشقة اكتبهم، الطيار هيحتاجهم عند الباب.' : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}
       </Panel>
       <Panel title="مكان العميل (اختياري)">
