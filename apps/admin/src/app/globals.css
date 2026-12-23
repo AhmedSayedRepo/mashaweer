@@ -2242,6 +2242,9 @@ body:has(.map-frame-full) {
 .icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--radius-md); background: none; color: var(--color-muted); cursor: pointer; }
 .icon-btn-danger:hover { background: var(--color-ground); color: var(--color-danger); }
 .confirm-delete { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* Under the facts of a courier: inside the panel's own margins. */
+.end-shift { display: grid; justify-items: start; gap: var(--space-3); padding: 0 var(--space-5) var(--space-4); }
+.end-shift p { margin: 0; }
 .erase summary { list-style: none; display: inline-flex; }
 .erase summary::-webkit-details-marker { display: none; }
 .erase[open] summary { margin-bottom: 12px; }

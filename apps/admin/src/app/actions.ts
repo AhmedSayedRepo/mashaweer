@@ -44,6 +44,15 @@ export async function setCourierStatus(courierId: string, status: Enums<'courier
   revalidatePath('/', 'layout');
 }
 
+/** For a courier held on shift by money that the shop forgot to confirm (see admin_end_shift). */
+export async function endShift(courierId: string): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } = await supabase.rpc('admin_end_shift', { p_courier: courierId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
+}
+
 export async function recordSubscription(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
   const amount = Number(form.get('amount'));

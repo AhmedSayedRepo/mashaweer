@@ -1595,6 +1595,7 @@ export type Database = {
       admin_delete_payment: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       admin_delete_signup: { Args: { p_request: string }; Returns: undefined };
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
+      admin_end_shift: { Args: { p_courier: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
@@ -2418,6 +2419,7 @@ export type Database = {
       setting_int: { Args: { p_key: string }; Returns: number };
       setting_text: { Args: { p_key: string }; Returns: string };
       share_my_location: { Args: { p_lat: number; p_lng: number; p_token: string }; Returns: undefined };
+      share_offer: { Args: { p_order: string }; Returns: string };
       shop_board: {
         Args: { p_limit?: number };
         Returns: {
