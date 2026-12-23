@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { setCourierStatus } from '@/app/actions';
 import { DayPassForm } from '@/app/forms';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { EndShift } from '@/components/end-shift';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
@@ -108,6 +109,7 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
               <dd className="num">{ratings.length ? `${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5` : '—'}</dd>
             </div>
           </dl>
+          {c.status === 'approved' && c.is_available && <EndShift courierId={c.id} />}
           {c.status === 'approved' && !paidToday && <DayPassForm courierId={c.id} courierName={name} />}
         </section>
 

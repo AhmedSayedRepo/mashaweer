@@ -1,10 +1,10 @@
 import { Body, Button, ErrorText, Field, Panel, PushHelp, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
-import { formatEgp } from '@mashaweer/shared';
+import { type PayMethod, formatEgp, shiftHoldAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
-import type { CourierCashRow } from '../lib/cash';
+import type { CourierCashRow, OrderPayment } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
 import { BatteryHelp } from './BatteryHelp';
 import { CourierCash } from './CourierCash';
@@ -30,8 +30,12 @@ type Props = {
   receiptError: string;
   onReceipt: (id: string) => void;
   cash: CourierCashRow[];
-  /** State of the transfers sent for the orders in hand, by order. */
-  transfers: Record<string, string>;
+  /** For the orders in hand with money to collect. */
+  payments: OrderPayment[];
+  /** The method being saved. */
+  choosing: { id: string; method: PayMethod } | null;
+  payError: { id: string; text: string } | null;
+  onChoosePayment: (payment: OrderPayment, method: PayMethod) => void;
   transferBusy: string | null;
   transferError: { id: string; text: string } | null;
   onTransfer: (id: string) => void;
@@ -45,6 +49,7 @@ export function CourierWork(p: Props) {
   const mine = (p.board ?? []).filter((o) => o.mine);
   const push = usePushState();
   const open = (p.board ?? []).filter((o) => !o.mine);
+  const hold = p.onShift ? shiftHoldAr(mine.length, p.cash) : '';
   return (
     <View style={{ gap: space[4] }}>
       <Panel>
@@ -68,6 +73,11 @@ export function CourierWork(p: Props) {
         {p.rating?.ratings ? (
           <Text testID="my-rating" style={styles.day}>
             تقييمك من المحلات: {p.rating.average} من 5 ({p.rating.ratings})
+          </Text>
+        ) : null}
+        {hold ? (
+          <Text testID="shift-hold" style={styles.hold}>
+            {hold}
           </Text>
         ) : null}
         <Button
@@ -97,7 +107,10 @@ export function CourierWork(p: Props) {
           receiptBusy={p.receiptBusy === o.id}
           receiptError={p.receiptError}
           onReceipt={() => p.onReceipt(o.id)}
-          transfer={p.transfers[o.id] ?? null}
+          payment={p.payments.find((x) => x.order_id === o.id) ?? null}
+          choosing={p.choosing?.id === o.id ? p.choosing.method : null}
+          payError={p.payError?.id === o.id ? p.payError.text : ''}
+          onChoosePayment={p.onChoosePayment}
           transferBusy={p.transferBusy === o.id}
           transferError={p.transferError?.id === o.id ? p.transferError.text : ''}
           onTransfer={() => p.onTransfer(o.id)}
@@ -170,5 +183,6 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6 },
   shiftText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   day: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.inkSoft },
+  hold: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.warning },
   heading: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
 });

@@ -25,6 +25,7 @@ export default function Account() {
       subscription={subscription}
       onSubscription={owner ? () => router.push('/subscription') : undefined}
       onTeam={owner ? () => router.push('/team') : undefined}
+      onPayments={owner ? () => router.push('/payments') : undefined}
       onRelay={owner ? () => router.push('/relay') : undefined}
       onLeave={owner ? undefined : leave}
       error={error}

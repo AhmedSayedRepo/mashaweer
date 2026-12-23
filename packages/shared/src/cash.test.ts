@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupCash, isTransfer, ordersCountAr, relayLinkCode, transferStateAr } from './cash';
+import { groupCash, isTransfer, ordersCountAr, relayLinkCode, shiftHoldAr, transferStateAr } from './cash';
 
 const row = (id: string, who: string, amount: number | string, delivered_at: string) => ({ order_id: id, who, amount_egp: amount as number, delivered_at });
 
@@ -42,4 +42,26 @@ describe('transferStateAr', () => {
 
 it('puts all that Relay needs in one line', () => {
   expect(relayLinkCode('https://abc.supabase.co/', 'sb_publishable_x', 'ab12')).toBe('https://abc.supabase.co|sb_publishable_x|ab12');
+});
+
+describe('shiftHoldAr', () => {
+  const cash = (amount: number, transfer_state: string | null = null) => ({ amount_egp: amount, transfer_state });
+
+  it('says what to hand over before the shift can end', () => {
+    expect(shiftHoldAr(1, [])).toBe('عشان تنهي الوردية: سلّم أوردر واحد لسه معاك.');
+    expect(shiftHoldAr(0, [cash(300), cash(150)])).toContain('سلّم 450');
+    expect(shiftHoldAr(0, [cash(300)])).toContain('استلمت الفلوس');
+    const both = shiftHoldAr(2, [cash(300)]);
+    expect(both).toContain('أوردرين');
+    expect(both).toContain('300');
+  });
+
+  it('is empty when nothing holds the courier', () => {
+    expect(shiftHoldAr(0, [])).toBe('');
+  });
+
+  it('counts a transfer only once the shop refused it', () => {
+    expect(shiftHoldAr(0, [cash(300, 'waiting')])).toBe('');
+    expect(shiftHoldAr(0, [cash(300, 'refused')])).toContain('300');
+  });
 });

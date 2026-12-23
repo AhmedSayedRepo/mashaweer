@@ -16,18 +16,16 @@ export function useCourierCash(enabled: boolean) {
   return useLiveList<CourierCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'courier-cash', pollMs: 15000 });
 }
 
-type Sent = { order_id: string; state: string };
+export type OrderPayment = Database['public']['Functions']['courier_payments']['Returns'][number];
 
-/** The photos of transfers that the courier sent, for the orders in hand. */
-export function useSentTransfers(orders: string[]) {
-  return useLiveList<Sent>(
-    async () => {
-      if (!orders.length) return [];
-      const { data, error } = await getSupabase().from('order_transfers').select('order_id, state').in('order_id', orders);
-      if (error?.code === 'PGRST205') return [];
-      if (error) throw error;
-      return data;
-    },
-    { tables: ['orders'], channel: 'courier-transfers', pollMs: 15000 },
-  );
+async function loadPayments(): Promise<OrderPayment[]> {
+  const { data, error } = await getSupabase().rpc('courier_payments');
+  if (isMissingFunction(error)) return [];
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** For the orders in hand with money to collect: what the shop takes, how the customer pays, and the transfer's state. */
+export function useOrderPayments(enabled: boolean) {
+  return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders'], channel: 'courier-payments', pollMs: 15000 });
 }

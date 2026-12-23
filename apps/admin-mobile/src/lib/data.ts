@@ -207,6 +207,11 @@ export async function setCourierStatus(courierId: string, status: Enums<'courier
   return fail(error);
 }
 
+export async function endShift(courierId: string): Result {
+  const { error } = await getSupabase().rpc('admin_end_shift', { p_courier: courierId });
+  return fail(error);
+}
+
 export async function setUserRole(userId: string, role: 'shop' | 'courier'): Result {
   const { error } = await getSupabase().rpc('admin_set_user_role', { p_user: userId, p_role: role });
   return fail(error);

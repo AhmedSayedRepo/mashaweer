@@ -1,6 +1,6 @@
 import { colors, font, fontSize, radius, space, ZonePicker } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 import { addAccount, eraseAccount, saveAccount } from '../lib/data';
 import { Btn, Label, Muted, Note, Sheet } from './kit';
@@ -77,7 +77,7 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
 }
 
 /** Asks before something is deleted for good. `run` returns why it could not be, or null. */
-export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', run, onClose, onDone }: { title: string; lines: string; yes?: string; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
+export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', icon = 'trash-outline', run, onClose, onDone }: { title: string; lines: string; yes?: string; icon?: ComponentProps<typeof Btn>['icon']; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -87,7 +87,7 @@ export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', run, on
       <Btn
         grow
         variant="danger"
-        icon="trash-outline"
+        icon={icon}
         title={yes}
         busy={busy}
         onPress={async () => {
