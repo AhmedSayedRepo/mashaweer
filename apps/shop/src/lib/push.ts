@@ -1,2 +1,2 @@
 /** What the shop gets from notifications, said when the app asks for them. */
-export const PUSH_WHY = 'هيوصلك إشعار لما طيار يقبل الأوردر، ولما يستلمه، ولما يوصّله للعميل، ولو الأوردر اتأخر.';
+export const PUSH_WHY = 'هيوصلك إشعار لما طيار يقبل الأوردر، ولما يستلمه عشان تبعت للعميل الكود واللينك بضغطة، ولما يوصّله، ولو الأوردر اتأخر.';
