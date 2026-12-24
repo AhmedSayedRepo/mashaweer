@@ -126,6 +126,23 @@ describe('locateAddress', () => {
     expect(find('عمارة 302، المنطقة ح')).toMatchObject({ lat: 29.97 });
     expect(find('الدور 2، الحي ج')).toBeNull();
   });
+  it('goes beside the closest numbers of the block when none is that near', () => {
+    expect(find('330 ح، الدور 2 شقه 3')).toMatchObject({ lat: 29.97, name: '303 ح', rough: true });
+    expect(find('130 ج')).toMatchObject({ lat: 29.971, name: '170 ج' });
+    expect(find('عمارة 260، الحي ح')).toMatchObject({ rough: true });
+    // A letter we know no building of, a number that is too far, and no number at all.
+    expect(find('330 و')).toBeNull();
+    expect(find('90 ج')).toBeNull();
+    expect(find('الحي ح')).toBeNull();
+    // A street we know says more than a far number.
+    expect(find('330 ح شارع أحمد عرابي')).toMatchObject({ name: 'شارع أحمد عرابي' });
+  });
+  it('leaves the floor and the flat out of where it is', () => {
+    expect(find('الدور 2، 170 ج')).toMatchObject({ name: '170 ج' });
+    expect(find('الدور 3، الحي ج')).toBeNull();
+    expect(find('الطابق 3 ح، شقة 5 ج')).toBeNull();
+    expect(find('الدور 2، 172، الحي ج')).toMatchObject({ name: '172 ج' });
+  });
   it('knows where buildings are named by number and letter', () => {
     const doors = indexPlaces([1, 2, 3, 4, 5].map((n) => at(`محل ${n}`, 29.98, `${n} أ`)));
     expect(hasBlocks(doors, near)).toBe(true);
