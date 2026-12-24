@@ -222,12 +222,19 @@ function valueOf(name: string, l: string): boolean {
   return NAMED_PART.test(name) || /^\d/.test(t) || FLOOR_OR_SIDE.test(l);
 }
 
+/** Right under the address, a short word with "ال" and one letter is the district, however it is spelt. */
+const UNDER_ADDRESS = /^ال\p{L}{1,4} ([\u0621-\u064A]ـ?)$/u;
+
 function addressAt(lines: string[], at: number): string {
   const parts: string[] = [];
   const first = lines[at]!.replace(ADDRESS, '');
   if (says(first)) parts.push(first);
   // With each value under its label, an address takes twice the lines.
-  const rest = lines.slice(at + 1, at + 11).filter((l) => l);
+  const rest = lines
+    .slice(at + 1, at + 11)
+    .filter((l) => l)
+    // The number may be on its own line under the label, and the district under that.
+    .map((l, i) => (i < (says(first) ? 1 : 2) && !isLabel(l) && UNDER_ADDRESS.test(l) ? l.replace(UNDER_ADDRESS, 'الحي $1') : l));
   for (let i = 0; i < rest.length; i++) {
     const l = rest[i]!;
     const goesOn = MORE.test(l);
