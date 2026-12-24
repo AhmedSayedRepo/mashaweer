@@ -53,18 +53,20 @@ def together(parts):
 
 
 def prepare(photo, first=None):
-    """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well.
+    """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well,
+    and the money lines that the model isn't shown, to go after its text.
     `first` is given what PaddleOCR alone makes of the receipt, ahead of the model."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
-    looked = None
+    looked, paid = None, []
     if first:
         try:
             looked = finder.look(im)
-            first(finder.first_words(looked))
+            words, paid = finder.first_words(looked)
+            first(words)
         except Exception as e:  # The model's reading does without it.
             print('no first reading:', type(e).__name__, getattr(e, 'code', ''), flush=True)
     try:
-        found = finder.find(im, looked)
+        found = finder.find(im, looked, bool(paid))
     except Exception as e:  # The whole photo is slower, and still right.
         print('the finder failed:', type(e).__name__, flush=True)
         found = None
@@ -77,18 +79,20 @@ def prepare(photo, first=None):
     im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, 'JPEG', quality=95)
-    return out.getvalue()
+    return out.getvalue(), paid if found else []  # The whole photo has its own totals.
 
 
 def read(photo, first=None):
-    url = 'data:image/jpeg;base64,' + base64.b64encode(prepare(photo, first)).decode()
+    picture, paid = prepare(photo, first)
+    url = 'data:image/jpeg;base64,' + base64.b64encode(picture).decode()
     # Shorter than the 3 minutes after which the database gives the photo out again.
     answer = post(MODEL, {
         'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
         'temperature': 0,
         'max_tokens': 800,
     }, timeout=160)
-    return re.sub(r'<think>.*?</think>', '', answer['choices'][0]['message']['content'], flags=re.S).strip()
+    text = re.sub(r'<think>.*?</think>', '', answer['choices'][0]['message']['content'], flags=re.S).strip()
+    return '\n'.join([text, *paid])
 
 
 def once():

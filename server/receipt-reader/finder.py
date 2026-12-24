@@ -5,7 +5,8 @@ words are only used to see where the address and the total are; the slower model
 and nothing else.
 
 PaddleOCR's digit reader gets numbers right and no Arabic. Put together with the Arabic reader's labels,
-the two give the mobile and the sum long before the model is done: first_words().
+the two give the mobile and the sum long before the model is done: first_words(). When the sums add up,
+the model is given the customer's lines alone.
 """
 
 import re
@@ -158,6 +159,7 @@ def total(lines):
 A_NUMBER = re.compile(r'^[\d\s.,:/+\-]*\d[\d\s.,:/+\-]*$')
 ARABIC = re.compile(r'[\u0621-\u064A]')
 # For the quick reading only, where the sums must add up as well: "نوصيل" and "تودسيل" are delivery.
+BALANCE = re.compile(r'رصيد')
 NEARLY_DELIVERY = re.compile(r'وصي?ل|ودسيل|دليفر|delivery', re.I)
 GROSS = re.compile(r'جمال[يى]|sub ?total', re.I)
 MONEY = re.compile(r'\d{1,3}(?:[.,]{1,2}\d{3})*\.\d{2}(?!\d)')
@@ -174,21 +176,18 @@ def from_its_label(text):
     return text[found.start():] if found else text
 
 
-def both(arabic, numbers):
-    """The two readers' boxes as one: the digit reader's numbers, the Arabic reader's words."""
-    boxes = [] if arabic.boxes is None else [np.asarray(b, float) for b in arabic.boxes]
-    texts = [] if arabic.txts is None else list(arabic.txts)
-    for box, text in zip([] if numbers.boxes is None else numbers.boxes, numbers.txts or []):
-        if not A_NUMBER.match(text):
-            continue
-        x, y = np.asarray(box, float).mean(0)
-        same = next((i for i, b in enumerate(boxes) if b[:, 0].min() <= x <= b[:, 0].max() and b[:, 1].min() <= y <= b[:, 1].max()), None)
-        if same is None:
-            boxes.append(np.asarray(box, float))
-            texts.append(text)
-        elif not ARABIC.search(texts[same]):
-            texts[same] = text
-    return boxes, texts
+def numbers_on(picture, boxes):
+    """What the digit reader makes of boxes already found. Finding them again would cost as much as
+    reading them."""
+    if not len(boxes):
+        return []
+    reader = digits()
+    return reader.recognize_txt(reader.crop_text_regions(picture, boxes)).txts
+
+
+def both(texts, numbers):
+    """One text for each box: the digit reader's numbers, the Arabic reader's words."""
+    return [n if A_NUMBER.match(n) and not ARABIC.search(t) else t for t, n in zip(texts, numbers)]
 
 
 def sum_in(text):
@@ -219,20 +218,34 @@ def sums(texts):
     return []
 
 
+def settled(lines, certain):
+    """Whether the model can leave the money out: the sums add up, and nothing but the paid sum is printed
+    after it. A sale on credit has its balances there."""
+    if not certain or any(CREDIT.search(t) or BALANCE.search(t) for t in lines):
+        return False
+    money = [sum_in(t) for t in lines]
+    paid = sum_in(certain[-1])
+    return paid in money and all(m == paid for m in money[money.index(paid) + 1:] if m)
+
+
 def first_words(looked):
-    """The receipt's text as the two PaddleOCR readers have it: good for the mobile and the sum, and for
-    nothing else. packages/shared/src/receipt-text.ts reads it like the model's text."""
+    """The receipt's text as the two PaddleOCR readers have it, good for the mobile and the sum and for
+    nothing else, and the money lines when they are settled. packages/shared/src/receipt-text.ts reads
+    the text like the model's."""
     small, arabic = looked
-    lines = [from_its_label(r[5]) for r in rows(*both(arabic, digits()(np.asarray(small)[:, :, ::-1])), rtl=True)]
+    picture = np.asarray(small)[:, :, ::-1]
+    boxes, texts = ([], []) if arabic.boxes is None else (arabic.boxes, list(arabic.txts))
+    lines = [from_its_label(r[5]) for r in rows(boxes, both(texts, numbers_on(picture, boxes)), rtl=True)]
     certain = sums(lines)
     credit = [f'اجل {sum_in(t):.2f}' for t in lines if CREDIT.search(t) and sum_in(t)] if certain else []
     # Every other line about money goes: a sum that nothing confirms must not be written in the order.
     others = [t for t in lines if not (TOTAL.search(t) or NEARLY_DELIVERY.search(t) or CREDIT.search(t))]
-    return '\n'.join(others + certain + credit)
+    return '\n'.join(others + certain + credit), certain if settled(lines, certain) else []
 
 
-def find(image, looked=None):
-    """(boxes to cut out from top to bottom, height of the letters) in the pixels of the photo, or None."""
+def find(image, looked=None, paid=False):
+    """(boxes to cut out from top to bottom, height of the letters) in the pixels of the photo, or None.
+    With `paid` the money is known already, and only the customer's part is cut."""
     small, seen = looked or look(image)
     if seen.boxes is None or not seen.txts:
         return None
@@ -243,7 +256,7 @@ def find(image, looked=None):
     # Without its word the total is still near the end, where the finder may have missed whole lines.
     pays = total(lines) or (max(part[1], len(lines) - 6), len(lines) - 1)
     missed = 0 if total(lines) else 2
-    parts = sorted([part, pays])
+    parts = [part] if paid else sorted([part, pays])
     k = image.width / small.width
     letters = float(np.median([r[4] for r in lines[part[0]:part[1] + 1]]))
     # The full width of the text: a word the finder missed must not be cut.
