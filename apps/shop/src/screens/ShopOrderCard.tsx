@@ -28,12 +28,13 @@ type Props = {
 export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, onShare, sharing }: Props) {
   const live = order.status === 'accepted' || order.status === 'picked_up';
   const customer = [order.customer_name, order.customer_phone && toLocalEgyptPhone(order.customer_phone)].filter(Boolean).join(' · ');
+  const unserved = order.status === 'requested' && !!order.unserved;
   const cancellable = order.status === 'requested' || order.status === 'accepted';
   return (
     <View style={styles.card}>
       <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.ground }]}>
         <View style={styles.top}>
-          <Pill testID={`order-status-${order.id}`} label={ORDER_STATUS_AR[order.status]} tone={TONE[order.status]} />
+          <Pill testID={`order-status-${order.id}`} label={unserved ? 'مفيش طيار متاح دلوقتي' : ORDER_STATUS_AR[order.status]} tone={TONE[order.status]} />
           <Text style={styles.meta}>{minutesAgoAr(order.requested_at)}</Text>
         </View>
         <Text style={styles.address} numberOfLines={2}>
@@ -51,9 +52,9 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
               <CourierStars rating={order.courier_rating} />
             </View>
           </View>
-        ) : order.status === 'requested' && order.unserved ? (
-          <Text testID={`unserved-${order.id}`} style={styles.unserved}>
-            مفيش طيار متاح قريب منك دلوقتي. الأوردر هيفضل ظاهر لأول طيار يقدر يستلم. لو مستعجل كلّم الإدارة.
+        ) : unserved ? (
+          <Text testID={`unserved-${order.id}`} style={styles.meta}>
+            أول طيار متاح هيشوفه. لو مستعجل كلّم الإدارة.
           </Text>
         ) : order.status === 'requested' ? (
           <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
@@ -67,9 +68,15 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           </View>
         ))}
         {order.delivery_code ? (
-          <Text testID={`code-${order.id}`} style={styles.meta}>
-            كود التسليم <Text style={styles.code}>{order.delivery_code}</Text> · ابعته للعميل من «لينك للعميل»، وهو بيقوله للطيار لما يستلم
-          </Text>
+          <View style={styles.codeRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.codeLabel}>كود التسليم</Text>
+              <Text style={styles.meta}>بيوصل للعميل مع اللينك</Text>
+            </View>
+            <Text testID={`code-${order.id}`} style={styles.code}>
+              {order.delivery_code}
+            </Text>
+          </View>
         ) : null}
       </Pressable>
 
@@ -97,9 +104,10 @@ const styles = StyleSheet.create({
   body: { padding: space[4], gap: space[2] },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, lineHeight: 26 },
-  code: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.ink, letterSpacing: 2 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], backgroundColor: colors.ground, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
+  codeLabel: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  code: { fontFamily: font.heavy, fontSize: fontSize.xl, color: colors.ink, letterSpacing: 3, fontVariant: ['tabular-nums'] },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
-  unserved: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.warning },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   eta: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3] },
   etaText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
