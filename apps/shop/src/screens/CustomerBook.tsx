@@ -1,7 +1,7 @@
-import { Body, Button, ErrorText, Field, Menu, MenuRow, Panel, Screen, StatusNote, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
-import { searchCustomers, toLocalEgyptPhone } from '@mashaweer/shared';
+import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
+import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
 
 export type CustomerForm = { id: string | null; phone: string; name: string; address: string };
@@ -65,7 +65,8 @@ export function CustomerBook(p: Props) {
       {p.customers?.length === 0 ? <Body muted>لسه مفيش عملاء محفوظين.</Body> : null}
       {p.customers && p.customers.length > 0 ? (
         <Body muted>
-          {p.customers.length} عميل{shown.length === 100 ? ' · بيظهر أول 100، دوّر عشان تلاقي الباقي' : ''}
+          {customersCountAr(p.customers.length)}
+          {shown.length === 100 ? '. بيظهر أول 100، دوّر عشان تلاقي الباقي.' : ''}
         </Body>
       ) : null}
       {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
@@ -74,37 +75,49 @@ export function CustomerBook(p: Props) {
             <Text style={styles.name} numberOfLines={1}>
               {c.name || 'من غير اسم'}
             </Text>
-            <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(c.phone)}\u2069`}</Text>
+            <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : 'مستورد'} tone={c.orders_count ? 'info' : 'neutral'} />
           </View>
-          {c.address ? <Text style={styles.address}>{c.address}</Text> : null}
+          <View style={styles.cardBody}>
+            <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(c.phone)}\u2069`}</Text>
+            {c.address ? <Text style={styles.address}>{c.address}</Text> : null}
+          </View>
           <View style={styles.foot}>
-            <Text style={styles.meta}>{c.orders_count ? `${c.orders_count} أوردر` : 'مستورد'}{c.lat != null ? '، ومكانه محفوظ' : ''}</Text>
-            {confirm === c.id ? (
-              <Text
-                accessibilityRole="button"
-                style={styles.danger}
-                onPress={() => {
-                  setConfirm(null);
-                  p.onDelete(c);
-                }}
-              >
-                {p.deleting === c.id ? 'بنمسح…' : 'متأكد؟ امسح'}
-              </Text>
-            ) : (
-              <View style={styles.links}>
-                <Text
-                  testID={`customer-edit-${c.phone}`}
+            <View style={styles.saved}>
+              {c.lat != null ? (
+                <>
+                  <Icon name="map-marker-check-outline" size={18} color={colors.success} />
+                  <Text style={styles.savedText}>مكانه محفوظ</Text>
+                </>
+              ) : null}
+            </View>
+            <View style={styles.links}>
+              {confirm === c.id ? (
+                <Pressable
                   accessibilityRole="button"
-                  style={styles.link}
-                  onPress={() => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address })}
+                  style={[styles.act, styles.actDanger]}
+                  onPress={logged('امسح العميل', () => {
+                    setConfirm(null);
+                    p.onDelete(c);
+                  })}
                 >
-                  عدّل
-                </Text>
-                <Text accessibilityRole="button" style={styles.danger} onPress={() => setConfirm(c.id)}>
-                  امسح
-                </Text>
-              </View>
-            )}
+                  <Text style={styles.danger}>{p.deleting === c.id ? 'بنمسح…' : 'متأكد؟ امسح'}</Text>
+                </Pressable>
+              ) : (
+                <>
+                  <Pressable
+                    testID={`customer-edit-${c.phone}`}
+                    accessibilityRole="button"
+                    style={styles.act}
+                    onPress={logged('عدّل العميل', () => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address }))}
+                  >
+                    <Text style={styles.link}>عدّل</Text>
+                  </Pressable>
+                  <Pressable accessibilityRole="button" style={[styles.act, styles.actDanger]} onPress={() => setConfirm(c.id)}>
+                    <Text style={styles.danger}>امسح</Text>
+                  </Pressable>
+                </>
+              )}
+            </View>
           </View>
         </View>
       ))}
@@ -127,14 +140,18 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 }
 
 const styles = StyleSheet.create({
-  links: { flexDirection: 'row', gap: space[4] },
-  card: { gap: space[1], padding: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3] },
-  name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
-  phone: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign, fontVariant: ['tabular-nums'] },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], backgroundColor: colors.signTint },
+  name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep },
+  cardBody: { gap: space[1], paddingHorizontal: space[4], paddingVertical: space[3] },
+  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign, fontVariant: ['tabular-nums'] },
   address: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 22, color: colors.inkSoft },
-  meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
-  foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  link: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign, padding: space[1] },
-  danger: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.danger, padding: space[1] },
+  saved: { flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 },
+  links: { flexDirection: 'row', gap: space[2] },
+  savedText: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.success },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3] },
+  act: { minWidth: 76, minHeight: 44, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.signTint },
+  actDanger: { backgroundColor: colors.dangerBg },
+  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+  danger: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
 });

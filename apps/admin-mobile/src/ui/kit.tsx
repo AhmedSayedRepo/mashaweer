@@ -186,6 +186,7 @@ export function Row({
   title,
   badge,
   lines,
+  figures,
   meta,
   actions,
   onPress,
@@ -195,6 +196,8 @@ export function Row({
   title: string;
   badge?: ReactNode;
   lines?: (string | null | undefined | false)[];
+  /** The row's numbers, side by side, each with its name. `wide` gives a longer value more room. */
+  figures?: { label: string; value: string | number; wide?: boolean }[];
   meta?: ReactNode;
   actions?: ReactNode;
   onPress?: () => void;
@@ -215,6 +218,16 @@ export function Row({
           {l as string}
         </Text>
       ))}
+      {figures ? (
+        <View style={s.figures}>
+          {figures.map((f, i) => (
+            <View key={f.label} style={[s.figure, f.wide && { flex: 2 }, i > 0 && s.figureLine]}>
+              <Text style={s.figureValue}>{f.value}</Text>
+              <Text style={s.figureLabel}>{f.label}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       {meta ? <View style={s.rowMeta}>{meta}</View> : null}
     </View>
   );
@@ -704,6 +717,11 @@ const s = StyleSheet.create({
   rowLine: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.inkSoft },
   rowMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: 2 },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
+  figures: { flexDirection: 'row', backgroundColor: colors.ground, borderRadius: radius.md, paddingVertical: space[2], marginTop: space[1] },
+  figure: { flex: 1, alignItems: 'center', paddingHorizontal: space[1] },
+  figureLine: { borderStartWidth: 1, borderColor: colors.line },
+  figureValue: { fontFamily: font.bold, fontSize: fontSize.md, lineHeight: 22, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  figureLabel: { fontFamily: font.regular, fontSize: fontSize.xs, lineHeight: 18, color: colors.muted, textAlign: 'center' },
 
   empty: { alignItems: 'center', gap: space[2], padding: space[6] },
   emptyTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink, textAlign: 'center' },

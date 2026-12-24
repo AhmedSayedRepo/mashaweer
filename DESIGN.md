@@ -262,6 +262,7 @@ Compact and solid.
 ### Cards / Containers
 - **Panel:** white, 1px hairline, 12px radius, no shadow. The same card in all the apps and on the tracking page: a heading band (the wash, night-enamel lettering), at its far end the one figure or state that matters (a money plate, a status badge, a count), then the facts, then the action. The band turns amber or red only when the card itself waits on someone.
 - **Money plate:** a fee or a sum on a card is set like a house number: blue, keyline, tabular numerals (`Money` in the mobile kit).
+- **Figures:** a row's or a card's numbers stand side by side, each with its name under it (`Figures`, or `figures` on the admin app's `Row`), never a sentence of numbers.
 - **Trip:** pickup and drop-off are two stops joined by a line, a filled square then a ring (`Route`).
 - **State note:** the state's tint with its icon, a short headline and one line of what to do. No coloured side edges.
 - **Card wording:** the heading is a name of two to four words, not a sentence (a real question may ask, like «العميل دفع إزاي؟»). Explanations are one line and say what to do. The same action keeps the same words everywhere. No values strung together with «·».

@@ -1,5 +1,5 @@
-import { Action, Actions, Body, Button, ErrorText, Field, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, toLocalEgyptPhone } from '@mashaweer/shared';
+import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
+import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
@@ -9,6 +9,7 @@ import { OrderMap } from './OrderMap';
 /** One open order in the zone: where to pick up, how far, what it pays. */
 export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; onAccept: () => void; busy: boolean }) {
   const distance = formatDistanceAr(order.distance_m);
+  const { note } = splitOrderNote(order.note);
   return (
     <Panel title={order.shop_name} aside={<Money>{formatEgp(order.delivery_fee_egp)}</Money>}>
       {order.offer_until ? (
@@ -21,7 +22,7 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
         to={{ label: 'وصّل لـ', place: order.dropoff_address }}
       />
       {Number(order.order_value_egp) > 0 ? <InfoRow label="هتحصّل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
-      {order.note ? <InfoRow label="ملاحظة المحل">{order.note}</InfoRow> : null}
+      {note ? <InfoRow label="ملاحظة المحل">{note}</InfoRow> : null}
       <Text style={styles.meta}>اتطلب {minutesAgoAr(order.requested_at)}</Text>
       <Button testID={`accept-${order.id}`} icon="check" title="اقبل الأوردر" onPress={onAccept} loading={busy} />
     </Panel>
@@ -61,6 +62,7 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
   const asksPayment = !pickingUp && payment !== null;
   const unpaid = asksPayment && (!payment.paid_by || choosing !== null);
   const needsCode = !pickingUp && order.needs_code;
+  const { roughPin, note } = splitOrderNote(order.note);
   const [code, setCode] = useState('');
   useHoldUpdate(code !== '');
   return (
@@ -89,12 +91,23 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
       </Panel>
 
       <Panel title={pickingUp ? '2. التسليم للعميل' : 'التسليم للعميل'}>
-        <InfoRow label="العنوان">{order.dropoff_address}</InfoRow>
-        {order.customer_name ? <InfoRow label="العميل">{order.customer_name}</InfoRow> : null}
-        {order.customer_phone ? <InfoRow label="الموبايل">{toLocalEgyptPhone(order.customer_phone)}</InfoRow> : null}
-        {order.note ? <InfoRow label="ملاحظة المحل">{order.note}</InfoRow> : null}
-        <InfoRow label="رسوم التوصيل">{formatEgp(order.delivery_fee_egp)}</InfoRow>
-        {Number(order.order_value_egp) > 0 ? <InfoRow label="هتحصّل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
+        {roughPin ? (
+          <StatusNote tone="warning" title="الدبوس تقريبي">
+            اسأل العميل على المكان بالظبط.
+          </StatusNote>
+        ) : null}
+        <View>
+          {order.customer_name ? <Text style={styles.shop}>{order.customer_name}</Text> : null}
+          {order.customer_phone ? <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(order.customer_phone)}\u2069`}</Text> : null}
+        </View>
+        <Text style={styles.address}>{order.dropoff_address}</Text>
+        {note ? <InfoRow label="ملاحظة المحل">{note}</InfoRow> : null}
+        <Figures
+          items={[
+            ...(Number(order.order_value_egp) > 0 ? [{ label: 'هتحصّل من العميل', value: formatEgp(order.order_value_egp) }] : []),
+            { label: 'رسوم التوصيل', value: formatEgp(order.delivery_fee_egp) },
+          ]}
+        />
         <Actions>
           {order.customer_phone ? <Action icon="phone-outline" label="اتصل بالعميل" onPress={onCallCustomer} /> : null}
           {!pickingUp ? <Action icon="directions" label="الطريق للعميل" onPress={onDirectionsCustomer} /> : null}
@@ -195,6 +208,8 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
 const styles = StyleSheet.create({
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign, fontVariant: ['tabular-nums'] },
+  address: { fontFamily: font.semibold, fontSize: fontSize.xl, lineHeight: 30, color: colors.ink },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
   methods: { flexDirection: 'row', gap: space[2] },

@@ -267,6 +267,20 @@ export function Money({ children, testID }: { children: string; testID?: string 
   );
 }
 
+/** A few numbers side by side, each with its name under it. */
+export function Figures({ items }: { items: { label: string; value: string }[] }) {
+  return (
+    <View style={styles.figures}>
+      {items.map((it, i) => (
+        <View key={it.label} style={[styles.figure, i > 0 && styles.figureLine]}>
+          <Text style={styles.figureValue}>{it.value}</Text>
+          <Text style={styles.figureLabel}>{it.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export type Stop = { label: string; place: string; detail?: string | null };
 
 /** The trip on the card: where the order is picked up, then where it goes. */
@@ -632,6 +646,12 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   moneyText: { fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 26, color: colors.onSign, fontVariant: ['tabular-nums'] },
+
+  figures: { flexDirection: 'row', backgroundColor: colors.ground, borderRadius: radius.md, paddingVertical: space[2] },
+  figure: { flex: 1, alignItems: 'center', paddingHorizontal: space[1] },
+  figureLine: { borderStartWidth: 1, borderColor: colors.line },
+  figureValue: { fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 26, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  figureLabel: { fontFamily: font.regular, fontSize: fontSize.xs, lineHeight: 18, color: colors.muted, textAlign: 'center' },
 
   stop: { flexDirection: 'row', gap: space[3] },
   rail: { width: 14, alignItems: 'center', paddingTop: 4 },

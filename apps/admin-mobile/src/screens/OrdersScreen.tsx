@@ -35,17 +35,10 @@ export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: 
     <Row
       title={o.shops?.name ?? 'محل'}
       badge={o.unserved ? <Badge tone="bad">مفيش طيار متاح</Badge> : <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_AR[o.status]}</Badge>}
-      lines={[
-        o.dropoff_address,
-        [
-          courier ? `الطيار: ${courier}` : null,
-          o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
-        ]
-          .filter(Boolean)
-          .join('، '),
-        isOpen(o.status)
-          ? `اتطلب ${minutesAgoAr(o.requested_at, now)}`
-          : `اتطلب ${formatTime(o.requested_at)}`,
+      lines={[o.dropoff_address, isOpen(o.status) ? `اتطلب ${minutesAgoAr(o.requested_at, now)}` : `اتطلب ${formatTime(o.requested_at)}`]}
+      figures={[
+        { label: 'الطيار', value: courier ?? 'لسه', wide: true },
+        ...(o.delivery_fee_egp != null ? [{ label: 'التوصيل', value: formatEgp(o.delivery_fee_egp) }] : []),
       ]}
       onPress={onPress}
     />

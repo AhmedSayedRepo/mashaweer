@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDistanceAr, formatEgp, isLostCourier, isSilentCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { customersCountAr, splitOrderNote, formatDistanceAr, formatEgp, isLostCourier, isSilentCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -122,4 +122,20 @@ describe('locationMessageAr', () => {
     expect(text).toContain('شارك موقعي');
     expect(text.endsWith('/l/abc')).toBe(true);
   });
+});
+
+describe('splitOrderNote', () => {
+  const rough = 'الدبوس على الخريطة تقريبي، اسأل العميل على المكان بالظبط.';
+  it('takes the rough-pin warning out of the note', () => {
+    expect(splitOrderNote(`${rough} — الباب التاني`)).toEqual({ roughPin: true, note: 'الباب التاني' });
+    expect(splitOrderNote(rough)).toEqual({ roughPin: true, note: '' });
+  });
+  it('leaves any other note as it is', () => {
+    expect(splitOrderNote('الباب التاني')).toEqual({ roughPin: false, note: 'الباب التاني' });
+    expect(splitOrderNote(null)).toEqual({ roughPin: false, note: '' });
+  });
+});
+
+it('counts customers in Arabic', () => {
+  expect([1, 2, 4, 25].map(customersCountAr)).toEqual(['عميل واحد', 'عميلين', '4 عملاء', '25 عميل']);
 });
