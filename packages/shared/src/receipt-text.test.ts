@@ -106,26 +106,53 @@ describe('readReceipt', () => {
   it('gives back the letter of a block that was read as 1', () => {
     const shop = { address: '', phones: [], blocks: true };
     const read = (building: string, district: string) => readReceipt(`العنوان ${building}\nالحي ${district}\nالدور 1 شقه شمال`, shop);
-    expect(read('145', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال', fixed: true });
-    expect(read('١٤٥', '١')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
-    expect(read('45 أ', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
-    expect(read('45 1', 'أ')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    expect(read('145', '1')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال', fixed: true });
+    expect(read('١٤٥', '١')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال' });
+    expect(read('45 أ', '1')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال' });
+    expect(read('45 1', 'أ')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال' });
     // Read left to right, or as a Latin letter.
-    expect(read('1 45', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
-    expect(read('45 l', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
-    expect(readReceipt('العنوان\n145\nالحي\n1\nالدور\nالأرضي', shop).address).toBe('45 أ، الحي أ، الدور الأرضي');
-    expect(readReceipt('العنوان\n45\nالحي\nأ', shop).address).toBe('45، الحي أ');
+    expect(read('1 45', '1')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال' });
+    expect(read('45 l', '1')).toMatchObject({ address: '45 أ، الدور 1 شقه شمال' });
+    expect(readReceipt('العنوان\n145\nالحي\n1\nالدور\nالأرضي', shop).address).toBe('45 أ، الدور الأرضي');
+    expect(readReceipt('العنوان\n45\nالحي\nأ', shop).address).toBe('45 أ');
   });
   it('leaves a number alone when nothing says it holds a letter', () => {
     const shop = { address: '', phones: [], blocks: true };
     const address = (words: string, s: typeof shop | undefined = shop) => readReceipt(words, s);
-    expect(address('العنوان 145\nالحي أ')).toEqual({ address: '145، الحي أ', phone: '', name: '', amount: null });
-    expect(address('العنوان 145\nالحي ب').address).toBe('145، الحي ب');
+    expect(address('العنوان 145\nالحي أ')).toEqual({ address: '145 أ', phone: '', name: '', amount: null });
+    expect(address('العنوان 145\nالحي ب').address).toBe('145 ب');
     expect(address('العنوان 145\nالدور 1').address).toBe('145، الدور 1');
-    expect(address('العنوان 105\nالحي 1').address).toBe('105، الحي أ');
+    expect(address('العنوان 105\nالحي 1').address).toBe('105 أ');
     expect(address('العنوان 145 ج\nالحي 1').address).toBe('145 ج، الحي 1');
     // Elsewhere districts have numbers.
     expect(address('العنوان 145\nالحي 1', { ...shop, blocks: false }).address).toBe('145، الحي 1');
+  });
+  // The district is a letter there, and the pin needs it beside the number of the building.
+  it('puts the letter of the district beside the building, once', () => {
+    const shop = { address: '', phones: [], blocks: true };
+    const read = (building: string, district = 'و') => readReceipt(`العنوان ${building}\nالحي ${district}\nالدور 2 شقه 3`, shop);
+    expect(read('317')).toEqual({ address: '317 و، الدور 2 شقه 3', phone: '', name: '', amount: null });
+    expect(read('317 و').address).toBe('317 و، الدور 2 شقه 3');
+    expect(read('و 317').address).toBe('و 317، الدور 2 شقه 3');
+    expect(read('عمارة 317').address).toBe('عمارة 317 و، الدور 2 شقه 3');
+    expect(read('317', 'هـ').address).toBe('317 هـ، الدور 2 شقه 3');
+    expect(readReceipt('العنوان 317 الحي و\nالدور 2', shop).address).toBe('317 و، الدور 2');
+    // Another letter beside the number, or no number to put it beside: as it was written.
+    expect(read('317 ج').address).toBe('317 ج، الحي و، الدور 2 شقه 3');
+    expect(read('شارع مكه').address).toBe('شارع مكه، الحي و، الدور 2 شقه 3');
+    expect(read('317', 'الشيخ زايد').address).toBe('317، الحي الشيخ زايد، الدور 2 شقه 3');
+    expect(readReceipt('العنوان 317\nالحي و', { ...shop, blocks: false }).address).toBe('317، الحي و');
+  });
+  // As the model wrote a real one, with made-up people: a hamza under the label of the name, and م in الحي.
+  it('keeps the name, the district and the floor when their labels are misspelt', () => {
+    const words = '<table>\n<thead>\n<tr><th>الإسم</th><th colspan="3">كريم صابر</th></tr>\n</thead>\n<tbody>\n<tr><td>تليفون</td><td>01012345678</td><td>01198765432</td><td></td></tr>\n<tr><td>العنوان</td><td colspan="3">317</td></tr>\n<tr><td>المحى</td><td colspan="3">و</td></tr>\n<tr><td>الدور</td><td>2</td><td>شقه</td><td>3</td></tr>\n</tbody>\n</table>\nالإجمالي 500.00\nخدمة توصيل 25.00\nالصافي 525.00';
+    expect(readReceipt(words, { address: '', phones: [], blocks: true })).toEqual({
+      address: '317 و، الدور 2 شقه 3',
+      phone: '+201012345678',
+      name: 'كريم صابر',
+      amount: 500,
+      delivery: 25,
+    });
   });
 });
 
