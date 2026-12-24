@@ -8,21 +8,37 @@ export type ReceiptCustomer = {
   name: string;
   /** What the customer pays, in pounds. */
   amount: number | null;
+  /** A 1 in the address was taken back to the letter أ: worth a look. */
+  fixed?: boolean;
 };
 
 /** What the app knows about the shop that wrote the receipt, which prints its own address and number on it too. */
-export type ReceiptShop = { address: string; phones: string[] };
+export type ReceiptShop = {
+  address: string;
+  phones: string[];
+  /** Buildings around the shop are named by number and letter: "45 أ", in district أ. */
+  blocks?: boolean;
+};
 
 const label = (words: string) => new RegExp(`^(?:${words})(?![\\p{L}\\p{N}])[\\s:：.\\-*]*`, 'iu');
 const ADDRESS = label('(?:عنوان|العنوان)(?: (?:العميل|التوصيل))?|(?:delivery |customer )?address|deliver to');
 /** Lines that go on with the address, with their label: "الدور 3" is part of it. */
 const PARTS =
-  '(?:ال)?شارع|ش|(?:ال)?منطقة|(?:ال)?منطقه|(?:ال)?حي|(?:ال)?دور|(?:ال)?طابق|(?:ال)?شقة|(?:ال)?شقه|(?:ال)?عمارة|(?:ال)?عماره|(?:ال)?مبنى|(?:ال)?برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|علامة مميزة|علامه مميزه|street|area|location|building|floor|flat|apartment|landmark';
+  '(?:ال)?شارع|ش|(?:ال)?منطقة|(?:ال)?منطقه|(?:ال)?ح[يى]|(?:ال)?دور|(?:ال)?طابق|(?:ال)?شقة|(?:ال)?شقه|(?:ال)?عمارة|(?:ال)?عماره|(?:ال)?مبنى|(?:ال)?برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|علامة مميزة|علامه مميزه|street|area|location|building|floor|flat|apartment|landmark';
 const MORE = label(PARTS);
 const EVERY_PART = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PARTS})(?![\\p{L}\\p{N}])`, 'giu');
+/** A part's label with its value not beside it: some receipts print the value on the next line. */
+const ALONE = new RegExp(`^(?:${PARTS})[\\s:：.\\-*]*$`, 'iu');
+/** Of those, the ones whose value is a name. The others are a number, or a floor or a side. */
+const NAMED_PART = /^(?:ال)?(?:شارع|منطقة|منطقه|ح[يى])|^(?:street|area|location|landmark)|^علام[ةه]/iu;
+const FLOOR_OR_SIDE = /(?<!\p{L})(?:(?:ال)?(?:أرضي|ارضي|أول|اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس|أخير|اخير|شمال|يمين|وسط)|ground|left|right)(?!\p{L})/iu;
 /** Of those, the labels that say nothing by themselves. */
 const BARE = label('(?:ال)?منطقة|(?:ال)?منطقه|علامة مميزة|علامه مميزه|area|location|landmark|street');
-const PHONE = label('(?:رقم )?(?:ال)?(?:تليفون|تلفون|موبايل|محمول|هاتف)(?: العميل)?|ت|phone|tel|mobile');
+const PHONE = label('(?:رقم )?(?:ال)?(?:تليفون|تلفون|موبايل|موبيل|محمول|هاتف)(?: العميل)?|ت|phone|tel|mobile');
+/** An Egyptian mobile as it is printed. A receipt often has two on one line. */
+const MOBILE = /(?<!\d)(?:(?:\+|00)?2 ?)?(?:0[ -]?)?1[0125](?:[ -]?\d){8}(?!\d)/g;
+/** With no label to say what it is, only a line of numbers that start as mobiles do. */
+const NUMBERS_ONLY = /^[\d +\-/\\،,.]+$/;
 const NAME = label('اسم العميل|العميل|الاسم|customer(?: name)?|name');
 /** Whose address it is, as in server/receipt-reader/finder.py. */
 const THEIRS = /العميل|الاسم|المستلم|\bname\b|customer|guest/iu;
@@ -32,8 +48,12 @@ const BILL = /فاتورة|فاتوره|بون|تاريخ|كاشير|اوردر|
 const TOTAL = /[إا]جمال[يى]|الصاف[يى]|المطلوب|المستحق|\btotal\b|\bnet\b|amount due/iu;
 const NOT_TOTAL =
   /sub ?total|جمال[يى] (?:الخصم|الضريب|قبل)|\bdisc|\bitems|\bsold\b|عدد|الصنف|الكمية|الكميه|السعر|سعر|البيان|\bqty\b|\bprice\b|\bitem\b|description|(?:total|without) (?:tax|vat)/iu;
-/** After the discount and the taxes comes what is really paid. */
-const FINAL = [/المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]/iu, /الصاف[يى]/u];
+/** The courier collects this one. Where a receipt has its line, no other sum stands in for it. */
+const NET = /الصاف[يى]/u;
+/** Without it: after the discount and the taxes comes what is really paid. */
+const FINAL = /المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]/iu;
+/** An account statement: a previous balance, what was paid towards it, the new balance. */
+const BALANCE = /الرصيد/u;
 const NOBODY = /^(?:نقد|كاش|cash|عميل)/iu;
 
 /** The reader answers in Markdown, with tables as HTML. */
@@ -46,6 +66,8 @@ const linesOf = (text: string) =>
     .map((l) => l.replace(/^[#>|*\s-]+|[|*\s]+$/g, '').replace(/\s+/g, ' '));
 
 const says = (s: string) => /\p{L}{2}/u.test(s) || /[1-9١-٩]/.test(s);
+/** A block or a district can be one letter: "الحي أ". */
+const oneLetter = (s: string) => /(?<!\p{L})[\u0621-\u064A](?!\p{L})/u.test(s);
 
 const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d*\.?\d+/g;
 /** 1,250.50 and ١٬٢٥٠٫٥٠ and 232,50. */
@@ -82,13 +104,22 @@ function moneyAt(lines: string[], at: number, word: RegExp): number | null {
 }
 
 function amountIn(lines: string[]): number | null {
-  let best: { final: number; amount: number } | null = null;
+  const net = lines.flatMap((l, i) => (NET.test(l) ? [i] : []));
+  if (net.length) {
+    // Left blank on a payment against a balance, and the balance under it is not to be collected.
+    const alone = lines.some((l) => BALANCE.test(l));
+    for (const i of net.reverse()) {
+      const amount = moneyAt(alone ? [lines[i]!] : lines, alone ? 0 : i, NET);
+      if (amount) return amount;
+    }
+    return null;
+  }
+  let best: { final: boolean; amount: number } | null = null;
   lines.forEach((l, i) => {
-    const at = FINAL.findIndex((w) => w.test(l));
-    if (at < 0 && (!TOTAL.test(l) || NOT_TOTAL.test(l))) return;
-    const final = at < 0 ? 0 : FINAL.length - at;
-    const amount = moneyAt(lines, i, FINAL[at] ?? TOTAL);
-    if (amount && (!best || final >= best.final)) best = { final, amount };
+    const final = FINAL.test(l);
+    if (!final && (!TOTAL.test(l) || NOT_TOTAL.test(l))) return;
+    const amount = moneyAt(lines, i, final ? FINAL : TOTAL);
+    if (amount && (!best || final || !best.final)) best = { final, amount };
   });
   return (best as { amount: number } | null)?.amount ?? null;
 }
@@ -120,24 +151,83 @@ function owner(lines: string[], at: number): number {
   return sure;
 }
 
+const isLabel = (l: string) => MORE.test(l) || PHONE.test(l) || NAME.test(l) || TOTAL.test(l) || ADDRESS.test(l);
+
+/** Whether this line is the value of the part's label over it, and not an item, a price or a bar code. */
+function valueOf(name: string, l: string): boolean {
+  const t = toWesternDigits(l);
+  if (!(says(l) || oneLetter(l)) || isLabel(l) || l.split(' ').length > 4 || /\d{6}|\d[.,]\d{2}(?!\d)/.test(t)) return false;
+  return NAMED_PART.test(name) || /^\d/.test(t) || FLOOR_OR_SIDE.test(l);
+}
+
 function addressAt(lines: string[], at: number): string {
   const parts: string[] = [];
   const first = lines[at]!.replace(ADDRESS, '');
   if (says(first)) parts.push(first);
-  for (const l of lines.slice(at + 1, at + 7)) {
-    if (!l) continue;
+  // With each value under its label, an address takes twice the lines.
+  const rest = lines.slice(at + 1, at + 11).filter((l) => l);
+  for (let i = 0; i < rest.length; i++) {
+    const l = rest[i]!;
     const goesOn = MORE.test(l);
     // An address too long for its line, or one under its label.
     if (!goesOn && parts.length) break;
     if (!goesOn && (PHONE.test(l) || NAME.test(l) || TOTAL.test(l))) break;
+    const under = rest[i + 1];
+    if (ALONE.test(l) && under && valueOf(l, under)) {
+      const value = `${l.replace(BARE, '').replace(/[\s:：.\-*]+$/, '')} ${under}`.trim();
+      parts.push(value);
+      i++;
+      continue;
+    }
     const value = l.replace(BARE, '');
     // A printed form keeps its labels when nobody filled them: "Flat : Floor :".
-    if (says(value.replace(EVERY_PART, ''))) parts.push(value);
+    const left = value.replace(EVERY_PART, '');
+    if (says(left) || oneLetter(left)) parts.push(value);
   }
   return parts
     .join('، ')
     .replace(/\s*[.،]+(?=،|$)/g, '')
     .trim();
+}
+
+const DISTRICT_PART = /^((?:ال)?(?:ح[يى]|منطقة|منطقه))[\s:：.\-]*([1١|lاأإآ])$/u;
+
+/**
+ * The model reads the letter أ as the digit 1: district أ comes out as "الحي 1", and building "45 أ" as
+ * "145". No district there has a number, so that one is certain. The building is taken back to "45 أ"
+ * when its 1 stands alone, or when the district of the same receipt was misread too.
+ */
+function alefBack(address: string): string {
+  const parts = address.split('، ');
+  const at = parts.findIndex((p) => DISTRICT_PART.test(p));
+  if (at < 0) return address;
+  const [, label, letter] = DISTRICT_PART.exec(parts[at]!)!;
+  const misread = /[1١|l]/.test(letter!);
+  const first = toWesternDigits(parts[0]!);
+  // "45 أ" already has its letter, and another letter means another district.
+  const lettered = /(?<!\p{L})[\u0621-\u064A](?!\p{L})/u.exec(first)?.[0];
+  if (at === 0 || (lettered && !/[اأإآ]/.test(lettered))) return address;
+  parts[at] = `${label} أ`;
+  if (!lettered) {
+    const apart = /^([1-9]\d{0,3}) [1|l](?= |$)/;
+    // Before the number, when the model read the line from left to right.
+    const before = /^1 ([1-9]\d{0,3})(?= |$)/;
+    if (apart.test(first)) parts[0] = first.replace(apart, '$1 أ');
+    else if (misread && before.test(first)) parts[0] = first.replace(before, '$1 أ');
+    else if (misread) parts[0] = parts[0]!.replace(/^[1١]([1-9١-٩][0-9٠-٩]{0,2})(?= |$)/, (_, n: string) => `${toWesternDigits(n)} أ`);
+  }
+  return parts.join('، ');
+}
+
+/** The first mobile in these words that isn't the shop's. */
+function mobileIn(words: string, shop: ReceiptShop | undefined, labelled: boolean): string {
+  for (const [number] of toWesternDigits(words).matchAll(MOBILE)) {
+    // Without its 0 it is a number only when something says that it is one.
+    if (!labelled && !/^(?:\+|00)?2? ?0/.test(number)) continue;
+    const read = normalizeEgyptPhone(number);
+    if (read && !shop?.phones.includes(read)) return read;
+  }
+  return '';
 }
 
 /** The customer in the text of a receipt, and what they pay. Never the shop's own address or number. */
@@ -166,14 +256,28 @@ export function readReceipt(text: string, shop?: ReceiptShop): ReceiptCustomer {
   const from = Math.max(0, block.findIndex((l) => NAME.test(l)));
   let phone = '';
   let name = '';
-  for (const l of [...block.slice(from), ...block.slice(0, from)]) {
+  const ordered = [...block.slice(from), ...block.slice(0, from)].filter((l) => l);
+  ordered.forEach((l, i) => {
+    const under = ordered[i + 1] ?? '';
     if (!phone && PHONE.test(l)) {
-      const number = /[+0-9٠-٩][0-9٠-٩ -]{9,}/.exec(l.replace(PHONE, ''))?.[0];
-      const read = (number && normalizeEgyptPhone(number)) || '';
-      if (!shop?.phones.includes(read)) phone = read;
+      const beside = l.replace(PHONE, '');
+      // The label may stand over its numbers.
+      phone = mobileIn(/\d/.test(toWesternDigits(beside)) ? beside : under, shop, true);
     }
-    const who = NAME.test(l) ? l.replace(NAME, '').trim() : '';
-    if (!name && /\p{L}{2}/u.test(who) && !/[0-9٠-٩:]/.test(who) && !NOBODY.test(who)) name = who;
+    if (name || !NAME.test(l)) return;
+    let who = l.replace(NAME, '').replace(/^[\s/\\|]+/, '').trim();
+    if (!who && !isLabel(under)) who = under;
+    if (/\p{L}{2}/u.test(who) && !/[0-9٠-٩:]/.test(who) && !NOBODY.test(who)) name = who;
+  });
+  // A number with no label: from the customer's name or address down, not up into the shop's header.
+  const top = [named, at].filter((i) => i >= 0);
+  if (!phone && top.length) {
+    const first = Math.min(...top);
+    for (const l of lines.slice(first, first + 7)) {
+      if (phone) break;
+      if (NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
+    }
   }
-  return { address, phone, name, amount: amountIn(lines) };
+  const meant = shop?.blocks ? alefBack(address) : address;
+  return { address: meant, phone, name, amount: amountIn(lines), ...(meant === address ? {} : { fixed: true }) };
 }

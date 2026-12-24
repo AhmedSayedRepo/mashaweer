@@ -65,6 +65,68 @@ describe('readReceipt', () => {
   it('takes an address with no label under the name of the customer', () => {
     expect(readReceipt('صيدلية الهرم\nالعميل: منى\nشارع مكه عمارة 12\nالدور 3\nبنادول 30').address).toBe('شارع مكه عمارة 12، الدور 3');
   });
+  // The layout of a real point-of-sale receipt, with made-up people: every label over its value.
+  it('reads a form that puts each value under its label, and two numbers on one line', () => {
+    const table = '<table>\n<thead>\n<tr><th>Qty</th><th>Price</th><th>Item Name</th><th>Total</th></tr>\n</thead>\n<tbody>\n<tr><td>0.50</td><td>250.00</td><td>صنف</td><td>190.50</td></tr>\n</tbody>\n</table>';
+    expect(readReceipt(`كود\nالاسم\nسامح / منصور\nتليفون\n01012345678 01198765432\nالعنوان\n17\nالحي\nالدور\nالأرضي\nشقه\n305\n${table}\nالصافي 215.50\n215.50`)).toEqual({
+      address: '17، الدور الأرضي، شقه 305',
+      phone: '+201012345678',
+      name: 'سامح / منصور',
+      amount: 215.5,
+    });
+    expect(readReceipt(`كود\nالاسم / نور\nتليفون 01012345678 01198765432\nالعنوان 134\nالحي 1\nالدور 1 شقه شمال\n${table}\nالصافي 1,150.75`)).toEqual({
+      address: '134، الحي 1، الدور 1 شقه شمال',
+      phone: '+201012345678',
+      name: 'نور',
+      amount: 1150.75,
+    });
+  });
+  it('finds a number with no label beside the customer, and never the number of the shop', () => {
+    const shop = { address: '', phones: ['+201099999999'] };
+    expect(readReceipt('العميل: منى\n01012345678\nالعنوان: 12 شارع مكه').phone).toBe('+201012345678');
+    expect(readReceipt('العنوان: 12 شارع مكه\n٠١٠١٢٣٤٥٦٧٨ - ٠١١٩٨٧٦٥٤٣٢').phone).toBe('+201012345678');
+    expect(readReceipt('العميل: منى\nموبيل: 01012345678').phone).toBe('+201012345678');
+    expect(readReceipt('العميل: منى\nتليفون\n01099999999 01012345678', shop).phone).toBe('+201012345678');
+    // Printed with the name of the shop, well over the customer.
+    expect(readReceipt('صيدلية الهرم\n01055555555\nفاتورة رقم 12\nكاشير 3\nالعميل: منى\nالعنوان: 12 شارع مكه').phone).toBe('');
+    // A bar code is not a number to call.
+    expect(readReceipt('العنوان: 12 شارع مكه\n1671638455259').phone).toBe('');
+  });
+  it('takes a district written with ى', () => {
+    expect(readReceipt('العنوان 12 عمارة الزهور\nالحى الشيخ زايد\nالدور 3 شقه 4').address).toBe('12 عمارة الزهور، الحى الشيخ زايد، الدور 3 شقه 4');
+  });
+  it('leaves a label empty when what follows it is not its value', () => {
+    expect(readReceipt('العنوان: 12 شارع مكه\nالدور\nبنادول 30').address).toBe('12 شارع مكه');
+    expect(readReceipt('العنوان: 12 شارع مكه\nشقه\n30.00').address).toBe('12 شارع مكه');
+    expect(readReceipt('العنوان: 12 شارع مكه\nعلامة مميزة\n1671638455259').address).toBe('12 شارع مكه');
+    expect(readReceipt('الاسم\nتليفون\n01012345678').name).toBe('');
+  });
+
+  // In Hadayek El Ahram a building is "45 أ", and the model reads that أ as the digit 1.
+  it('gives back the letter of a block that was read as 1', () => {
+    const shop = { address: '', phones: [], blocks: true };
+    const read = (building: string, district: string) => readReceipt(`العنوان ${building}\nالحي ${district}\nالدور 1 شقه شمال`, shop);
+    expect(read('145', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال', fixed: true });
+    expect(read('١٤٥', '١')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    expect(read('45 أ', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    expect(read('45 1', 'أ')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    // Read left to right, or as a Latin letter.
+    expect(read('1 45', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    expect(read('45 l', '1')).toMatchObject({ address: '45 أ، الحي أ، الدور 1 شقه شمال' });
+    expect(readReceipt('العنوان\n145\nالحي\n1\nالدور\nالأرضي', shop).address).toBe('45 أ، الحي أ، الدور الأرضي');
+    expect(readReceipt('العنوان\n45\nالحي\nأ', shop).address).toBe('45، الحي أ');
+  });
+  it('leaves a number alone when nothing says it holds a letter', () => {
+    const shop = { address: '', phones: [], blocks: true };
+    const address = (words: string, s: typeof shop | undefined = shop) => readReceipt(words, s);
+    expect(address('العنوان 145\nالحي أ')).toEqual({ address: '145، الحي أ', phone: '', name: '', amount: null });
+    expect(address('العنوان 145\nالحي ب').address).toBe('145، الحي ب');
+    expect(address('العنوان 145\nالدور 1').address).toBe('145، الدور 1');
+    expect(address('العنوان 105\nالحي 1').address).toBe('105، الحي أ');
+    expect(address('العنوان 145 ج\nالحي 1').address).toBe('145 ج، الحي 1');
+    // Elsewhere districts have numbers.
+    expect(address('العنوان 145\nالحي 1', { ...shop, blocks: false }).address).toBe('145، الحي 1');
+  });
 });
 
 describe('the total of a receipt', () => {
@@ -85,6 +147,16 @@ describe('the total of a receipt', () => {
     expect(amount('الإجمالي 3 232.00')).toBe(232);
     expect(amount('الإجمالي ١٬٢٥٠٫٥٠ جنيه')).toBe(1250.5);
     expect(amount('الإجمالي شامل 14% ضريبة: 232')).toBe(232);
+  });
+  it('is the الصافي, and nothing else, on a receipt that has that line', () => {
+    expect(amount('الاجمالى 900.00\nخدمه توصيل 25.00\nالصافى 925.00\nالمدفوع نقدا 1,000.00')).toBe(925);
+    expect(amount('الصافي 925.00\nالمطلوب 5,925.00')).toBe(925);
+    // A payment against the balance: nothing to collect is written.
+    expect(amount('الاجمالى\nالصافى\nالرصيد السابق 5,000.00\nالمدفوع نقدا 1,000.00\nالرصيد الجديد 4,000.00')).toBeNull();
+    expect(amount('الصافى\n5,000.00\nالرصيد السابق\nالرصيد الجديد')).toBeNull();
+    expect(amount('الاجمالى 900.00\nالصافى\nشكرا')).toBeNull();
+    // Sold on credit.
+    expect(amount('الاجمالى 900.00\nالصافى 900.00\nالرصيد السابق 5,000.00\nاجل 900.00\nالرصيد الجديد 5,900.00')).toBe(900);
   });
   it('says nothing rather than a wrong sum', () => {
     expect(amount('الصنف السعر الكمية الإجمالي\nبنادول 30 1 30')).toBeNull();

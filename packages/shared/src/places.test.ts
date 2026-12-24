@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, locateAddress, nearestPlace, placesFromRows, suggestPlaces } from './places';
+import { type Place, type PlaceRow, addressWords, applyPlace, indexPlaces, hasBlocks, locateAddress, nearestPlace, placesFromRows, suggestPlaces } from './places';
 
 const near = { lat: 29.976, lng: 31.085 };
 const P = (name: string, kind: Place['kind'], address = '', dLat = 0): Place => ({ name, address, kind, lat: 29.976 + dLat, lng: 31.085 });
@@ -120,6 +120,17 @@ describe('locateAddress', () => {
     expect(find('172ج حدائق الأهرام')).toMatchObject({ lat: 29.971, name: '172 ج' });
     // Two of the three neighbours are together.
     expect(find('ح ٣٠٢ الدور 2')).toMatchObject({ lat: 29.97 });
+  });
+  it('takes the block from the district when the building has no letter of its own', () => {
+    expect(find('172، الحي ج، الدور 3')).toMatchObject({ lat: 29.971, name: '172 ج' });
+    expect(find('عمارة 302، المنطقة ح')).toMatchObject({ lat: 29.97 });
+    expect(find('الدور 2، الحي ج')).toBeNull();
+  });
+  it('knows where buildings are named by number and letter', () => {
+    const doors = indexPlaces([1, 2, 3, 4, 5].map((n) => at(`محل ${n}`, 29.98, `${n} أ`)));
+    expect(hasBlocks(doors, near)).toBe(true);
+    expect(hasBlocks(doors, { lat: 30.2, lng: 31.3 })).toBe(false);
+    expect(hasBlocks(here.slice(0, 7), near)).toBe(false);
   });
   it('knows the exact door of an address delivered to before', () => {
     expect(find('ش مكة عمارة ٤')).toEqual({ lat: 29.9751, lng: 31.085, name: '', rough: false });

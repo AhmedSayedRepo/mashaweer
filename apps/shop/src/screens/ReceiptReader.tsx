@@ -18,7 +18,7 @@ export function ReceiptReader({ busy, error, found, start, address, onUse }: Pro
   const said = found && [
     found.amount ? `الإجمالي ${formatEgp(found.amount)}.` : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
     found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
-    used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
+    found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
   ];
   return (
     <>

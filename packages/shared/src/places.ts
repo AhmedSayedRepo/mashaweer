@@ -93,6 +93,20 @@ function blockDoor(words: string[]): BlockDoor | null {
   return null;
 }
 
+const DISTRICT = new Set(['حي', 'الحي', 'منطقه', 'المنطقه']);
+
+/** "172، الحي ج": the block is written as the district, and the building has only its number. */
+function districtDoor(words: string[]): BlockDoor | null {
+  const at = words.findIndex((w, i) => DISTRICT.has(w) && /^\p{L}$/u.test(words[i + 1] ?? ''));
+  const number = words[words[0] === 'عماره' ? 1 : 0] ?? '';
+  return at > 0 && /^\d{1,4}$/.test(number) ? { number: Number(number), block: words[at + 1]! } : null;
+}
+
+/** Whether buildings around a point are named by number and letter, as in Hadayek El Ahram. */
+export function hasBlocks(index: PlaceIndex, near: { lat: number; lng: number }): boolean {
+  return index.filter((p) => p.door && distanceMeters(near, p) < 1000).length >= 5;
+}
+
 /** Where most of the places are, when more than half of them are around one spot. */
 function commonSpot(found: Place[]): Place | null {
   let best: Place | null = null;
@@ -117,7 +131,7 @@ export function locateAddress(index: PlaceIndex, address: string, near: { lat: n
 
   const at = (p: Place, name: string): Located => ({ lat: p.lat, lng: p.lng, name, rough: true });
   // The doors of a block follow each other: ten doors away is usually still around the corner.
-  const door = blockDoor(words);
+  const door = blockDoor(words) ?? districtDoor(words);
   const doors = door ? index.filter((p) => p.door?.block === door.block && Math.abs(p.door.number - door.number) <= 10 && distanceMeters(near, p) < 5000) : [];
   doors.sort((a, b) => Math.abs(a.door!.number - door!.number) - Math.abs(b.door!.number - door!.number));
   const beside = commonSpot(doors);

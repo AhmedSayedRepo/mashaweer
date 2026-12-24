@@ -13,7 +13,7 @@ import numpy as np
 SIDE = 1600  # The photo is looked at no larger than this.
 # As in packages/shared/src/receipt-text.ts, but anywhere in the line and with room for a misread letter.
 ADDRESS = re.compile(r'عنوان|address|deliver to', re.I)
-CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
+CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|موبيل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
 # A shop prints its own address too. These say whose an address is, and where the shop's own lines end.
 THEIRS = re.compile(r'العميل|الاسم|المستلم|\bname\b|customer|guest', re.I)
 THEIR_ADDRESS = re.compile(r'عنوان (?:العميل|التوصيل)|(?:delivery|customer) address|deliver to', re.I)
@@ -23,10 +23,12 @@ TOTAL = re.compile(r'جمالي|جمالى|الصاف[يى]|المطلوب|ال�
 NOT_TOTAL = re.compile(
     r'sub ?total|جمال[يى] (?:الخصم|الضريب|قبل)|\bdisc|itens|\bitems|\bsold\b|www|عدد|الصنف|الكمية|الكميه|السعر|سعر|البيان'
     r'|\bqty\b|\bprice\b|\bitem\b|description|(?:total|without) (?:tax|vat)', re.I)
-# After the discount and the taxes comes what is really paid.
-FINAL = (re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I), re.compile(r'الصاف[يى]'))
+# The header of the items. The customer's lines end before it, also when it says "Item Name".
+ITEMS = re.compile(r'الصنف|الكمية|الكميه|السعر|البيان|\bqt[yv]\b|\bprice\b|\bitems?\b|description', re.I)
+# The courier collects الصافي, so it comes first. Without it: what is paid after the discount and the taxes.
+FINAL = (re.compile(r'الصاف[يى]'), re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I))
 MORE = re.compile(
-    r'شارع|منطقة|منطقه|الحي|دور|طابق|شقة|شقه|عمارة|عماره|مبنى|مبني|برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|اعلى|علامة|علامه'
+    r'شارع|منطقة|منطقه|الح[يى]|دور|طابق|شقة|شقه|عمارة|عماره|مبنى|مبني|برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|اعلى|علامة|علامه'
     r'|street|area|location|building|floor|flat|apartment|landmark', re.I)
 
 
@@ -96,10 +98,11 @@ def customer(lines):
                      if THEIRS.search(t) and any(MORE.search(u) for u in texts[i + 1:i + 5])), None)
     first = next((i for i in range(max(0, at - 5), at) if CUSTOMER.search(texts[i])), at)
     # The line after the label always: the address may be written under it, or be too long for one line.
-    last = min(at + 1, len(lines) - 1)
-    while last + 1 < min(len(lines), at + 7) and MORE.search(texts[last + 1]):
+    end = next((i for i in range(at + 1, len(lines)) if ITEMS.search(texts[i])), len(lines))
+    last = min(at + 1, end - 1)
+    while last + 1 < min(end, at + 7) and MORE.search(texts[last + 1]):
         last += 1
-    last = max([last, *(i for i in range(at + 1, min(len(lines), at + 6)) if CUSTOMER.search(texts[i]))])
+    last = max([last, *(i for i in range(at + 1, min(end, at + 6)) if CUSTOMER.search(texts[i]))])
     return first, last
 
 

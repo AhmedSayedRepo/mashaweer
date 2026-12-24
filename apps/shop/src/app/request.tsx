@@ -8,6 +8,7 @@ import {
   applyPlace,
   errorMessageAr,
   fillFromCustomer,
+  hasBlocks,
   normalizeEgyptPhone,
   locateAddress,
   parseLatLng,
@@ -17,7 +18,7 @@ import {
   toLocalEgyptPhone,
 } from '@mashaweer/shared';
 import { router } from 'expo-router';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useCustomerLocation } from '../lib/customer-location';
 import { type Customer, useCustomers } from '../lib/customers';
 import { describePoint, usePlaces } from '../lib/places';
@@ -132,15 +133,35 @@ export default function Request() {
     setTypedAddress('');
   }
 
+  // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
+  const fromReceipt = useRef(false);
+  function forgetReceipt() {
+    if (!fromReceipt.current) return;
+    fromReceipt.current = false;
+    // The fee and the note are the shop's own words, not the receipt's.
+    setForm((f) => ({ ...f, customerPhone: '', customerName: '', address: '', orderValue: '', location: '' }));
+    setPin(null);
+    setFilled(null);
+    setPicked(null);
+    setStreet(null);
+    setLook(null);
+    setRefused('');
+    setSettled('');
+    setTypedAddress('');
+    setQuery('');
+    setError('');
+  }
+
   // Reading takes a while, and the shop may go on writing meanwhile: only what is still empty is filled.
   const receipt = useReceiptReader((read: ReceiptCustomer) => {
+    fromReceipt.current = true;
     const number = form.customerPhone.trim() ? '' : read.phone;
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
     if (read.amount) setForm((f) => ({ ...f, orderValue: f.orderValue.trim() ? f.orderValue : String(read.amount) }));
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
-  });
+  }, forgetReceipt, !!shop && hasBlocks(places, shop));
 
   async function submit() {
     const fee = parseMoney(form.fee);
