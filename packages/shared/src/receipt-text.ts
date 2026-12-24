@@ -291,21 +291,22 @@ export type ReceiptDiffer = { amount?: [number, number]; phone?: [string, string
 
 /**
  * PaddleOCR's quick reading has the mobile and the sum, the model's full one everything. The mobile is
- * the quick one's, whose digits are better. A sum that the two read differently isn't written at all.
+ * the quick one's, whose digits are better. So is the sum, which two lines confirmed: the full reading
+ * doesn't take it away, and a different one is only pointed out.
  */
 export function mergeReads(first: ReceiptCustomer, full: ReceiptCustomer): { customer: ReceiptCustomer; differ: ReceiptDiffer } {
   const differ: ReceiptDiffer = {};
   // Either one may miss the أجل line; the full one has the better say when both speak.
   const credit = full.credit ?? first.credit;
-  const delivery = first.delivery ?? full.delivery;
+  let delivery = first.delivery ?? full.delivery;
   let amount = credit ? null : (first.amount ?? full.amount);
   if (!credit && first.amount != null && full.amount != null && first.amount !== full.amount) {
-    // The model may miss the delivery line and give the sum with the fee still inside.
-    const inside = !full.delivery && !!first.delivery && Math.abs(first.amount + first.delivery - full.amount) < 0.005;
-    if (!inside) {
-      differ.amount = [first.amount, full.amount];
-      amount = null;
-    }
+    // One reading may miss the delivery line and give the sum with the fee still inside it: the other,
+    // which took it out, is the right one.
+    const holds = (whole: ReceiptCustomer, split: ReceiptCustomer) =>
+      !whole.delivery && !!split.delivery && Math.abs(split.amount! + split.delivery - whole.amount!) < 0.005;
+    if (holds(first, full)) ({ amount, delivery } = full);
+    else if (!holds(full, first)) differ.amount = [first.amount, full.amount];
   }
   if (first.phone && full.phone && first.phone !== full.phone) differ.phone = [first.phone, full.phone];
   const customer: ReceiptCustomer = {
@@ -369,7 +370,8 @@ export function readReceipt(text: string, shop?: ReceiptShop, quick = false): Re
     const first = Math.min(...top);
     for (const l of lines.slice(first, first + 7)) {
       if (phone) break;
-      if (NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
+      // The quick reading misspells labels, so there any mobile under the name or the address will do.
+      if (quick || NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
     }
   }
   const meant = shop?.blocks ? alefBack(address) : address;

@@ -157,6 +157,9 @@ def total(lines):
 # A box with nothing but a number in it, with its commas and points.
 A_NUMBER = re.compile(r'^[\d\s.,:/+\-]*\d[\d\s.,:/+\-]*$')
 ARABIC = re.compile(r'[\u0621-\u064A]')
+# For the quick reading only, where the sums must add up as well: "نوصيل" and "تودسيل" are delivery.
+NEARLY_DELIVERY = re.compile(r'وصي?ل|ودسيل|دليفر|delivery', re.I)
+GROSS = re.compile(r'جمال[يى]|sub ?total', re.I)
 MONEY = re.compile(r'\d{1,3}(?:[.,]{1,2}\d{3})*\.\d{2}(?!\d)')
 
 
@@ -165,6 +168,8 @@ PHONE = re.compile(r'(?:رقم )?(?:ال)?(?:تليفون|تلفون|موباي�
 
 
 def from_its_label(text):
+    # The label's first letter is easily lost: "ليفون".
+    text = re.sub(r'(?<!\S)ليفون', 'تليفون', text)
     found = PHONE.search(text)
     return text[found.start():] if found else text
 
@@ -194,21 +199,22 @@ def sum_in(text):
 
 def sums(texts):
     """The lines for the order's money, written again as they are certain, or [] when they are not.
-    The Arabic reader misses many of the small labels, so a sum counts only when two lines agree."""
+    The Arabic reader misses or misspells many of the small labels, so a sum counts only when the
+    numbers themselves agree."""
     money = [sum_in(t) for t in texts]
-    fee_at = next((i for i, t in enumerate(texts) if DELIVERY.search(t) and money[i]), None)
-    if fee_at is not None:
-        # The sum before delivery, the delivery, and under them what is paid.
-        before = next((money[i] for i in range(fee_at - 1, max(-1, fee_at - 3), -1) if money[i]), None)
-        under = [money[i] for i in range(fee_at + 1, min(len(texts), fee_at + 3)) if money[i] and not CREDIT.search(texts[i])]
-        fee = money[fee_at]
-        for net in under:
-            if before and (round(before + fee, 2) == net or before == net):
+    delivery = [i for i, t in enumerate(texts) if NEARLY_DELIVERY.search(t)]
+    if delivery:
+        # The sum before delivery, the delivery, and what is paid: three sums one after the other. The
+        # word may be on its own line beside them, when the receipt is held at a slant.
+        lines = [(i, m) for i, m in enumerate(money) if m and not CREDIT.search(texts[i])]
+        for (_, before), (at, fee), (_, net) in zip(lines, lines[1:], lines[2:]):
+            if fee < before and net in (round(before + fee, 2), before) and any(abs(at - i) <= 2 for i in delivery):
                 return [f'الإجمالي {before:.2f}', f'خدمة توصيل {fee:.2f}', f'الصافي {net:.2f}']
         return []
-    # No delivery line was read: "الإجمالي" and the same sum again right under it.
+    # No delivery was read: "الإجمالي" and the same sum again right under it. Not "الصافي": what was
+    # paid repeats that one, with the delivery still in it.
     for i, t in enumerate(texts[:-1]):
-        if TOTAL.search(t) and not NOT_TOTAL.search(t) and money[i] and money[i + 1] == money[i] and not CREDIT.search(texts[i + 1]):
+        if GROSS.search(t) and not NOT_TOTAL.search(t) and money[i] and money[i + 1] == money[i] and not CREDIT.search(texts[i + 1]):
             return [f'الصافي {money[i]:.2f}']
     return []
 
@@ -221,7 +227,7 @@ def first_words(looked):
     certain = sums(lines)
     credit = [f'اجل {sum_in(t):.2f}' for t in lines if CREDIT.search(t) and sum_in(t)] if certain else []
     # Every other line about money goes: a sum that nothing confirms must not be written in the order.
-    others = [t for t in lines if not (TOTAL.search(t) or DELIVERY.search(t) or CREDIT.search(t))]
+    others = [t for t in lines if not (TOTAL.search(t) or NEARLY_DELIVERY.search(t) or CREDIT.search(t))]
     return '\n'.join(others + certain + credit)
 
 

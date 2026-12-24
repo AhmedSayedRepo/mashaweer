@@ -133,13 +133,22 @@ class FirstWords(unittest.TestCase):
         self.assertEqual(lines, ['1,200.00', 'الرصيد السابق 5,000.00', 'الصافي 1200.00', 'اجل 1200.00'])
 
     def test_a_sum_that_nothing_confirms_is_left_out(self):
-        self.assertEqual(finder.sums(['الاجمالى 900.00', 'خدمه تودسيل 25.00', '925.00', 'المدفوع نقدا 925.00']), [])
+        # What was paid repeats الصافي, delivery and all.
+        self.assertEqual(finder.sums(['الصافي 925.00', 'المدفوع نقدا 925.00']), [])
+        self.assertEqual(finder.sums(['خدمه توصيل', 'الصافي 925.00', 'المدفوع نقدا 925.00']), [])
         self.assertEqual(finder.sums(['900.00', 'خدمه توصيل 25.00', 'الصافي 952.00']), [])
         self.assertEqual(finder.sums(['خدمه توصيل 25.00', 'الصافي 925.00']), [])
         self.assertEqual(finder.sums(['الصافي 925.00']), [])
         # The delivery isn't in the sum.
         self.assertEqual(finder.sums(['900.00', 'خدمه توصيل 25.00', '900.00'])[2], 'الصافي 900.00')
         self.assertEqual(self.read([line(100, 'الصافي 925.00')], []), [''])
+
+    def test_the_delivery_word_misspelt_and_on_its_own_line(self):
+        lines = self.read([line(100, '900.00'), line(140, '25.00'), line(180, 'حدمه نوصيل'), line(220, 'نقدا 925.00'), line(260, 'الصافي 925.00')], [])
+        self.assertEqual(lines[-3:], ['الإجمالي 900.00', 'خدمة توصيل 25.00', 'الصافي 925.00'])
+
+    def test_a_phone_label_without_its_first_letter(self):
+        self.assertEqual(self.read([line(100, 'ليفون 01012345678')], []), ['تليفون 01012345678'])
 
     def test_a_comma_read_as_a_point(self):
         self.assertEqual([finder.sum_in(t) for t in ('7.315.40', '12.,408.00', 'الصافي 7,340.40', 'شقه 32')], [7315.4, 12408.0, 7340.4, None])

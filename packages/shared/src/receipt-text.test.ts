@@ -208,11 +208,22 @@ describe('the quick reading and the full one', () => {
     // The full one missed the delivery line.
     expect(mergeReads({ ...none, amount: 875, delivery: 25 }, full)).toEqual({ customer: { ...full, amount: 875, delivery: 25 }, differ: {} });
   });
-  it('writes no sum that the two read differently, and keeps the first mobile', () => {
+  it('keeps the first sum and mobile when the full reading differs, and says so', () => {
     expect(mergeReads({ ...none, phone: '+201198765432', amount: 980 }, full)).toEqual({
-      customer: { ...full, phone: '+201198765432', amount: null },
+      customer: { ...full, phone: '+201198765432', amount: 980 },
       differ: { amount: [980, 900], phone: ['+201198765432', '+201012345678'] },
     });
+  });
+  it('takes the delivery out when only the full reading saw the line', () => {
+    expect(mergeReads({ ...none, amount: 900 }, { ...full, amount: 875, delivery: 25 })).toEqual({
+      customer: { ...full, amount: 875, delivery: 25 },
+      differ: {},
+    });
+  });
+  it('takes the quick mobile under a misspelt label', () => {
+    const words = 'الاسم منى\nعنا 01012345678\nالعنوان 9';
+    expect(readReceipt(words, undefined, true).phone).toBe('+201012345678');
+    expect(readReceipt(words).phone).toBe('');
   });
   it('is on credit when either one saw it', () => {
     for (const [first, second] of [

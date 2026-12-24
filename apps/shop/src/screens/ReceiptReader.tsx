@@ -28,11 +28,10 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
       ? found.delivery
         ? `قيمة الأوردر ${formatEgp(found.amount)}، والتوصيل ${formatEgp(found.delivery)}.`
         : `الإجمالي ${formatEgp(found.amount)}.`
-      : differ.amount
-        ? `المبلغ اتقرا مرتين مختلفين: ${formatEgp(differ.amount[0])} و${formatEgp(differ.amount[1])}. اكتب الصح من الوصل.`
-        : early
-          ? ''
-          : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
+      : early
+        ? ''
+        : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
+    differ.amount ? `المبلغ اتقرا مرتين مختلفين: ${formatEgp(differ.amount[0])} و${formatEgp(differ.amount[1])}. كتبنا الأول، راجعه من الوصل.` : '',
     differ.phone ? `راجع الموبايل من الوصل: ${toLocalEgyptPhone(differ.phone[0])} ولا ${toLocalEgyptPhone(differ.phone[1])}؟` : '',
     early ? 'لسه بنقرا الاسم والعنوان.' : found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
     found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
