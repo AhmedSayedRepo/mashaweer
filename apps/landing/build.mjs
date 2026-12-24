@@ -3,7 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
-import { MAP_TILES } from '../../packages/shared/src/map.ts';
+import { MAP_TILES, RIDER_SVG, turnTo } from '../../packages/shared/src/map.ts';
 import { ratingAr } from '../../packages/shared/src/rating.ts';
 import { cssVariables } from '../../packages/shared/src/tokens.ts';
 
@@ -20,8 +20,10 @@ const values = {
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
   TILE_URL: JSON.stringify(MAP_TILES.url),
   TILE_OPTIONS: JSON.stringify(MAP_TILES.options),
-  // The page says the time and the rating in the same words as the shop's app. Their types are already stripped.
-  SHARED_FUNCTIONS: `${durationAr}\n${etaAr}\n${ratingAr}`,
+  // The page says the time and the rating in the same words as the shop's app, and turns the motorcycle the
+  // same way. Their types are already stripped.
+  SHARED_FUNCTIONS: `${durationAr}\n${etaAr}\n${ratingAr}\n${turnTo}`,
+  RIDER_SVG: JSON.stringify(RIDER_SVG),
   QR_SHOP: await qr('/get/shop'),
   QR_COURIER: await qr('/get/courier'),
   CONTACT: CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`,
