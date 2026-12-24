@@ -75,7 +75,7 @@ export default async function ShopsPage({ searchParams }: { searchParams: Params
                           {s.name}
                         </Link>
                         <div className="muted row-sub">
-                          {[s.category, s.address_text].filter(Boolean).join(' · ')}
+                          {[s.category, s.address_text].filter(Boolean).join('، ')}
                         </div>
                       </td>
                       <td data-label="المنطقة">

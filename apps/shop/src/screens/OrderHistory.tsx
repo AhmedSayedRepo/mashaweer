@@ -1,4 +1,4 @@
-import { Body, ErrorText, Icon, Panel, Screen, colors, font, fontSize, formatDate, logged, space } from '@mashaweer/mobile';
+import { Body, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
@@ -30,14 +30,9 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
       {months.length ? (
         <Panel title="إجمالي كل شهر">
           {months.map((m, i) => (
-            <View key={m.month} testID={`month-${m.month}`} style={i > 0 && styles.row}>
+            <View key={m.month} testID={`month-${m.month}`} style={[styles.month, i > 0 && styles.row]}>
               <Text style={styles.address}>{monthAr(m.month)}</Text>
-              <View style={styles.totals}>
-                <Total label="اتسلّم" value={String(m.delivered)} />
-                <Total label="اتلغى" value={String(m.cancelled)} />
-                <Total label="رسوم التوصيل" value={formatEgp(m.fees_egp)} />
-                {Number(m.collected_egp) > 0 ? <Total label="الطيارين حصّلوا" value={formatEgp(m.collected_egp)} /> : null}
-              </View>
+              <Totals delivered={m.delivered} cancelled={m.cancelled} fees={m.fees_egp} collected={Number(m.collected_egp)} />
             </View>
           ))}
         </Panel>
@@ -46,24 +41,23 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
       {orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
       {days.map((d) => (
         <Panel key={d.day} title={relativeDayAr(d.day, today) ?? formatDate(d.day)}>
-          <View style={styles.totals}>
-            <Total label="اتسلّم" value={String(d.delivered)} />
-            <Total label="اتلغى" value={String(d.cancelled)} />
-            <Total label="رسوم التوصيل" value={formatEgp(d.fees)} />
-            {d.collected > 0 ? <Total label="الطيارين حصّلوا" value={formatEgp(d.collected)} /> : null}
-          </View>
+          <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
           {d.orders.map((o) => (
-            <View key={o.id} style={styles.row} testID={`history-${o.id}`}>
+            <View key={o.id} style={[styles.row, styles.order]} testID={`history-${o.id}`}>
               <View style={styles.rowHead}>
-                <Text style={[styles.status, o.status === 'cancelled' && { color: colors.muted }]}>{ORDER_STATUS_AR[o.status]}</Text>
-                <Text style={styles.meta}>{cairoTimeAr((o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at)}</Text>
+                <Pill label={ORDER_STATUS_AR[o.status]} tone={o.status === 'cancelled' ? 'neutral' : 'success'} />
+                <Text style={[styles.meta, { flex: 1 }]}>{cairoTimeAr((o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at)}</Text>
+                {o.status === 'delivered' ? <Text style={styles.fee}>توصيل {formatEgp(o.delivery_fee_egp)}</Text> : null}
               </View>
               <Text style={styles.address} numberOfLines={2}>
                 {o.dropoff_address}
               </Text>
-              <Text style={styles.meta}>
-                {[o.courier_name, o.status === 'delivered' ? formatEgp(o.delivery_fee_egp) : null].filter(Boolean).join(' · ')}
-              </Text>
+              {o.courier_name ? (
+                <View style={styles.courier}>
+                  <Icon name="moped" size={18} />
+                  <Text style={styles.courierName}>{o.courier_name}</Text>
+                </View>
+              ) : null}
               <CourierStars rating={o.courier_rating} />
               {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
               {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
@@ -86,9 +80,17 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
 
 /** Where the money of a delivered order is; what is still out opens the screen that confirms it. */
 function CashLine({ row, onPress }: { row: ShopCashRow; onPress: () => void }) {
-  if (row.received_at) return <Text testID={`cash-line-${row.order_id}`} style={[styles.meta, { color: colors.success }]}>استلمت الفلوس: {formatEgp(row.amount_egp)} ✓</Text>;
+  if (row.received_at)
+    return (
+      <View style={[styles.cash, styles.cashIn]}>
+        <Icon name="check-circle" size={18} color={colors.success} />
+        <Text testID={`cash-line-${row.order_id}`} style={[styles.cashText, { color: colors.success }]}>
+          استلمت الفلوس: {formatEgp(row.amount_egp)}
+        </Text>
+      </View>
+    );
   return (
-    <Pressable testID={`cash-line-${row.order_id}`} accessibilityRole="button" onPress={logged('الفلوس مع الطيار', onPress)} hitSlop={8} style={styles.cash}>
+    <Pressable testID={`cash-line-${row.order_id}`} accessibilityRole="button" onPress={logged('الفلوس مع الطيار', onPress)} hitSlop={8} style={[styles.cash, styles.cashOut]}>
       <Icon name="cash-clock" size={20} color={colors.warning} />
       <Text style={styles.cashText}>
         {isTransfer(row.transfer_state) ? 'تحويل مستني تأكيد' : 'الفلوس مع الطيار'}: {formatEgp(row.amount_egp)}
@@ -118,29 +120,37 @@ function Stars({ id, value, onRate }: { id: string; value: number; onRate: (star
   );
 }
 
-function Total({ label, value }: { label: string; value: string }) {
+/** A day's or a month's numbers, side by side. */
+function Totals({ delivered, cancelled, fees, collected }: { delivered: number; cancelled: number; fees: number; collected: number }) {
   return (
-    <View style={styles.total}>
-      <Text style={styles.totalValue}>{value}</Text>
-      <Text style={styles.meta}>{label}</Text>
-    </View>
+    <Figures
+      items={[
+        { label: 'اتسلّم', value: String(delivered) },
+        { label: 'اتلغى', value: String(cancelled) },
+        { label: 'رسوم التوصيل', value: formatEgp(fees) },
+        ...(collected > 0 ? [{ label: 'اتحصّل', value: formatEgp(collected) }] : []),
+      ]}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
-  total: { gap: 2 },
-  totalValue: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
-  row: { gap: 2, paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.line },
-  rowHead: { flexDirection: 'row', justifyContent: 'space-between' },
-  status: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.success },
-  address: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.ink },
+  month: { gap: space[2] },
+  row: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.line },
+  order: { gap: space[2] },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  fee: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.ink, fontVariant: ['tabular-nums'] },
+  address: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 25, color: colors.ink },
+  courier: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  courierName: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
   after: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stars: { flexDirection: 'row' },
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   complain: { minHeight: 44, justifyContent: 'center' },
   complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
-  cash: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44 },
-  cashText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.warning },
+  cash: { flexDirection: 'row', alignItems: 'center', gap: space[2], borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[1] },
+  cashOut: { minHeight: 44, backgroundColor: colors.warningBg },
+  cashIn: { backgroundColor: colors.successBg },
+  cashText: { flexShrink: 1, fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.warning },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
 });

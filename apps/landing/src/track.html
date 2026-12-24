@@ -52,6 +52,8 @@ header span{color:var(--color-on-sign-muted);font-size:.875rem}
 .mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08)}
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
 h1{margin:0;font-size:1.5rem;line-height:1.3}
+/* The apps' card: a tinted band says what it is, then the facts. */
+.card>.band{margin:-16px -16px 0;padding:10px 16px;background:var(--color-sign-tint);color:var(--color-sign-deep);border-radius:calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;font-size:1rem}
 .muted{color:var(--color-muted);margin:0}
 .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
 .progress i{height:6px;border-radius:3px;background:var(--color-line)}
@@ -94,10 +96,9 @@ h2{margin:0;font-size:1.125rem;line-height:1.4}
 .mk .tip{position:absolute;left:12px;top:32px;border:6px solid transparent;border-top:8px solid}
 .rider{position:relative;width:64px;height:64px}
 .rider .halo{position:absolute;inset:0;border-radius:50%;background:rgba(10,86,119,.22);animation:pulse 2s ease-out infinite}
-.rider .disc{position:absolute;inset:12px;border-radius:50%;background:var(--color-sign);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.rider .disc svg{width:22px;height:22px;fill:#fff}
+.rider .moto{position:absolute;left:16px;top:8px;width:32px;height:48px;color:var(--color-sign);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .5s ease}
 @keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.25);opacity:0}}
-@media (prefers-reduced-motion:reduce){.rider .halo,.progress i.now{animation:none}}
+@media (prefers-reduced-motion:reduce){.rider .halo,.progress i.now{animation:none}.rider .moto{transition:none}}
 footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px 20px 24px}
 </style>
 </head>
@@ -141,6 +142,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       <a class="btn" id="locationLink" href="#"><svg><use href="#i-gps"/></svg>شارك موقعي</a>
     </section>
     <section class="card" id="riderCard" hidden>
+      <h2 class="band">طيارك</h2>
       <div class="who">
         <div class="avatar"><svg><use href="#i-moped"/></svg></div>
         <div><b id="riderName">الطيار</b><p class="rating" id="riderRating" hidden><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p><small id="seen"></small></div>
@@ -153,15 +155,18 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       <p class="rating" id="rateAverage"><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p>
     </section>
     <section class="card" id="codeCard" hidden>
-      <p class="muted">كود التسليم. قوله للطيار لما تستلم الطلب، مش قبل كده.</p>
+      <h2 class="band">كود التسليم</h2>
+      <p class="muted">قوله للطيار لما الطلب يبقى في إيدك، مش قبل كده.</p>
       <b class="code" id="code"></b>
     </section>
     <section class="card" id="receiptCard" hidden>
-      <p class="muted">ريسيت طلبك، صوّره الطيار وهو بيستلم من المحل. دوس عليه يكبر.</p>
+      <h2 class="band">ريسيت طلبك</h2>
+      <p class="muted">الطيار صوّره وهو بيستلم من المحل. دوس عليه يكبر.</p>
       <a class="receipt" id="receipt" target="_blank" rel="noopener noreferrer"><img id="receiptPhoto" alt="صورة ريسيت الطلب"></a>
     </section>
     <section class="card" id="shopCard" hidden>
-      <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
+      <h2 class="band">عندك سؤال؟</h2>
+      <p class="muted">كلّم المحل لأي سؤال عن طلبك.</p>
       <a class="btn" id="call" href="#"><svg><use href="#i-phone"/></svg>اتصل بالمحل</a>
     </section>
   </main>
@@ -192,7 +197,9 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   function placeIcon(color, icon) {
     return L.divIcon({ className: '', html: `<div class="mk"><div class="disc" style="background:${color}">${svg(icon)}</div><div class="tip" style="border-top-color:${color}"></div></div>`, iconSize: [36, 44], iconAnchor: [18, 44] });
   }
-  const riderIcon = () => L.divIcon({ className: '', html: `<div class="rider"><div class="halo"></div><div class="disc">${svg('i-moped')}</div></div>`, iconSize: [64, 64], iconAnchor: [32, 32] });
+  const MOTO = {{RIDER_SVG}};
+  let turn; // which way the motorcycle faces
+  const riderIcon = () => L.divIcon({ className: '', html: `<div class="rider"><div class="halo"></div><div class="moto">${MOTO}</div></div>`, iconSize: [64, 64], iconAnchor: [32, 32] });
 
   function place(key, lat, lng, icon, label) {
     if (lat == null || lng == null) { if (marks[key]) { marks[key].remove(); delete marks[key]; } return null; }
@@ -206,8 +213,12 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   function moveRider(lat, lng) {
     if (!marks.rider) {
       marks.rider = L.marker([lat, lng], { icon: riderIcon(), title: 'الطيار', keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      turn = turnTo(undefined, lat, lng);
       return;
     }
+    turn = turnTo(turn, lat, lng);
+    const moto = marks.rider.getElement().querySelector('.moto');
+    moto.style.transform = `rotate(${Math.round(turn.deg)}deg)`;
     const from = marks.rider.getLatLng();
     if (Math.abs(from.lat - lat) < 1e-7 && Math.abs(from.lng - lng) < 1e-7) return;
     cancelAnimationFrame(riderAnim);

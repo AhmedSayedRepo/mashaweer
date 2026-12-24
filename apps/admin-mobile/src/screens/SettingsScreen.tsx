@@ -45,7 +45,7 @@ export function SettingsScreen({
                   key={z.id}
                   title={z.name}
                   badge={<Badge tone={z.is_active ? 'ok' : 'none'}>{z.is_active ? 'مفتوحة للتسجيل' : 'مقفولة للتسجيل'}</Badge>}
-                  lines={[`${z.shops} محل · ${z.couriers} طيار`, !z.boundary && 'من غير حدود', z.shops_outside > 0 && `${z.shops_outside} محل برا الحدود`]}
+                  lines={[`${z.shops} محل، ${z.couriers} طيار`, !z.boundary && 'من غير حدود', z.shops_outside > 0 && `${z.shops_outside} محل برا الحدود`]}
                   onPress={() => onOpenZone(z.id)}
                   actions={z.shops + z.couriers === 0 ? <Btn small variant="danger" icon="trash-outline" title="امسح المنطقة" onPress={() => setRemoving(z)} /> : null}
                 />
@@ -64,7 +64,7 @@ export function SettingsScreen({
                 <Row
                   key={a.app}
                   title={APP_NAME[a.app] ?? a.app}
-                  lines={[`نسخة ${a.version} (${a.build}) · ${formatDate(cairoToday(new Date(a.created_at)))}`]}
+                  lines={[`نسخة ${a.version} (${a.build})`, `نزلت ${formatDate(cairoToday(new Date(a.created_at)))}`]}
                   actions={<Btn small variant="quiet" icon="download-outline" title="نزّل" onPress={() => void Linking.openURL(a.url).catch(() => {})} />}
                 />
               ))}

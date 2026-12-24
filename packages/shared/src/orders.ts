@@ -137,3 +137,20 @@ export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+
+/** The server puts this before the note of an order whose pin was only guessed from the address. */
+const ROUGH_PIN = 'الدبوس على الخريطة تقريبي، اسأل العميل على المكان بالظبط.';
+
+/** A courier's order note, with the rough-pin warning taken out so that a card can show it as a warning. */
+export function splitOrderNote(note: string | null | undefined): { roughPin: boolean; note: string } {
+  const text = note ?? '';
+  if (!text.startsWith(ROUGH_PIN)) return { roughPin: false, note: text };
+  return { roughPin: true, note: text.slice(ROUGH_PIN.length).replace(/^ — /, '') };
+}
+
+/** 1 -> "عميل واحد", 2 -> "عميلين", 4 -> "4 عملاء", 25 -> "25 عميل". */
+export function customersCountAr(n: number): string {
+  if (n === 1) return 'عميل واحد';
+  if (n === 2) return 'عميلين';
+  return n >= 3 && n <= 10 ? `${n} عملاء` : `${n} عميل`;
+}

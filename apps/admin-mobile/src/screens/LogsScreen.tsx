@@ -78,7 +78,7 @@ export function LogsScreen({
                 testID="log-problem"
                 title={logEventAr(p.event)}
                 badge={<LevelBadge level={p.level} />}
-                lines={[appName(p.app), logMessageAr(p.event, p.message) ?? p.message, `حصلت ${p.times} مرة عند ${p.people} شخص · آخرها ${minutesAgoAr(p.last_at, now)}`]}
+                lines={[appName(p.app), logMessageAr(p.event, p.message) ?? p.message, `حصلت ${p.times} مرة عند ${p.people} شخص، آخرها ${minutesAgoAr(p.last_at, now)}`]}
                 onPress={() => onOpenProblem(p.fingerprint)}
               />
             ))}

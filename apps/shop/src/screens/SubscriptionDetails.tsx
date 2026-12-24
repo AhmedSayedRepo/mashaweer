@@ -1,6 +1,5 @@
-import { Body, InfoRow, Panel, Screen, StatusNote, colors, daysAr, formatDate, space } from '@mashaweer/mobile';
+import { Body, InfoRow, Money, Panel, Screen, StatusNote, daysAr, formatDate } from '@mashaweer/mobile';
 import { PAYMENT_METHOD_AR, type Tables, formatEgp, subscriptionPlanAr, subscriptionState } from '@mashaweer/shared';
-import { StyleSheet, View } from 'react-native';
 
 export type Payment = Pick<Tables<'subscriptions'>, 'id' | 'amount_egp' | 'starts_on' | 'ends_on' | 'method' | 'with_relay'>;
 
@@ -31,24 +30,13 @@ export function SubscriptionDetails({ payments, onBack, today }: Props) {
           خلص {formatDate(latest.ends_on)}. كلّم الإدارة عشان تجدّده وترجع تطلب طيارين.
         </StatusNote>
       ) : null}
-      {payments && payments.length > 0 ? (
-        <Panel title="الدفعات">
-          {payments.map((p, i) => (
-            <View key={p.id} style={[{ gap: space[1] }, i > 0 && styles.next]}>
-              <InfoRow label="الاشتراك">{subscriptionPlanAr(p.with_relay)}</InfoRow>
-              <InfoRow label="من">{formatDate(p.starts_on)}</InfoRow>
-              <InfoRow label="لحد">{formatDate(p.ends_on)}</InfoRow>
-              <InfoRow label="المبلغ">
-                {formatEgp(p.amount_egp)} · {PAYMENT_METHOD_AR[p.method] ?? p.method}
-              </InfoRow>
-            </View>
-          ))}
+      {payments?.map((p) => (
+        <Panel key={p.id} title={subscriptionPlanAr(p.with_relay)} aside={<Money>{formatEgp(p.amount_egp)}</Money>}>
+          <InfoRow label="من">{formatDate(p.starts_on)}</InfoRow>
+          <InfoRow label="لحد">{formatDate(p.ends_on)}</InfoRow>
+          <InfoRow label="اتدفع">{PAYMENT_METHOD_AR[p.method] ?? p.method}</InfoRow>
         </Panel>
-      ) : null}
+      ))}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  next: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[3] },
-});

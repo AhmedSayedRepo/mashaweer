@@ -61,7 +61,7 @@ export function MapScreen({
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <AppHeader
         title="الخريطة"
-        meta={`${counts.free} متاح · ${counts.busy} في أوردر · ${data.orders.length} أوردر شغال`}
+        meta={`${counts.free} متاح، ${counts.busy} في أوردر، ${data.orders.length} أوردر شغال`}
       />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

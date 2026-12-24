@@ -100,7 +100,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onR
         <>
           <SectionTitle>النهارده</SectionTitle>
           <Stats>
-            <Stat label="شغالة دلوقتي" value={numbers ? numbers.active : '–'} tone="sign" />
+            <Stat label="شغالة" value={numbers ? numbers.active : '–'} tone="sign" />
             <Stat label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" />
             <Stat label="جنيه رسوم" value={numbers ? numbers.fees : '–'} />
           </Stats>

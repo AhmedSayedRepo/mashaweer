@@ -122,9 +122,11 @@ function ReportBody({ report, from, to }: { report: AdminReport; from: string; t
           <Row
             key={x.id}
             title={x.name}
-            lines={[
-              `${x.orders} أوردر، اتسلّم ${x.delivered}، اتلغى ${x.cancelled}`,
-              `متوسط التوصيل ${minutesAr(x.avg_delivery_min)}`,
+            lines={[`متوسط التوصيل ${minutesAr(x.avg_delivery_min)}`]}
+            figures={[
+              { label: 'أوردرات', value: x.orders },
+              { label: 'اتسلّم', value: x.delivered },
+              { label: 'اتلغى', value: x.cancelled },
             ]}
           />
         ))}
@@ -136,9 +138,10 @@ function ReportBody({ report, from, to }: { report: AdminReport; from: string; t
           <Row
             key={x.id}
             title={x.name || `طيار ${x.plate}`}
-            lines={[
-              `وصّل ${x.delivered}، كسب ${formatEgp(x.fees)}`,
-              `متوسط التوصيل ${minutesAr(x.avg_delivery_min)}`,
+            figures={[
+              { label: 'وصّل', value: x.delivered },
+              { label: 'كسب', value: formatEgp(x.fees) },
+              { label: 'متوسط التوصيل', value: minutesAr(x.avg_delivery_min), wide: true },
             ]}
           />
         ))}
