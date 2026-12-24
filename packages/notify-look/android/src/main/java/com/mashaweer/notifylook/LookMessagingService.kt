@@ -1,5 +1,6 @@
 package com.mashaweer.notifylook
 
+import android.app.ActivityManager
 import android.content.Intent
 import expo.modules.notifications.service.ExpoFirebaseMessagingService
 
@@ -10,15 +11,24 @@ import expo.modules.notifications.service.ExpoFirebaseMessagingService
  * draws by itself while the app is not on the screen: none of the app's code runs, so there is no
  * look of ours and no order alert. Taking the notification fields out before Firebase reads them
  * turns it into a data message, which reaches onMessageReceived whatever the app is doing.
+ *
+ * Not while the app is open: then Firebase hands the message over by itself, and
+ * expo-notifications does not tell JavaScript about a data message, so nothing would show.
  */
 open class LookMessagingService : ExpoFirebaseMessagingService() {
   override fun handleIntent(intent: Intent) {
     try {
-      asData(intent)
+      if (!open()) asData(intent)
     } catch (_: Exception) {
       // Better a plain notification than none.
     }
     super.handleIntent(intent)
+  }
+
+  private fun open(): Boolean {
+    val state = ActivityManager.RunningAppProcessInfo()
+    ActivityManager.getMyMemoryState(state)
+    return state.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
   }
 
   private fun asData(intent: Intent) {

@@ -15,7 +15,7 @@ class OrderAlertMessagingService : LookMessagingService() {
     val orderId = waitingOrder(data["body"])
     if (orderId != null && !onScreen() && OrderAlert.enabled(this)) {
       val shown = try {
-        OrderAlert.show(this, orderId, data["title"].orEmpty(), data["message"].orEmpty())
+        OrderAlert.show(this, orderId, data["title"] ?: remoteMessage.notification?.title.orEmpty(), data["message"] ?: remoteMessage.notification?.body.orEmpty())
       } catch (_: Exception) {
         false
       }
