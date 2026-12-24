@@ -17,6 +17,10 @@ export type StreetMapProps = {
   /** Moves the map here each time a new object is given. */
   focus?: (Point & { zoom?: number }) | null;
   height: number;
+  /** Comes up already on the whole screen. */
+  startFull?: boolean;
+  /** A main button under the full screen map, above the one that closes it. */
+  fullAction?: ReactNode;
   onPress?: (p: Point) => void;
   onMark?: (id: string) => void;
   onMoved?: (id: string, p: Point) => void;
@@ -30,7 +34,7 @@ export function StreetMap(given: StreetMapProps) {
   // Here and not in the pane: the full screen map then faces the same way as the small one.
   const props = { ...given, marks: useTurned(given.marks) };
   const { height, legend, testID, label, onMark } = props;
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(!!given.startFull);
   // The place and zoom pass from one map to the other, so the person keeps what they were looking at.
   const [view, setView] = useState<MapView | null>(null);
   const seen = useRef<MapView | null>(null);
@@ -62,7 +66,8 @@ export function StreetMap(given: StreetMapProps) {
             ) : null}
             <View style={styles.foot}>
               {legend}
-              <Button testID="map-full-done" title="تمام" onPress={() => toggle(false)} />
+              {props.fullAction}
+              <Button testID="map-full-done" variant={props.fullAction ? 'secondary' : 'primary'} title="تمام" onPress={() => toggle(false)} />
             </View>
           </SafeAreaView>
         </SafeAreaProvider>
