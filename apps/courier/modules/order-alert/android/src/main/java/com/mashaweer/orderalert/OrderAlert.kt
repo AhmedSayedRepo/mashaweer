@@ -28,7 +28,9 @@ import java.lang.ref.WeakReference
 /** The alert itself: its notification, its ring and showing over the lock screen. */
 object OrderAlert {
   const val EXTRA = "mashaweerOrderAlert"
-  private const val CHANNEL = "order_alert"
+  // A channel keeps the sound it was made with, so a new sound takes a new channel.
+  private const val CHANNEL = "order_alert_2"
+  private const val OLD_CHANNEL = "order_alert"
   private const val PREFS = "mashaweer-order-alert"
   private const val RING_MS = 45_000L
   private const val OVER_LOCK_MS = 90_000L
@@ -75,7 +77,9 @@ object OrderAlert {
       enableVibration(true)
       lockscreenVisibility = Notification.VISIBILITY_PUBLIC
     }
-    context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+    val manager = context.getSystemService(NotificationManager::class.java)
+    manager.deleteNotificationChannel(OLD_CHANNEL)
+    manager.createNotificationChannel(channel)
   }
 
   private fun openIntent(context: Context, orderId: String): Intent? =
