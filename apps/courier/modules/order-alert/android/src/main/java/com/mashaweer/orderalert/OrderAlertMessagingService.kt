@@ -2,14 +2,14 @@ package com.mashaweer.orderalert
 
 import android.app.ActivityManager
 import com.google.firebase.messaging.RemoteMessage
-import expo.modules.notifications.service.ExpoFirebaseMessagingService
+import com.mashaweer.notifylook.LookMessagingService
 import org.json.JSONObject
 
 /**
  * A push about an order waiting for a courier becomes a ringing, full-screen alert when the app is
  * not on the screen. Every other push, and every push while the app is open, goes to Expo as before.
  */
-class OrderAlertMessagingService : ExpoFirebaseMessagingService() {
+class OrderAlertMessagingService : LookMessagingService() {
   override fun onMessageReceived(remoteMessage: RemoteMessage) {
     val data = remoteMessage.data
     val orderId = waitingOrder(data["body"])

@@ -1,5 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <application>
+    <!-- Priority 0, before Expo's own service at -1. An app with more to do extends it at 1. -->
+    <service
+      android:name="com.mashaweer.notifylook.LookMessagingService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+    <!-- Otherwise Google Play services may draw a push itself without starting the app. -->
+    <meta-data
+      android:name="firebase_messaging_notification_delegation_enabled"
+      android:value="false" />
+
     <!-- Comes before Expo's own receiver, whose priority is -1: the same work, with our look. -->
     <receiver
       android:name="com.mashaweer.notifylook.LookNotificationsService"

@@ -22,6 +22,7 @@ private class LookPresentationDelegate(context: Context) : ExpoPresentationDeleg
   ): android.app.Notification {
     val built = super.createNotification(notification, notificationBehavior)
     val content = notification.notificationRequest.content
-    return NotifyLook.apply(context, built, content.title, content.text, content.body?.optString("status"))
+    val status = content.body?.optString("status")
+    return NotifyLook.apply(context, built, content.title, content.text, status, notification.notificationRequest.identifier)
   }
 }

@@ -119,7 +119,7 @@ object OrderAlert {
       .setContentIntent(open)
       .setFullScreenIntent(open, true)
       .build()
-    val notification = NotifyLook.apply(app, plain, title, body, "requested")
+    val notification = NotifyLook.apply(app, plain, title, body, "requested", orderId)
     // Rings again and again, like a call, until it is answered or times out.
     notification.flags = notification.flags or Notification.FLAG_INSISTENT
     main.post {
