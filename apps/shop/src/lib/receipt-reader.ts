@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { getReceiptPhoto } from './receipt-photo';
 
 const EVERY_MS = 2000;
-/** The photos wait in one line, and each takes about half a minute. */
-const GIVE_UP_MS = 4 * 60_000;
+/** The reader gives its model a minute and a half; the shop isn't kept longer than that and the first part. */
+const GIVE_UP_MS = 2 * 60_000;
 
 const NOTHING = 'مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.';
 const NOT_READ = 'مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.';

@@ -241,6 +241,19 @@ class Once(unittest.TestCase):
             with mock.patch.object(finder, 'find', return_value=None):
                 self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9')
 
+    def test_the_model_is_not_waited_for_long(self):
+        asked = []
+
+        def post(url, body, headers=None, timeout=0):
+            asked.append((body['max_tokens'], timeout))
+            return {'choices': [{'message': {'content': ''}}]}
+
+        with mock.patch.object(reader, 'post', post):
+            for found in (([(0, 0, 400, 80)], 40), None):
+                with mock.patch.object(finder, 'find', return_value=found):
+                    reader.read(photo())
+        self.assertEqual(asked, [(400, 90), (800, 90)])
+
     def test_the_first_reading_is_brought_first(self):
         noted = []
         self.run_with(photo(), note=noted.append)
