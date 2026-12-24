@@ -170,6 +170,31 @@ export function TodayScreen({
           </Section>
         ) : null}
 
+        {v.unserved.length > 0 ? (
+          <Section
+            title="أوردرات مفيش طيار متاح ليها"
+            count={v.unserved.length}
+            tone="bad"
+            hint="كلّم طيار يفتح الوردية، أو اديه لطيار بنفسك."
+          >
+            {v.unserved.map((o) => (
+              <Row
+                key={o.id}
+                testID="unserved-order"
+                title={o.shops?.name ?? 'محل'}
+                badge={<Badge tone="bad">{minutesAgoAr(o.requested_at, now)}</Badge>}
+                lines={[
+                  o.dropoff_address,
+                  o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
+                ]}
+                meta={<PhoneLink value={o.shops?.phone ?? o.shops?.profiles?.phone} />}
+                onPress={() => open.order(o.id)}
+                actions={<Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />}
+              />
+            ))}
+          </Section>
+        ) : null}
+
         {v.stale.length > 0 ? (
           <Section
             title="أوردرات محدش قبلها من 3 دقايق"
@@ -184,6 +209,7 @@ export function TodayScreen({
                 title={o.shops?.name ?? 'محل'}
                 badge={<Badge tone="bad">{minutesAgoAr(o.requested_at, now)}</Badge>}
                 lines={[
+                  o.unserved ? 'مفيش طيار متاح دلوقتي' : null,
                   o.dropoff_address,
                   o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
                 ]}

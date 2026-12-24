@@ -102,6 +102,12 @@ export function OrderDetailScreen({
 
         {error ? <Note tone="bad">{error}</Note> : null}
 
+        {order.unserved ? (
+          <Note tone="warn">
+            مفيش طيار متاح قريب من المحل دلوقتي. الأوردر هيفضل ظاهر لأول طيار يقدر يستلم، وتقدر تديه لطيار بنفسك.
+          </Note>
+        ) : null}
+
         {lost ? (
           <Note tone="bad">
             {`الطيار مختفي: ${seen ? `آخر مكان وصل منه ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}. كلّمه الأول.`}

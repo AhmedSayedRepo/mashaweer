@@ -34,7 +34,7 @@ export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: 
   return (
     <Row
       title={o.shops?.name ?? 'محل'}
-      badge={<Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_AR[o.status]}</Badge>}
+      badge={o.unserved ? <Badge tone="bad">مفيش طيار متاح</Badge> : <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_AR[o.status]}</Badge>}
       lines={[
         o.dropoff_address,
         [
