@@ -238,6 +238,13 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   const id = (await accept.getAttribute('data-testid'))!.replace('accept-', '');
   await expect(courier.getByText('01234567890')).toHaveCount(0);
   await accept.click();
+  // The map comes up on the whole screen, with the road to the shop under it.
+  const full = courier.getByTestId('map-full');
+  await expect(full.frameLocator('iframe').locator('.mk')).toHaveCount(2);
+  await expect(full.getByTestId('map-directions')).toContainText('الطريق للمحل');
+  await shot(courier, 'courier-pickup-map');
+  await courier.getByTestId('map-full-done').click();
+  await expect(full).toHaveCount(0);
   await expect(courier.getByText('01234567890')).toBeVisible();
   await expect(shop.getByText(/محمود الطيار/)).toBeVisible();
   // The courier sees the shop, the customer and themselves.
@@ -458,6 +465,7 @@ async function carryOrder(address: string, value: string) {
   // Orders of other tests may still wait for a courier.
   const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent(address)}&select=id`);
   await courier.getByTestId(`accept-${id}`).click();
+  await courier.getByTestId('map-full-done').click();
   await courier.getByTestId('advance-order').click();
   await expect(courier.getByTestId('delivery-code')).toBeVisible();
   return id;

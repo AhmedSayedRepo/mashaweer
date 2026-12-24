@@ -1,9 +1,10 @@
 import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone } from '@mashaweer/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { OrderPayment } from '../lib/cash';
+import { openPickupMap, wantsPickupMap } from '../lib/pickup';
 import { OrderMap } from './OrderMap';
 
 /** One open order in the zone: where to pick up, how far, what it pays. */
@@ -65,13 +66,22 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
   const { roughPin, note } = splitOrderNote(order.note);
   const [code, setCode] = useState('');
   useHoldUpdate(code !== '');
+  // Just accepted: the map comes up by itself, and only this once.
+  const [mapFirst] = useState(() => pickingUp && wantsPickupMap(order.id));
+  useEffect(() => {
+    if (mapFirst) openPickupMap(null);
+  }, [mapFirst]);
   return (
     <View style={{ gap: space[3] }}>
       <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
         {pickingUp ? `روح ${order.shop_name} واستلم الأوردر.` : 'وصّل الأوردر للعميل.'}
       </StatusNote>
 
-      <OrderMap order={order} />
+      <OrderMap
+        order={order}
+        startFull={mapFirst}
+        fullAction={pickingUp ? <Button testID="map-directions" icon="directions" title="الطريق للمحل" onPress={onDirectionsShop} /> : null}
+      />
 
       <Panel title={pickingUp ? '1. الاستلام من المحل' : 'المحل'}>
         <Text style={styles.shop}>{order.shop_name}</Text>
