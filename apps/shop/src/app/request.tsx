@@ -135,11 +135,14 @@ export default function Request() {
 
   // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
   const fromReceipt = useRef(false);
+  const feeFromReceipt = useRef(false);
   function forgetReceipt() {
     if (!fromReceipt.current) return;
     fromReceipt.current = false;
-    // The fee and the note are the shop's own words, not the receipt's.
-    setForm((f) => ({ ...f, customerPhone: '', customerName: '', address: '', orderValue: '', location: '' }));
+    // The note is the shop's own word, and so is the fee unless the receipt wrote it.
+    const fee = feeFromReceipt.current;
+    feeFromReceipt.current = false;
+    setForm((f) => ({ ...f, customerPhone: '', customerName: '', address: '', orderValue: '', location: '', fee: fee ? EMPTY.fee : f.fee }));
     setPin(null);
     setFilled(null);
     setPicked(null);
@@ -158,7 +161,11 @@ export default function Request() {
     const number = form.customerPhone.trim() ? '' : read.phone;
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
-    if (read.amount) setForm((f) => ({ ...f, orderValue: f.orderValue.trim() ? f.orderValue : String(read.amount) }));
+    // The two go together: with the delivery service taken out of the sum, it is the fee.
+    if (read.amount && !form.orderValue.trim()) {
+      if (read.delivery) feeFromReceipt.current = true;
+      setForm((f) => ({ ...f, orderValue: String(read.amount), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
+    }
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
   }, forgetReceipt, !!shop && hasBlocks(places, shop));

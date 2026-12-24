@@ -6,8 +6,10 @@ export type ReceiptCustomer = {
   address: string;
   phone: string;
   name: string;
-  /** What the customer pays, in pounds. */
+  /** What the customer pays, in pounds, without the delivery service when it was in the sum. */
   amount: number | null;
+  /** The delivery service taken out of the sum, for the fee's own field. */
+  delivery?: number;
   /** A 1 in the address was taken back to the letter أ: worth a look. */
   fixed?: boolean;
 };
@@ -52,6 +54,10 @@ const NOT_TOTAL =
 const NET = /الصاف[يى]/u;
 /** Without it: after the discount and the taxes comes what is really paid. */
 const FINAL = /المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]/iu;
+/** The line that charges for delivery, not "عنوان التوصيل". One word may be read a letter short: "توصل". */
+const DELIVERY = /(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)?(?:توصي?ل|دليفر[يى])|^(?:ال)?(?:توصيل|دليفر[يى])(?!\p{L})|delivery (?:fee|charge|service)/iu;
+/** The sum before delivery and discount. */
+const GROSS = /[إا]جمال[يى]|sub ?total/iu;
 /** An account statement: a previous balance, what was paid towards it, the new balance. */
 const BALANCE = /الرصيد/u;
 const NOBODY = /^(?:نقد|كاش|cash|عميل)/iu;
@@ -103,16 +109,37 @@ function moneyAt(lines: string[], at: number, word: RegExp): number | null {
   return numbers.length === 1 || numbers.length === heads.length ? sane(numbers[mine] ?? '') : null;
 }
 
-function amountIn(lines: string[]): number | null {
+/** The delivery service on the receipt. A line that says more than that and a sum is an advertisement. */
+function deliveryIn(lines: string[]): number | null {
+  for (const [i, l] of lines.entries()) {
+    if (!DELIVERY.test(l) || /\p{L}/u.test(l.replace(DELIVERY, '').replace(/جنيه|ج\.م|egp|\ble\b/giu, ''))) continue;
+    const fee = moneyAt(lines, i, DELIVERY);
+    if (fee) return fee;
+  }
+  return null;
+}
+
+/** What goes in the order, and the delivery fee apart from it when the total that is paid holds it. */
+function toCollect(lines: string[]): { amount: number | null; delivery?: number } {
+  const { amount, paid } = amountIn(lines);
+  const delivery = paid ? deliveryIn(lines) : null;
+  if (!amount || !delivery || delivery >= amount) return { amount };
+  // The same sum before delivery and after it: delivery isn't in it.
+  const same = lines.some((l, i) => GROSS.test(l) && !NET.test(l) && !NOT_TOTAL.test(l) && !FINAL.test(l) && moneyAt(lines, i, GROSS) === amount);
+  return same ? { amount } : { amount: Math.round((amount - delivery) * 100) / 100, delivery };
+}
+
+/** `paid`: the sum is the one that is paid in the end, not only an "الإجمالي". */
+function amountIn(lines: string[]): { amount: number | null; paid: boolean } {
   const net = lines.flatMap((l, i) => (NET.test(l) ? [i] : []));
   if (net.length) {
     // Left blank on a payment against a balance, and the balance under it is not to be collected.
     const alone = lines.some((l) => BALANCE.test(l));
     for (const i of net.reverse()) {
       const amount = moneyAt(alone ? [lines[i]!] : lines, alone ? 0 : i, NET);
-      if (amount) return amount;
+      if (amount) return { amount, paid: true };
     }
-    return null;
+    return { amount: null, paid: false };
   }
   let best: { final: boolean; amount: number } | null = null;
   lines.forEach((l, i) => {
@@ -121,7 +148,8 @@ function amountIn(lines: string[]): number | null {
     const amount = moneyAt(lines, i, final ? FINAL : TOTAL);
     if (amount && (!best || final || !best.final)) best = { final, amount };
   });
-  return (best as { amount: number } | null)?.amount ?? null;
+  const found = best as { final: boolean; amount: number } | null;
+  return { amount: found?.amount ?? null, paid: !!found?.final };
 }
 
 /** The same address, however much of it each one says. */
@@ -279,5 +307,5 @@ export function readReceipt(text: string, shop?: ReceiptShop): ReceiptCustomer {
     }
   }
   const meant = shop?.blocks ? alefBack(address) : address;
-  return { address: meant, phone, name, amount: amountIn(lines), ...(meant === address ? {} : { fixed: true }) };
+  return { address: meant, phone, name, ...toCollect(lines), ...(meant === address ? {} : { fixed: true }) };
 }

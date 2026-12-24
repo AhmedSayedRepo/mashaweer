@@ -27,6 +27,7 @@ NOT_TOTAL = re.compile(
 ITEMS = re.compile(r'الصنف|الكمية|الكميه|السعر|البيان|\bqt[yv]\b|\bprice\b|\bitems?\b|description', re.I)
 # The courier collects الصافي, so it comes first. Without it: what is paid after the discount and the taxes.
 FINAL = (re.compile(r'الصاف[يى]'), re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I))
+DELIVERY = re.compile(r'(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)?(?:توصي?ل|دليفر)|delivery (?:fee|charge|service)', re.I)
 MORE = re.compile(
     r'شارع|منطقة|منطقه|الح[يى]|دور|طابق|شقة|شقه|عمارة|عماره|مبنى|مبني|برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|اعلى|علامة|علامه'
     r'|street|area|location|building|floor|flat|apartment|landmark', re.I)
@@ -118,8 +119,10 @@ def total(lines):
     if best is None:
         return None
     i = best[1]
+    # With the delivery service just above, from the line before it: the sum before delivery.
+    first = next((max(0, j - 1) for j in range(max(0, i - 4), i) if DELIVERY.search(lines[j][5])), i)
     # The number may be a line of its own, under the word.
-    return i, i if re.search(r'\d', lines[i][5]) else min(i + 1, len(lines) - 1)
+    return first, i if re.search(r'\d', lines[i][5]) else min(i + 1, len(lines) - 1)
 
 
 def find(image):

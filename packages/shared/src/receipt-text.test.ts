@@ -149,7 +149,7 @@ describe('the total of a receipt', () => {
     expect(amount('الإجمالي شامل 14% ضريبة: 232')).toBe(232);
   });
   it('is the الصافي, and nothing else, on a receipt that has that line', () => {
-    expect(amount('الاجمالى 900.00\nخدمه توصيل 25.00\nالصافى 925.00\nالمدفوع نقدا 1,000.00')).toBe(925);
+    expect(amount('الاجمالى 900.00\nخدمه توصيل 25.00\nالصافى 925.00\nالمدفوع نقدا 1,000.00')).toBe(900);
     expect(amount('الصافي 925.00\nالمطلوب 5,925.00')).toBe(925);
     // A payment against the balance: nothing to collect is written.
     expect(amount('الاجمالى\nالصافى\nالرصيد السابق 5,000.00\nالمدفوع نقدا 1,000.00\nالرصيد الجديد 4,000.00')).toBeNull();
@@ -157,6 +157,16 @@ describe('the total of a receipt', () => {
     expect(amount('الاجمالى 900.00\nالصافى\nشكرا')).toBeNull();
     // Sold on credit.
     expect(amount('الاجمالى 900.00\nالصافى 900.00\nالرصيد السابق 5,000.00\nاجل 900.00\nالرصيد الجديد 5,900.00')).toBe(900);
+  });
+  it('splits the delivery service out of what is collected', () => {
+    const read = (text: string) => readReceipt(text);
+    expect(read('الاجمالى 900.50\nخدمه توصيل 25.00\nالصافى 925.50\nالمدفوع نقدا 925.50')).toMatchObject({ amount: 900.5, delivery: 25 });
+    // A row of the items, as the model read one, with a letter short.
+    expect(read('<tr><td colspan="3">خدمه توصل</td><td>25.00</td></tr>\nالصافي 215.50')).toMatchObject({ amount: 190.5, delivery: 25 });
+    expect(read('رسوم التوصيل\n100.00\nالمطلوب 900.00')).toMatchObject({ amount: 800, delivery: 100 });
+    // Not in the sum, or not on the receipt: the sum as it is.
+    for (const text of ['الاجمالى 900.00\nخدمه توصيل 25.00\nالصافى 900.00', 'الاجمالى 900.00\nالصافى 900.00', 'خدمة التوصيل متاحة 24 ساعة\nالصافى 900.00'])
+      expect(read(text)).toEqual({ address: '', phone: '', name: '', amount: 900 });
   });
   it('says nothing rather than a wrong sum', () => {
     expect(amount('الصنف السعر الكمية الإجمالي\nبنادول 30 1 30')).toBeNull();

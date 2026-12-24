@@ -68,6 +68,8 @@ class Find(unittest.TestCase):
         self.assertEqual(total('الصنف السعر الإجمالي', 'بنادول 30', 'الإجمالي 30', 'الباقي 0'), ('الإجمالي 30',))
         self.assertEqual(total('الإجمالي 103', 'المطلوب 93', 'Total items 5'), ('المطلوب 93',))
         self.assertEqual(total('الصافى 93', 'المطلوب 5,093'), ('الصافى 93',))
+        # With the delivery service in it, from the sum before delivery.
+        self.assertEqual(total('بنادول', 'الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'), ('الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'))
         self.assertEqual(total('الصافى', '166.00', 'شكرا'), ('الصافى', '166.00'))
         self.assertIsNone(total('Sub Total 30', 'عدد الأصناف 3'))
 
