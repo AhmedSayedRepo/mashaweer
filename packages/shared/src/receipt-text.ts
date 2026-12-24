@@ -286,8 +286,45 @@ function mobileIn(words: string, shop: ReceiptShop | undefined, labelled: boolea
   return '';
 }
 
-/** The customer in the text of a receipt, and what they pay. Never the shop's own address or number. */
-export function readReceipt(text: string, shop?: ReceiptShop): ReceiptCustomer {
+/** Where the two readings of one receipt don't agree: what the first said, and the full one. */
+export type ReceiptDiffer = { amount?: [number, number]; phone?: [string, string] };
+
+/**
+ * PaddleOCR's quick reading has the mobile and the sum, the model's full one everything. The mobile is
+ * the quick one's, whose digits are better. A sum that the two read differently isn't written at all.
+ */
+export function mergeReads(first: ReceiptCustomer, full: ReceiptCustomer): { customer: ReceiptCustomer; differ: ReceiptDiffer } {
+  const differ: ReceiptDiffer = {};
+  // Either one may miss the أجل line; the full one has the better say when both speak.
+  const credit = full.credit ?? first.credit;
+  const delivery = first.delivery ?? full.delivery;
+  let amount = credit ? null : (first.amount ?? full.amount);
+  if (!credit && first.amount != null && full.amount != null && first.amount !== full.amount) {
+    // The model may miss the delivery line and give the sum with the fee still inside.
+    const inside = !full.delivery && !!first.delivery && Math.abs(first.amount + first.delivery - full.amount) < 0.005;
+    if (!inside) {
+      differ.amount = [first.amount, full.amount];
+      amount = null;
+    }
+  }
+  if (first.phone && full.phone && first.phone !== full.phone) differ.phone = [first.phone, full.phone];
+  const customer: ReceiptCustomer = {
+    address: full.address,
+    name: full.name,
+    phone: first.phone || full.phone,
+    amount,
+    ...(delivery ? { delivery } : {}),
+    ...(credit ? { credit } : {}),
+    ...(full.fixed ? { fixed: true } : {}),
+  };
+  return { customer, differ };
+}
+
+/**
+ * The customer in the text of a receipt, and what they pay. Never the shop's own address or number.
+ * `quick`: PaddleOCR's reading, which misses many labels, so the only تليفون line there is will do.
+ */
+export function readReceipt(text: string, shop?: ReceiptShop, quick = false): ReceiptCustomer {
   const lines = linesOf(text);
   const own = (address: string) => !!shop && sameAddress(address, shop.address);
   const candidates = lines
@@ -306,7 +343,8 @@ export function readReceipt(text: string, shop?: ReceiptShop): ReceiptCustomer {
   }
 
   // Near the address or the name, so that the shop's own number at the end isn't taken.
-  const near = at >= 0 ? at : named;
+  const phones = lines.flatMap((l, i) => (PHONE.test(l) ? [i] : []));
+  const near = at >= 0 ? at : named >= 0 ? named : quick && phones.length === 1 ? phones[0]! : -1;
   const block = near >= 0 ? lines.slice(Math.max(0, near - 5), near + 6) : [];
   // From the name down first: above it may be the shop's.
   const from = Math.max(0, block.findIndex((l) => NAME.test(l)));

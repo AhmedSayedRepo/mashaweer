@@ -687,6 +687,11 @@ test('a photo of the receipt writes the customer in the order', async ({ browser
     let waiting: { id: string; photo: string }[] = [];
     await expect.poll(async () => (waiting = await asReader('take_receipt', {})).length).toBe(1);
     expect(Buffer.from(waiting[0]!.photo, 'base64').equals(photo)).toBe(true);
+    // The mobile and the sum come first, and are in the form while the rest is still being read.
+    await asReader('note_receipt', { p_id: waiting[0]!.id, p_words: 'موبايل 01234567894\nالصافي 150.00' });
+    await expect(shop.getByTestId('customer-phone-input')).toHaveValue('01234567894');
+    await expect(shop.getByTestId('order-value-input')).toHaveValue('150');
+    await expect(shop.getByTestId('receipt-found')).toContainText('لسه بنقرا الاسم والعنوان');
     await asReader('finish_receipt', { p_id: waiting[0]!.id, p_words: '# صيدلية الاختبار\nالعميل: سارة محمود\nموبايل: 01234567894\nالعنوان: 111 شارع جاردينيا\nالدور 5 شقة 2\nبانادول × 2 … 90 جنيه\nالإجمالي … 150 جنيه' });
   }
   await expect(shop.getByTestId('receipt-found')).toBeVisible({ timeout: 120_000 });
