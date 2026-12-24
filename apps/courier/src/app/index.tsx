@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { type OrderPayment, useCourierCash, useOrderPayments } from '../lib/cash';
-import { useDayPass, useDaySummary, useMyRating } from '../lib/day';
+import { noteUnpaidStart, useDayPass, useDaySummary, useMyRating } from '../lib/day';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { useOrderAlert } from '../lib/useOrderAlert';
@@ -104,6 +104,10 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   useEffect(() => {
     if (alerting && router.canDismiss()) router.dismissAll();
   }, [alerting]);
+  // A shift left open overnight has no fees for the new day.
+  useEffect(() => {
+    if (onShift && paid === false) void noteUnpaidStart();
+  }, [onShift, paid]);
 
   async function toggleShift() {
     setShiftBusy(true);
@@ -111,6 +115,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     const { data, error: err } = await getSupabase().rpc('set_courier_availability', { p_available: !onShift });
     setShiftBusy(false);
     if (err) {
+      if (err.message === 'day_pass_required') void noteUnpaidStart();
       setError(errorMessageAr(err));
       reload();
       reloadCash();
