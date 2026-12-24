@@ -1,5 +1,6 @@
 import { Button, ErrorText, StatusNote } from '@mashaweer/mobile';
 import { type ReceiptCustomer, type ReceiptDiffer, formatEgp, toLocalEgyptPhone } from '@mashaweer/shared';
+import { ReceiptReading } from './ReceiptReading';
 
 type Props = {
   busy: boolean;
@@ -38,19 +39,17 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
   ];
   return (
     <>
-      <Button
-        testID="read-receipt"
-        variant="secondary"
-        icon="camera-outline"
-        title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت واملا العنوان والمبلغ'}
-        onPress={start}
-        loading={busy}
-      />
       {busy ? (
-        <StatusNote testID="receipt-reading" tone="info" title="بنقرا الريسيت">
-          ممكن تاخد دقيقتين. مش لازم تستنى: اكتب اللي تعرفه، واللي كتبته مش هيتغير.
-        </StatusNote>
-      ) : null}
+        <ReceiptReading early={early} />
+      ) : (
+        <Button
+          testID="read-receipt"
+          variant="secondary"
+          icon="camera-outline"
+          title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت واملا العنوان والمبلغ'}
+          onPress={start}
+        />
+      )}
       {found ? (
         <StatusNote
           testID="receipt-found"
