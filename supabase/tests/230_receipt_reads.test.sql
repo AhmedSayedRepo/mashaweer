@@ -1,5 +1,5 @@
 begin;
-select plan(34);
+select plan(38);
 select tests.seed_world();
 
 create function tests.jpg() returns text language sql as $$ select encode('\xffd8ffe000104a464946'::bytea, 'base64') $$;
@@ -50,6 +50,14 @@ select tests.logout();
 set local role anon;
 select is((select photo from public.take_receipt('the key')), tests.jpg(), 'the reader gets the photo as it was');
 select is((select count(*)::int from public.take_receipt('the key')), 0, 'once');
+select throws_ok($$ select public.note_receipt('wrong', gen_random_uuid(), 'x') $$, '42501', 'not_a_reader', 'a wrong key notes nothing');
+select lives_ok($$ select public.note_receipt('the key', tests.read_id('shop'), 'الصافي 90.00') $$, 'the mobile and the sum come first');
+reset role;
+select tests.login_as(tests.id('shop_owner'));
+select is((select state || '|' || first_words || '|' || coalesce(words, '-') from public.receipt_read(tests.read_id('shop'))), 'reading|الصافي 90.00|-', 'the shop has them while the rest is read');
+select throws_ok($$ select public.note_receipt('the key', tests.read_id('shop'), 'x') $$, '42501', null, 'an account notes nothing');
+select tests.logout();
+set local role anon;
 select lives_ok($$ select public.finish_receipt('the key', tests.read_id('shop'), 'العنوان: شارع 9') $$, 'it brings the text');
 select lives_ok($$ select public.finish_receipt('the key', tests.read_id('shop'), 'something else') $$, 'a second answer does nothing');
 reset role;

@@ -25,6 +25,8 @@ def line(top, text, left=100, right=400, height=20):
 
 
 def seen(*lines):
+    if not lines:
+        return mock.Mock(boxes=None, txts=None)
     boxes, texts = zip(*lines)
     return mock.Mock(boxes=np.array(boxes, float), txts=texts)
 
@@ -106,6 +108,43 @@ class Find(unittest.TestCase):
         self.assertIsNone(self.find(line(100, 'مطعم'), line(140, 'الإجمالي')))
 
 
+class FirstWords(unittest.TestCase):
+    def read(self, arabic, digits):
+        looked = Image.new('RGB', (500, 1000)), seen(*arabic)
+        with mock.patch.object(finder, 'digits', return_value=lambda _: seen(*digits)):
+            return finder.first_words(looked).split('\n')
+
+    def test_labels_from_one_numbers_from_the_other(self):
+        lines = self.read(
+            [line(100, 'تليفون', 300, 400), line(100, '01012345666', 100, 290), line(140, 'العنوان شارع 9'),
+             line(180, '900.00', 100, 200), line(220, 'خدمه توصيل', 300, 400), line(220, '25.00', 100, 200), line(260, 'اطا', 300, 400), line(260, '925.00', 100, 200)],
+            [line(100, 'irorrie', 300, 400), line(100, '01012345678', 100, 290), line(140, '9 Lic'),
+             line(180, '900.00', 100, 200), line(220, '25.00', 100, 200), line(260, '925.00', 100, 200), line(300, '925.00', 100, 200)])
+        self.assertEqual(lines, ['تليفون 01012345678', 'العنوان شارع 9', '900.00', 'اطا 925.00', '925.00',
+                                 'الإجمالي 900.00', 'خدمة توصيل 25.00', 'الصافي 925.00'])
+
+    def test_a_keyboard_beside_the_receipt(self):
+        lines = self.read([line(100, 'Pos 1', 600, 650), line(100, 'تليفون', 300, 400), line(100, '01012345678', 100, 290)], [])
+        self.assertEqual(lines, ['تليفون 01012345678'])
+
+    def test_on_credit(self):
+        lines = self.read(
+            [line(100, 'الاجمالى 1.200.00'), line(140, '1,200.00'), line(180, 'الرصيد السابق 5,000.00'), line(220, 'اجل 1.200.00')], [])
+        self.assertEqual(lines, ['1,200.00', 'الرصيد السابق 5,000.00', 'الصافي 1200.00', 'اجل 1200.00'])
+
+    def test_a_sum_that_nothing_confirms_is_left_out(self):
+        self.assertEqual(finder.sums(['الاجمالى 900.00', 'خدمه تودسيل 25.00', '925.00', 'المدفوع نقدا 925.00']), [])
+        self.assertEqual(finder.sums(['900.00', 'خدمه توصيل 25.00', 'الصافي 952.00']), [])
+        self.assertEqual(finder.sums(['خدمه توصيل 25.00', 'الصافي 925.00']), [])
+        self.assertEqual(finder.sums(['الصافي 925.00']), [])
+        # The delivery isn't in the sum.
+        self.assertEqual(finder.sums(['900.00', 'خدمه توصيل 25.00', '900.00'])[2], 'الصافي 900.00')
+        self.assertEqual(self.read([line(100, 'الصافي 925.00')], []), [''])
+
+    def test_a_comma_read_as_a_point(self):
+        self.assertEqual([finder.sum_in(t) for t in ('7.315.40', '12.,408.00', 'الصافي 7,340.40', 'شقه 32')], [7315.4, 12408.0, 7340.4, None])
+
+
 @mock.patch.object(finder, 'find', return_value=None)
 class Prepare(unittest.TestCase):
     def test_size(self, _):
@@ -140,7 +179,7 @@ class Prepare(unittest.TestCase):
 
 
 class Once(unittest.TestCase):
-    def run_with(self, data, answer='العنوان: شارع 9'):
+    def run_with(self, data, answer='العنوان: شارع 9', note=lambda _: None):
         sent = []
 
         def post(url, body, headers=None, timeout=0):
@@ -148,14 +187,27 @@ class Once(unittest.TestCase):
                 return [{'id': '1', 'photo': base64.b64encode(data).decode()}]
             if url.endswith('/finish_receipt'):
                 return sent.append(body)
+            if url.endswith('/note_receipt'):
+                return note(body)
             return {'choices': [{'message': {'content': answer}}]}
 
-        with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'find', return_value=None):
+        with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'find', return_value=None), \
+             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value='تليفون 01012345678'):
             self.assertTrue(reader.once())
         return sent
 
     def test_reads(self):
         self.assertEqual(self.run_with(photo(), '<think>\n</think>\nالعنوان: شارع 9'), [{'p_key': 'key', 'p_id': '1', 'p_words': 'العنوان: شارع 9'}])
+
+    def test_the_first_reading_is_brought_first(self):
+        noted = []
+        self.run_with(photo(), note=noted.append)
+        self.assertEqual(noted, [{'p_key': 'key', 'p_id': '1', 'p_words': 'تليفون 01012345678'}])
+
+    def test_a_database_without_first_readings(self):
+        # note_receipt isn't there yet: the model's reading still arrives.
+        sent = self.run_with(photo(), note=mock.Mock(side_effect=OSError))
+        self.assertEqual(sent[0]['p_words'], 'العنوان: شارع 9')
 
     def test_bad_photo_is_given_up(self):
         self.assertEqual(self.run_with(b'\xff\xd8\xff junk')[0]['p_words'], None)

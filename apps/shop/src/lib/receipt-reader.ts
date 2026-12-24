@@ -1,5 +1,5 @@
 import { getSupabase, logError, useLoad } from '@mashaweer/mobile';
-import { type ReceiptCustomer, type ReceiptShop, errorMessageAr, normalizeEgyptPhone, readReceipt } from '@mashaweer/shared';
+import { type ReceiptCustomer, type ReceiptDiffer, type ReceiptShop, errorMessageAr, mergeReads, normalizeEgyptPhone, readReceipt } from '@mashaweer/shared';
 import { useEffect, useRef, useState } from 'react';
 import { getReceiptPhoto } from './receipt-photo';
 
@@ -9,6 +9,7 @@ const GIVE_UP_MS = 4 * 60_000;
 
 const NOTHING = 'مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.';
 const NOT_READ = 'مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.';
+const NOT_ALL_READ = 'مقدرناش نقرا الاسم والعنوان. اكتبهم بنفسك، وراجع الموبايل والمبلغ.';
 
 async function loadReady(): Promise<boolean> {
   const { data } = await getSupabase().rpc('receipt_reader_ready');
@@ -24,6 +25,7 @@ async function loadOwn(): Promise<ReceiptShop | null> {
 
 /**
  * Photographs a receipt and brings back the customer written on it, and what they pay.
+ * `onRead` is called with the mobile and the sum as soon as they are read, and again with all of it.
  * `onPhoto` says that a new photo was taken, before it is read. `blocks`: buildings around the shop
  * are named by number and letter.
  */
@@ -33,6 +35,7 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [found, setFound] = useState<ReceiptCustomer | null>(null);
+  const [differ, setDiffer] = useState<ReceiptDiffer>({});
 
   // The form changes while the photo is being read.
   const done = useRef(onRead);
@@ -47,14 +50,19 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
     };
   }, []);
 
-  /** The text of the receipt, or null when it couldn't be read in time. */
-  async function wait(id: string): Promise<string | null> {
+  /** The text of the receipt, or null when it couldn't be read in time. `onFirst` gets the quick reading. */
+  async function wait(id: string, onFirst: (words: string) => void): Promise<string | null> {
     const until = Date.now() + GIVE_UP_MS;
+    let told = false;
     while (open.current && Date.now() < until) {
       await new Promise((r) => setTimeout(r, EVERY_MS));
       const { data, error: err } = await getSupabase().rpc('receipt_read', { p_id: id });
       if (err) continue; // The network may be back in two seconds.
       const row = data?.[0];
+      if (row?.first_words && !told) {
+        told = true;
+        if (open.current) onFirst(row.first_words);
+      }
       if (!row || row.state === 'failed') return null;
       if (row.state === 'done') return row.words;
     }
@@ -75,17 +83,32 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
     onPhoto();
     setBusy(true);
     setFound(null);
+    setDiffer({});
     const { data: id, error: err } = await getSupabase().rpc('read_receipt', { p_photo: photo });
-    const words = id ? await wait(id) : null;
+    const read = (words: string, quick = false) => readReceipt(words, { address: '', phones: [], ...own, blocks }, quick);
+    const early: { first?: ReceiptCustomer } = {};
+    const words = id
+      ? await wait(id, (quick) => {
+          // Its Arabic is not to be trusted: only the numbers are taken from it.
+          const { phone, amount, delivery, credit } = read(quick, true);
+          if (!phone && !amount && !credit) return;
+          early.first = { address: '', name: '', phone, amount, ...(delivery ? { delivery } : {}), ...(credit ? { credit } : {}) };
+          setFound(early.first);
+          done.current(early.first);
+        })
+      : null;
     if (!open.current) return;
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
-    if (words == null) return setError(NOT_READ);
-    const customer = readReceipt(words, { address: '', phones: [], ...own, blocks });
-    if (!customer.address && !customer.phone && !customer.amount && !customer.credit) return setError(NOTHING);
+    if (words == null) return setError(early.first ? NOT_ALL_READ : NOT_READ);
+    const full = read(words);
+    const both = early.first ? mergeReads(early.first, full) : { customer: full, differ: {} };
+    const { customer } = both;
+    if (!early.first && !customer.address && !customer.phone && !customer.amount && !customer.credit) return setError(NOTHING);
+    setDiffer(both.differ);
     setFound(customer);
     done.current(customer);
   }
 
-  return { ready: ready === true, busy, error, found, start };
+  return { ready: ready === true, busy, error, found, differ, start };
 }

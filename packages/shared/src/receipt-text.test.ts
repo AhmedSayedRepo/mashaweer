@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseMoney, readReceipt } from './receipt-text';
+import { parseMoney, mergeReads, readReceipt } from './receipt-text';
 
 describe('readReceipt', () => {
   it('takes the address with its floor and landmark, and stops at the items', () => {
@@ -187,6 +187,40 @@ describe('the total of a receipt', () => {
     expect(amount('الإجمالي 12,500')).toBe(12500);
     expect(amount('الإجمالي\nشكرا لزيارتكم')).toBeNull();
     expect(amount('Total items: 5')).toBeNull();
+  });
+});
+
+describe('the quick reading and the full one', () => {
+  it('takes the only تليفون line when the quick reading missed the name and address', () => {
+    const words = 'تليفون 01012345678 01198765432\nاعنا نا\nالإجمالي 900.00\nالصافي 900.00';
+    expect(readReceipt(words, undefined, true)).toEqual({ address: '', name: '', phone: '+201012345678', amount: 900 });
+    expect(readReceipt(words).phone).toBe('');
+    // Two such lines: one may be the shop's.
+    expect(readReceipt(`تليفون 01512345678\n${words}`, undefined, true).phone).toBe('');
+  });
+
+  const none = { address: '', name: '', phone: '', amount: null };
+  const full = { address: 'شارع 9', name: 'منى', phone: '+201012345678', amount: 900 };
+  it('keeps what agrees, and fills what one of them missed', () => {
+    expect(mergeReads({ ...none, phone: '+201012345678', amount: 900 }, full)).toEqual({ customer: full, differ: {} });
+    expect(mergeReads(none, full)).toEqual({ customer: full, differ: {} });
+    expect(mergeReads({ ...none, amount: 900 }, { ...full, amount: null }).customer.amount).toBe(900);
+    // The full one missed the delivery line.
+    expect(mergeReads({ ...none, amount: 875, delivery: 25 }, full)).toEqual({ customer: { ...full, amount: 875, delivery: 25 }, differ: {} });
+  });
+  it('writes no sum that the two read differently, and keeps the first mobile', () => {
+    expect(mergeReads({ ...none, phone: '+201198765432', amount: 980 }, full)).toEqual({
+      customer: { ...full, phone: '+201198765432', amount: null },
+      differ: { amount: [980, 900], phone: ['+201198765432', '+201012345678'] },
+    });
+  });
+  it('is on credit when either one saw it', () => {
+    for (const [first, second] of [
+      [{ ...none, credit: 'all' as const }, full],
+      [{ ...none, amount: 900 }, { ...full, amount: null, credit: 'all' as const }],
+    ]) expect(mergeReads(first!, second!)).toEqual({ customer: { ...full, amount: null, credit: 'all' }, differ: {} });
+    // When both speak, the full one's word.
+    expect(mergeReads({ ...none, credit: 'all' }, { ...full, amount: null, credit: 'part' }).customer.credit).toBe('part');
   });
 });
 
