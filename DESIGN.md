@@ -260,7 +260,12 @@ Compact and solid.
 - **Count chip:** pill, 22px line, 12px/650 tabular; neutral in panels, amber in the rail nav where it means "needs action".
 
 ### Cards / Containers
-- **Panel:** white, 1px hairline, 12px radius, no shadow. Its heading band is the wash with night-enamel lettering and a count chip.
+- **Panel:** white, 1px hairline, 12px radius, no shadow. The same card in all the apps and on the tracking page: a heading band (the wash, night-enamel lettering), at its far end the one figure or state that matters (a money plate, a status badge, a count), then the facts, then the action. The band turns amber or red only when the card itself waits on someone.
+- **Money plate:** a fee or a sum on a card is set like a house number: blue, keyline, tabular numerals (`Money` in the mobile kit).
+- **Figures:** a row's or a card's numbers stand side by side, each with its name under it (`Figures`, or `figures` on the admin app's `Row`), never a sentence of numbers.
+- **Trip:** pickup and drop-off are two stops joined by a line, a filled square then a ring (`Route`).
+- **State note:** the state's tint with its icon, a short headline and one line of what to do. No coloured side edges.
+- **Card wording:** the heading is a name of two to four words, not a sentence (a real question may ask, like «العميل دفع إزاي؟»). Explanations are one line and say what to do. The same action keeps the same words everywhere. No values strung together with «·».
 - **Inline panel:** the wash, full row width, holding the record form.
 
 ### Inputs / Fields
@@ -309,6 +314,6 @@ The shop and courier apps import the same objects: `import { color, space, radiu
 ### In the code
 
 - `packages/mobile/src/theme.ts` re-exports the tokens for React Native (`colors`, `space`, `radius`, `fontSize`), maps each weight to its loaded Readex Pro face (`font.regular` ... `font.heavy`), and sets `touch = 48`. `useAppFonts()` (fonts.ts) loads the four faces in each app's root layout.
-- `packages/mobile/src/ui.tsx` holds the kit: `Screen` with a `sign` prop (the petrol `SignHeader` bar every screen hangs from, with an optional `action` such as خروج and a `tagline` for the taller sign-in bar), `Title`, `Body`, `Panel` (white card with a tinted heading band), `StatusNote` (info / success / warning / danger), `InfoRow`, `ZoneSign`, `Plate`, `Field` (`ltr` for phones and codes), `Button` (`primary`, `secondary`, `quiet`), `ErrorText`, `Loading`.
+- `packages/mobile/src/ui.tsx` holds the kit: `Screen` with a `sign` prop (the petrol `SignHeader` bar every screen hangs from, with an optional `action` such as خروج and a `tagline` for the taller sign-in bar), `Title`, `Body`, `Panel` (white card with a tinted heading band, an `aside` and a `tone`), `StatusNote` (info / success / warning / danger), `InfoRow`, `Money`, `Route`, `ZoneSign`, `Plate`, `Field` (`ltr` for phones and codes), `Button` (`primary`, `secondary`, `quiet`), `ErrorText`, `Loading`.
 - `ZonePicker` shows zones as street plaques; the chosen one turns petrol with a white keyline.
-- Leave `textAlign` unset on Arabic text so it follows the reading direction on both native RTL and web. Draw coloured edges as a child `View` in a row, not with `borderStartWidth`, so they land on the start side everywhere.
+- Leave `textAlign` unset on Arabic text so it follows the reading direction on both native RTL and web. Where something must sit on the start side, make it a child `View` in a row, not a `borderStartWidth`.

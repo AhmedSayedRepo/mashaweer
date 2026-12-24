@@ -52,6 +52,8 @@ header span{color:var(--color-on-sign-muted);font-size:.875rem}
 .mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08)}
 .card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
 h1{margin:0;font-size:1.5rem;line-height:1.3}
+/* The apps' card: a tinted band says what it is, then the facts. */
+.card>.band{margin:-16px -16px 0;padding:10px 16px;background:var(--color-sign-tint);color:var(--color-sign-deep);border-radius:calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;font-size:1rem}
 .muted{color:var(--color-muted);margin:0}
 .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
 .progress i{height:6px;border-radius:3px;background:var(--color-line)}
@@ -140,6 +142,7 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       <a class="btn" id="locationLink" href="#"><svg><use href="#i-gps"/></svg>شارك موقعي</a>
     </section>
     <section class="card" id="riderCard" hidden>
+      <h2 class="band">طيارك</h2>
       <div class="who">
         <div class="avatar"><svg><use href="#i-moped"/></svg></div>
         <div><b id="riderName">الطيار</b><p class="rating" id="riderRating" hidden><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p><small id="seen"></small></div>
@@ -152,15 +155,18 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
       <p class="rating" id="rateAverage"><svg aria-hidden="true"><use href="#i-star"/></svg><span></span></p>
     </section>
     <section class="card" id="codeCard" hidden>
-      <p class="muted">كود التسليم. قوله للطيار لما تستلم الطلب، مش قبل كده.</p>
+      <h2 class="band">كود التسليم</h2>
+      <p class="muted">قوله للطيار لما الطلب يبقى في إيدك، مش قبل كده.</p>
       <b class="code" id="code"></b>
     </section>
     <section class="card" id="receiptCard" hidden>
-      <p class="muted">ريسيت طلبك، صوّره الطيار وهو بيستلم من المحل. دوس عليه يكبر.</p>
+      <h2 class="band">ريسيت طلبك</h2>
+      <p class="muted">الطيار صوّره وهو بيستلم من المحل. دوس عليه يكبر.</p>
       <a class="receipt" id="receipt" target="_blank" rel="noopener noreferrer"><img id="receiptPhoto" alt="صورة ريسيت الطلب"></a>
     </section>
     <section class="card" id="shopCard" hidden>
-      <p class="muted">عندك سؤال عن الطلب؟ كلّم المحل.</p>
+      <h2 class="band">عندك سؤال؟</h2>
+      <p class="muted">كلّم المحل لأي سؤال عن طلبك.</p>
       <a class="btn" id="call" href="#"><svg><use href="#i-phone"/></svg>اتصل بالمحل</a>
     </section>
   </main>

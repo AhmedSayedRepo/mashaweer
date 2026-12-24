@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Icon, Label, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
 import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -36,7 +36,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
       {rows === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
       {rows && !withCouriers.length && !transfers.length ? (
         <StatusNote testID="cash-clear" tone="success" title="مفيش فلوس برا">
-          أول ما طيار يسلّم أوردر عليه تحصيل، المبلغ هيظهر هنا لحد ما تأكد إنه وصلك.
+          فلوس أي أوردر فيه تحصيل بتظهر هنا لحد ما تأكد إنها وصلتك.
         </StatusNote>
       ) : null}
 
@@ -45,16 +45,10 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
         const chosen = c.rows.filter((r) => !left.includes(r.order_id));
         const { courier_name, courier_phone } = c.rows[0]!;
         return (
-          <Panel key={c.key}>
-            <View style={styles.head} testID={`cash-${c.key}`}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{courier_name || 'الطيار'}</Text>
-                <Text style={styles.meta}>
-                  {ordersCountAr(c.rows.length)} · أقدمهم {minutesAgoAr(c.since)}
-                </Text>
-              </View>
-              <Text style={styles.total}>{formatEgp(c.total)}</Text>
-            </View>
+          <Panel key={c.key} title={courier_name || 'الطيار'} aside={<Money>{formatEgp(c.total)}</Money>}>
+            <Text testID={`cash-${c.key}`} style={styles.meta}>
+              {ordersCountAr(c.rows.length)}، أقدمهم {minutesAgoAr(c.since)}
+            </Text>
             <View>
               {c.rows.map((r) => {
                 const on = !left.includes(r.order_id);
@@ -103,21 +97,18 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
       {transfers.length ? (
         <>
           <SectionTitle>تحويلات إنستاباي ومحافظ</SectionTitle>
-          <Body muted>العميل حوّل لك على طول، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.</Body>
+          <Body muted>العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.</Body>
         </>
       ) : null}
       {transfers.map((r) => (
-        <Panel key={r.order_id}>
-          <View style={styles.head} testID={`transfer-${r.order_id}`}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.address} numberOfLines={2}>
-                {r.dropoff_address}
-              </Text>
-              <Text style={styles.meta}>
-                {[r.courier_name || 'الطيار', paidByAr(r), minutesAgoAr(r.delivered_at)].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-            <Text style={styles.total}>{formatEgp(r.amount_egp)}</Text>
+        <Panel key={r.order_id} title={paidByAr(r) ? `تحويل ${paidByAr(r)}` : 'تحويل'} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
+          <View testID={`transfer-${r.order_id}`}>
+            <Text style={styles.address} numberOfLines={2}>
+              {r.dropoff_address}
+            </Text>
+            <Text style={styles.meta}>
+              {r.courier_name || 'الطيار'}، {minutesAgoAr(r.delivered_at)}
+            </Text>
           </View>
           <Pill label={transferStateAr(r.transfer_state)} tone={r.transfer_state === 'waiting' || r.transfer_state === 'checking' ? 'info' : 'warning'} />
           <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title="صورة التحويل">
@@ -158,9 +149,6 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3] },
-  name: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
-  total: { fontFamily: font.heavy, fontSize: fontSize.xl, color: colors.ink, fontVariant: ['tabular-nums'] },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56, paddingVertical: space[2], borderTopWidth: 1, borderTopColor: colors.line },
   address: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.ink },

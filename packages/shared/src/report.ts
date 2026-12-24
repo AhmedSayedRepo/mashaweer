@@ -1,3 +1,5 @@
+import { durationAr } from './eta';
+
 /** Shape of admin_report(p_from, p_to). Postgres numerics arrive as numbers, averages may be null. */
 export type ReportDay = { day: string; orders: number; delivered: number; cancelled: number };
 export type ReportShop = { id: string; name: string; orders: number; delivered: number; cancelled: number; avg_delivery_min: number | null };
@@ -50,10 +52,12 @@ export function reportRanges(today: string): ReportRange[] {
   ];
 }
 
-/** 12.5 -> "12.5 دقيقة", null -> "—". */
+/** 12.5 -> "12.5 دقيقة", 434 -> "7 ساعات و 14 دقيقة", null -> "—". */
 export function minutesAr(value: number | null | undefined): string {
   if (value == null || Number.isNaN(Number(value))) return '—';
   const n = Math.round(Number(value) * 10) / 10;
+  // Past an hour, a count of minutes has to be worked out in the reader's head.
+  if (n >= 60) return durationAr(Math.round(n));
   if (n === 1) return 'دقيقة';
   if (n === 2) return 'دقيقتين';
   return Number.isInteger(n) && n >= 3 && n <= 10 ? `${n} دقايق` : `${n} دقيقة`;

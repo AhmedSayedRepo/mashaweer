@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Panel, colors, font, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Panel, Pill, colors, font, space } from '@mashaweer/mobile';
 import { Text, View } from 'react-native';
 import type { DocKind, DocSource } from '../lib/docs';
 
@@ -18,9 +18,9 @@ type Props = {
 export function CourierDocs({ uploaded, busy, error, onPick }: Props) {
   const done = uploaded.national_id && uploaded.license;
   return (
-    <Panel title="الأوراق">
+    <Panel title="أوراقك" aside={<Pill label={done ? 'وصلت' : 'ناقصة'} tone={done ? 'success' : 'warning'} />}>
       <Body muted>
-        {done ? 'الصور وصلت للإدارة. لو عايز تغيّر صورة، صوّرها تاني.' : 'صوّر البطاقة ورخصة الموتوسيكل في مكان منوّر، والكلام يبان واضح.'}
+        {done ? 'الإدارة استلمت الصور. عايز تغيّر واحدة؟ صوّرها تاني.' : 'صوّر في مكان منوّر، والكلام يبان واضح.'}
       </Body>
       {DOCS.map(({ kind, title }) => (
         <View key={kind} style={{ gap: space[2], paddingTop: space[2] }}>
