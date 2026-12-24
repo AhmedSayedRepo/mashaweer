@@ -96,10 +96,9 @@ h2{margin:0;font-size:1.125rem;line-height:1.4}
 .mk .tip{position:absolute;left:12px;top:32px;border:6px solid transparent;border-top:8px solid}
 .rider{position:relative;width:64px;height:64px}
 .rider .halo{position:absolute;inset:0;border-radius:50%;background:rgba(10,86,119,.22);animation:pulse 2s ease-out infinite}
-.rider .disc{position:absolute;inset:12px;border-radius:50%;background:var(--color-sign);border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.rider .disc svg{width:22px;height:22px;fill:#fff}
+.rider .moto{position:absolute;left:16px;top:8px;width:32px;height:48px;color:var(--color-sign);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .5s ease}
 @keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.25);opacity:0}}
-@media (prefers-reduced-motion:reduce){.rider .halo,.progress i.now{animation:none}}
+@media (prefers-reduced-motion:reduce){.rider .halo,.progress i.now{animation:none}.rider .moto{transition:none}}
 footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px 20px 24px}
 </style>
 </head>
@@ -198,7 +197,9 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   function placeIcon(color, icon) {
     return L.divIcon({ className: '', html: `<div class="mk"><div class="disc" style="background:${color}">${svg(icon)}</div><div class="tip" style="border-top-color:${color}"></div></div>`, iconSize: [36, 44], iconAnchor: [18, 44] });
   }
-  const riderIcon = () => L.divIcon({ className: '', html: `<div class="rider"><div class="halo"></div><div class="disc">${svg('i-moped')}</div></div>`, iconSize: [64, 64], iconAnchor: [32, 32] });
+  const MOTO = "<svg viewBox=\"0 0 32 48\" width=\"32\" height=\"48\" fill=\"none\" aria-hidden=\"true\" style=\"display:block;overflow:visible\"><g stroke=\"#fff\" stroke-width=\"2.5\" stroke-linejoin=\"round\" style=\"paint-order:stroke\"><rect x=\"13\" y=\"1\" width=\"6\" height=\"12\" rx=\"3\" fill=\"#10232B\"/><rect x=\"13\" y=\"36\" width=\"6\" height=\"11\" rx=\"3\" fill=\"#10232B\"/><rect x=\"4\" y=\"13\" width=\"24\" height=\"3.4\" rx=\"1.7\" fill=\"#10232B\"/><path d=\"M16 6.5c3.2 0 5 2 5.4 5L22 19H10l.6-7.5c.4-3 2.2-5 5.4-5z\" fill=\"currentColor\"/><path d=\"M11 18h10l-1 14h-8z\" fill=\"currentColor\"/></g><path d=\"M10 24L6.8 15.5M22 24l3.2-8.5\" stroke=\"#10232B\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><ellipse cx=\"16\" cy=\"25\" rx=\"8.5\" ry=\"5\" fill=\"#10232B\" stroke=\"#fff\" stroke-width=\"1.2\"/><circle cx=\"16\" cy=\"21\" r=\"5.2\" fill=\"#fff\" stroke=\"#10232B\" stroke-width=\"1.2\"/><path d=\"M12.9 18.8q3.1-2.6 6.2 0\" stroke=\"#10232B\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><rect x=\"8\" y=\"29\" width=\"16\" height=\"12.5\" rx=\"3\" fill=\"currentColor\" stroke=\"#fff\" stroke-width=\"1.8\"/><path d=\"M11.5 35.2h9\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>";
+  let turn; // which way the motorcycle faces
+  const riderIcon = () => L.divIcon({ className: '', html: `<div class="rider"><div class="halo"></div><div class="moto">${MOTO}</div></div>`, iconSize: [64, 64], iconAnchor: [32, 32] });
 
   function place(key, lat, lng, icon, label) {
     if (lat == null || lng == null) { if (marks[key]) { marks[key].remove(); delete marks[key]; } return null; }
@@ -212,8 +213,12 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   function moveRider(lat, lng) {
     if (!marks.rider) {
       marks.rider = L.marker([lat, lng], { icon: riderIcon(), title: 'الطيار', keyboard: false, zIndexOffset: 1000 }).addTo(map);
+      turn = turnTo(undefined, lat, lng);
       return;
     }
+    turn = turnTo(turn, lat, lng);
+    const moto = marks.rider.getElement().querySelector('.moto');
+    moto.style.transform = `rotate(${Math.round(turn.deg)}deg)`;
     const from = marks.rider.getLatLng();
     if (Math.abs(from.lat - lat) < 1e-7 && Math.abs(from.lng - lng) < 1e-7) return;
     cancelAnimationFrame(riderAnim);
@@ -274,6 +279,14 @@ function ratingAr(average               , ratings        )         {
   if (!ratings || average === null) return 'لسه من غير تقييمات';
   const count = ratings === 1 ? 'تقييم واحد' : ratings === 2 ? 'تقييمين' : ratings <= 10 ? `${ratings} تقييمات` : `${ratings} تقييم`;
   return `${average} من 5 (${count})`;
+}
+function turnTo(last                     , lat        , lng        )          {
+  if (!last) return { lat, lng, deg: 0 };
+  const east = (lng - last.lng) * Math.cos((lat * Math.PI) / 180);
+  const north = lat - last.lat;
+  if (Math.hypot(east, north) * 111320 < 8) return last;
+  const to = (Math.atan2(east, north) * 180) / Math.PI;
+  return { lat, lng, deg: last.deg + ((((to - last.deg) % 360) + 540) % 360) - 180 };
 }
 
   // Asked apart from the order, so that the page works without it.
