@@ -1443,6 +1443,36 @@ export type Database = {
           },
         ];
       };
+      unpaid_starts: {
+        Row: {
+          courier_id: string;
+          day: string;
+          noted_at: string;
+          reminded_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          day: string;
+          noted_at?: string;
+          reminded_at?: string | null;
+        };
+        Update: {
+          courier_id?: string;
+          day?: string;
+          noted_at?: string;
+          reminded_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'unpaid_starts_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       whatsapp_logins: {
         Row: {
           confirmed_at: string | null;
@@ -2165,6 +2195,7 @@ export type Database = {
       };
       nearest_free_courier: { Args: { p_shop: string; p_tried: string[]; p_zone: string }; Returns: string };
       note_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
+      note_unpaid_start: { Args: Record<PropertyKey, never>; Returns: undefined };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
       order_eta: {
         Args: { p_order: string };
@@ -2385,6 +2416,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remind_unpaid_starts: { Args: Record<PropertyKey, never>; Returns: number };
       remind_subscriptions: { Args: { p_today: string }; Returns: number };
       remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };

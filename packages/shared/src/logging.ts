@@ -241,6 +241,7 @@ const EVENT_AR: Record<string, string> = {
   'api.admin_save_zone': 'حفظ منطقة',
   'api.admin_erase_user': 'مسح حساب',
   'api.set_courier_availability': 'بدء / إنهاء الوردية',
+  'api.note_unpaid_start': 'طيار عايز يبدأ من غير رسوم',
   'api.update_my_location': 'إرسال مكان الطيار',
   'api.courier_board': 'تحميل أوردرات الطيار',
   'api.shop_board': 'تحميل أوردرات المحل',

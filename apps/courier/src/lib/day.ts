@@ -30,6 +30,11 @@ async function loadDayPass(): Promise<boolean> {
   return data;
 }
 
+/** They want to work and today's fees are not recorded: the server reminds them ten minutes from now. */
+export async function noteUnpaidStart(): Promise<void> {
+  await getSupabase().rpc('note_unpaid_start');
+}
+
 /** Whether today's fees are recorded; null until known. A shift left open overnight starts the day without them. */
 export function useDayPass(): boolean | null {
   const { latest, refresh } = useLoad(loadDayPass);

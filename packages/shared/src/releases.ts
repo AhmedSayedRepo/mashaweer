@@ -12,6 +12,11 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 28,
+    date: '2026-12-24',
+    courier: ['لو حاولت تبدأ الوردية ولسه ما دفعتش رسوم النهارده، هيوصلك إشعار يفكّرك بعد حوالي 10 دقايق.'],
+  },
+  {
     n: 27,
     date: '2026-12-24',
     courier: ['أول ما تقبل الأوردر، الخريطة بتفتح لوحدها على الشاشة كلها، وتحتها زرار «الطريق للمحل».'],
