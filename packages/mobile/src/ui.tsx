@@ -176,9 +176,9 @@ export function ErrorText({ children }: { children: ReactNode }) {
   useShownError(children);
   if (!children) return null;
   return (
-    <View style={[styles.edgeBox, { backgroundColor: colors.dangerBg }]}>
-      <View style={[styles.edge, { backgroundColor: colors.danger }]} />
-      <Text accessibilityRole="alert" style={[styles.edgeBody, styles.errorText]} testID="error-text">
+    <View style={[styles.note, { backgroundColor: colors.dangerBg }]}>
+      <Icon name="alert-circle" color={colors.danger} size={20} />
+      <Text accessibilityRole="alert" style={[styles.noteText, styles.errorText]} testID="error-text">
         {children}
       </Text>
     </View>
@@ -187,22 +187,6 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 /* ---------- Containers ---------- */
 
-/** A white panel; the optional title sits on a tinted band like the admin's panel headings. */
-export function Panel({ title, children, style }: { title?: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
-  return (
-    <View style={[styles.panel, style]}>
-      {title ? (
-        <View style={styles.panelHead}>
-          <Text accessibilityRole="header" style={styles.panelTitle}>
-            {title}
-          </Text>
-        </View>
-      ) : null}
-      <View style={styles.panelBody}>{children}</View>
-    </View>
-  );
-}
-
 type Tone = 'info' | 'success' | 'warning' | 'danger';
 const TONE: Record<Tone, { fg: string; bg: string }> = {
   info: { fg: colors.sign, bg: colors.signTint },
@@ -210,16 +194,49 @@ const TONE: Record<Tone, { fg: string; bg: string }> = {
   warning: { fg: colors.warning, bg: colors.warningBg },
   danger: { fg: colors.danger, bg: colors.dangerBg },
 };
+const NOTE_ICON: Record<Tone, IconName> = { info: 'information', success: 'check-circle', warning: 'alert', danger: 'alert-circle' };
 
-/** A state block: a coloured edge, a short headline and one or two lines of what to do. */
+/**
+ * The one card of the apps: a tinted heading band (what the card is about, and at its far end the one
+ * figure or state that matters), then the facts, then the action.
+ */
+export function Panel({
+  title,
+  aside,
+  tone = 'info',
+  children,
+  style,
+}: {
+  title?: string;
+  aside?: ReactNode;
+  /** Colours the band when the card itself is a state, e.g. money still out. */
+  tone?: Tone;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[styles.panel, style]}>
+      {title ? (
+        <View style={[styles.panelHead, { backgroundColor: TONE[tone].bg }]}>
+          <Text accessibilityRole="header" style={[styles.panelTitle, tone !== 'info' && { color: TONE[tone].fg }]}>
+            {title}
+          </Text>
+          {aside}
+        </View>
+      ) : null}
+      <View style={styles.panelBody}>{children}</View>
+    </View>
+  );
+}
+
+/** A state block: its icon, a short headline and one or two lines of what to do. */
 export function StatusNote({ tone, title, children, testID }: { tone: Tone; title: string; children?: ReactNode; testID?: string }) {
   const t = TONE[tone];
   useShownError(tone === 'danger' ? title : null);
   return (
-    <View testID={testID} style={[styles.edgeBox, { backgroundColor: t.bg }]}>
-      {/* The coloured edge is a View, not borderStart, so it sits on the reading-start side on every platform. */}
-      <View style={[styles.edge, { backgroundColor: t.fg }]} />
-      <View style={[styles.edgeBody, { gap: space[1] }]}>
+    <View testID={testID} style={[styles.note, { backgroundColor: t.bg }]}>
+      <Icon name={NOTE_ICON[tone]} color={t.fg} size={22} />
+      <View style={[styles.noteText, { gap: space[1] }]}>
         <Text style={[styles.noteTitle, { color: t.fg }]}>{title}</Text>
         {children ? <Text style={styles.noteBody}>{children}</Text> : null}
       </View>
@@ -227,7 +244,7 @@ export function StatusNote({ tone, title, children, testID }: { tone: Tone; titl
   );
 }
 
-/** A labelled value on one line, e.g. "ساري لحد | 23 ديسمبر 2026". */
+/** A labelled value: the labels keep one column, so long addresses wrap under each other. */
 export function InfoRow({ label, children, testID }: { label: string; children: ReactNode; testID?: string }) {
   return (
     <View style={styles.infoRow}>
@@ -235,6 +252,40 @@ export function InfoRow({ label, children, testID }: { label: string; children: 
       <Text testID={testID} style={styles.infoValue}>
         {children}
       </Text>
+    </View>
+  );
+}
+
+/** An amount set like a house-number plate. */
+export function Money({ children, testID }: { children: string; testID?: string }) {
+  return (
+    <View style={styles.money}>
+      <Label testID={testID} style={styles.moneyText}>
+        {children}
+      </Label>
+    </View>
+  );
+}
+
+export type Stop = { label: string; place: string; detail?: string | null };
+
+/** The trip on the card: where the order is picked up, then where it goes. */
+export function Route({ from, to }: { from: Stop; to: Stop }) {
+  return (
+    <View>
+      {[from, to].map((stop, i) => (
+        <View key={i} style={styles.stop}>
+          <View style={styles.rail}>
+            <View style={i === 0 ? styles.stopFrom : styles.stopTo} />
+            {i === 0 ? <View style={styles.stopLine} /> : null}
+          </View>
+          <View style={[styles.stopText, i === 0 && { paddingBottom: space[3] }]}>
+            <Text style={styles.stopLabel}>{stop.label}</Text>
+            <Text style={styles.stopPlace}>{stop.place}</Text>
+            {stop.detail ? <Text style={styles.stopLabel}>{stop.detail}</Text> : null}
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -541,9 +592,8 @@ const styles = StyleSheet.create({
   title: { fontFamily: font.heavy, fontSize: fontSize['3xl'] - 2, lineHeight: 38, color: colors.ink },
   body: { fontFamily: font.regular, fontSize: fontSize.lg, color: colors.inkSoft, lineHeight: 26 },
 
-  edgeBox: { flexDirection: 'row', borderRadius: radius.md, overflow: 'hidden' },
-  edge: { width: 4 },
-  edgeBody: { flex: 1, paddingVertical: space[3], paddingHorizontal: space[4] },
+  note: { flexDirection: 'row', alignItems: 'flex-start', gap: space[3], borderRadius: radius.lg, padding: space[4] },
+  noteText: { flex: 1 },
   errorText: { fontFamily: font.medium, color: colors.danger, fontSize: fontSize.md, lineHeight: 22 },
 
   panel: {
@@ -553,16 +603,44 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     overflow: 'hidden',
   },
-  panelHead: { paddingHorizontal: space[4], paddingTop: space[4] },
-  panelTitle: { fontFamily: font.bold, fontSize: fontSize.md, color: colors.muted },
+  panelHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space[3],
+    minHeight: 48,
+    paddingHorizontal: space[4],
+    paddingVertical: space[2],
+  },
+  panelTitle: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26, color: colors.signDeep },
   panelBody: { padding: space[4], gap: space[4] },
 
   noteTitle: { fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 24 },
   noteBody: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 22, color: colors.inkSoft },
 
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3] },
-  infoLabel: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.muted },
-  infoValue: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, fontVariant: ['tabular-nums'], flexShrink: 1 },
+  infoRow: { flexDirection: 'row', alignItems: 'baseline', gap: space[3] },
+  infoLabel: { width: 104, fontFamily: font.regular, fontSize: fontSize.md, color: colors.muted },
+  infoValue: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 25, color: colors.ink, fontVariant: ['tabular-nums'] },
+
+  money: {
+    alignSelf: 'center',
+    backgroundColor: colors.sign,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.signKeyline,
+    paddingHorizontal: space[3],
+    paddingVertical: 2,
+  },
+  moneyText: { fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 26, color: colors.onSign, fontVariant: ['tabular-nums'] },
+
+  stop: { flexDirection: 'row', gap: space[3] },
+  rail: { width: 14, alignItems: 'center', paddingTop: 4 },
+  stopFrom: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.sign },
+  stopTo: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: colors.sign },
+  stopLine: { width: 2, flex: 1, marginTop: 4, backgroundColor: colors.lineStrong },
+  stopText: { flex: 1 },
+  stopLabel: { fontFamily: font.regular, fontSize: fontSize.sm, lineHeight: 19, color: colors.muted },
+  stopPlace: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 25, color: colors.ink },
 
   zoneSign: {
     alignSelf: 'flex-start',

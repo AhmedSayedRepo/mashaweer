@@ -58,7 +58,7 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
             <Section title="سجل الإدارة" count={data.actions.length}>
               {data.actions.length === 0 ? <Empty icon="list-outline" title="لسه مفيش حاجة">أي موافقة أو إيقاف أو تسجيل فلوس هيظهر هنا، ومحدش يقدر يمسحه.</Empty> : null}
               {data.actions.map((a) => (
-                <Row key={a.id} title={describeAction(a.action, a.details)} lines={[a.target_name, `${formatLogTime(a.at)} · ${a.actor}`]} />
+                <Row key={a.id} title={describeAction(a.action, a.details)} lines={[a.target_name, `${a.actor}، ${formatLogTime(a.at)}`]} />
               ))}
             </Section>
           </>

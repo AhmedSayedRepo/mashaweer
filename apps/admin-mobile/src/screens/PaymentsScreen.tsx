@@ -69,7 +69,7 @@ export function PaymentsScreen({
                   title={r.who}
                   badge={<Badge tone="ok">{formatEgp(r.amount)}</Badge>}
                   lines={[
-                    `${r.kind === 'subscription' ? 'اشتراك محل' : 'رسوم يوم'} · ${PAYMENT_METHOD_AR[r.method as keyof typeof PAYMENT_METHOD_AR] ?? r.method}`,
+                    `${r.kind === 'subscription' ? 'اشتراك محل' : 'رسوم يوم'}، ${PAYMENT_METHOD_AR[r.method as keyof typeof PAYMENT_METHOD_AR] ?? r.method}`,
                     formatDate(r.day),
                     r.note,
                   ]}

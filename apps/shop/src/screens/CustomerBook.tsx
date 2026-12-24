@@ -32,7 +32,7 @@ export function CustomerBook(p: Props) {
   const shown = p.customers ? (query.trim() ? searchCustomers(p.customers, query, 100) : p.customers.slice(0, 100)) : [];
   return (
     <Screen tabbed sign={{ title: 'العملاء والعناوين' }}>
-      <Body muted>أي عميل تطلبله طيار بيتحفظ هنا لوحده بعنوانه، والمرة الجاية تكتب أول الرقم وتختاره.</Body>
+      <Body muted>عميلك بيتحفظ هنا لوحده بعنوانه. المرة الجاية اكتب أول الرقم واختاره.</Body>
       {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title="ضيف عميل" onPress={() => p.onForm({ id: null, phone: '', name: '', address: '' })} />}
       <Field label="دوّر" placeholder="رقم، اسم، أو عنوان" value={query} onChangeText={setQuery} />
 
@@ -70,12 +70,15 @@ export function CustomerBook(p: Props) {
       ) : null}
       {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
         <View key={c.id} style={styles.card} testID={`book-${c.phone}`}>
-          <Text style={styles.name}>
-            {c.name || 'من غير اسم'} · <Text style={styles.meta}>{toLocalEgyptPhone(c.phone)}</Text>
-          </Text>
-          {c.address ? <Text style={styles.meta}>{c.address}</Text> : null}
+          <View style={styles.cardHead}>
+            <Text style={styles.name} numberOfLines={1}>
+              {c.name || 'من غير اسم'}
+            </Text>
+            <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(c.phone)}\u2069`}</Text>
+          </View>
+          {c.address ? <Text style={styles.address}>{c.address}</Text> : null}
           <View style={styles.foot}>
-            <Text style={styles.meta}>{c.orders_count ? `${c.orders_count} أوردر` : 'مستورد'}{c.lat != null ? ' · مكانه محفوظ' : ''}</Text>
+            <Text style={styles.meta}>{c.orders_count ? `${c.orders_count} أوردر` : 'مستورد'}{c.lat != null ? '، ومكانه محفوظ' : ''}</Text>
             {confirm === c.id ? (
               <Text
                 accessibilityRole="button"
@@ -125,8 +128,11 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 
 const styles = StyleSheet.create({
   links: { flexDirection: 'row', gap: space[4] },
-  card: { gap: 2, padding: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
-  name: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  card: { gap: space[1], padding: space[4], backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line },
+  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3] },
+  name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
+  phone: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign, fontVariant: ['tabular-nums'] },
+  address: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 22, color: colors.inkSoft },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   foot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign, padding: space[1] },

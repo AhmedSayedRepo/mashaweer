@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Field, InfoRow, Panel, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, ErrorText, Field, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -10,19 +10,19 @@ import { OrderMap } from './OrderMap';
 export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; onAccept: () => void; busy: boolean }) {
   const distance = formatDistanceAr(order.distance_m);
   return (
-    <Panel>
-      <View style={styles.top}>
-        <Text style={styles.shop}>{order.shop_name}</Text>
-        <Text style={styles.fee}>{formatEgp(order.delivery_fee_egp)}</Text>
-      </View>
-      <Body muted>
-        {distance ? `على بعد ${distance} · ` : ''}
-        {minutesAgoAr(order.requested_at)}
-      </Body>
-      {order.offer_until ? <Text testID="offer" style={styles.offer}>إنت أقرب طيار، والأوردر ليك إنت الأول. اقبله قبل ما يروح لغيرك.</Text> : null}
-      <InfoRow label="التوصيل لـ">{order.dropoff_address}</InfoRow>
-      {Number(order.order_value_egp) > 0 ? <InfoRow label="تحصّل من العميل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
-      {order.note ? <InfoRow label="ملاحظة">{order.note}</InfoRow> : null}
+    <Panel title={order.shop_name} aside={<Money>{formatEgp(order.delivery_fee_egp)}</Money>}>
+      {order.offer_until ? (
+        <StatusNote testID="offer" tone="success" title="الأوردر ده ليك الأول">
+          إنت أقرب طيار. اقبله قبل ما يروح لغيرك.
+        </StatusNote>
+      ) : null}
+      <Route
+        from={{ label: distance ? `استلم من · على بعد ${distance}` : 'استلم من', place: order.shop_address || 'المحل' }}
+        to={{ label: 'وصّل لـ', place: order.dropoff_address }}
+      />
+      {Number(order.order_value_egp) > 0 ? <InfoRow label="هتحصّل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
+      {order.note ? <InfoRow label="ملاحظة المحل">{order.note}</InfoRow> : null}
+      <Text style={styles.meta}>اتطلب {minutesAgoAr(order.requested_at)}</Text>
       <Button testID={`accept-${order.id}`} icon="check" title="اقبل الأوردر" onPress={onAccept} loading={busy} />
     </Panel>
   );
@@ -79,7 +79,7 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
           {pickingUp ? <Action icon="directions" label="الطريق للمحل" onPress={onDirectionsShop} /> : null}
           {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={order.has_receipt ? 'صوّر تاني' : 'صوّر الريسيت'} onPress={onReceipt} loading={receiptBusy} /> : null}
         </Actions>
-        {needsPhoto ? <Body muted>صوّر الريسيت قبل ما تمشي. الصورة بتظهر للمحل والعميل والإدارة.</Body> : null}
+        {needsPhoto ? <Body muted>صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.</Body> : null}
         {order.has_receipt ? (
           <Text testID="receipt-done" style={styles.done}>
             الريسيت اتصوّر ✓
@@ -92,9 +92,9 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
         <InfoRow label="العنوان">{order.dropoff_address}</InfoRow>
         {order.customer_name ? <InfoRow label="العميل">{order.customer_name}</InfoRow> : null}
         {order.customer_phone ? <InfoRow label="الموبايل">{toLocalEgyptPhone(order.customer_phone)}</InfoRow> : null}
-        {order.note ? <InfoRow label="ملاحظة">{order.note}</InfoRow> : null}
+        {order.note ? <InfoRow label="ملاحظة المحل">{order.note}</InfoRow> : null}
         <InfoRow label="رسوم التوصيل">{formatEgp(order.delivery_fee_egp)}</InfoRow>
-        {Number(order.order_value_egp) > 0 ? <InfoRow label="تحصّل من العميل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
+        {Number(order.order_value_egp) > 0 ? <InfoRow label="هتحصّل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
         <Actions>
           {order.customer_phone ? <Action icon="phone-outline" label="اتصل بالعميل" onPress={onCallCustomer} /> : null}
           {!pickingUp ? <Action icon="directions" label="الطريق للعميل" onPress={onDirectionsCustomer} /> : null}
@@ -106,11 +106,11 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
       ) : null}
 
       {needsCode ? (
-        <Panel>
+        <Panel title="تأكيد التسليم">
           <Field
             testID="delivery-code"
             label="كود التسليم"
-            hint="4 أرقام مع العميل في لينك المتابعة. لو مش معاه، كلّم المحل."
+            hint="4 أرقام عند العميل في لينك المتابعة. مش معاه؟ كلّم المحل."
             value={code}
             onChangeText={(t) => setCode(latinDigits(t))}
             keyboardType="number-pad"
@@ -130,7 +130,7 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
         disabled={receiptBusy || transferBusy || unpaid || (needsCode && code.length !== 4)}
         loading={busy}
       />
-      {asksPayment && !payment.paid_by && !choosing ? <Body muted>اختار العميل دفع إزاي عشان تقدر تسلّم الأوردر.</Body> : null}
+      {asksPayment && !payment.paid_by && !choosing ? <Body muted>اختار طريقة الدفع الأول، وبعدين سلّم.</Body> : null}
     </View>
   );
 }
@@ -172,7 +172,7 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
         })}
       </View>
       <ErrorText>{error}</ErrorText>
-      {method === 'cash' ? <Body muted>خد من العميل {formatEgp(amount)} كاش، وسلّمها للمحل.</Body> : null}
+      {method === 'cash' ? <Body muted>خد {formatEgp(amount)} كاش من العميل، وسلّمهم للمحل.</Body> : null}
       {paidByTransfer(method) && !choosing ? (
         <>
           {transfer ? (
@@ -193,14 +193,12 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[2] },
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
-  offer: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
+  meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
   methods: { flexDirection: 'row', gap: space[2] },
   method: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, backgroundColor: colors.surface },
   methodOn: { backgroundColor: colors.sign, borderColor: colors.sign },
   methodText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
-  fee: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.sign },
 });

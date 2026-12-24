@@ -51,7 +51,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <div className="item-main">
                 <strong>{z.name}</strong>
                 <span className="muted">
-                  {z.shops} محل · {z.couriers} طيار
+                  {z.shops} محل، {z.couriers} طيار
                 </span>
               </div>
               <div className="item-meta">

@@ -42,7 +42,7 @@ export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: 
           o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
         ]
           .filter(Boolean)
-          .join('  ·  '),
+          .join('، '),
         isOpen(o.status)
           ? `اتطلب ${minutesAgoAr(o.requested_at, now)}`
           : `اتطلب ${formatTime(o.requested_at)}`,

@@ -54,7 +54,7 @@ export function CourierWork(p: Props) {
   const hold = p.onShift ? shiftHoldAr(mine.length, p.cash) : '';
   return (
     <View style={{ gap: space[4] }}>
-      <Panel>
+      <Panel title="ورديتك">
         <View style={styles.shiftRow}>
           <View style={[styles.dot, { backgroundColor: p.onShift ? colors.success : colors.muted }]} />
           <Text testID="shift-state" style={styles.shiftText}>
@@ -62,9 +62,9 @@ export function CourierWork(p: Props) {
           </Text>
         </View>
         {p.onShift && p.tracking === 'foreground' && !canTrackInBackground ? (
-          <Body muted>خلي التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة هيشتغل في نسخة الـ APK.</Body>
+          <Body muted>سيب التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة شغال في نسخة الـ APK.</Body>
         ) : null}
-        {p.onShift && push === 'unavailable' ? <Body muted>الإشعارات مش شغالة هنا، فخلي الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
+        {p.onShift && push === 'unavailable' ? <Body muted>الإشعارات مش شغالة هنا. سيب الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
         {p.day ? (
           <Text testID="day-summary" style={styles.day}>
             {p.day.delivered
@@ -93,7 +93,7 @@ export function CourierWork(p: Props) {
 
       {p.onShift && p.unpaid ? (
         <StatusNote testID="unpaid-today" tone="danger" title="رسوم النهارده لسه ما اتسجّلتش">
-          مش هتقدر تقبل أوردرات ولا هيوصلك إشعار بيها. ادفع الرسوم للإدارة، وأول ما تتسجّل هتشتغل على طول.
+          ادفع الرسوم للإدارة عشان تقبل أوردرات ويوصلك إشعارها.
         </StatusNote>
       ) : null}
 
@@ -154,7 +154,7 @@ export function CourierWork(p: Props) {
         </View>
       ) : mine.length === 0 ? (
         <StatusNote tone="info" title="ابدأ الوردية عشان تشوف الأوردرات">
-          لازم تكون دافع رسوم النهارده.
+          ادفع رسوم النهارده الأول.
         </StatusNote>
       ) : null}
     </View>
@@ -168,8 +168,8 @@ export function NamePrompt({ onSave }: { onSave: (name: string) => Promise<strin
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Panel title="اسمك">
-      <Field testID="name-input" label="اسمك بالكامل" placeholder="زي: محمود سيد" value={name} onChangeText={setName} hint="المحلات هتشوف اسمك لما تقبل أوردراتهم." />
+    <Panel title="اكتب اسمك">
+      <Field testID="name-input" label="اسمك بالكامل" placeholder="زي: محمود سيد" value={name} onChangeText={setName} hint="المحل هيشوفه لما تقبل أوردر منه." />
       <ErrorText>{error}</ErrorText>
       <Button
         title="احفظ الاسم"

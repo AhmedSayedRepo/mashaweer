@@ -207,10 +207,11 @@ export function Row({
         <Text style={s.rowTitle} numberOfLines={1}>
           {title}
         </Text>
-        {badge}
+        {/* At the far end, so the states of a list line up under each other. */}
+        {badge ? <View style={s.rowBadge}>{badge}</View> : null}
       </View>
       {(lines ?? []).filter(Boolean).map((l, i) => (
-        <Text key={i} style={s.rowLine} numberOfLines={2}>
+        <Text key={i} style={[s.rowLine, i > 0 && s.rowSub]} numberOfLines={2}>
           {l as string}
         </Text>
       ))}
@@ -276,15 +277,16 @@ export function Note({
   children: ReactNode;
 }) {
   const c = {
-    info: [colors.sign, colors.signTint],
-    warn: [colors.warning, colors.warningBg],
-    bad: [colors.danger, colors.dangerBg],
-    ok: [colors.success, colors.successBg],
-  }[tone];
+    info: [colors.sign, colors.signTint, 'information-circle'],
+    warn: [colors.warning, colors.warningBg, 'warning'],
+    bad: [colors.danger, colors.dangerBg, 'alert-circle'],
+    ok: [colors.success, colors.successBg, 'checkmark-circle'],
+  } as const;
+  const [fg, bg, icon] = c[tone];
   return (
-    <View style={[s.note, { backgroundColor: c[1] }]}>
-      <View style={[s.noteEdge, { backgroundColor: c[0] }]} />
-      <Text style={[s.noteText, { color: tone === 'info' ? colors.inkSoft : c[0] }]}>{children}</Text>
+    <View style={[s.note, { backgroundColor: bg }]}>
+      <Ionicons name={icon} size={20} color={fg} />
+      <Text style={[s.noteText, { color: tone === 'info' ? colors.inkSoft : fg }]}>{children}</Text>
     </View>
   );
 }
@@ -647,6 +649,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space[2],
+    minHeight: 48,
     backgroundColor: colors.signTint,
     paddingHorizontal: space[4],
     paddingVertical: space[3],
@@ -695,7 +698,9 @@ const s = StyleSheet.create({
     paddingVertical: 1,
     overflow: 'hidden',
   },
-  rowTitle: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, flexShrink: 1 },
+  rowTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink, flexShrink: 1 },
+  rowBadge: { marginStart: 'auto' },
+  rowSub: { fontSize: fontSize.sm, lineHeight: 19, color: colors.muted },
   rowLine: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.inkSoft },
   rowMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: 2 },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
@@ -713,12 +718,10 @@ const s = StyleSheet.create({
   note: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[2],
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    paddingEnd: space[3],
+    gap: space[3],
+    borderRadius: radius.lg,
+    paddingHorizontal: space[4],
   },
-  noteEdge: { width: 4, alignSelf: 'stretch' },
   noteText: {
     flex: 1,
     fontFamily: font.medium,

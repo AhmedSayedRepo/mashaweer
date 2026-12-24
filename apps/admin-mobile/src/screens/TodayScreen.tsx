@@ -151,7 +151,7 @@ export function TodayScreen({
             title="أوردرات طيارها مختفي من 5 دقايق"
             count={v.lost.length}
             tone="bad"
-            hint="موبايله مش بيبعت مكانه: ممكن يكون فصل، أو من غير نت. كلّمه الأول."
+            hint="كلّمه الأول: موبايله فصل، أو من غير نت."
           >
             {v.lost.map((o) => (
               <Row
@@ -226,7 +226,7 @@ export function TodayScreen({
             title="طيارين في الوردية ومكانهم مش واصل"
             count={v.silent.length}
             tone="bad"
-            hint="ممكن النت أو الموبايل فاصل، أو إذن الموقع مقفول. كلّمه يفتح التطبيق."
+            hint="كلّمه يفتح التطبيق، ويتأكد من النت وإذن الموقع."
           >
             {v.silent.map((c) => (
               <Row
@@ -249,7 +249,7 @@ export function TodayScreen({
           <Section
             title="مستنيين كود الدخول"
             count={net.logins.length}
-            hint="ابعت الكود للرقم نفسه بس. لو حد كلّمك من رقم تاني وطلب الكود، متديهوش له."
+            hint="ابعت الكود للرقم ده بس. أي رقم تاني يطلبه، متديهوش."
           >
             {net.logins.map((l) => (
               <Row
@@ -277,7 +277,7 @@ export function TodayScreen({
         ) : null}
 
         {net.signups.length > 0 ? (
-          <Section title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. لما تقبل، بتضيف حسابهم وهم بيدخلوا بنفس الرقم.">
+          <Section title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. بعد القبول يدخلوا بنفس الرقم.">
             {net.signups.map((r) => (
               <Row
                 key={r.id}
@@ -415,7 +415,7 @@ export function TodayScreen({
           <Section
             title="حسابات دخلت ومسجّلتش"
             count={v.unregistered.length}
-            hint="غالبا حد فتح التطبيق الغلط أول مرة. لو الرقم لطيار وداخل كمحل (أو العكس)، غيّر نوع الحساب."
+            hint="غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج."
           >
             {v.unregistered.map((p) => (
               <Row

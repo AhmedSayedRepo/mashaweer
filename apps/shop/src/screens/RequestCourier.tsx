@@ -51,7 +51,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
       <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
       <Panel title="العميل">
         {receipt}
-        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو العميل محفوظ عندك، هيظهر تحت أول ما تكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="العميل المحفوظ بيظهر تحت وإنت بتكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         {suggestUnder === 'phone' ? suggestions : null}
         <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
@@ -110,7 +110,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
           }
         />
       </Panel>
-      <Panel title="الفلوس">
+      <Panel title="الحساب">
         <Field testID="fee-input" label="رسوم التوصيل (للطيار)" keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
         <Field testID="order-value-input" label="قيمة الأوردر اللي الطيار يحصّلها" hint="من غير رسوم التوصيل. لو العميل دافع قبل كده، اكتب 0." keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
         <Field label="ملاحظة للطيار (اختياري)" value={form.note} onChangeText={(v) => onChange({ note: v })} />

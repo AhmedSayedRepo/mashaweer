@@ -420,6 +420,10 @@ td,
   border-top: 1px solid var(--color-line);
 }
 
+.item-main > .badge {
+  margin-inline-start: auto;
+}
+
 .item-main {
   display: flex;
   flex-wrap: wrap;
@@ -1879,9 +1883,40 @@ body:has(.map-frame-full) {
 }
 
 .panel > h2 {
-  background: transparent;
-  color: var(--color-ink);
   font-size: var(--text-md);
+}
+
+/* The band says what the card is, and its colour says whether it waits on you: the phone apps' card. */
+.panel > h2 .count {
+  margin-inline-start: auto;
+  background: var(--color-surface);
+}
+
+.panel-bad > h2 {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+.panel-warn > h2 {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.panel-bad > h2 .count {
+  background: var(--color-danger);
+  color: var(--color-surface);
+}
+
+.panel-warn > h2 .count {
+  background: var(--color-warning);
+  color: var(--color-surface);
+}
+
+.panel.empty > h2 {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-ink);
 }
 
 .kpis {
@@ -1981,6 +2016,9 @@ body:has(.map-frame-full) {
   gap: var(--space-3);
   padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--color-line);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-sign-tint);
+  color: var(--color-sign-deep);
 }
 
 .panel-head h2 {
