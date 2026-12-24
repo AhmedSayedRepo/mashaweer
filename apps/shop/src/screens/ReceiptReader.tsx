@@ -1,11 +1,13 @@
 import { Button, ErrorText, StatusNote } from '@mashaweer/mobile';
-import { type ReceiptCustomer, formatEgp } from '@mashaweer/shared';
+import { type ReceiptCustomer, type ReceiptDiffer, formatEgp, toLocalEgyptPhone } from '@mashaweer/shared';
 
 type Props = {
   busy: boolean;
   error: string;
-  /** What the last photo said. */
+  /** What the last photo said: while busy, only the mobile and the sum. */
   found: ReceiptCustomer | null;
+  /** Where the quick reading and the full one disagree. */
+  differ: ReceiptDiffer;
   start: () => void;
   /** The address in the form now. */
   address: string;
@@ -13,7 +15,9 @@ type Props = {
 };
 
 /** Photographs the receipt, so that the shop doesn't write the customer and the amount again. */
-export function ReceiptReader({ busy, error, found, start, address, onUse }: Props) {
+export function ReceiptReader({ busy, error, found, differ, start, address, onUse }: Props) {
+  // The mobile and the sum are in, and the name and address are still being read.
+  const early = busy && !!found;
   const used = !!found && (!found.address || found.address === address);
   const said = found && [
     found.credit
@@ -24,8 +28,13 @@ export function ReceiptReader({ busy, error, found, start, address, onUse }: Pro
       ? found.delivery
         ? `قيمة الأوردر ${formatEgp(found.amount)}، والتوصيل ${formatEgp(found.delivery)}.`
         : `الإجمالي ${formatEgp(found.amount)}.`
-      : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
-    found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
+      : differ.amount
+        ? `المبلغ اتقرا مرتين مختلفين: ${formatEgp(differ.amount[0])} و${formatEgp(differ.amount[1])}. اكتب الصح من الوصل.`
+        : early
+          ? ''
+          : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
+    differ.phone ? `راجع الموبايل من الوصل: ${toLocalEgyptPhone(differ.phone[0])} ولا ${toLocalEgyptPhone(differ.phone[1])}؟` : '',
+    early ? 'لسه بنقرا الاسم والعنوان.' : found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
     found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
   ];
   return (

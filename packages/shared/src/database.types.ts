@@ -1033,6 +1033,7 @@ export type Database = {
       receipt_reads: {
         Row: {
           created_at: string;
+          first_words: string | null;
           id: string;
           photo: string | null;
           shop_id: string;
@@ -1044,6 +1045,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          first_words?: string | null;
           id?: string;
           photo?: string | null;
           shop_id: string;
@@ -1054,6 +1056,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          first_words?: string | null;
           id?: string;
           photo?: string | null;
           shop_id?: string;
@@ -2160,6 +2163,7 @@ export type Database = {
         }[];
       };
       nearest_free_courier: { Args: { p_shop: string; p_tried: string[]; p_zone: string }; Returns: string };
+      note_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
       order_eta: {
         Args: { p_order: string };
@@ -2241,6 +2245,7 @@ export type Database = {
       receipt_read: {
         Args: { p_id: string };
         Returns: {
+          first_words: string;
           state: string;
           words: string;
         }[];

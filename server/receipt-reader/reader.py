@@ -52,11 +52,19 @@ def together(parts):
     return im
 
 
-def prepare(photo):
-    """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well."""
+def prepare(photo, first=None):
+    """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well.
+    `first` is given what PaddleOCR alone makes of the receipt, ahead of the model."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
+    looked = None
+    if first:
+        try:
+            looked = finder.look(im)
+            first(finder.first_words(looked))
+        except Exception as e:  # The model's reading does without it.
+            print('no first reading:', type(e).__name__, getattr(e, 'code', ''), flush=True)
     try:
-        found = finder.find(im)
+        found = finder.find(im, looked)
     except Exception as e:  # The whole photo is slower, and still right.
         print('the finder failed:', type(e).__name__, flush=True)
         found = None
@@ -72,8 +80,8 @@ def prepare(photo):
     return out.getvalue()
 
 
-def read(photo):
-    url = 'data:image/jpeg;base64,' + base64.b64encode(prepare(photo)).decode()
+def read(photo, first=None):
+    url = 'data:image/jpeg;base64,' + base64.b64encode(prepare(photo, first)).decode()
     # Shorter than the 3 minutes after which the database gives the photo out again.
     answer = post(MODEL, {
         'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
@@ -90,8 +98,12 @@ def once():
         return False
     started = time.monotonic()
     words = None
+    def first(found):
+        rpc('note_receipt', p_id=rows[0]['id'], p_words=found)
+        print(f'first reading in {time.monotonic() - started:.0f}s', flush=True)
+
     try:
-        words = read(base64.b64decode(rows[0]['photo']))
+        words = read(base64.b64decode(rows[0]['photo']), first)
     except Exception as e:  # A bad photo must not stop the next one.
         print('failed:', type(e).__name__, flush=True)
     rpc('finish_receipt', p_id=rows[0]['id'], p_words=words)
@@ -104,7 +116,7 @@ def try_one():
     """Reads the photo on stdin and prints it: to see that the model works here, and how fast."""
     photo = sys.stdin.buffer.read()
     started = time.monotonic()
-    print(read(photo))
+    print(read(photo, lambda found: print(f'{found}\n--- first reading, {time.monotonic() - started:.0f} seconds')))
     print(f'--- {time.monotonic() - started:.0f} seconds')
 
 
