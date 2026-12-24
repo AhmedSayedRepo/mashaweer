@@ -143,6 +143,17 @@ describe('readReceipt', () => {
     expect(read('317', 'الشيخ زايد').address).toBe('317، الحي الشيخ زايد، الدور 2 شقه 3');
     expect(readReceipt('العنوان 317\nالحي و', { ...shop, blocks: false }).address).toBe('317، الحي و');
   });
+  // The model has written "الحي" as "المحى" and "الحمى": right under the address, one letter is the district.
+  it('takes the district right under the address however its label is spelt', () => {
+    const shop = { address: '', phones: [], blocks: true };
+    for (const label of ['الحمى', 'المحى', 'الحنى'])
+      expect(readReceipt(`العنوان 317\n${label} و\nالدور 2 شقه يمين المصعد`, shop).address).toBe('317 و، الدور 2 شقه يمين المصعد');
+    // Under the label: the number, then the district.
+    expect(readReceipt('العنوان\n317\nالحمى و', shop).address).toBe('317 و');
+    // Not one letter, or not right under it.
+    expect(readReceipt('العنوان 317\nالمبلغ 5', shop).address).toBe('317');
+    expect(readReceipt('العنوان 317\nبنادول 30\nالحمى و', shop).address).toBe('317');
+  });
   // As the model wrote a real one, with made-up people: a hamza under the label of the name, and م in الحي.
   it('keeps the name, the district and the floor when their labels are misspelt', () => {
     const words = '<table>\n<thead>\n<tr><th>الإسم</th><th colspan="3">كريم صابر</th></tr>\n</thead>\n<tbody>\n<tr><td>تليفون</td><td>01012345678</td><td>01198765432</td><td></td></tr>\n<tr><td>العنوان</td><td colspan="3">317</td></tr>\n<tr><td>المحى</td><td colspan="3">و</td></tr>\n<tr><td>الدور</td><td>2</td><td>شقه</td><td>3</td></tr>\n</tbody>\n</table>\nالإجمالي 500.00\nخدمة توصيل 25.00\nالصافي 525.00';
