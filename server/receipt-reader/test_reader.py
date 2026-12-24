@@ -50,6 +50,15 @@ class Find(unittest.TestCase):
         [(_, _, _, bottom), _], _ = self.find(*RECEIPT[3:5], line(300, 'تليفون'), line(340, 'بنادول'), *(line(t, 'بنادول') for t in range(380, 700, 40)))
         self.assertTrue(320 <= bottom <= 340, bottom)
 
+    def test_the_items_table_is_not_the_customers(self):
+        # "Item Name" heads the items, and is not the name of a customer.
+        [(_, _, _, bottom), (_, top, _, _)], _ = self.find(
+            line(100, 'الاسم منى'), line(140, 'العنوان 10'), line(180, 'الدور الأرضي'), line(220, 'Qty Price Item Name Total'),
+            line(260, 'بنادول'), line(300, 'بنادول'), line(340, 'بنادول'), line(380, 'الصافي 432'),
+        )
+        self.assertTrue(200 <= bottom <= 220, bottom)
+        self.assertGreaterEqual(top, 360)
+
     def test_the_total(self):
         def total(*texts):
             found = finder.total([[0, 0, 0, 0, 0, t] for t in texts])
@@ -58,7 +67,13 @@ class Find(unittest.TestCase):
         self.assertEqual(self.find(*RECEIPT)[0][1], (80, 360, 420, 420))
         self.assertEqual(total('الصنف السعر الإجمالي', 'بنادول 30', 'الإجمالي 30', 'الباقي 0'), ('الإجمالي 30',))
         self.assertEqual(total('الإجمالي 103', 'المطلوب 93', 'Total items 5'), ('المطلوب 93',))
+        self.assertEqual(total('الصافى 93', 'المطلوب 5,093'), ('الصافى 93',))
+        # With the delivery service in it, from the sum before delivery.
+        self.assertEqual(total('بنادول', 'الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'), ('الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'))
         self.assertEqual(total('الصافى', '166.00', 'شكرا'), ('الصافى', '166.00'))
+        # On credit: down to that line.
+        self.assertEqual(total('الصافى 93', 'الرصيد السابق 500', 'اجل 93', 'الرصيد الجديد 593'), ('الصافى 93', 'الرصيد السابق 500', 'اجل 93'))
+        self.assertEqual(total('الصافى 93', 'من أجلكم'), ('الصافى 93',))
         self.assertIsNone(total('Sub Total 30', 'عدد الأصناف 3'))
 
     def test_not_the_shops_address(self):

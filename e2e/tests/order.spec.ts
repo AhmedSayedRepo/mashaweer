@@ -1182,7 +1182,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
 
   // The shop forgot to confirm: the admin ends the shift, and the money stays on the courier.
   await admin.goto(`${ADMIN}/couriers`);
-  // The list of who holds cash, above the table, links to the courier too.
+  // Holding cash, they are listed twice: in the cash panel and in the table.
   await admin.getByRole('table').getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'إنهاء الوردية' }).click();
   await shot(admin, 'end-shift-admin');
