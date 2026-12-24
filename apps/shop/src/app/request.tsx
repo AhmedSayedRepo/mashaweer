@@ -162,9 +162,10 @@ export default function Request() {
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
     // The two go together: with the delivery service taken out of the sum, it is the fee.
-    if (read.amount && !form.orderValue.trim()) {
+    // On credit there is no amount to write, only the fee.
+    if ((read.amount || read.delivery) && !form.orderValue.trim()) {
       if (read.delivery) feeFromReceipt.current = true;
-      setForm((f) => ({ ...f, orderValue: String(read.amount), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
+      setForm((f) => ({ ...f, ...(read.amount ? { orderValue: String(read.amount) } : {}), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
     }
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
@@ -172,7 +173,8 @@ export default function Request() {
 
   async function submit() {
     const fee = parseMoney(form.fee);
-    const value = parseMoney(form.orderValue);
+    // A receipt sold on credit leaves the field empty: the courier collects the fee only.
+    const value = receipt.found?.credit === 'all' && !form.orderValue.trim() ? 0 : parseMoney(form.orderValue);
     if (!phone) return setError('رقم موبايل العميل مش صحيح.');
     if (fee == null) return setError('اكتب رسوم التوصيل بالأرقام.');
     if (value == null) return setError('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.');

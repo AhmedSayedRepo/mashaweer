@@ -10,6 +10,8 @@ export type ReceiptCustomer = {
   amount: number | null;
   /** The delivery service taken out of the sum, for the fee's own field. */
   delivery?: number;
+  /** Sold on credit, so nothing is written to collect. `part`: not known to cover the whole sum. */
+  credit?: 'all' | 'part';
   /** A 1 in the address was taken back to the letter أ: worth a look. */
   fixed?: boolean;
 };
@@ -60,6 +62,8 @@ const DELIVERY = /(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)
 const GROSS = /[إا]جمال[يى]|sub ?total/iu;
 /** An account statement: a previous balance, what was paid towards it, the new balance. */
 const BALANCE = /الرصيد/u;
+/** "أجل 900" among the sums: put on the customer's account. */
+const CREDIT = /(?<!\p{L})(?:(?:ال)?(?:مبلغ|باقي|متبقي|متبقى|قيم[ةه]) )?(?:ال)?[أإآا]جل[ةه]?(?!\p{L})/u;
 const NOBODY = /^(?:نقد|كاش|cash|عميل)/iu;
 
 /** The reader answers in Markdown, with tables as HTML. */
@@ -102,7 +106,7 @@ function moneyAt(lines: string[], at: number, word: RegExp): number | null {
   if (found) return sane(found);
   // "الإجمالي الضريبة الصافي", and the numbers in the same order under them.
   const under = western(lines.slice(at + 1).find((l) => l) ?? '');
-  if (/\p{L}{4}/u.test(under)) return null;
+  if (/\p{L}{4}/u.test(under) || CREDIT.test(under)) return null;
   const numbers = under.match(NUMBER) ?? [];
   const heads = line.split(' ');
   const mine = numbers.length === heads.length ? heads.findIndex((h) => word.test(h)) : 0;
@@ -119,8 +123,32 @@ function deliveryIn(lines: string[]): number | null {
   return null;
 }
 
+/** The sum put on credit. A line that says more than that and a sum is something else: "من أجلكم". */
+function creditIn(lines: string[]): number | null {
+  for (const [i, l] of lines.entries()) {
+    if (!CREDIT.test(l) || /\p{L}/u.test(l.replace(CREDIT, '').replace(/جنيه|ج\.م|egp|\ble\b/giu, ''))) continue;
+    // A receipt paid in cash may print "أجل 0.00".
+    const sum = moneyAt(lines, i, CREDIT);
+    if (sum) return sum;
+  }
+  return null;
+}
+
+type Collect = Pick<ReceiptCustomer, 'amount' | 'delivery' | 'credit'>;
+
+/** What the courier collects. On credit, only the delivery fee. */
+function toCollect(lines: string[]): Collect {
+  const sale = saleIn(lines);
+  const credit = creditIn(lines);
+  if (!credit) return sale;
+  const fee = deliveryIn(lines);
+  // Within a pound: a sum on an account may be printed rounded.
+  const whole = sale.amount != null && credit > sale.amount - 1;
+  return { amount: null, credit: whole ? 'all' : 'part', ...(fee ? { delivery: fee } : {}) };
+}
+
 /** What goes in the order, and the delivery fee apart from it when the total that is paid holds it. */
-function toCollect(lines: string[]): { amount: number | null; delivery?: number } {
+function saleIn(lines: string[]): Collect {
   const { amount, paid } = amountIn(lines);
   const delivery = paid ? deliveryIn(lines) : null;
   if (!amount || !delivery || delivery >= amount) return { amount };

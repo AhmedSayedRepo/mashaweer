@@ -155,8 +155,19 @@ describe('the total of a receipt', () => {
     expect(amount('الاجمالى\nالصافى\nالرصيد السابق 5,000.00\nالمدفوع نقدا 1,000.00\nالرصيد الجديد 4,000.00')).toBeNull();
     expect(amount('الصافى\n5,000.00\nالرصيد السابق\nالرصيد الجديد')).toBeNull();
     expect(amount('الاجمالى 900.00\nالصافى\nشكرا')).toBeNull();
-    // Sold on credit.
-    expect(amount('الاجمالى 900.00\nالصافى 900.00\nالرصيد السابق 5,000.00\nاجل 900.00\nالرصيد الجديد 5,900.00')).toBe(900);
+  });
+  it('collects only the delivery fee on a receipt sold on credit', () => {
+    const read = (text: string) => readReceipt(text);
+    const nothing = { address: '', phone: '', name: '', amount: null };
+    const sale = 'الاجمالى 900.00\nالصافى 900.00\nالرصيد السابق 5,000.00';
+    expect(read(`${sale}\nاجل 900.00\nالرصيد الجديد 5,900.00`)).toEqual({ ...nothing, credit: 'all' });
+    expect(read(`${sale}\nآجل\n900.00`)).toEqual({ ...nothing, credit: 'all' });
+    expect(read('الاجمالى 900.00\nخدمه توصيل 25.00\nالصافى 925.00\nالمبلغ الآجل 900.00')).toEqual({ ...nothing, credit: 'all', delivery: 25 });
+    // A part of it, or a sum that can't be compared: the shop writes what is left.
+    expect(read(`${sale}\nاجل 300.00`)).toEqual({ ...nothing, credit: 'part' });
+    expect(read('الصافى\nاجل 300.00')).toEqual({ ...nothing, credit: 'part' });
+    // Paid in cash, and a footer that only has the word.
+    for (const text of [`${sale}\nاجل 0.00`, `${sale}\nمن أجل خدمتكم 24 ساعة`]) expect(read(text)).toEqual({ ...nothing, amount: 900 });
   });
   it('splits the delivery service out of what is collected', () => {
     const read = (text: string) => readReceipt(text);

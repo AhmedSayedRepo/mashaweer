@@ -82,7 +82,7 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
     if (err) return setError(errorMessageAr(err));
     if (words == null) return setError(NOT_READ);
     const customer = readReceipt(words, { address: '', phones: [], ...own, blocks });
-    if (!customer.address && !customer.phone && !customer.amount) return setError(NOTHING);
+    if (!customer.address && !customer.phone && !customer.amount && !customer.credit) return setError(NOTHING);
     setFound(customer);
     done.current(customer);
   }

@@ -71,6 +71,9 @@ class Find(unittest.TestCase):
         # With the delivery service in it, from the sum before delivery.
         self.assertEqual(total('بنادول', 'الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'), ('الاجمالى 90', 'خدمه توصيل 25', 'الصافى 115'))
         self.assertEqual(total('الصافى', '166.00', 'شكرا'), ('الصافى', '166.00'))
+        # On credit: down to that line.
+        self.assertEqual(total('الصافى 93', 'الرصيد السابق 500', 'اجل 93', 'الرصيد الجديد 593'), ('الصافى 93', 'الرصيد السابق 500', 'اجل 93'))
+        self.assertEqual(total('الصافى 93', 'من أجلكم'), ('الصافى 93',))
         self.assertIsNone(total('Sub Total 30', 'عدد الأصناف 3'))
 
     def test_not_the_shops_address(self):

@@ -28,6 +28,8 @@ ITEMS = re.compile(r'الصنف|الكمية|الكميه|السعر|البيا�
 # The courier collects الصافي, so it comes first. Without it: what is paid after the discount and the taxes.
 FINAL = (re.compile(r'الصاف[يى]'), re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I))
 DELIVERY = re.compile(r'(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)?(?:توصي?ل|دليفر)|delivery (?:fee|charge|service)', re.I)
+# "أجل 900" under the total: what was put on the customer's account, so it isn't collected.
+CREDIT = re.compile(r'(?<![^\W\d_])(?:ال)?[أإآا]جل[ةه]?(?![^\W\d_])')
 MORE = re.compile(
     r'شارع|منطقة|منطقه|الح[يى]|دور|طابق|شقة|شقه|عمارة|عماره|مبنى|مبني|برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|اعلى|علامة|علامه'
     r'|street|area|location|building|floor|flat|apartment|landmark', re.I)
@@ -122,7 +124,12 @@ def total(lines):
     # With the delivery service just above, from the line before it: the sum before delivery.
     first = next((max(0, j - 1) for j in range(max(0, i - 4), i) if DELIVERY.search(lines[j][5])), i)
     # The number may be a line of its own, under the word.
-    return first, i if re.search(r'\d', lines[i][5]) else min(i + 1, len(lines) - 1)
+    last = i if re.search(r'\d', lines[i][5]) else min(i + 1, len(lines) - 1)
+    # Sold on credit: that line is a little below, after the previous balance.
+    for j in range(i + 1, min(i + 6, len(lines))):
+        if CREDIT.search(lines[j][5]):
+            last = j if re.search(r'\d', lines[j][5]) else min(j + 1, len(lines) - 1)
+    return first, last
 
 
 def find(image):
