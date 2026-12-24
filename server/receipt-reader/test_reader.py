@@ -92,6 +92,12 @@ class Find(unittest.TestCase):
         self.assertTrue(160 <= boxes[0][1] <= 180, boxes)
         self.assertGreaterEqual(boxes[0][3], 320)
 
+    def test_only_the_customer_when_the_money_is_known(self):
+        with mock.patch.object(finder, 'engine', return_value=lambda _: seen(*RECEIPT)):
+            boxes, _ = finder.find(Image.new('RGB', (500, 1000)), paid=True)
+        self.assertEqual(len(boxes), 1)
+        self.assertLessEqual(boxes[0][3], 340)
+
     def test_no_total_reads_to_the_end(self):
         [(_, _, _, bottom)], _ = self.find(*RECEIPT[:7])
         self.assertEqual(bottom, 440)  # The last line it saw ends at 360.
@@ -109,19 +115,33 @@ class Find(unittest.TestCase):
 
 
 class FirstWords(unittest.TestCase):
-    def read(self, arabic, digits):
+    def read(self, arabic, digits=()):
+        """`digits`: what the digit reader makes of some of the boxes; the others it reads the same."""
         looked = Image.new('RGB', (500, 1000)), seen(*arabic)
-        with mock.patch.object(finder, 'digits', return_value=lambda _: seen(*digits)):
-            return finder.first_words(looked).split('\n')
+        over = {tuple(box[0]): text for box, text in digits}
+        with mock.patch.object(finder, 'numbers_on', return_value=[over.get(tuple(box[0]), text) for box, text in arabic]):
+            words, self.paid = finder.first_words(looked)
+        return words.split('\n')
 
     def test_labels_from_one_numbers_from_the_other(self):
         lines = self.read(
             [line(100, 'تليفون', 300, 400), line(100, '01012345666', 100, 290), line(140, 'العنوان شارع 9'),
              line(180, '900.00', 100, 200), line(220, 'خدمه توصيل', 300, 400), line(220, '25.00', 100, 200), line(260, 'اطا', 300, 400), line(260, '925.00', 100, 200)],
             [line(100, 'irorrie', 300, 400), line(100, '01012345678', 100, 290), line(140, '9 Lic'),
-             line(180, '900.00', 100, 200), line(220, '25.00', 100, 200), line(260, '925.00', 100, 200), line(300, '925.00', 100, 200)])
-        self.assertEqual(lines, ['تليفون 01012345678', 'العنوان شارع 9', '900.00', 'اطا 925.00', '925.00',
+             line(180, '900.00', 100, 200), line(220, '25.00', 100, 200), line(260, '925.00', 100, 200)])
+        self.assertEqual(lines, ['تليفون 01012345678', 'العنوان شارع 9', '900.00', 'اطا 925.00',
                                  'الإجمالي 900.00', 'خدمة توصيل 25.00', 'الصافي 925.00'])
+
+    def test_money_that_the_model_need_not_read(self):
+        sale = [line(100, '900.00'), line(140, 'خدمه توصيل 25.00'), line(180, 'الصافي 925.00'), line(220, 'المدفوع نقدا 925.00')]
+        self.read(sale)
+        self.assertEqual(self.paid, ['الإجمالي 900.00', 'خدمة توصيل 25.00', 'الصافي 925.00'])
+        # A balance or أجل after it: the model reads the totals too.
+        for after in ('5,000.00', 'اجل 925.00', 'الرصيد السابق'):
+            self.read([*sale, line(260, after)])
+            self.assertEqual(self.paid, [], after)
+        self.read(sale[:1])
+        self.assertEqual(self.paid, [])
 
     def test_a_keyboard_beside_the_receipt(self):
         lines = self.read([line(100, 'Pos 1', 600, 650), line(100, 'تليفون', 300, 400), line(100, '01012345678', 100, 290)], [])
@@ -157,14 +177,14 @@ class FirstWords(unittest.TestCase):
 @mock.patch.object(finder, 'find', return_value=None)
 class Prepare(unittest.TestCase):
     def test_size(self, _):
-        im = Image.open(io.BytesIO(reader.prepare(photo((1200, 2400)))))
+        im = Image.open(io.BytesIO(reader.prepare(photo((1200, 2400)))[0]))
         self.assertAlmostEqual(im.width * im.height / reader.PIXELS, 1, places=1)
         self.assertAlmostEqual(im.height / im.width, 2, places=1)
 
     def test_turned_photo(self, _):
         exif = Image.Exif()
         exif[274] = 3  # upside down
-        im = Image.open(io.BytesIO(reader.prepare(photo(exif=exif))))
+        im = Image.open(io.BytesIO(reader.prepare(photo(exif=exif))[0]))
         self.assertLess(im.getpixel((im.width // 2, im.height - 5))[0], 50)
         self.assertGreater(im.getpixel((im.width // 2, 5))[0], 200)
 
@@ -172,18 +192,18 @@ class Prepare(unittest.TestCase):
     def test_found_part_only(self, find):
         for line, size in ((128, (200, 40)), (24, (400, 80))):  # Smaller, but never larger.
             find.return_value = [(0, 0, 400, 80)], line
-            self.assertEqual(Image.open(io.BytesIO(reader.prepare(photo()))).size, size)
+            self.assertEqual(Image.open(io.BytesIO(reader.prepare(photo())[0])).size, size)
 
     def test_the_parts_are_one_picture(self, find):
         find.return_value = [(0, 0, 400, 20), (0, 700, 400, 740)], 64
-        im = Image.open(io.BytesIO(reader.prepare(photo())))
+        im = Image.open(io.BytesIO(reader.prepare(photo())[0]))
         self.assertEqual(im.size, (400, 60))
         self.assertLess(im.getpixel((200, 5))[0], 50)
         self.assertGreater(im.getpixel((200, 50))[0], 200)
 
     def test_broken_finder_reads_the_whole_photo(self, find):
         find.side_effect = RuntimeError
-        im = Image.open(io.BytesIO(reader.prepare(photo())))
+        im = Image.open(io.BytesIO(reader.prepare(photo())[0]))
         self.assertAlmostEqual(im.height / im.width, 2, places=1)
 
 
@@ -201,12 +221,25 @@ class Once(unittest.TestCase):
             return {'choices': [{'message': {'content': answer}}]}
 
         with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'find', return_value=None), \
-             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value='تليفون 01012345678'):
+             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=('تليفون 01012345678', ['الصافي 90.00'])):
             self.assertTrue(reader.once())
         return sent
 
     def test_reads(self):
         self.assertEqual(self.run_with(photo(), '<think>\n</think>\nالعنوان: شارع 9'), [{'p_key': 'key', 'p_id': '1', 'p_words': 'العنوان: شارع 9'}])
+
+    def test_the_money_lines_follow_the_models_text(self):
+        def post(url, body, headers=None, timeout=0):
+            return {'choices': [{'message': {'content': 'العنوان: شارع 9'}}]}
+
+        words = ('', ['الصافي 90.00'])
+        with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=words):
+            with mock.patch.object(finder, 'find', return_value=([(0, 0, 400, 80)], 40)) as find:
+                self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9\nالصافي 90.00')
+                self.assertTrue(find.call_args.args[2])
+            # No customer found: the whole photo is read, with its own totals.
+            with mock.patch.object(finder, 'find', return_value=None):
+                self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9')
 
     def test_the_first_reading_is_brought_first(self):
         noted = []
