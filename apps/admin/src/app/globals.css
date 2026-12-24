@@ -1521,6 +1521,13 @@ body:has(.map-frame-full) {
 .pin-courier.pin-busy { background: var(--color-sign); border-top-color: var(--color-sign); }
 .pin-courier.pin-off { background: var(--color-muted); border-top-color: var(--color-muted); }
 .pin-courier.pin-stale { opacity: 0.6; }
+/* The motorcycle sits on the courier's place, with the name plate above it. */
+.pin-courier { transform: translate(-50%, calc(-100% - 26px)); }
+.pin-moto { position: absolute; left: -16px; top: -24px; width: 32px; height: 48px; filter: drop-shadow(0 2px 3px rgba(16, 35, 43, 0.35)); }
+.pin-moto-free { color: var(--color-success); }
+.pin-moto-busy { color: var(--color-sign); }
+.pin-moto-off { color: var(--color-muted); }
+.pin-moto.pin-stale { opacity: 0.6; }
 .pin-shop { background: var(--color-ink); border-top-color: var(--color-ink); font-weight: 500; }
 
 .pin-dot {

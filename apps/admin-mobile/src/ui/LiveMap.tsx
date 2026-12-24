@@ -48,6 +48,7 @@ export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, lege
       color: KIND_COLOR[k.kind],
       faded: k.stale,
       above: true,
+      moto: true,
       lat: c.lat!,
       lng: c.lng!,
     });

@@ -1,7 +1,7 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import { distanceMeters, formatDistanceAr, isSilentCourier, minutesAgoAr, ORDER_STATUS_AR } from '@mashaweer/shared';
+import { distanceMeters, formatDistanceAr, isSilentCourier, minutesAgoAr, ORDER_STATUS_AR, RIDER_SVG, turnTo, type Heading } from '@mashaweer/shared';
 import type * as Leaflet from 'leaflet';
 import { Crosshair } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -42,6 +42,8 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
   const layer = useRef<Leaflet.LayerGroup | null>(null);
   const markers = useRef(new Map<string, Leaflet.Marker>());
   const fitted = useRef(false);
+  // Which way each courier's motorcycle faces: kept, because the marks are drawn again each time.
+  const turns = useRef(new Map<string, Heading>());
   const [ready, setReady] = useState(false);
   const full = useFullMap(map);
 
@@ -99,13 +101,17 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
       const kind = kindOf(c);
       const at: [number, number] = [c.lat!, c.lng!];
       points.push(at);
+      const turn = turnTo(turns.current.get(c.courier_id), c.lat!, c.lng!);
+      turns.current.set(c.courier_id, turn);
       const mk = mod
         .marker(at, {
           zIndexOffset: 1000,
           icon: mod.divIcon({
             className: 'pin-wrap',
             iconSize: [0, 0],
-            html: `<span class="pin pin-courier pin-${kind}${stale ? ' pin-stale' : ''}">${esc(firstName(c))}</span>`,
+            html:
+              `<span class="pin-moto pin-moto-${kind}${stale ? ' pin-stale' : ''}" style="transform:rotate(${Math.round(turn.deg)}deg)">${RIDER_SVG}</span>` +
+              `<span class="pin pin-courier pin-${kind}${stale ? ' pin-stale' : ''}">${esc(firstName(c))}</span>`,
           }),
         })
         .bindTooltip(`${esc(c.full_name || 'طيار')} · ${KIND_AR[kind]}${c.seen_at ? ` · ${esc(minutesAgoAr(c.seen_at, now))}` : ''}`)
