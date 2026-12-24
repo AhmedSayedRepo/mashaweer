@@ -8,7 +8,7 @@ export function CourierCash({ rows, now, onShift }: { rows: HeldCash[]; now: num
   const couriers = groupCash(rows, (r) => r.courier_id);
   if (!couriers.length) return null;
   return (
-    <section className="panel" id="cash" aria-labelledby="cash-h">
+    <section className="panel panel-warn" id="cash" aria-labelledby="cash-h">
       <h2 id="cash-h">
         طيارين معاهم فلوس لسه ما اتسلمتش <span className="count">{couriers.length}</span>
       </h2>

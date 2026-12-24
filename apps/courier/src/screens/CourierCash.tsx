@@ -19,7 +19,7 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
   const cash = groupCash(rows.filter((r) => !isTransfer(r.transfer_state)), (r) => r.shop_id);
   const transfers = rows.filter((r) => isTransfer(r.transfer_state));
   return (
-    <Panel title="فلوس المحلات">
+    <Panel title="فلوس المحلات" tone="warning">
       {cash.length ? (
         <>
           <View style={styles.head}>
@@ -28,7 +28,7 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
               {formatEgp(cash.reduce((n, g) => n + g.total, 0))}
             </Text>
           </View>
-          <Body muted>سلّمها للمحل، وهو يدوس «استلمت الفلوس» من عنده فتتشال من عليك.</Body>
+          <Body muted>سلّمها للمحل، وخليه يدوس «استلمت الفلوس» عشان تتشال من عليك.</Body>
         </>
       ) : null}
       {cash.map((g) => {

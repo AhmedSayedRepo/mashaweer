@@ -94,7 +94,7 @@ export default async function Dashboard() {
           sub={
             stale.length
               ? `${stale.length} محدش قبلها`
-              : `${deliveredToday.length} اتسلّمت النهارده · ${formatEgp(feesToday)}`
+              : `${deliveredToday.length} اتسلّمت النهارده، ${formatEgp(feesToday)}`
           }
           alert={stale.length > 0}
           Icon={Package}
@@ -146,11 +146,11 @@ export default async function Dashboard() {
           ) : (
             <div className="attention">
               {lost.length > 0 && (
-                <section className="panel" aria-labelledby="lost-h">
+                <section className="panel panel-bad" aria-labelledby="lost-h">
                   <h2 id="lost-h">
                     أوردرات طيارها مختفي من 5 دقايق <span className="count">{lost.length}</span>
                   </h2>
-                  <p className="muted">موبايله مش بيبعت مكانه: ممكن يكون فصل، أو من غير نت. كلّمه الأول.</p>
+                  <p className="muted">كلّمه الأول: موبايله فصل، أو من غير نت.</p>
                   <ul className="items">
                     {lost.map((o) => (
                       <OrderItem key={o.id} order={o} now={now} assign={assign} />
@@ -160,7 +160,7 @@ export default async function Dashboard() {
               )}
 
               {stale.length > 0 && (
-                <section className="panel" aria-labelledby="stale-h">
+                <section className="panel panel-bad" aria-labelledby="stale-h">
                   <h2 id="stale-h">
                     أوردرات محدش قبلها من 3 دقايق <span className="count">{stale.length}</span>
                   </h2>
@@ -174,11 +174,11 @@ export default async function Dashboard() {
               )}
 
               {silent.length > 0 && (
-                <section className="panel" aria-labelledby="silent-h">
+                <section className="panel panel-bad" aria-labelledby="silent-h">
                   <h2 id="silent-h">
                     طيارين في الوردية ومكانهم مش واصل <span className="count">{silent.length}</span>
                   </h2>
-                  <p className="muted">ممكن النت أو الموبايل فاصل، أو إذن الموقع مقفول. كلّمه يفتح التطبيق.</p>
+                  <p className="muted">كلّمه يفتح التطبيق، ويتأكد من النت وإذن الموقع.</p>
                   <ul className="items">
                     {silent.map((c) => (
                       <li key={c.id} className="item">
@@ -203,7 +203,7 @@ export default async function Dashboard() {
                   <h2 id="logins-h">
                     مستنيين كود الدخول <span className="count">{net.logins.length}</span>
                   </h2>
-                  <p className="muted">ابعت الكود للرقم نفسه بس. لو حد كلّمك من رقم تاني وطلب الكود، متديهوش له.</p>
+                  <p className="muted">ابعت الكود للرقم ده بس. أي رقم تاني يطلبه، متديهوش.</p>
                   <ul className="items">
                     {net.logins.map((l) => (
                       <li key={l.phone} className="item">
@@ -235,7 +235,7 @@ export default async function Dashboard() {
                   <h2 id="signups-h">
                     طلبات من صفحة الموقع <span className="count">{net.signups.length}</span>
                   </h2>
-                  <p className="muted">كلّمهم الأول. لما تقبل، بتضيف حسابهم وهم بينزّلوا التطبيق ويدخلوا بنفس الرقم.</p>
+                  <p className="muted">كلّمهم الأول. بعد القبول ينزّلوا التطبيق ويدخلوا بنفس الرقم.</p>
                   <ul className="items">
                     {net.signups.map((r) => (
                       <li key={r.id} className="item">
@@ -329,10 +329,7 @@ export default async function Dashboard() {
                   <h2 id="unreg-h">
                     حسابات دخلت ومسجّلتش <span className="count">{unregistered.length}</span>
                   </h2>
-                  <p className="muted">
-                    غالبا حد فتح التطبيق الغلط أول مرة. لو الرقم ده لطيار وداخل كمحل (أو العكس)، غيّر نوع
-                    الحساب وهو يسجّل من التطبيق الصح.
-                  </p>
+                  <p className="muted">غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج، وهم يسجّلوا من التطبيق الصح.</p>
                   <ul className="items">
                     {unregistered.map((p) => (
                       <li key={p.id} className="item">
@@ -366,7 +363,7 @@ export default async function Dashboard() {
               )}
 
               {subsDue.length > 0 && (
-                <section className="panel" aria-labelledby="subs-h">
+                <section className="panel panel-warn" aria-labelledby="subs-h">
                   <h2 id="subs-h">
                     اشتراكات محتاجة تجديد <span className="count">{subsDue.length}</span>
                   </h2>
@@ -391,7 +388,7 @@ export default async function Dashboard() {
               )}
 
               {unpaid.length > 0 && (
-                <section className="panel" aria-labelledby="pass-h">
+                <section className="panel panel-warn" aria-labelledby="pass-h">
                   <h2 id="pass-h">
                     لسه ما دفعوش رسوم النهارده <span className="count">{unpaid.length}</span>
                   </h2>

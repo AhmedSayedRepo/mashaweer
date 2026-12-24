@@ -1,10 +1,11 @@
 import { MapKey, StreetMap, type MapKeyItem, type MapMark } from '@mashaweer/mobile';
+import type { ReactNode } from 'react';
 import type { BoardOrder } from '../lib/board';
 import { useMyPosition } from '../lib/tracking';
 
 /** The order in hand on a map: the shop, the customer and the courier. The buttons for the road open Google Maps. */
 /** `still`: a picture of the map only, for the new order's alert. */
-export function OrderMap({ order, height = 280, still }: { order: BoardOrder; height?: number; still?: boolean }) {
+export function OrderMap({ order, height = 280, still, startFull, fullAction }: { order: BoardOrder; height?: number; still?: boolean; startFull?: boolean; fullAction?: ReactNode }) {
   const me = useMyPosition();
   // The customer's place is hidden (null) until the courier accepts, and an order without a pin is saved with the shop's own place.
   const { dropoff_lat: lat, dropoff_lng: lng } = order as { dropoff_lat: number | null; dropoff_lng: number | null };
@@ -23,6 +24,8 @@ export function OrderMap({ order, height = 280, still }: { order: BoardOrder; he
   return (
     <StreetMap
       testID="order-map"
+      startFull={startFull}
+      fullAction={fullAction}
       label="خريطة الأوردر"
       height={height}
       marks={marks}

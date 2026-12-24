@@ -24,6 +24,7 @@ describe('report helpers', () => {
     expect(minutesAr(null)).toBe('—');
     expect(minutesAr(12.46)).toBe('12.5 دقيقة');
     expect(minutesAr(2)).toBe('دقيقتين');
+    expect(minutesAr(434.3)).toBe('7 ساعات و 14 دقيقة');
     expect(minutesAr(7)).toBe('7 دقايق');
     expect(deliveredRate({ orders: 0, delivered: 0 })).toBeNull();
     expect(deliveredRate({ orders: 3, delivered: 2 })).toBe(67);

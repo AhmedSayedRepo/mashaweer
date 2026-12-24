@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Icon, Screen, StatusNote, Title, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Body, Panel, Plate, Screen, StatusNote, Title, colors, font, fontSize, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
@@ -73,40 +73,25 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
       {samePlace ? <Body muted>مفيش دبوس لمكان العميل، فالطيار ماشي بالعنوان.</Body> : null}
 
       {order.courier_name || order.courier_phone ? (
-        <View style={styles.courier}>
-          <View style={styles.courierHead}>
-            <View style={styles.avatar}>
-              <Icon name="moped" color={colors.onSign} size={24} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.name}>{order.courier_name || 'الطيار'}</Text>
-              <Text style={styles.meta}>
-                {[order.courier_plate, live && order.courier_seen_at ? `آخر مكان ${minutesAgoAr(order.courier_seen_at)}` : null].filter(Boolean).join(' · ')}
-              </Text>
-              <CourierStars rating={order.courier_rating} />
-            </View>
-          </View>
+        <Panel title={order.courier_name || 'الطيار'} aside={order.courier_plate ? <Plate value={order.courier_plate} /> : null}>
+          {live && order.courier_seen_at ? <Text style={styles.meta}>آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
+          <CourierStars rating={order.courier_rating} />
           {live && order.courier_phone ? (
             <Actions>
               <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} />
             </Actions>
           ) : null}
-        </View>
+        </Panel>
       ) : null}
-      <Text style={styles.address}>
-        <Text style={styles.meta}>التوصيل لـ </Text>
-        {order.dropoff_address}
-      </Text>
+      <Panel title="التوصيل لـ">
+        <Text style={styles.address}>{order.dropoff_address}</Text>
+      </Panel>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   eta: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.sign },
-  courier: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space[4], gap: space[3] },
-  courierHead: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
-  avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.sign, alignItems: 'center', justifyContent: 'center' },
-  name: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
-  address: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  address: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 26, color: colors.ink },
 });

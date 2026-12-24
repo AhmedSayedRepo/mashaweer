@@ -1,3 +1,4 @@
+import { turnTo, type Heading } from '@mashaweer/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +17,10 @@ export type StreetMapProps = {
   /** Moves the map here each time a new object is given. */
   focus?: (Point & { zoom?: number }) | null;
   height: number;
+  /** Comes up already on the whole screen. */
+  startFull?: boolean;
+  /** A main button under the full screen map, above the one that closes it. */
+  fullAction?: ReactNode;
   onPress?: (p: Point) => void;
   onMark?: (id: string) => void;
   onMoved?: (id: string, p: Point) => void;
@@ -27,9 +32,11 @@ export type StreetMapProps = {
 };
 
 /** The dashboard's street map in the apps, with a button that opens it on the whole screen. */
-export function StreetMap(props: StreetMapProps) {
+export function StreetMap(given: StreetMapProps) {
+  // Here and not in the pane: the full screen map then faces the same way as the small one.
+  const props = { ...given, marks: useTurned(given.marks) };
   const { height, legend, testID, label, onMark } = props;
-  const [full, setFull] = useState(false);
+  const [full, setFull] = useState(!!given.startFull);
   // The place and zoom pass from one map to the other, so the person keeps what they were looking at.
   const [view, setView] = useState<MapView | null>(null);
   const seen = useRef<MapView | null>(null);
@@ -61,13 +68,32 @@ export function StreetMap(props: StreetMapProps) {
             ) : null}
             <View style={styles.foot}>
               {legend}
-              <Button testID="map-full-done" title="تمام" onPress={() => toggle(false)} />
+              {props.fullAction}
+              <Button testID="map-full-done" variant={props.fullAction ? 'secondary' : 'primary'} title="تمام" onPress={() => toggle(false)} />
             </View>
           </SafeAreaView>
         </SafeAreaProvider>
       </Modal>
     </View>
   );
+}
+
+/** Faces each courier's motorcycle towards where it went since the positions seen before. */
+function useTurned(marks: MapMark[]): MapMark[] {
+  const [seen, setSeen] = useState<Record<string, Heading>>({});
+  const next = { ...seen };
+  let changed = false;
+  const turned = marks.map((m) => {
+    if (!(m.kind === 'rider' || (m.kind === 'name' && m.moto))) return m;
+    const h = turnTo(seen[m.id], m.lat, m.lng);
+    if (h !== seen[m.id]) {
+      next[m.id] = h;
+      changed = true;
+    }
+    return { ...m, deg: Math.round(h.deg) };
+  });
+  if (changed) setSeen(next);
+  return turned;
 }
 
 type PaneProps = StreetMapProps & { view: MapView | null; onView: (v: MapView) => void; full: boolean; onFull: () => void };

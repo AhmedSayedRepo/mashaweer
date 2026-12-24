@@ -3,10 +3,21 @@ export type Point = { lat: number; lng: number };
 /** Something at a place on the map. */
 export type MapMark = Point & { id: string } & (
     | { kind: 'shop' | 'customer'; draggable?: boolean }
-    /** The courier as a moped, gliding from one position to the next. */
-    | { kind: 'rider' }
+    /**
+     * The courier on a motorcycle, gliding from one position to the next. `deg` is where it faces, clockwise
+     * from north; StreetMap works it out from the positions.
+     */
+    | { kind: 'rider'; deg?: number }
     /** A name on a coloured plate, as on the dashboard. */
-    | { kind: 'name'; text: string; color: string; faded?: boolean; above?: boolean }
+    | {
+        kind: 'name';
+        text: string;
+        color: string;
+        faded?: boolean;
+        above?: boolean;
+        moto?: boolean;
+        deg?: number;
+      }
     /** A small round point. A draggable one is the corner of a zone. */
     | { kind: 'dot'; color: string; draggable?: boolean }
   );

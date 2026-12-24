@@ -177,7 +177,7 @@ export function AccountsScreen({
                       approved ? (c.is_available ? 'متاح دلوقتي' : 'مش متاح') : null,
                     ]
                       .filter(Boolean)
-                      .join('  ·  '),
+                      .join('، '),
                     approved
                       ? net.paidToday.has(c.id)
                         ? 'دفع رسوم النهارده'

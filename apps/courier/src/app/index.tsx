@@ -10,6 +10,7 @@ import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '..
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { useOrderAlert } from '../lib/useOrderAlert';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
+import { openPickupMap } from '../lib/pickup';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
@@ -122,6 +123,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
 
   /** Returns why the order could not be taken, or null. */
   async function accept(id: string) {
+    // Before the call: the board can show the order as this courier's before the call returns.
+    openPickupMap(id);
     setBusyOrder(id);
     setError('');
     const { error: err } = await getSupabase().rpc('accept_order', { p_order: id });

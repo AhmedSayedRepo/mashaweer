@@ -1,4 +1,4 @@
-import { Button, ErrorText, StatusNote } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, StatusNote } from '@mashaweer/mobile';
 import { type ReceiptCustomer, type ReceiptDiffer, formatEgp, toLocalEgyptPhone } from '@mashaweer/shared';
 import { ReceiptReading } from './ReceiptReading';
 
@@ -42,13 +42,10 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
       {busy ? (
         <ReceiptReading early={early} />
       ) : (
-        <Button
-          testID="read-receipt"
-          variant="secondary"
-          icon="camera-outline"
-          title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت واملا العنوان والمبلغ'}
-          onPress={start}
-        />
+        <>
+          <Button testID="read-receipt" variant="secondary" icon="camera-outline" title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت'} onPress={start} />
+          {found ? null : <Body muted>العنوان والمبلغ هيتكتبوا من الصورة.</Body>}
+        </>
       )}
       {found ? (
         <StatusNote

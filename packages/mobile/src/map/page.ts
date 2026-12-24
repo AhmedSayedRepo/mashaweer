@@ -1,4 +1,4 @@
-import { MAP_HOME, MAP_TILES, color } from '@mashaweer/shared';
+import { MAP_HOME, MAP_TILES, RIDER_SVG, color } from '@mashaweer/shared';
 import { LEAFLET_CSS, LEAFLET_JS } from './leaflet.generated';
 
 const CSS = `
@@ -11,19 +11,20 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 .mk svg{width:18px;height:18px;fill:#fff}
 .mk .tip{position:absolute;left:12px;top:34px;border:6px solid transparent;border-top:8px solid;border-bottom:0}
 .rider{position:relative;width:64px;height:64px;border-radius:50%;background:rgba(10,86,119,.2)}
-.rider .disc{position:absolute;inset:12px;box-sizing:border-box;border-radius:50%;background:${color.sign};border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-.rider svg{width:22px;height:22px;fill:#fff}
+.moto{position:absolute;left:16px;top:8px;width:32px;height:48px;color:${color.sign};filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .5s ease}
+.moto.at{left:-16px;top:-24px}
+.pin.up{transform:translate(-50%,calc(-100% - 26px))}
 .pin{position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,calc(-100% - 6px));padding:3px 9px;border-radius:6px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;color:#fff;box-shadow:0 1px 3px rgba(16,35,43,.35)}
 .pin i{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:inherit}
 .dot{position:absolute;left:0;top:0;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px rgba(16,35,43,.4)}
 .dot.corner{width:24px;height:24px}
+@media (prefers-reduced-motion:reduce){.moto{transition:none}}
 `;
 
 // Runs inside the page. Plain old JavaScript: nothing compiles it.
 const SCRIPT = `
 (function () {
   var ICON = {
-    rider: 'M19 15C19.55 15 20 15.45 20 16C20 16.55 19.55 17 19 17S18 16.55 18 16C18 15.45 18.45 15 19 15M19 13C17.34 13 16 14.34 16 16S17.34 19 19 19 22 17.66 22 16 20.66 13 19 13M10 6H5V8H10V6M17 5H14V7H17V9.65L13.5 14H10V9H6C3.79 9 2 10.79 2 13V16H4C4 17.66 5.34 19 7 19S10 17.66 10 16H14.5L19 10.35V7C19 5.9 18.11 5 17 5M7 17C6.45 17 6 16.55 6 16H8C8 16.55 7.55 17 7 17Z',
     shop: 'M5.06 3C4.63 3 4.22 3.14 3.84 3.42C3.46 3.7 3.24 4.06 3.14 4.5L2.11 8.91C1.86 10 2.06 10.92 2.69 11.73C2.81 11.85 2.93 11.97 3.04 12.07C3.63 12.64 4.28 13 5.22 13C6.16 13 6.91 12.59 7.47 12.05C8.1 12.67 8.86 13 9.8 13C10.64 13 11.44 12.63 12 12.07C12.68 12.7 13.45 13 14.3 13C15.17 13 15.91 12.67 16.54 12.05C17.11 12.62 17.86 13 18.81 13C19.76 13 20.43 12.65 21 12.06C21.09 11.97 21.18 11.87 21.28 11.77C21.94 10.95 22.14 10 21.89 8.91L20.86 4.5C20.73 4.06 20.5 3.7 20.13 3.42C19.77 3.14 19.38 3 18.94 3M3 14.03V19C3 20.11 3.89 21 5 21C9.67 21 14.33 21 19 21C20.1 21 21 20.11 21 19V14.05C20.45 14.63 19.75 14.96 19 15C18 15.03 17.25 14.74 16.54 14.05C15.94 14.65 15.14 15 14.3 15C13.4 15 12.6 14.64 12 14.07C11.43 14.64 10.65 15 9.78 15C8.87 15 8.07 14.65 7.47 14.05C6.89 14.64 6.1 15 5.23 15C4.33 15 3.66 14.65 3 14.03Z',
     customer: 'M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z'
   };
@@ -46,10 +47,11 @@ const SCRIPT = `
       var c = esc(m.color);
       return { className: '', iconSize: [0, 0], html: m.kind === 'dot'
         ? '<div class="dot' + (m.draggable ? ' corner' : '') + '" style="background:' + c + '"></div>'
-        : '<div class="pin" dir="auto" style="background:' + c + ';border-top-color:' + c + (m.faded ? ';opacity:.6' : '') + '">' + esc(m.text) + '<i></i></div>' };
+        : (m.moto ? '<div class="moto at" style="color:' + c + (m.faded ? ';opacity:.6' : '') + '">' + MOTO + '</div>' : '')
+          + '<div class="pin' + (m.moto ? ' up' : '') + '" dir="auto" style="background:' + c + ';border-top-color:' + c + (m.faded ? ';opacity:.6' : '') + '">' + esc(m.text) + '<i></i></div>' };
     }
+    if (m.kind === 'rider') return { className: '', iconSize: [64, 64], iconAnchor: [32, 32], html: '<div class="rider"><div class="moto">' + MOTO + '</div></div>' };
     var svg = '<svg viewBox="0 0 24 24"><path d="' + ICON[m.kind] + '"/></svg>';
-    if (m.kind === 'rider') return { className: '', iconSize: [64, 64], iconAnchor: [32, 32], html: '<div class="rider"><div class="disc">' + svg + '</div></div>' };
     var bg = m.kind === 'shop' ? COLORS.shop : COLORS.customer;
     return { className: '', iconSize: [36, 44], iconAnchor: [18, 42], html: '<div class="mk"><div class="disc" style="background:' + bg + '">' + svg + '</div><div class="tip" style="border-top-color:' + bg + '"></div></div>' };
   }
@@ -83,6 +85,9 @@ const SCRIPT = `
       else k.marker.setLatLng([m.lat, m.lng]);
     }
     k.to = { lat: m.lat, lng: m.lng };
+    // Turned on the element itself: a new icon on every turn would make the motorcycle jump.
+    var el = k.marker.getElement(), moto = el && el.querySelector('.moto');
+    if (moto) moto.style.transform = 'rotate(' + (m.deg || 0) + 'deg)';
   }
 
   function fit() {
@@ -126,4 +131,4 @@ export const MARK_COLOR = { shop: color.sign, customer: '#C0392B', rider: color.
 const json = (v: unknown) => JSON.stringify(v).replaceAll('<', '\\u003c');
 
 /** The whole map as one page with nothing to fetch but the street pictures. */
-export const MAP_PAGE = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>${LEAFLET_CSS}${CSS}</style></head><body><div id="map"></div><script>${LEAFLET_JS}</script><script>var TILES=${json(MAP_TILES)},HOME=${json(MAP_HOME)},COLORS=${json(MARK_COLOR)};${SCRIPT}</script></body></html>`;
+export const MAP_PAGE = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><style>${LEAFLET_CSS}${CSS}</style></head><body><div id="map"></div><script>${LEAFLET_JS}</script><script>var TILES=${json(MAP_TILES)},HOME=${json(MAP_HOME)},COLORS=${json(MARK_COLOR)},MOTO=${json(RIDER_SVG)};${SCRIPT}</script></body></html>`;

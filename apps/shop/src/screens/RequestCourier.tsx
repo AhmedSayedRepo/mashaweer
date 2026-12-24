@@ -1,6 +1,7 @@
-import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote, space } from '@mashaweer/mobile';
 import type { Located } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { DropoffPicker, type Point } from './maps';
 
 export type RequestForm = {
@@ -48,15 +49,15 @@ type Props = {
 export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: 'اطلب طيار', onBack }}>
-      <Body muted>الطيارين اللي في الوردية في منطقتك هيشوفوا الطلب على طول، وأول واحد يقبل ييجي يستلم.</Body>
+      <Body muted>أول طيار يقبل من منطقتك هييجي يستلم.</Body>
       <Panel title="العميل">
         {receipt}
-        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو العميل محفوظ عندك، هيظهر تحت أول ما تكتب رقمه." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو محفوظ عندك، هيظهر تحت." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         {suggestUnder === 'phone' ? suggestions : null}
         <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
         {known ? <StatusNote testID="customer-known" tone="success" title="عميل محفوظ">{pin ? 'كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.' : 'كتبنا عنوانه. راجعه.'}</StatusNote> : null}
-        <Field testID="address-input" label={pin ? 'عنوان التوصيل (اختياري)' : 'عنوان التوصيل'} placeholder="الشارع، رقم العمارة، الدور، علامة مميزة" hint={pin ? 'المكان على الخريطة كفاية. لو تعرف العمارة والدور والشقة اكتبهم، الطيار هيحتاجهم عند الباب.' : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
+        <Field testID="address-input" label={pin ? 'عنوان التوصيل (اختياري)' : 'عنوان التوصيل'} placeholder="الشارع، العمارة، الدور، علامة مميزة" hint={pin ? 'المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.' : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}
       </Panel>
       <Panel title="مكان العميل (اختياري)">
@@ -70,10 +71,9 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
               <StatusNote testID="location-waiting" tone="info" title="مستنيين العميل يبعت مكانه">
                 مش لازم تستنى: اطلب الطيار، والمكان هيتضاف للأوردر أول ما العميل يبعته.
               </StatusNote>
-            ) : (
-              <Body muted>مش عارف المكان بالظبط؟ ابعت للعميل لينك على واتساب، يدوس «شارك موقعي» والدبوس يتحط لوحده.</Body>
-            )}
+            ) : null}
             <Button testID="ask-location" variant="secondary" icon="whatsapp" title={ask.state === 'waiting' ? 'ابعت اللينك تاني' : 'اطلب المكان من العميل'} onPress={ask.onAsk} loading={ask.busy} />
+            {ask.state === 'idle' ? <Body muted>هيوصله لينك على واتساب، والدبوس يتحط لوحده.</Body> : null}
             <ErrorText>{ask.error}</ErrorText>
           </>
         )}
@@ -88,7 +88,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
                 دوس على الخريطة عند باب العميل، أو اطلب المكان منه.
               </StatusNote>
             ) : (
-              <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو مش في مكانه بالظبط.' : 'أو دوس على الخريطة عند باب العميل، والطيار هيفتح الطريق ليه على طول.'}</Body>
+              <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو محتاج.' : 'أو دوس على باب العميل في الخريطة.'}</Body>
             )}
             <DropoffPicker shop={shop} pin={pin ?? guess} look={look} onPick={onPick} />
             {guess?.rough ? <Button testID="pin-right" variant="secondary" icon="map-marker-check-outline" title="المكان مظبوط" onPress={() => onPick({ lat: guess.lat, lng: guess.lng })} /> : null}
@@ -96,23 +96,30 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
           </>
         ) : null}
         <Field
-          label="أو الصق لوكيشن العميل"
-          placeholder="لينك جوجل ماب"
+          label="أو الصق لينك اللوكيشن"
+          placeholder="لينك جوجل ماب من العميل"
           ltr
           value={form.location}
           onChangeText={(v) => onChange({ location: v })}
           hint={
             pinFound === false
-              ? 'مش لاقيين إحداثيات في اللينك ده. اللينكات القصيرة (maps.app.goo.gl) مش بتشتغل لسه، فحط الدبوس على الخريطة.'
+              ? 'اللينك ده مفيهوش مكان، واللينكات القصيرة لسه مش شغالة. حط الدبوس على الخريطة.'
               : pinFound
                 ? 'تمام، الدبوس اتحط على مكان اللينك.'
-                : 'لو العميل بعتلك لوكيشن على واتساب، افتحه وانسخ اللينك.'
+                : undefined
           }
         />
       </Panel>
-      <Panel title="الفلوس">
-        <Field testID="fee-input" label="رسوم التوصيل (للطيار)" keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
-        <Field testID="order-value-input" label="قيمة الأوردر اللي الطيار يحصّلها" hint="من غير رسوم التوصيل. لو العميل دافع قبل كده، اكتب 0." keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
+      <Panel title="الحساب">
+        <View style={styles.sums}>
+          <View style={styles.sum}>
+            <Field testID="fee-input" label="رسوم التوصيل" keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
+          </View>
+          <View style={styles.sum}>
+            <Field testID="order-value-input" label="قيمة الأوردر" keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
+          </View>
+        </View>
+        <Body muted>الطيار يحصّل قيمة الأوردر من غير التوصيل. لو مدفوعة، اكتب 0.</Body>
         <Field label="ملاحظة للطيار (اختياري)" value={form.note} onChangeText={(v) => onChange({ note: v })} />
       </Panel>
       <ErrorText>{error}</ErrorText>
@@ -120,3 +127,9 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  // Bottom-aligned, so the boxes stay level if one label wraps.
+  sums: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3] },
+  sum: { flex: 1 },
+});
