@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Comes before Expo's own receiver, whose priority is -1: the same work, with our look. -->
+    <receiver
+      android:name="com.mashaweer.notifylook.LookNotificationsService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

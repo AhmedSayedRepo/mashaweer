@@ -81,6 +81,9 @@ importers:
       '@mashaweer/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
+      '@mashaweer/notify-look':
+        specifier: workspace:*
+        version: link:../../packages/notify-look
       '@mashaweer/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -193,6 +196,9 @@ importers:
       '@mashaweer/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
+      '@mashaweer/notify-look':
+        specifier: workspace:*
+        version: link:../../packages/notify-look
       '@mashaweer/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -317,6 +323,9 @@ importers:
       '@mashaweer/mobile':
         specifier: workspace:*
         version: link:../../packages/mobile
+      '@mashaweer/notify-look':
+        specifier: workspace:*
+        version: link:../../packages/notify-look
       '@mashaweer/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -489,6 +498,8 @@ importers:
       vitest:
         specifier: ^4.0.0
         version: 4.1.12(@types/node@26.6.12)(vite@8.4.4(@types/node@26.6.12)(terser@5.51.4))
+
+  packages/notify-look: {}
 
   packages/shared:
     devDependencies:

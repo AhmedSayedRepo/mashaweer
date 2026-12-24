@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent"
+  android:layout_height="wrap_content"
+  android:background="@drawable/notify_background"
+  android:gravity="center_vertical"
+  android:layoutDirection="rtl"
+  android:orientation="horizontal"
+  android:padding="12dp">
+
+  <ImageView
+    android:id="@+id/notify_icon"
+    android:layout_width="44dp"
+    android:layout_height="44dp"
+    android:layout_gravity="top"
+    android:background="@drawable/notify_glass"
+    android:importantForAccessibility="no"
+    android:padding="9dp" />
+
+  <LinearLayout
+    android:layout_width="0dp"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="12dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
+    <TextView
+      android:id="@+id/notify_event"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="1"
+      android:textAlignment="viewStart"
+      android:textColor="#D0E7EE"
+      android:textSize="13sp" />
+
+    <TextView
+      android:id="@+id/notify_main"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:ellipsize="end"
+      android:maxLines="4"
+      android:textAlignment="viewStart"
+      android:textColor="#FFFFFF"
+      android:textSize="16sp"
+      android:textStyle="bold" />
+
+    <TextView
+      android:id="@+id/notify_hint"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:maxLines="1"
+      android:textAlignment="viewStart"
+      android:textColor="#D0E7EE"
+      android:textSize="12sp" />
+  </LinearLayout>
+
+  <LinearLayout
+    android:id="@+id/notify_plate"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_marginStart="10dp"
+    android:background="@drawable/notify_glass"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <TextView
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="التوصيل"
+      android:textColor="#D0E7EE"
+      android:textSize="12sp" />
+
+    <TextView
+      android:id="@+id/notify_fee"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textColor="#FFFFFF"
+      android:textSize="18sp"
+      android:textStyle="bold" />
+  </LinearLayout>
+</LinearLayout>

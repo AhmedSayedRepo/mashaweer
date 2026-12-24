@@ -7,6 +7,7 @@
     "@expo/vector-icons": "^15.1.1",
     "@mashaweer/crash-log": "workspace:*",
     "@mashaweer/mobile": "workspace:*",
+    "@mashaweer/notify-look": "workspace:*",
     "@mashaweer/shared": "workspace:*",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@supabase/supabase-js": "^2.120.1",
@@ -49,6 +50,15 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
+  },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-notifications"
+        ]
+      }
+    }
   },
   "private": true
 }

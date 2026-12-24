@@ -17,6 +17,7 @@ android {
 dependencies {
   // Built from source (see "buildFromSource" in the app's package.json), so that its service can be extended.
   implementation project(':expo-notifications')
+  implementation project(':mashaweer-notify-look')
   implementation 'com.google.firebase:firebase-messaging:25.0.1'
   implementation 'androidx.core:core:1.17.0'
 }

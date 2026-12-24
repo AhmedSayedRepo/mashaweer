@@ -22,6 +22,7 @@ import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.mashaweer.notifylook.NotifyLook
 import java.lang.ref.WeakReference
 
 /** The alert itself: its notification, its ring and showing over the lock screen. */
@@ -102,7 +103,7 @@ object OrderAlert {
     // Right-to-left mark: a shop with a Latin name must not turn the line around.
     val name = "\u200F$title"
     val text = "\u200F$body"
-    val notification = NotificationCompat.Builder(app, CHANNEL)
+    val plain = NotificationCompat.Builder(app, CHANNEL)
       .setSmallIcon(if (icon != 0) icon else app.applicationInfo.icon)
       .setColor(Color.parseColor("#0A5677"))
       .setContentTitle(name)
@@ -118,6 +119,7 @@ object OrderAlert {
       .setContentIntent(open)
       .setFullScreenIntent(open, true)
       .build()
+    val notification = NotifyLook.apply(app, plain, title, body, "requested")
     // Rings again and again, like a call, until it is answered or times out.
     notification.flags = notification.flags or Notification.FLAG_INSISTENT
     main.post {
