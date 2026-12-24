@@ -5,8 +5,8 @@ words are only used to see where the address and the total are; the slower model
 and nothing else.
 
 PaddleOCR's digit reader gets numbers right and no Arabic. Put together with the Arabic reader's labels,
-the two give the mobile and the sum long before the model is done: first_words(). When the sums add up,
-the model is given the customer's lines alone.
+the two give the mobile and the sum in seconds: first_words(). When the sums add up, the customer's lines
+are read again from their places on the photo itself, by_place(), and the model isn't needed at all.
 """
 
 import re
@@ -15,6 +15,7 @@ from functools import lru_cache
 import numpy as np
 
 SIDE = 1600  # The photo is looked at no larger than this.
+SURE = 0.5  # Under this, what a reader says of a box is not believed.
 # As in packages/shared/src/receipt-text.ts, but anywhere in the line and with room for a misread letter.
 ADDRESS = re.compile(r'عنوان|address|deliver to', re.I)
 CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|موبيل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
@@ -45,6 +46,7 @@ def engine():
 
     return RapidOCR(params={
         'Global.log_level': 'critical',
+        'Global.text_score': 0.0,  # sure() does it, and by_place() wants every box.
         'EngineConfig.onnxruntime.intra_op_num_threads': 2,
         'Rec.lang_type': LangRec.ARABIC,
         'Rec.ocr_version': OCRVersion.PPOCRV5,
@@ -67,6 +69,14 @@ def look(image):
     small = image.copy()
     small.thumbnail((SIDE, SIDE))
     return small, engine()(np.asarray(small)[:, :, ::-1])
+
+
+def sure(seen):
+    """The boxes and their texts that the Arabic reader is sure enough of."""
+    if seen.boxes is None:
+        return [], []
+    kept = [i for i, score in enumerate(seen.scores) if score >= SURE]
+    return [seen.boxes[i] for i in kept], [seen.txts[i] for i in kept]
 
 
 def rows(boxes, texts, rtl=False):
@@ -242,7 +252,7 @@ def first_words(looked):
     the text like the model's."""
     small, arabic = looked
     picture = np.asarray(small)[:, :, ::-1]
-    boxes, texts = ([], []) if arabic.boxes is None else (arabic.boxes, list(arabic.txts))
+    boxes, texts = sure(arabic)
     lines = [from_its_label(r[5]) for r in rows(boxes, both(texts, numbers_on(picture, boxes)), rtl=True)]
     certain = sums(lines)
     credit = [f'اجل {sum_in(t):.2f}' for t in lines if CREDIT.search(t) and sum_in(t)] if certain else []
@@ -251,13 +261,54 @@ def first_words(looked):
     return '\n'.join(others + certain + credit), certain if settled(lines, certain) else []
 
 
+# A district is one letter.
+ONE_LETTER = re.compile(r'^[\u0621-\u064A]ـ?$')
+# The name's label as it has been misread: "الامسم", "الالسم".
+NAME_LABEL = re.compile(r'^ال[اإأ]\w?سم(?!\w)')
+
+
+def again(photo, boxes):
+    """What the two readers make of these boxes, cut from the photo: (text, how sure) for each."""
+    reader = engine()
+    crops = reader.crop_text_regions(photo, boxes)
+    words = reader.recognize_txt(crops)
+    return list(zip(both(words.txts, digits().recognize_txt(crops).txts), words.scores))
+
+
+def by_place(image, looked):
+    """The customer's lines, each box read again where it is on the photo itself, or None when they aren't
+    found. The letters are larger there than in the picture that was looked at, and a letter alone isn't
+    thrown out for being unsure: that is how a district is written."""
+    small, seen = looked
+    lines = rows(*sure(seen), rtl=True)
+    for line in lines:  # With these labels put right, the name above the address is found too.
+        line[5] = NAME_LABEL.sub('الاسم', re.sub(r'(?<!\S)ليفون', 'تليفون', line[5]))
+    part = customer(lines)
+    if part is None:
+        return None
+    top, bottom = lines[part[0]][0], lines[part[1]][1]
+    at = [i for i, box in enumerate(seen.boxes) if top <= box[:, 1].mean() <= bottom]
+    photo = np.asarray(image)[:, :, ::-1]
+    new = again(photo, (seen.boxes[at] * (image.width / small.width)).astype(np.float32))
+    boxes, texts = [], []
+    for i, (text, score) in zip(at, new):
+        if seen.scores[i] >= SURE and score < seen.scores[i] and not A_NUMBER.match(text):
+            text, score = seen.txts[i], seen.scores[i]
+        if score >= SURE or A_NUMBER.match(text) or ONE_LETTER.match(text.strip()):
+            boxes.append(seen.boxes[i])
+            texts.append(text)
+    found = [NAME_LABEL.sub('الاسم', from_its_label(r[5])) for r in rows(boxes, texts, rtl=True)]
+    # An address label with nothing beside it: the model reads that receipt.
+    return found if any(re.search(r'(?:عنوان|address)\W*\w', line, re.I) for line in found) else None
+
+
 def find(image, looked=None, paid=False):
     """(boxes to cut out from top to bottom, height of the letters) in the pixels of the photo, or None.
     With `paid` the money is known already, and only the customer's part is cut."""
     small, seen = looked or look(image)
-    if seen.boxes is None or not seen.txts:
+    lines = rows(*sure(seen))
+    if not lines:
         return None
-    lines = rows(seen.boxes, seen.txts)
     part = customer(lines)
     if part is None:
         return None

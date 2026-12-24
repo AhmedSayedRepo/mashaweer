@@ -56,8 +56,9 @@ def together(parts):
 
 def prepare(photo, first=None):
     """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well,
-    and the money lines that the model isn't shown, to go after its text.
-    `first` is given what PaddleOCR alone makes of the receipt, ahead of the model."""
+    and the money lines that the model isn't shown, to go after its text. Last, the whole text when the
+    receipt is read without the model: then there is no picture.
+    `first` is given what PaddleOCR alone makes of the receipt, ahead of the rest."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
     looked, paid = None, []
     if first:
@@ -67,6 +68,13 @@ def prepare(photo, first=None):
             first(words)
         except Exception as e:  # The model's reading does without it.
             print('no first reading:', type(e).__name__, getattr(e, 'code', ''), flush=True)
+    if paid:  # The money is certain: only the customer is left, and PaddleOCR reads their lines.
+        try:
+            lines = finder.by_place(im, looked)
+            if lines:
+                return None, paid, True, '\n'.join([*lines, *paid])
+        except Exception as e:
+            print('not read from its places:', type(e).__name__, flush=True)
     try:
         found = finder.find(im, looked, bool(paid))
     except Exception as e:  # The whole photo is slower, and still right.
@@ -81,11 +89,15 @@ def prepare(photo, first=None):
     im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, 'JPEG', quality=95)
-    return out.getvalue(), paid if found else [], bool(found)  # The whole photo has its own totals.
+    return out.getvalue(), paid if found else [], bool(found), None  # The whole photo has its own totals.
 
 
 def read(photo, first=None):
-    picture, paid, cut = prepare(photo, first)
+    picture, paid, cut, placed = prepare(photo, first)
+    if placed is not None:
+        print('read without the model', flush=True)
+        return placed
+    print('read by the model', flush=True)
     url = 'data:image/jpeg;base64,' + base64.b64encode(picture).decode()
     answer = post(MODEL, {
         'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
