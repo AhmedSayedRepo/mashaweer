@@ -57,6 +57,14 @@ function RootStack() {
         <Stack.Screen name="shop/[id]" />
         <Stack.Screen name="courier/[id]" />
         <Stack.Screen name="order/[id]" />
+        <Stack.Screen name="support" />
+        <Stack.Screen name="logs/index" />
+        <Stack.Screen name="logs/problem/[fingerprint]" />
+        <Stack.Screen name="logs/session/[id]" />
+        <Stack.Screen name="security" />
+        <Stack.Screen name="settings/index" />
+        <Stack.Screen name="settings/zone/[id]" />
+        <Stack.Screen name="payments" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

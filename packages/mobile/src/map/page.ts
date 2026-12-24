@@ -16,6 +16,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 .pin{position:absolute;left:0;top:0;width:max-content;transform:translate(-50%,calc(-100% - 6px));padding:3px 9px;border-radius:6px;font-size:13px;font-weight:600;line-height:20px;white-space:nowrap;color:#fff;box-shadow:0 1px 3px rgba(16,35,43,.35)}
 .pin i{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:inherit}
 .dot{position:absolute;left:0;top:0;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px rgba(16,35,43,.4)}
+.dot.corner{width:24px;height:24px}
 `;
 
 // Runs inside the page. Plain old JavaScript: nothing compiles it.
@@ -44,7 +45,7 @@ const SCRIPT = `
     if (m.kind === 'name' || m.kind === 'dot') {
       var c = esc(m.color);
       return { className: '', iconSize: [0, 0], html: m.kind === 'dot'
-        ? '<div class="dot" style="background:' + c + '"></div>'
+        ? '<div class="dot' + (m.draggable ? ' corner' : '') + '" style="background:' + c + '"></div>'
         : '<div class="pin" dir="auto" style="background:' + c + ';border-top-color:' + c + (m.faded ? ';opacity:.6' : '') + '">' + esc(m.text) + '<i></i></div>' };
     }
     var svg = '<svg viewBox="0 0 24 24"><path d="' + ICON[m.kind] + '"/></svg>';

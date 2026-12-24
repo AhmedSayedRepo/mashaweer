@@ -16,9 +16,6 @@ const SIGNED_BY = {
 
 // Built for the first time without a key to compare: pin it above once it exists.
 const isPinned = (app) => app in SIGNED_BY;
-// The admin app gets no notifications.
-const needsFirebase = (app) => app !== 'admin-mobile';
-
 const [app, environment] = process.argv.slice(2);
 const { expo } = JSON.parse(readFileSync(new URL(`../apps/${app}/app.json`, import.meta.url), 'utf8'));
 
@@ -50,13 +47,12 @@ console.log(`${expo.android.package} (${environment})`);
 const files = environmentVariables.filter((v) => v.name === 'GOOGLE_SERVICES_JSON');
 for (const v of files) console.log(`GOOGLE_SERVICES_JSON: ${v.type}, ${v.visibility}, environments: ${v.environments?.join(', ') || 'none'}`);
 const file = files.find((v) => v.environments?.some((e) => e.toLowerCase() === environment));
-if (!needsFirebase(app)) console.log('Firebase: not used by this app');
-else if (!file) problems.push(`GOOGLE_SERVICES_JSON is not set for the ${environment} environment`);
+if (!file) problems.push(`GOOGLE_SERVICES_JSON is not set for the ${environment} environment`);
 else if (!/file/i.test(file.type)) problems.push('GOOGLE_SERVICES_JSON is text, and must be a file');
 
 const fcm = androidAppCredentials.map((c) => c.googleServiceAccountKeyForFcmV1).find(Boolean);
 console.log(`FCM V1 key: ${fcm ? `Firebase project ${fcm.projectIdentifier}` : 'none'}`);
-if (!fcm && needsFirebase(app)) problems.push('No FCM V1 service account key in Credentials');
+if (!fcm) problems.push('No FCM V1 service account key in Credentials');
 
 const keys = androidAppCredentials.flatMap((c) => c.androidAppBuildCredentialsList);
 for (const k of keys) {

@@ -1,11 +1,11 @@
 import { colors } from '@mashaweer/mobile';
-import { formatEgp, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus } from '@mashaweer/shared';
+import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Network, Order } from '../lib/data';
 import { courierName, formatTime, type Tone } from '../lib/format';
-import { isOpen } from '../lib/today';
-import { AppHeader, Badge, Chips, Empty, LoadError, Page, Row, Section } from '../ui/kit';
+import { hasLostCourier, isOpen } from '../lib/today';
+import { AppHeader, Badge, Chips, Empty, Input, LoadError, Page, Row, Section } from '../ui/kit';
 
 export const STATUS_TONE: Record<OrderStatus, Tone> = {
   requested: 'warn',
@@ -15,11 +15,14 @@ export const STATUS_TONE: Record<OrderStatus, Tone> = {
   cancelled: 'bad',
 };
 
-type Filter = 'open' | 'requested' | 'moving' | 'delivered' | 'cancelled' | 'all';
+type Filter = 'open' | 'requested' | 'stale' | 'moving' | 'lost' | 'delivered' | 'cancelled' | 'all';
 
-const MATCH: Record<Filter, (o: Order) => boolean> = {
+const MATCH: Record<Filter, (o: Order, now: number) => boolean> = {
   open: (o) => isOpen(o.status),
   requested: (o) => o.status === 'requested',
+  // Nobody took it for too long, and the courier's phone went silent: the dashboard's two warnings.
+  stale: (o, now) => isStaleOrder(o.status, o.requested_at, now),
+  lost: (o, now) => hasLostCourier(o, now),
   moving: (o) => o.status === 'accepted' || o.status === 'picked_up',
   delivered: (o) => o.status === 'delivered',
   cancelled: (o) => o.status === 'cancelled',
@@ -67,20 +70,27 @@ export function OrdersScreen({
   initial?: Filter;
 }) {
   const [filter, setFilter] = useState<Filter>(initial);
-  const count = (f: Filter) => net.orders.filter(MATCH[f]).length;
-  const list = net.orders.filter(MATCH[filter]);
+  const [search, setSearch] = useState('');
+  const count = (f: Filter) => net.orders.filter((o) => MATCH[f](o, now)).length;
+  const needle = search.trim();
+  const list = net.orders.filter(
+    (o) => MATCH[filter](o, now) && (!needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle))),
+  );
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
       <AppHeader title="الأوردرات" meta="آخر 200 أوردر، بتتحدّث لوحدها" />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
+        <Input label="دوّر في الأوردرات" value={search} onChange={setSearch} placeholder="بالمحل أو العنوان أو الطيار" />
         <Chips
           value={filter}
           onChange={setFilter}
           options={[
             { value: 'open', label: 'شغالة', count: count('open') },
             { value: 'requested', label: 'مستنية طيار', count: count('requested') },
+            { value: 'stale', label: 'محدش قبلها', count: count('stale') },
             { value: 'moving', label: 'مع طيار', count: count('moving') },
+            { value: 'lost', label: 'طيارها مختفي', count: count('lost') },
             { value: 'delivered', label: 'اتسلّمت', count: count('delivered') },
             { value: 'cancelled', label: 'اتلغت', count: count('cancelled') },
             { value: 'all', label: 'الكل', count: net.orders.length },

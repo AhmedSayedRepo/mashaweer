@@ -1,5 +1,5 @@
 import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
-import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, SITE_URL, whatsAppLink } from '@mashaweer/shared';
+import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
@@ -28,7 +28,6 @@ import {
   PhoneLink,
   Row,
   Section,
-  Sheet,
   Stats,
   ZoneTag,
 } from '../ui/kit';
@@ -47,7 +46,6 @@ export type TodayProps = {
     accounts: (kind: 'shops' | 'couriers') => void;
     tab: (name: 'orders' | 'accounts' | 'map') => void;
   };
-  onSignOut: () => void;
 };
 
 /** What needs the admin right now, most urgent first. */
@@ -59,7 +57,6 @@ export function TodayScreen({
   onRefresh,
   onChanged,
   open,
-  onSignOut,
 }: TodayProps) {
   const v = todayView(net, now);
   const held = groupCash(net.cash, (r) => r.courier_id);
@@ -70,7 +67,6 @@ export function TodayScreen({
   const [assignFor, setAssignFor] = useState<Order | null>(null);
   const [accepting, setAccepting] = useState<Network['signups'][number] | null>(null);
   const [refusing, setRefusing] = useState<Network['signups'][number] | null>(null);
-  const [menu, setMenu] = useState(false);
   const [actionError, setActionError] = useState('');
 
   async function run(key: string, fn: () => Promise<string | null>) {
@@ -84,11 +80,7 @@ export function TodayScreen({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader
-        title="النهارده"
-        meta={formatWeekday(net.today)}
-        action={{ icon: 'menu', label: 'القايمة', onPress: () => setMenu(true) }}
-      />
+      <AppHeader title="النهارده" meta={formatWeekday(net.today)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         <View style={kit.inline}>
@@ -435,19 +427,6 @@ export function TodayScreen({
         <VersionLine />
       </Page>
 
-      <Sheet open={menu} onClose={() => setMenu(false)} title="القايمة">
-        <Btn
-          grow
-          variant="quiet"
-          icon="globe-outline"
-          title="صفحة الموقع"
-          onPress={() => {
-            setMenu(false);
-            Linking.openURL(SITE_URL).catch(() => setActionError('مقدرناش نفتح الصفحة.'));
-          }}
-        />
-        <Btn grow variant="danger" icon="log-out-outline" title="خروج" onPress={onSignOut} />
-      </Sheet>
       {accepting ? (
         <AccountSheet role={accepting.role === 'courier' ? 'courier' : 'shop'} request={accepting} onClose={() => setAccepting(null)} onDone={onChanged} />
       ) : null}

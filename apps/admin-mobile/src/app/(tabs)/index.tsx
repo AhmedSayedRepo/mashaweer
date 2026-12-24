@@ -1,4 +1,3 @@
-import { signOut } from '@mashaweer/mobile';
 import { router } from 'expo-router';
 import { useNetwork } from '../../lib/network';
 import { useNow } from '../../lib/useNow';
@@ -17,7 +16,6 @@ export default function Today() {
       refreshing={refreshing}
       onRefresh={refresh}
       onChanged={reload}
-      onSignOut={signOut}
       open={{
         shop: (id) => router.push({ pathname: '/shop/[id]', params: { id } }),
         courier: (id) => router.push({ pathname: '/courier/[id]', params: { id } }),

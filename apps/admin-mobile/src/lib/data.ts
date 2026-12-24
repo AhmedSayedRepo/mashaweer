@@ -1,5 +1,20 @@
-import { getSupabase } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, isMissingFunction, normalizeEgyptPhone, type AdminReport, type Database, type Enums } from '@mashaweer/shared';
+import { formatDate, getSupabase } from '@mashaweer/mobile';
+import {
+  addDays,
+  cairoToday,
+  errorMessageAr,
+  isMissingFunction,
+  likePattern,
+  normalizeEgyptPhone,
+  sinceFor,
+  subscriptionPlanAr,
+  type AdminReport,
+  type Database,
+  type Enums,
+  type Json,
+  type LogApp,
+  type LogRange,
+} from '@mashaweer/shared';
 
 /**
  * The admin app reads the same data as the web dashboard (apps/admin/src/lib/data.ts), from the
@@ -12,7 +27,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -27,13 +42,14 @@ export async function loadNetwork() {
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase.from('orders').select(ORDER_COLUMNS).order('requested_at', { ascending: false }).limit(200),
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
-    supabase.from('shop_staff').select('user_id').not('user_id', 'is', null),
+    supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
     supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_courier_cash'),
+    supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -46,7 +62,8 @@ export async function loadNetwork() {
   }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
   // Accounts that signed in but never registered: usually someone who opened the wrong app first.
-  const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...(staff.data ?? []).map((s) => s.user_id)]);
+  const employees = new Map((staff.data ?? []).map((s) => [s.user_id, s.shop_id]));
+  const inShops = new Set([...(shops.data ?? []).map((s) => s.owner_id), ...employees.keys()]);
   const courierIds = new Set((couriers.data ?? []).map((c) => c.id));
   const unregistered = (profiles.data ?? []).filter((p) =>
     p.phone !== null && (p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id)),
@@ -70,6 +87,9 @@ export async function loadNetwork() {
     latestSub,
     relayPlan,
     paidToday,
+    /** Which shop each employee works in. */
+    employees,
+    openTickets: tickets.count ?? 0,
   };
 }
 
@@ -103,7 +123,7 @@ export async function loadReport(from: string, to: string): Promise<AdminReport>
 /** One shop with its subscriptions and latest orders. */
 export async function loadShop(id: string) {
   const supabase = getSupabase();
-  const [shop, subs, orders, customers] = await Promise.all([
+  const [shop, subs, orders, customers, staff] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, zones(name), profiles(phone)')
@@ -121,13 +141,16 @@ export async function loadShop(id: string) {
       .order('requested_at', { ascending: false })
       .limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
+    supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
   ]);
-  if (shop.error ?? subs.error ?? orders.error) throw shop.error ?? subs.error ?? orders.error;
+  const error = shop.error ?? subs.error ?? orders.error ?? staff.error;
+  if (error) throw error;
   return {
     shop: shop.data,
     subs: subs.data ?? [],
     orders: orders.data ?? [],
     customers: customers.data ?? 0,
+    staff: staff.data ?? [],
   };
 }
 export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
@@ -135,7 +158,7 @@ export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
 /** One courier with signed links to their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const supabase = getSupabase();
-  const [courier, passes, orders, averages, customerRatings, places, cash] = await Promise.all([
+  const [courier, passes, orders, averages, customerRatings, places, cash, shopRatings] = await Promise.all([
     supabase
       .from('couriers')
       .select(
@@ -164,8 +187,14 @@ export async function loadCourier(id: string) {
       .limit(10),
     supabase.rpc('admin_map_couriers').eq('courier_id', id),
     supabase.rpc('admin_courier_cash', { p_courier: id }),
+    supabase
+      .from('courier_ratings')
+      .select('order_id, stars, comment, created_at, shops(name)')
+      .eq('courier_id', id)
+      .order('created_at', { ascending: false })
+      .limit(20),
   ]);
-  const error = courier.error ?? passes.error ?? orders.error ?? places.error ?? (isMissingFunction(cash.error) ? null : cash.error);
+  const error = courier.error ?? passes.error ?? orders.error ?? shopRatings.error ?? places.error ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
   const c = courier.data;
   const sign = async (path: string | null | undefined) => {
@@ -184,6 +213,7 @@ export async function loadCourier(id: string) {
     // The rest of the page works without the ratings, so their failure is said in their own place.
     rating: averages.error ? null : (averages.data.find((r) => r.courier_id === id) ?? { average: null, ratings: 0 }),
     customerRatings: customerRatings.data ?? [],
+    shopRatings: shopRatings.data ?? [],
     cash: cash.data ?? [],
     /** As on the live map: approved couriers only. */
     place: places.data?.[0] ?? null,
@@ -367,4 +397,260 @@ export async function eraseAccount(userId: string): Result {
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
   return error ? errorMessageAr(error) : null;
+}
+
+export async function deleteStaff(id: string): Result {
+  const { error } = await getSupabase().rpc('remove_shop_staff', { p_staff: id });
+  return fail(error);
+}
+
+/* ------------------------------------------------------- support messages */
+
+/** The latest messages from shops and couriers, newest first. */
+export async function loadTickets() {
+  const { data, error } = await getSupabase()
+    .from('support_tickets')
+    .select(
+      'id, user_id, kind, body, status, reply, created_at, profiles(full_name, phone), orders(dropoff_address, shops(name), couriers(profiles(full_name)))',
+    )
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  return data;
+}
+export type Ticket = Awaited<ReturnType<typeof loadTickets>>[number];
+
+export async function answerTicket(id: string, reply: string, close: boolean): Result {
+  const { error } = await getSupabase().rpc('admin_answer_ticket', { p_ticket: id, p_reply: reply, p_close: close });
+  return fail(error);
+}
+
+/* -------------------------------------------------------------------- log */
+
+const LOG_COLUMNS =
+  'id, occurred_at, app, level, event, message, screen, data, user_id, session_id, app_version, device, fingerprint, profiles(full_name, phone, role, shops(name))';
+
+/** The same failure grouped into one row, worst and newest first. */
+export async function loadProblems(range: LogRange) {
+  const { data, error } = await getSupabase().rpc('admin_log_problems', { p_since: sinceFor(range) });
+  if (error) throw error;
+  return data;
+}
+export type Problem = Awaited<ReturnType<typeof loadProblems>>[number];
+
+/** Single events, newest first. `q` can be a phone, a problem code, a shop's or person's name, or words from the message. */
+export async function loadEvents(f: { range: LogRange; app?: LogApp; q?: string; fingerprint?: string; limit?: number }) {
+  const supabase = getSupabase();
+  let query = supabase.from('app_logs').select(LOG_COLUMNS).gte('occurred_at', sinceFor(f.range)).order('occurred_at', { ascending: false }).limit(f.limit ?? 200);
+  if (f.app) query = query.eq('app', f.app);
+  if (f.fingerprint) query = query.eq('fingerprint', f.fingerprint);
+
+  const q = f.q?.trim();
+  if (q) {
+    const phone = normalizeEgyptPhone(q);
+    if (/^[0-9a-f]{6}$/i.test(q)) {
+      query = query.like('session_id', `${q.toLowerCase()}%`);
+    } else {
+      const [people, shops] = phone
+        ? [await supabase.from('profiles').select('id').in('phone', [phone, phone.replace('+', '')]), null]
+        : await Promise.all([
+            supabase.from('profiles').select('id').ilike('full_name', likePattern(q)).limit(50),
+            supabase.from('shops').select('owner_id').ilike('name', likePattern(q)).limit(50),
+          ]);
+      const ids = [...(people.data ?? []).map((p) => p.id), ...(shops?.data ?? []).map((s) => s.owner_id)];
+      if (ids.length || phone) query = query.in('user_id', ids);
+      else query = query.ilike('message', likePattern(q));
+    }
+  }
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+export type LogRow = Awaited<ReturnType<typeof loadEvents>>[number];
+
+/** Everything that happened in one run of an app, in order. */
+export async function loadSession(id: string) {
+  const { data, error } = await getSupabase()
+    .from('app_logs')
+    .select(LOG_COLUMNS)
+    .eq('session_id', id)
+    .order('occurred_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(500);
+  if (error) throw error;
+  return data.reverse();
+}
+
+/* --------------------------------------------------------------- security */
+
+export async function loadSecurity() {
+  const supabase = getSupabase();
+  const [factors, actions] = await Promise.all([supabase.auth.mfa.listFactors(), supabase.rpc('admin_action_log', { p_limit: 200 })]);
+  if (factors.error ?? actions.error) throw factors.error ?? actions.error;
+  return { factors: factors.data.totp.filter((f) => f.status === 'verified'), actions: actions.data ?? [] };
+}
+export type Security = Awaited<ReturnType<typeof loadSecurity>>;
+
+/** Starts linking an authenticator app. Nothing changes for the account until confirmFactor. */
+export async function startFactor() {
+  const { mfa } = getSupabase().auth;
+  const { data: list } = await mfa.listFactors();
+  // Left over from set-ups that were never finished.
+  for (const f of list?.all ?? []) if (f.status === 'unverified') await mfa.unenroll({ factorId: f.id });
+  const { data, error } = await mfa.enroll({ factorType: 'totp', issuer: 'Mashaweer', friendlyName: `mashaweer-${Date.now()}` });
+  if (error) return null;
+  return { id: data.id, uri: data.totp.uri, qr: data.totp.qr_code, secret: data.totp.secret };
+}
+export type NewFactor = NonNullable<Awaited<ReturnType<typeof startFactor>>>;
+
+export async function confirmFactor(factorId: string, code: string): Result {
+  if (!/^\d{6}$/.test(code)) return 'اكتب الـ 6 أرقام.';
+  const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code });
+  return error ? 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.' : null;
+}
+
+export async function removeFactor(factorId: string): Result {
+  const { error } = await getSupabase().auth.mfa.unenroll({ factorId });
+  return error ? 'ما اتشالش. جرّب تاني.' : null;
+}
+
+/** A new password for the signed-in admin. Signs out everywhere else. */
+export async function changePassword(password: string, again: string): Result {
+  if (password.length < 8) return 'كلمة السر لازم تكون 8 حروف أو أكتر.';
+  if (password !== again) return 'الكلمتين مش زي بعض.';
+  const { auth } = getSupabase();
+  const { error } = await auth.updateUser({ password });
+  if (error?.code === 'same_password') return 'دي نفس كلمة السر القديمة.';
+  if (error?.code === 'weak_password') return 'كلمة السر دي سهلة. اختار واحدة أصعب.';
+  if (error) return 'كلمة السر ما اتغيرتش. اخرج وادخل تاني وجرّب.';
+  await auth.signOut({ scope: 'others' });
+  return null;
+}
+
+/* --------------------------------------------------------------- settings */
+
+/** The numbers on the settings screen, the zones with their borders, and the newest APKs. */
+export async function loadSettings() {
+  const supabase = getSupabase();
+  const [rows, zones, apps] = await Promise.all([
+    supabase.from('app_settings').select('key, value'),
+    supabase.rpc('admin_zones'),
+    supabase.rpc('latest_apps'),
+  ]);
+  if (rows.error ?? zones.error) throw rows.error ?? zones.error;
+  const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
+  return {
+    settings: {
+      radius: number('dispatch_radius_m'),
+      wide: number('dispatch_wide_radius_m'),
+      wait: number('dispatch_widen_after_s'),
+      code: number('delivery_code_required') === 1,
+    },
+    automations: {
+      auto: number('auto_dispatch') === 1,
+      offer: number('offer_seconds'),
+      accept: number('late_accept_min'),
+      pickup: number('late_pickup_min'),
+      delivery: number('late_delivery_min'),
+      summary: number('day_summary') === 1,
+    },
+    zones: zones.data ?? [],
+    apps: apps.data ?? [],
+  };
+}
+export type SettingsData = Awaited<ReturnType<typeof loadSettings>>;
+export type Zone = SettingsData['zones'][number];
+
+/** Distances are typed in km and the wait in minutes; the database keeps metres and seconds. */
+export async function saveSettings(p: { radiusKm: number; wideKm: number; waitMin: number; code: boolean }): Result {
+  const { error } = await getSupabase().rpc('admin_save_settings', {
+    p_radius_m: Math.round(p.radiusKm * 1000),
+    p_wide_radius_m: Math.round(p.wideKm * 1000),
+    p_widen_after_s: Math.round(p.waitMin * 60),
+    p_delivery_code: p.code,
+  });
+  return fail(error);
+}
+
+export async function saveAutomations(p: SettingsData['automations']): Result {
+  const { error } = await getSupabase().rpc('admin_save_automations', {
+    p_auto_dispatch: p.auto,
+    p_offer_seconds: Math.round(p.offer),
+    p_late_accept_min: Math.round(p.accept),
+    p_late_pickup_min: Math.round(p.pickup),
+    p_late_delivery_min: Math.round(p.delivery),
+    p_day_summary: p.summary,
+  });
+  return fail(error);
+}
+
+export async function saveZone(p: { id: string | null; name: string; active: boolean; boundary: Json }): Result {
+  const { error } = await getSupabase().rpc('admin_save_zone', {
+    // Null adds a zone, and a null border means none; the generated types don't know a function's argument may be null.
+    p_zone: p.id as string,
+    p_name: p.name,
+    p_active: p.active,
+    p_boundary: p.boundary,
+  });
+  return fail(error);
+}
+
+export async function deleteZone(id: string): Result {
+  const { error } = await getSupabase().rpc('admin_delete_zone', { p_zone: id });
+  return fail(error);
+}
+
+/* --------------------------------------------------------------- payments */
+
+export type Payment = {
+  id: string;
+  kind: 'subscription' | 'day_pass';
+  day: string;
+  who: string;
+  whoId: string;
+  amount: number;
+  method: string;
+  note: string;
+};
+
+/** Every payment Mashaweer recorded in the range: subscriptions by the day they were recorded, day passes by the day they cover. */
+export async function loadPayments(from: string, to: string): Promise<Payment[]> {
+  const supabase = getSupabase();
+  const [subs, passes] = await Promise.all([
+    supabase
+      .from('subscriptions')
+      .select('id, shop_id, amount_egp, starts_on, ends_on, method, with_relay, created_at, shops(name)')
+      .gte('created_at', `${from}T00:00:00+02:00`)
+      .lt('created_at', `${addDays(to, 1)}T00:00:00+02:00`)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('courier_day_passes')
+      .select('id, courier_id, pass_date, amount_egp, method, couriers(plate_number, profiles(full_name))')
+      .gte('pass_date', from)
+      .lte('pass_date', to)
+      .order('pass_date', { ascending: false }),
+  ]);
+  if (subs.error ?? passes.error) throw subs.error ?? passes.error;
+  return [
+    ...(subs.data ?? []).map((s) => ({
+      id: s.id,
+      kind: 'subscription' as const,
+      day: cairoToday(new Date(s.created_at)),
+      who: s.shops?.name ?? 'محل',
+      whoId: s.shop_id,
+      amount: Number(s.amount_egp),
+      method: s.method,
+      note: `${subscriptionPlanAr(s.with_relay)}، من ${formatDate(s.starts_on)} لحد ${formatDate(s.ends_on)}`,
+    })),
+    ...(passes.data ?? []).map((p) => ({
+      id: p.id,
+      kind: 'day_pass' as const,
+      day: p.pass_date,
+      who: p.couriers?.profiles?.full_name || 'طيار من غير اسم',
+      whoId: p.courier_id,
+      amount: Number(p.amount_egp),
+      method: p.method,
+      note: p.couriers?.plate_number ? `لوحة ${p.couriers.plate_number}` : '',
+    })),
+  ].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.kind.localeCompare(b.kind)));
 }
