@@ -13,7 +13,7 @@ const KINDS: PlaceKind[] = ['street', 'area', 'place'];
 
 /** Words that say nothing about where: "عمارة 12، الدور 3" is not a search. */
 const NOISE = new Set(['شارع', 'عماره', 'عمارات', 'مبني', 'برج', 'فيلا', 'الدور', 'دور', 'شقه', 'رقم', 'جنب', 'بجوار', 'امام', 'قدام', 'خلف', 'ورا', 'عند', 'في', 'من', 'street', 'st']);
-const INSIDE = new Set(['الدور', 'دور', 'شقه']);
+const INSIDE = new Set(['الدور', 'دور', 'الطابق', 'طابق', 'شقه', 'الشقه']);
 
 /** The words of an address, the same however they are typed: ٩ and 9, أ and ا, ة and ه, ش and شارع, 172ج and 172 ج. */
 export function addressWords(text: string): string[] {
@@ -83,12 +83,22 @@ export function suggestPlaces(index: PlaceIndex, text: string, near: { lat: numb
 /** Where an address is, as far as its words tell. `rough`: somewhere on that street, or beside that door, for a person to correct. */
 export type Located = { lat: number; lng: number; name: string; rough: boolean };
 
+/** The words without the floor and the flat: "الدور 3 ب شقه 5" says nothing about where the building is. */
+function outside(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    if (!INSIDE.has(words[i]!)) out.push(words[i]!);
+    else if (/^\d+$/.test(words[i + 1] ?? '')) i += /^\p{L}$/u.test(words[i + 2] ?? '') ? 2 : 1;
+  }
+  return out;
+}
+
 /** "172 ج" or "ج 172". The "3 ش" of a street is not one: addressWords made it a word. */
-function blockDoor(words: string[]): BlockDoor | null {
+function blockDoor(all: string[]): BlockDoor | null {
+  const words = outside(all);
   for (let i = 0; i + 1 < words.length; i++) {
     const [number, block] = /^\d/.test(words[i]!) ? [words[i]!, words[i + 1]!] : [words[i + 1]!, words[i]!];
-    // "الدور 3 ب" is inside a building.
-    if (/^\d{1,4}$/.test(number) && /^\p{L}$/u.test(block) && !INSIDE.has(words[i - 1] ?? '')) return { number: Number(number), block };
+    if (/^\d{1,4}$/.test(number) && /^\p{L}$/u.test(block)) return { number: Number(number), block };
   }
   return null;
 }
@@ -96,7 +106,8 @@ function blockDoor(words: string[]): BlockDoor | null {
 const DISTRICT = new Set(['حي', 'الحي', 'منطقه', 'المنطقه']);
 
 /** "172، الحي ج": the block is written as the district, and the building has only its number. */
-function districtDoor(words: string[]): BlockDoor | null {
+function districtDoor(all: string[]): BlockDoor | null {
+  const words = outside(all);
   const at = words.findIndex((w, i) => DISTRICT.has(w) && /^\p{L}$/u.test(words[i + 1] ?? ''));
   const number = words[words[0] === 'عماره' ? 1 : 0] ?? '';
   return at > 0 && /^\d{1,4}$/.test(number) ? { number: Number(number), block: words[at + 1]! } : null;
@@ -120,7 +131,8 @@ function commonSpot(found: Place[]): Place | null {
 
 /**
  * The point of a whole address: a door the shop delivered to, a door near one that a place in the
- * list has, or its street. Whole names only, since nobody chose it from a list. Null when it names nothing we know.
+ * list has, its street, or else beside the closest numbers of its block. Whole names only, since nobody
+ * chose it from a list. Null when it names nothing we know.
  */
 export function locateAddress(index: PlaceIndex, address: string, near: { lat: number; lng: number }): Located | null {
   const words = addressWords(address);
@@ -155,7 +167,26 @@ export function locateAddress(index: PlaceIndex, address: string, near: { lat: n
       return numbered ? at(numbered, `${number} ${nearest.name}`) : at(nearest, nearest.name);
     }
   }
-  return null;
+  return door ? roughlyBeside(index, door, near) : null;
+}
+
+/** Further off than this in numbers, a building says nothing: the number may well be misread. */
+const FAR = 50;
+
+/**
+ * No building that near in numbers and no street we know: beside one of the closest numbers of the
+ * same block. Numbers only roughly follow the ground, so of those the one in the middle of the others.
+ */
+function roughlyBeside(index: PlaceIndex, door: BlockDoor, near: { lat: number; lng: number }): Located | null {
+  const off = (p: Indexed) => Math.abs(p.door!.number - door.number);
+  const closest = index
+    .filter((p) => p.door?.block === door.block && off(p) <= FAR && distanceMeters(near, p) < 5000)
+    .sort((a, b) => off(a) - off(b))
+    .slice(0, 5);
+  if (!closest.length) return null;
+  const apart = (p: Indexed) => closest.reduce((sum, q) => sum + distanceMeters(p, q), 0);
+  const middle = closest.reduce((a, b) => (apart(b) < apart(a) ? b : a));
+  return { lat: middle.lat, lng: middle.lng, name: `${middle.door!.number} ${door.block}`, rough: true };
 }
 
 /** "77 ش الملك فيصل" is number 77 of "ملك فيصل". */
