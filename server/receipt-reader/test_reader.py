@@ -28,7 +28,7 @@ def seen(*lines):
     if not lines:
         return mock.Mock(boxes=None, txts=None)
     boxes, texts = zip(*lines)
-    return mock.Mock(boxes=np.array(boxes, float), txts=texts)
+    return mock.Mock(boxes=np.array(boxes, float), txts=texts, scores=(0.9,) * len(texts))
 
 
 RECEIPT = [
@@ -187,6 +187,48 @@ class FirstWords(unittest.TestCase):
         self.assertEqual([finder.sum_in(t) for t in ('7.315.40', '12.,408.00', 'الصافي 7,340.40', 'شقه 32')], [7315.4, 12408.0, 7340.4, None])
 
 
+class ByPlace(unittest.TestCase):
+    """The customer's lines read again from their places, on the photo itself."""
+
+    LINES = [line(100, 'كود 5'), line(140, 'الامسم منى'), line(180, 'ليفون 01012345678'), line(220, 'العنوان', 300, 400), line(220, '317', 200, 290),
+             line(260, 'الحى', 300, 400), line(260, 'x', 200, 220), line(300, 'الدور 2 شقه 3'), line(340, 'Qty Price Item Name Total'), line(380, 'بنادول')]
+
+    def read(self, answers=None, lines=LINES, unsure=()):
+        """`answers`: what the second look says of some texts, and how sure; the others read the same."""
+        looked = seen(*lines)
+        looked.scores = tuple(0.3 if t in unsure else 0.9 for t in looked.txts)
+        cut = []
+
+        def again(photo, boxes):
+            cut.append(boxes)
+            tops = [int(box[0][1] / 2) for box in boxes]
+            firsts = [next(i for i, (box, _) in enumerate(lines) if box[0][1] == top and box[0][0] == int(left / 2))
+                      for top, left in zip(tops, (box[0][0] for box in boxes))]
+            return [(answers or {}).get(lines[i][1], (lines[i][1], looked.scores[i])) for i in firsts]
+
+        with mock.patch.object(finder, 'again', again):
+            found = finder.by_place(Image.new('RGB', (1000, 2000)), (Image.new('RGB', (500, 1000)), looked))
+        self.cut = cut
+        return found
+
+    def test_a_district_of_one_letter_is_not_thrown_out(self):
+        self.assertEqual(self.read({'x': ('و', 0.2)}, unsure=('x',)),
+                         ['الاسم منى', 'تليفون 01012345678', 'العنوان 317', 'الحى و', 'الدور 2 شقه 3'])
+        # Cut from the photo, which is twice the size of the picture that was looked at, and not the items.
+        self.assertEqual(self.cut[0][0][0].tolist(), [200, 280])
+        self.assertEqual(len(self.cut[0]), 7)
+
+    def test_the_first_reading_stays_when_the_second_is_less_sure(self):
+        self.assertIn('الدور 2 شقه 3', self.read({'الدور 2 شقه 3': ('الدو 7', 0.6), 'x': ('و', 0.6)}))
+        # Unsure both times, and more than a letter: left out.
+        self.assertIn('الحى', self.read({'x': ('اا', 0.2)}, unsure=('x',)))
+
+    def test_nothing_when_the_customer_is_not_found(self):
+        self.assertIsNone(self.read(lines=[line(100, 'مطعم'), line(140, 'الإجمالي')]))
+        # The label with nothing beside it: the model reads it.
+        self.assertIsNone(self.read(lines=[line(100, 'الاسم منى'), line(140, 'العنوان'), line(180, 'الدور 2')]))
+
+
 @mock.patch.object(finder, 'find', return_value=None)
 class Prepare(unittest.TestCase):
     def test_size(self, _):
@@ -234,7 +276,8 @@ class Once(unittest.TestCase):
             return {'choices': [{'message': {'content': answer}}]}
 
         with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'find', return_value=None), \
-             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=('تليفون 01012345678', ['الصافي 90.00'])):
+             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'by_place', return_value=None), \
+             mock.patch.object(finder, 'first_words', return_value=('تليفون 01012345678', ['الصافي 90.00'])):
             self.assertTrue(reader.once())
         return sent
 
@@ -246,13 +289,26 @@ class Once(unittest.TestCase):
             return {'choices': [{'message': {'content': 'العنوان: شارع 9'}}]}
 
         words = ('', ['الصافي 90.00'])
-        with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=words):
+        with mock.patch.object(reader, 'post', post), mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=words), \
+             mock.patch.object(finder, 'by_place', return_value=None):
             with mock.patch.object(finder, 'find', return_value=([(0, 0, 400, 80)], 40)) as find:
                 self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9\nالصافي 90.00')
                 self.assertTrue(find.call_args.args[2])
             # No customer found: the whole photo is read, with its own totals.
             with mock.patch.object(finder, 'find', return_value=None):
                 self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9')
+
+    def test_no_model_when_the_lines_are_read_from_their_places(self):
+        words = ('', ['الصافي 90.00'])
+        with mock.patch.object(reader, 'post', side_effect=AssertionError), mock.patch.object(finder, 'look'), \
+             mock.patch.object(finder, 'first_words', return_value=words), mock.patch.object(finder, 'by_place', return_value=['العنوان 9']):
+            self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان 9\nالصافي 90.00')
+
+    def test_the_model_reads_when_the_money_is_not_certain(self):
+        with mock.patch.object(reader, 'post', return_value={'choices': [{'message': {'content': 'العنوان: شارع 9'}}]}), \
+             mock.patch.object(finder, 'look'), mock.patch.object(finder, 'first_words', return_value=('', [])), \
+             mock.patch.object(finder, 'find', return_value=None), mock.patch.object(finder, 'by_place', side_effect=AssertionError):
+            self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9')
 
     def test_the_model_is_not_waited_for_long(self):
         asked = []
