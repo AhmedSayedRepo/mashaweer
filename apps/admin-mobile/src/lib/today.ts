@@ -14,6 +14,8 @@ export function todayView(net: Network, now: number) {
   const { shops, couriers, today, latestSub, paidToday, unregistered } = net;
   const stale = net.orders.filter((o) => isStaleOrder(o.status, o.requested_at, now));
   const lost = net.orders.filter((o) => hasLostCourier(o, now));
+  // No courier can take it, and it is too new to be in `stale`.
+  const unserved = net.orders.filter((o) => o.unserved && !isStaleOrder(o.status, o.requested_at, now));
   // On shift and the position stopped arriving. Those with an order are already in `lost`.
   const silent = couriers.filter(
     (c) => isSilentCourier(c, c.courier_locations?.updated_at, now) && !lost.some((o) => o.courier_id === c.id),
@@ -33,6 +35,7 @@ export function todayView(net: Network, now: number) {
 
   return {
     stale,
+    unserved,
     lost,
     silent,
     openOrders,
@@ -47,6 +50,7 @@ export function todayView(net: Network, now: number) {
     deliveredToday,
     attention:
       stale.length +
+      unserved.length +
       lost.length +
       silent.length +
       pendingShops.length +

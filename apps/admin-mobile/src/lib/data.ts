@@ -27,7 +27,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -48,6 +48,7 @@ export async function loadNetwork() {
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_courier_cash'),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
+    supabase.rpc('unserved_orders'),
   ]);
   const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
@@ -69,6 +70,9 @@ export async function loadNetwork() {
     p.phone !== null && (p.role === 'shop' ? !inShops.has(p.id) : !courierIds.has(p.id)),
   );
 
+  // Waiting orders that no courier on shift can take. Without an answer they only read as waiting.
+  const nobody = new Set(unserved.data?.map((u) => u.order_id));
+
   return {
     today,
     // An erased account keeps its row for the old orders and payments, and has no number any more.
@@ -80,7 +84,7 @@ export async function loadNetwork() {
     signups: signups.data ?? [],
     /** Waiting for the admin to send them their sign-in code. */
     logins: logins.data ?? [],
-    orders: orders.data ?? [],
+    orders: (orders.data ?? []).map((o): typeof o & { unserved?: boolean } => ({ ...o, unserved: nobody.has(o.id) })),
     /** The shops' money that couriers still hold. */
     cash: cash.data ?? [],
     unregistered,
