@@ -136,7 +136,7 @@ export default function Request() {
   // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
   const fromReceipt = useRef(false);
   const feeFromReceipt = useRef(false);
-  // The sum that a reading wrote, to take back if the full reading disagrees or finds it was on credit.
+  // The sum that a reading wrote: the full reading may correct it, or find that it was on credit.
   const sumFromReceipt = useRef('');
   function forgetReceipt() {
     if (!fromReceipt.current) return;
@@ -164,14 +164,15 @@ export default function Request() {
     const number = form.customerPhone.trim() ? '' : read.phone;
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
-    const back = !read.amount && !!sumFromReceipt.current && form.orderValue === sumFromReceipt.current;
-    if (back) {
+    // Still as a reading left it: the shop hasn't written over it.
+    const ours = !!sumFromReceipt.current && form.orderValue === sumFromReceipt.current;
+    if (ours && !read.amount) {
       sumFromReceipt.current = '';
       setForm((f) => ({ ...f, orderValue: '' }));
     }
     // The two go together: with the delivery service taken out of the sum, it is the fee.
     // On credit there is no amount to write, only the fee.
-    if ((read.amount || read.delivery) && (back || !form.orderValue.trim())) {
+    if ((read.amount || read.delivery) && (ours || !form.orderValue.trim())) {
       if (read.delivery) feeFromReceipt.current = true;
       if (read.amount) sumFromReceipt.current = String(read.amount);
       setForm((f) => ({ ...f, ...(read.amount ? { orderValue: String(read.amount) } : {}), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
