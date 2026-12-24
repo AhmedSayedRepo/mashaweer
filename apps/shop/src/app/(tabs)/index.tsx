@@ -51,7 +51,7 @@ export default function Home() {
       {error ? <StatusNote tone="danger" title={error} /> : null}
       <PushHelp why={PUSH_WHY} canHide />
       {current === null ? <Body muted>بنحمّل…</Body> : null}
-      {current?.length === 0 ? <Body muted>مفيش أوردرات في الطريق دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
+      {current?.length === 0 ? <Body muted>مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
       {current?.map((o) => (
         <ShopOrderCard
           key={o.id}

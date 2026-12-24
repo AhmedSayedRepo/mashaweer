@@ -24,6 +24,19 @@ export function useDaySummary(enabled: boolean, board: BoardOrder[] | null): Day
   return day;
 }
 
+async function loadDayPass(): Promise<boolean> {
+  const { data, error } = await getSupabase().rpc('my_day_pass');
+  if (error) throw error;
+  return data;
+}
+
+/** Whether today's fees are recorded; null until known. A shift left open overnight starts the day without them. */
+export function useDayPass(): boolean | null {
+  const { latest, refresh } = useLoad(loadDayPass);
+  useAutoRefresh(refresh, 30_000);
+  return latest ?? null;
+}
+
 export type MyRating = { average: number | null; ratings: number };
 
 async function loadRating(): Promise<MyRating> {
