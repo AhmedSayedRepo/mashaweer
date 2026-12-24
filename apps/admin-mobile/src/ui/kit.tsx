@@ -11,13 +11,17 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
+  type KeyboardTypeOptions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Tone } from '../lib/format';
+import { MenuButton } from './SideMenu';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -49,7 +53,10 @@ export function AppHeader({
             {/* RTL: "back" points to the right. */}
             <Ionicons name="arrow-forward" size={22} color={colors.onSign} />
           </Pressable>
-        ) : null}
+        ) : (
+          // A section of the dashboard, not a page inside one: it has the side menu.
+          <MenuButton />
+        )}
         <View style={{ flex: 1 }}>
           <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={1}>
             {title}
@@ -530,6 +537,65 @@ export function Muted({ children }: { children: ReactNode }) {
   return <Text style={s.muted}>{children}</Text>;
 }
 
+/** A labelled text box. */
+export function Input({
+  label,
+  hint,
+  value,
+  onChange,
+  keyboardType,
+  max = 80,
+  multiline,
+  secure,
+  placeholder,
+  onSubmit,
+}: {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (v: string) => void;
+  keyboardType?: KeyboardTypeOptions;
+  max?: number;
+  multiline?: boolean;
+  secure?: boolean;
+  placeholder?: string;
+  onSubmit?: () => void;
+}) {
+  return (
+    <View style={{ gap: space[1] }}>
+      <Label>{label}</Label>
+      <TextInput
+        accessibilityLabel={label}
+        style={[s.input, multiline && s.inputTall]}
+        value={value}
+        onChangeText={onChange}
+        keyboardType={keyboardType}
+        maxLength={max}
+        multiline={multiline}
+        secureTextEntry={secure}
+        autoCapitalize={secure ? 'none' : undefined}
+        placeholder={placeholder}
+        placeholderTextColor={colors.muted}
+        onSubmitEditing={onSubmit}
+      />
+      {hint ? <Muted>{hint}</Muted> : null}
+    </View>
+  );
+}
+
+/** A setting that is on or off, with what it does under its name. */
+export function SwitchRow({ title, hint, value, onChange }: { title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <View style={s.switchRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.label}>{title}</Text>
+        {hint ? <Muted>{hint}</Muted> : null}
+      </View>
+      <Switch accessibilityLabel={title} value={value} onValueChange={onChange} trackColor={{ true: colors.sign, false: colors.lineStrong }} thumbColor="#fff" />
+    </View>
+  );
+}
+
 export const kit = StyleSheet.create({
   inline: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], alignItems: 'center' },
 });
@@ -792,4 +858,7 @@ const s = StyleSheet.create({
 
   label: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   muted: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.muted },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: 'right' },
+  inputTall: { minHeight: 88, paddingVertical: space[2], textAlignVertical: 'top' },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 });

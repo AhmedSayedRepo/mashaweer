@@ -2,7 +2,7 @@ import { colors, formatDate, InfoRow } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { deletePayment, setShopStatus, type ShopDetail } from '../lib/data';
+import { deletePayment, deleteStaff, setShopStatus, type ShopDetail } from '../lib/data';
 import { subscriptionView } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { SubscriptionSheet } from '../ui/forms';
@@ -46,6 +46,7 @@ export function ShopDetailScreen({
   const [editing, setEditing] = useState(false);
   const [erasing, setErasing] = useState(false);
   const [payment, setPayment] = useState<{ id: string; what: string } | null>(null);
+  const [staff, setStaff] = useState<{ id: string; name: string } | null>(null);
   const shop = data?.shop;
 
   if (!data) {
@@ -132,6 +133,20 @@ export function ShopDetailScreen({
           ))}
         </Section>
 
+        {data.staff.length ? (
+          <Section title="الموظفين" count={data.staff.length}>
+            {data.staff.map((e) => (
+              <Row
+                key={e.id}
+                title={e.name}
+                lines={[e.user_id ? 'بيستخدم التطبيق' : 'لسه مدخلش']}
+                meta={<PhoneLink value={e.phone} />}
+                actions={<Btn small variant="danger" icon="person-remove-outline" title="شيله" onPress={() => setStaff(e)} />}
+              />
+            ))}
+          </Section>
+        ) : null}
+
         <Section title="آخر الأوردرات" count={data.orders.length}>
           {data.orders.length === 0 ? <Empty icon="file-tray-outline" title="لسه مفيش أوردرات" /> : null}
           {data.orders.map((o) => (
@@ -156,6 +171,16 @@ export function ShopDetailScreen({
             onChanged();
             onBack();
           }}
+        />
+      ) : null}
+      {staff ? (
+        <DeleteSheet
+          title={`تشيل ${staff.name} من المحل؟`}
+          lines="مش هيقدر يطلب طيارين باسم المحل تاني."
+          yes="أيوه، شيله"
+          run={() => deleteStaff(staff.id)}
+          onClose={() => setStaff(null)}
+          onDone={onChanged}
         />
       ) : null}
       {payment ? (

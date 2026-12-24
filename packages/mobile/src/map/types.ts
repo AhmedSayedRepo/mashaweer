@@ -7,7 +7,8 @@ export type MapMark = Point & { id: string } & (
     | { kind: 'rider' }
     /** A name on a coloured plate, as on the dashboard. */
     | { kind: 'name'; text: string; color: string; faded?: boolean; above?: boolean }
-    | { kind: 'dot'; color: string }
+    /** A small round point. A draggable one is the corner of a zone. */
+    | { kind: 'dot'; color: string; draggable?: boolean }
   );
 
 export type MapLine = { points: Point[]; color: string; dashed?: boolean; weight?: number };

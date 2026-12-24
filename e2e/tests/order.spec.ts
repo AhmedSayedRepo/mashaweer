@@ -787,8 +787,13 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByTestId('email-input').fill('admin@example.test');
   await app.getByTestId('password-input').fill(password);
   await app.getByTestId('sign-in').click();
+  // The side menu has every section of the dashboard.
   await app.getByRole('button', { name: 'القايمة' }).click();
-  await expect(app.getByRole('button', { name: 'صفحة الموقع' })).toBeVisible();
+  const menu = app.getByTestId('side-menu');
+  for (const name of ['النهارده', 'الخريطة', 'الأوردرات', 'الشكاوى والدعم', 'السجل', 'الأمان', 'الإعدادات', 'المحلات', 'الطيارين', 'صفحة الموقع', 'المدفوعات', 'التقارير', 'خروج']) {
+    await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
+  }
+  await app.waitForTimeout(400);
   await shot(app, 'app-menu');
 
   await app.goto(`${ADMIN_APP}/map`);
@@ -836,6 +841,165 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.getByTestId('save-subscription').click();
   await expect(app.getByText('كمّل المبلغ والتواريخ.')).toBeVisible();
   await app.close();
+});
+
+test('every section of the dashboard opens from the phone app’s side menu', async ({ browser }) => {
+  const context = await browser.newContext({ ...phone, locale: 'ar-EG', timezoneId: 'Africa/Cairo', hasTouch: true });
+  await drawStreets(context);
+  const app = await context.newPage();
+  app.on('pageerror', (e) => errors.push(e.message));
+  await app.goto(ADMIN_APP);
+  await app.getByTestId('email-input').fill('admin@example.test');
+  await app.getByTestId('password-input').fill(password);
+  await app.getByTestId('sign-in').click();
+  await expect(app.getByRole('heading', { name: 'النهارده' })).toBeVisible();
+  // What is new in this version, so the screen has its whole height.
+  await app.getByRole('button', { name: 'تمام', exact: true }).click();
+  const open = async (name: string, heading: string = name) => {
+    // The tabs stay drawn under one another in the browser, each with its button in the same place:
+    // a press there reaches the one on top.
+    const button = (await app.getByRole('button', { name: 'القايمة' }).first().boundingBox())!;
+    await app.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
+    await app.getByTestId('side-menu').getByRole('button', { name, exact: true }).click();
+    await expect(app.getByTestId('side-menu')).toHaveCount(0);
+    await expect(app.getByRole('heading', { name: heading }).filter({ visible: true }).first()).toBeVisible();
+  };
+
+  // Swiping up and down in the menu moves the menu only, never the screen behind it.
+  await app.setViewportSize({ width: 390, height: 480 });
+  const behind = () =>
+    app.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>('*')]
+        .filter((e) => e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.dataset.testid !== 'side-menu-list')
+        .map((e) => e.scrollTop),
+    );
+  await app.mouse.move(195, 300);
+  await app.mouse.wheel(0, 150);
+  await expect.poll(behind).toContain(150);
+  const before = await behind();
+  await app.getByRole('button', { name: 'القايمة' }).click();
+  await app.waitForTimeout(400);
+  const list = app.getByTestId('side-menu-list');
+  const box = (await list.boundingBox())!;
+  const cdp = await context.newCDPSession(app);
+  // A finger moving from one height to another: negative scrolls further down the list.
+  const swipe = async (x: number, y: number, by: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y - by / 2 }] });
+    for (let step = 1; step <= 10; step++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - by / 2 + (by * step) / 10 }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await app.waitForTimeout(600);
+  };
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const top = () => list.evaluate((e) => e.scrollTop);
+  // Up to the end of the list and past it, then down to the top and past it.
+  for (let i = 0; i < 5; i++) await swipe(x, y, -200);
+  expect(await top()).toBeGreaterThan(100);
+  expect(await behind()).toEqual(before);
+  await shot(app, 'app-menu-scrolled');
+  for (let i = 0; i < 6; i++) await swipe(x, y, 200);
+  expect(await top()).toBe(0);
+  expect(await behind()).toEqual(before);
+  // The same with a mouse wheel, and nor does a swipe on the dimmed part beside the menu.
+  await app.mouse.move(x, y);
+  await app.mouse.wheel(0, 2000);
+  await app.mouse.wheel(0, -4000);
+  await app.waitForTimeout(600);
+  await swipe(355, 250, 200);
+  await swipe(355, 250, -200);
+  expect(await behind()).toEqual(before);
+  await app.getByTestId('close-menu').click({ position: { x: 35, y: 200 } });
+  await expect(app.getByTestId('side-menu')).toHaveCount(0);
+  await app.setViewportSize(phone.viewport);
+
+  await open('المدفوعات');
+  await expect(app.getByText('إجمالي اللي اتحصّل')).toBeVisible();
+  await expect(app.getByText(/اشتراك محل/).first()).toBeVisible();
+  await shot(app, 'app-payments');
+  await app.getByRole('button', { name: 'فترة مخصوصة' }).click();
+  await app.waitForTimeout(400);
+  await shot(app, 'app-custom-range');
+  await app.getByRole('button', { name: 'اعرض' }).click();
+
+  const [{ id }] = await asServer('/rest/v1/profiles?full_name=eq.محمود الطيار&select=id');
+  await asServer('/rest/v1/support_tickets', { method: 'POST', body: JSON.stringify({ user_id: id, kind: 'other', body: 'سؤال من الطيار' }) });
+  await open('الشكاوى والدعم');
+  const ticket = app.getByTestId('ticket').filter({ hasText: 'سؤال من الطيار' });
+  await expect(ticket).toContainText('محمود الطيار');
+  await ticket.getByLabel('الرد').fill('هنكلّمك حالا');
+  await shot(app, 'app-support');
+  await ticket.getByRole('button', { name: 'ابعت واقفل' }).click();
+  await expect(ticket).toContainText('ردّك: هنكلّمك حالا');
+  await expect(ticket.getByRole('button', { name: 'ابعت واقفل' })).toHaveCount(0);
+
+  await open('السجل');
+  await app.getByRole('tab', { name: 'كل الأحداث' }).click();
+  await expect(app.getByTestId('log-item').first()).toBeVisible();
+  await shot(app, 'app-logs');
+  // The newest event may be the server's own, which belongs to no run of an app.
+  await app.getByRole('button', { name: 'شوف عمل إيه قبلها' }).first().click();
+  await expect(app.getByRole('heading', { name: 'الخطوات بالترتيب' })).toBeVisible();
+  await shot(app, 'app-log-session');
+  await app.getByRole('button', { name: 'رجوع' }).filter({ visible: true }).click();
+
+  await open('الإعدادات');
+  await expect(app.getByRole('heading', { name: 'توزيع الأوردرات' })).toBeVisible();
+  await shot(app, 'app-settings');
+  await app.getByRole('button', { name: 'احفظ التوزيع' }).click();
+  await expect(app.getByText('اتحفظ، واشتغل من دلوقتي.')).toBeVisible();
+  await app.getByRole('button', { name: 'احفظ اللي بيحصل لوحده' }).click();
+  await expect(app.getByText('اتحفظ، واشتغل من دلوقتي.')).toHaveCount(2);
+  await app.getByRole('button', { name: 'ضيف منطقة' }).click();
+  await app.getByLabel('اسم المنطقة').fill('منطقة تجربة');
+  const map = app.getByTestId('zone-map').frameLocator('iframe').locator('#map');
+  for (const position of [{ x: 100, y: 100 }, { x: 250, y: 120 }, { x: 180, y: 250 }]) {
+    await map.click({ position });
+    await app.waitForTimeout(400);
+  }
+  await expect(app.getByText('3 نقطة.', { exact: false })).toBeVisible();
+  await shot(app, 'app-zone');
+  await app.getByRole('button', { name: 'احفظ المنطقة' }).click();
+  await expect(app.getByText('منطقة تجربة')).toBeVisible();
+  const saved = await asServer('/rest/v1/zones?name=eq.منطقة تجربة&select=boundary');
+  expect(saved[0].boundary).toBeTruthy();
+  await app.getByRole('button', { name: 'امسح المنطقة' }).first().click();
+  await app.getByRole('button', { name: 'أيوه، امسح' }).click();
+  await expect(app.getByText('منطقة تجربة')).toHaveCount(0);
+
+  await open('الأمان');
+  await expect(app.getByRole('heading', { name: 'سجل الإدارة' })).toBeVisible();
+  await app.getByRole('button', { name: 'غيّر كلمة السر' }).click();
+  await app.getByLabel('كلمة السر الجديدة').fill(password);
+  await app.getByLabel('اكتبها تاني').fill(password);
+  await app.getByRole('button', { name: 'احفظ', exact: true }).click();
+  await expect(app.getByText('دي نفس كلمة السر القديمة.')).toBeVisible();
+  await app.getByRole('button', { name: 'اقفل' }).last().click();
+  // Two-step sign-in on and off again, so the later steps sign in as before.
+  await app.getByRole('button', { name: 'شغّل الدخول بخطوتين' }).click();
+  const secret = (await app.getByTestId('factor-secret').textContent())!.trim();
+  await app.getByLabel('الكود').fill(totp(secret));
+  await shot(app, 'app-two-step');
+  await app.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(app.getByText('موبايل 1')).toBeVisible();
+  await app.getByRole('button', { name: 'شيله' }).click();
+  await app.getByRole('button', { name: 'أيوه، شيله' }).click();
+  await expect(app.getByRole('button', { name: 'شغّل الدخول بخطوتين' })).toBeVisible();
+  await shot(app, 'app-security');
+
+  await open('الطيارين', 'الحسابات');
+  await expect(app.getByRole('button', { name: 'ضيف طيار' })).toBeVisible();
+  await open('المحلات', 'الحسابات');
+  await expect(app.getByRole('button', { name: 'ضيف محل' })).toBeVisible();
+  await open('الأوردرات');
+  await open('التقارير');
+  await open('النهارده');
+  await context.close();
+
+  // Turning two-step sign-in on ends the other sessions that never gave a code: the dashboard signs in again.
+  await admin.goto(`${ADMIN}/login`);
+  await admin.locator('input[name=email]').fill('admin@example.test');
+  await admin.locator('input[name=password]').fill(password);
+  await admin.getByRole('button', { name: 'دخول' }).click();
+  await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
 });
 
 test('someone asks to join on the landing page and the admin accepts', async ({ browser }) => {
@@ -1018,7 +1182,8 @@ test('the shop follows the money of its orders until it has it, and Relay confir
 
   // The shop forgot to confirm: the admin ends the shift, and the money stays on the courier.
   await admin.goto(`${ADMIN}/couriers`);
-  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  // The list of who holds cash, above the table, links to the courier too.
+  await admin.getByRole('table').getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'إنهاء الوردية' }).click();
   await shot(admin, 'end-shift-admin');
   await admin.getByRole('button', { name: 'أيوه، أنهي الوردية' }).click();

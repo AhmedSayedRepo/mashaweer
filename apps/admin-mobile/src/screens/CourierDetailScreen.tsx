@@ -156,6 +156,9 @@ export function CourierDetailScreen({
           <View style={{ padding: 16, gap: 10 }}>
             {c.plate_number ? <Plate value={c.plate_number} /> : null}
             <InfoRow label="تقييم العملاء" testID="customer-rating">{data.rating ? ratingAr(data.rating.average, data.rating.ratings) : 'مقدرناش نجيبه'}</InfoRow>
+            <InfoRow label="تقييم المحلات (آخر 20)">
+              {data.shopRatings.length ? `${(data.shopRatings.reduce((n, r) => n + r.stars, 0) / data.shopRatings.length).toFixed(1)} من 5` : '—'}
+            </InfoRow>
             <InfoRow label="سجّل">{formatDate(c.created_at.slice(0, 10))}</InfoRow>
             <View style={kit.inline}>
               <ZoneTag name={c.zones?.name} />
@@ -196,6 +199,20 @@ export function CourierDetailScreen({
                 title={`أوردر من ${r.orders?.shops?.name ?? 'محل'}`}
                 badge={<Badge tone={r.stars >= 4 ? 'ok' : r.stars === 3 ? 'warn' : 'bad'}>{`${r.stars} من 5`}</Badge>}
                 lines={[formatDate(r.created_at.slice(0, 10))]}
+                onPress={() => onOpenOrder(r.order_id)}
+              />
+            ))}
+          </Section>
+        ) : null}
+
+        {data.shopRatings.length ? (
+          <Section title="تقييمات المحلات" count={data.shopRatings.length}>
+            {data.shopRatings.map((r) => (
+              <Row
+                key={r.order_id}
+                title={r.shops?.name ?? 'محل'}
+                badge={<Badge tone={r.stars >= 4 ? 'ok' : r.stars === 3 ? 'warn' : 'bad'}>{`${r.stars} من 5`}</Badge>}
+                lines={[formatDate(r.created_at.slice(0, 10)), r.comment]}
                 onPress={() => onOpenOrder(r.order_id)}
               />
             ))}

@@ -6,8 +6,7 @@ import { ReportsScreen } from '../../screens/ReportsScreen';
 
 export default function Reports() {
   const today = cairoToday();
-  const [range, setRange] = useState('7d');
-  const r = reportRanges(today).find((x) => x.key === range)!;
+  const [r, setRange] = useState(() => reportRanges(today)[1]!);
   const { data, error, refresh, refreshing } = useLive(() => loadReport(r.from, r.to), {
     tables: [],
     channel: 'admin-report',
@@ -17,7 +16,7 @@ export default function Reports() {
   return (
     <ReportsScreen
       today={today}
-      range={range}
+      range={r}
       onRange={setRange}
       report={data}
       error={error}

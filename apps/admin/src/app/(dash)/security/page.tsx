@@ -1,6 +1,6 @@
+import { describeAction } from '@mashaweer/shared';
 import Link from 'next/link';
 import { LoadError, PageHeader } from '@/components/ui';
-import { describeAction } from '@/lib/admin-actions';
 import { formatLogTime } from '@/lib/logs';
 import { requireAdmin } from '@/lib/supabase';
 import { AddFactor, RemoveFactor } from './forms';

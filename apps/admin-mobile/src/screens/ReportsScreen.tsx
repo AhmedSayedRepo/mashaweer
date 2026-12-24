@@ -4,11 +4,12 @@ import {
   fillReportDays,
   formatEgp,
   minutesAr,
-  reportRanges,
   type AdminReport,
+  type ReportRange,
 } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppHeader, Chips, Empty, Page, Row, Section, Spinner, Stats, Note } from '../ui/kit';
+import { RangePicker, rangeLabel } from '../ui/RangePicker';
+import { AppHeader, Empty, Page, Row, Section, Spinner, Stats, Note } from '../ui/kit';
 
 /** Orders, speed and Mashaweer's own income for a range of days. */
 export function ReportsScreen({
@@ -21,25 +22,20 @@ export function ReportsScreen({
   onRefresh,
 }: {
   today: string;
-  range: string;
-  onRange: (key: string) => void;
+  range: ReportRange;
+  onRange: (r: ReportRange) => void;
   report: AdminReport | null;
   error?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
-  const ranges = reportRanges(today);
-  const r = ranges.find((x) => x.key === range) ?? ranges[1]!;
+  const r = range;
   const ready = report && report.from === r.from && report.to === r.to;
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader title="التقارير" meta={r.label} />
+      <AppHeader title="التقارير" meta={r.key === 'custom' ? rangeLabel(r) : r.label} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
-        <Chips
-          value={r.key}
-          onChange={onRange}
-          options={ranges.map((x) => ({ value: x.key, label: x.label }))}
-        />
+        <RangePicker today={today} value={r} onChange={onRange} />
         {error ? <Note tone="bad">مقدرناش نجيب التقرير. اسحب لتحت عشان تحاول تاني.</Note> : null}
         {!ready ? <Spinner /> : <ReportBody report={report} from={r.from} to={r.to} />}
       </Page>

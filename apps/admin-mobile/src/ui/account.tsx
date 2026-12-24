@@ -1,19 +1,9 @@
-import { colors, font, fontSize, radius, space, ZonePicker } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, ZonePicker } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState, type ComponentProps } from 'react';
-import { StyleSheet, Switch, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { StyleSheet, Switch, Text, View } from 'react-native';
 import { addAccount, eraseAccount, saveAccount } from '../lib/data';
-import { Btn, Label, Muted, Note, Sheet } from './kit';
-
-function Input({ label, hint, value, onChange, keyboardType, max = 80 }: { label: string; hint?: string; value: string; onChange: (v: string) => void; keyboardType?: KeyboardTypeOptions; max?: number }) {
-  return (
-    <View style={{ gap: space[1] }}>
-      <Label>{label}</Label>
-      <TextInput accessibilityLabel={label} style={s.input} value={value} onChangeText={onChange} keyboardType={keyboardType} maxLength={max} />
-      {hint ? <Muted>{hint}</Muted> : null}
-    </View>
-  );
-}
+import { Btn, Input, Muted, Note, Sheet } from './kit';
 
 export type AccountStart = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string };
 
@@ -111,7 +101,6 @@ export const eraseProps = (userId: string, name: string) => ({
 });
 
 const s = StyleSheet.create({
-  input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: 'right' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   switchTitle: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   lines: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 26, color: colors.ink },
