@@ -26,15 +26,17 @@ export type ReceiptShop = {
 
 const label = (words: string) => new RegExp(`^(?:${words})(?![\\p{L}\\p{N}])[\\s:：.\\-*]*`, 'iu');
 const ADDRESS = label('(?:عنوان|العنوان)(?: (?:العميل|التوصيل))?|(?:delivery |customer )?address|deliver to');
+/** The district's label. The model has also written it "المحى". */
+const DISTRICT_WORD = '(?:ال(?:م)?)?ح[يى]';
 /** Lines that go on with the address, with their label: "الدور 3" is part of it. */
 const PARTS =
-  '(?:ال)?شارع|ش|(?:ال)?منطقة|(?:ال)?منطقه|(?:ال)?ح[يى]|(?:ال)?دور|(?:ال)?طابق|(?:ال)?شقة|(?:ال)?شقه|(?:ال)?عمارة|(?:ال)?عماره|(?:ال)?مبنى|(?:ال)?برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|علامة مميزة|علامه مميزه|street|area|location|building|floor|flat|apartment|landmark';
+  `(?:ال)?شارع|ش|(?:ال)?منطقة|(?:ال)?منطقه|${DISTRICT_WORD}|(?:ال)?دور|(?:ال)?طابق|(?:ال)?شقة|(?:ال)?شقه|(?:ال)?عمارة|(?:ال)?عماره|(?:ال)?مبنى|(?:ال)?برج|فيلا|بجوار|جنب|أمام|امام|خلف|أعلى|علامة مميزة|علامه مميزه|street|area|location|building|floor|flat|apartment|landmark`;
 const MORE = label(PARTS);
 const EVERY_PART = new RegExp(`(?<![\\p{L}\\p{N}])(?:${PARTS})(?![\\p{L}\\p{N}])`, 'giu');
 /** A part's label with its value not beside it: some receipts print the value on the next line. */
 const ALONE = new RegExp(`^(?:${PARTS})[\\s:：.\\-*]*$`, 'iu');
 /** Of those, the ones whose value is a name. The others are a number, or a floor or a side. */
-const NAMED_PART = /^(?:ال)?(?:شارع|منطقة|منطقه|ح[يى])|^(?:street|area|location|landmark)|^علام[ةه]/iu;
+const NAMED_PART = new RegExp(`^(?:(?:ال)?(?:شارع|منطقة|منطقه)|${DISTRICT_WORD}|street|area|location|landmark|علام[ةه])`, 'iu');
 const FLOOR_OR_SIDE = /(?<!\p{L})(?:(?:ال)?(?:أرضي|ارضي|أول|اول|تاني|ثاني|تالت|ثالث|رابع|خامس|سادس|أخير|اخير|شمال|يمين|وسط)|ground|left|right)(?!\p{L})/iu;
 /** Of those, the labels that say nothing by themselves. */
 const BARE = label('(?:ال)?منطقة|(?:ال)?منطقه|علامة مميزة|علامه مميزه|area|location|landmark|street');
@@ -43,9 +45,9 @@ const PHONE = label('(?:رقم )?(?:ال)?(?:تليفون|تلفون|موباي�
 const MOBILE = /(?<!\d)(?:(?:\+|00)?2 ?)?(?:0[ -]?)?1[0125](?:[ -]?\d){8}(?!\d)/g;
 /** With no label to say what it is, only a line of numbers that start as mobiles do. */
 const NUMBERS_ONLY = /^[\d +\-/\\،,.]+$/;
-const NAME = label('اسم العميل|العميل|الاسم|customer(?: name)?|name');
+const NAME = label('[اإأ]سم العميل|العميل|ال[اإأ]سم|customer(?: name)?|name');
 /** Whose address it is, as in server/receipt-reader/finder.py. */
-const THEIRS = /العميل|الاسم|المستلم|\bname\b|customer|guest/iu;
+const THEIRS = /العميل|ال[اإأ]سم|المستلم|\bname\b|customer|guest/iu;
 const THEIR_ADDRESS = /عنوان (?:العميل|التوصيل)|(?:delivery|customer) address|deliver to/iu;
 const SHOP_ADDRESS = /عنواننا|عنوان (?:ال)?(?:فرع|محل|شركة|صيدلية|مطعم)|(?:shop|store|branch) address/iu;
 const BILL = /فاتورة|فاتوره|بون|تاريخ|كاشير|اوردر|أوردر|رقم الطلب|invoice|receipt|order|check|\bdate\b|cashier/iu;
@@ -69,8 +71,10 @@ const NOBODY = /^(?:نقد|كاش|cash|عميل)/iu;
 /** The reader answers in Markdown, with tables as HTML. */
 const linesOf = (text: string) =>
   text
+    // A table's markup on lines of its own would push the name out of reach of the address.
+    .replace(/^(?:<\/?(?:table|thead|tbody|tr)>)+\n/gm, '')
     .replace(/<\/t[dh]>/g, ' ')
-    .replace(/<\/tr>/g, '\n')
+    .replace(/<\/tr>\n?/g, '\n')
     .replace(/<[^>]*>/g, '')
     .split('\n')
     .map((l) => l.replace(/^[#>|*\s-]+|[|*\s]+$/g, '').replace(/\s+/g, ' '));
@@ -248,7 +252,7 @@ function addressAt(lines: string[], at: number): string {
     .trim();
 }
 
-const DISTRICT_PART = /^((?:ال)?(?:ح[يى]|منطقة|منطقه))[\s:：.\-]*([1١|lاأإآ])$/u;
+const DISTRICT_PART = new RegExp(`^(${DISTRICT_WORD}|(?:ال)?(?:منطقة|منطقه))[\\s:：.\\-]*([1١|lاأإآ])$`, 'u');
 
 /**
  * The model reads the letter أ as the digit 1: district أ comes out as "الحي 1", and building "45 أ" as
@@ -274,6 +278,32 @@ function alefBack(address: string): string {
     else if (misread && before.test(first)) parts[0] = first.replace(before, '$1 أ');
     else if (misread) parts[0] = parts[0]!.replace(/^[1١]([1-9١-٩][0-9٠-٩]{0,2})(?= |$)/, (_, n: string) => `${toWesternDigits(n)} أ`);
   }
+  return parts.join('، ');
+}
+
+const DISTRICT_LETTER = new RegExp(`(?<![\\p{L}\\p{N}])(?:${DISTRICT_WORD}|(?:ال)?(?:منطقة|منطقه))[\\s:：.\\-]*([\u0621-\u063A\u0641-\u064A]ـ?)(?![\\p{L}\\p{N}])`, 'u');
+/** The building's number where an address starts, and the letter written before or after it. "3 ش" is a street. */
+const BUILDING = /^(?:(?:عمارة|عماره|مبنى|مبني|برج) )?(?:(?<!\p{L})([\u0621-\u064A]ـ?) )?([1-9١-٩][0-9٠-٩]{0,3})(?![0-9٠-٩])(?: ?(?!ش(?!\p{L}))([\u0621-\u064A]ـ?)(?!\p{L}))?/u;
+const plain = (letter: string) => letter.replace('ـ', '').replace(/[أإآ]/, 'ا');
+
+/**
+ * In Hadayek El Ahram the district is a letter, and the pin needs it beside the number of the building:
+ * "317، الحي و" is "317 و". It isn't said twice. A building with another letter keeps both as written.
+ */
+function districtBeside(address: string): string {
+  const district = DISTRICT_LETTER.exec(address);
+  if (!district) return address;
+  const letter = district[1]!;
+  const parts = (address.slice(0, district.index) + address.slice(district.index + district[0].length))
+    .split('،')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const building = BUILDING.exec(parts[0] ?? '');
+  if (!building) return address;
+  const [, before, number, after] = building;
+  const has = before ?? after;
+  if (!has) parts[0] = parts[0]!.replace(number!, `${number} ${letter}`);
+  else if (plain(has) !== plain(letter)) return address;
   return parts.join('، ');
 }
 
@@ -380,6 +410,7 @@ export function readReceipt(text: string, shop?: ReceiptShop, quick = false): Re
       if (quick || NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
     }
   }
-  const meant = shop?.blocks ? alefBack(address) : address;
-  return { address: meant, phone, name, ...toCollect(lines), ...(meant === address ? {} : { fixed: true }) };
+  const alef = shop?.blocks ? alefBack(address) : address;
+  const meant = shop?.blocks ? districtBeside(alef) : alef;
+  return { address: meant, phone, name, ...toCollect(lines), ...(alef === address ? {} : { fixed: true }) };
 }
