@@ -24,7 +24,8 @@ export function logLoadError(channel: string, error: unknown) {
  */
 export function useLiveList<T>(
   loader: () => Promise<T[]>,
-  opts: { tables: string[]; channel: string; pollMs?: number },
+  /** `onScreenOnly`: no fallback polls while the app is not on the screen, for figures only a reader needs. */
+  opts: { tables: string[]; channel: string; pollMs?: number; onScreenOnly?: boolean },
 ) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -62,7 +63,8 @@ export function useLiveList<T>(
     channel.subscribe((status, error) => logChannel(opts.channel, status, error));
     const timer = setInterval(() => {
       // In the background (a courier's shift) nobody is looking: ask less, to save the battery.
-      if (AppState.currentState === 'active' || Date.now() - loadedAt.current >= 30000) reload();
+      const due = !opts.onScreenOnly && Date.now() - loadedAt.current >= 30000;
+      if (AppState.currentState === 'active' || due) reload();
     }, opts.pollMs ?? 30000);
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'active') reload();
@@ -72,7 +74,7 @@ export function useLiveList<T>(
       sub.remove();
       supabase.removeChannel(channel);
     };
-  }, [userId, tablesKey, opts.channel, opts.pollMs, instance, reload]);
+  }, [userId, tablesKey, opts.channel, opts.pollMs, opts.onScreenOnly, instance, reload]);
 
   return { items, error, reload };
 }
