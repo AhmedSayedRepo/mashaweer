@@ -40,6 +40,8 @@ type Props = {
   transferError: { id: string; text: string } | null;
   onTransfer: (id: string) => void;
   rating: MyRating | null;
+  /** Today's fees are not recorded, so orders can't be accepted. */
+  unpaid: boolean;
   onCall: (phone: string) => void;
   onDirections: (lat: number, lng: number) => void;
 };
@@ -88,6 +90,12 @@ export function CourierWork(p: Props) {
           loading={p.shiftBusy}
         />
       </Panel>
+
+      {p.onShift && p.unpaid ? (
+        <StatusNote testID="unpaid-today" tone="danger" title="رسوم النهارده لسه ما اتسجّلتش">
+          مش هتقدر تقبل أوردرات ولا هيوصلك إشعار بيها. ادفع الرسوم للإدارة، وأول ما تتسجّل هتشتغل على طول.
+        </StatusNote>
+      ) : null}
 
       {p.onShift && (p.tracking === 'denied' || (p.tracking === 'foreground' && canTrackInBackground)) ? (
         <LocationHelp denied={p.tracking === 'denied'} onAllow={p.onAllowLocation} />

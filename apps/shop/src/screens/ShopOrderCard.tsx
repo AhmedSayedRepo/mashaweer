@@ -51,6 +51,10 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
               <CourierStars rating={order.courier_rating} />
             </View>
           </View>
+        ) : order.status === 'requested' && order.unserved ? (
+          <Text testID={`unserved-${order.id}`} style={styles.unserved}>
+            مفيش طيار متاح قريب منك دلوقتي. الأوردر هيفضل ظاهر لأول طيار يقدر يستلم. لو مستعجل كلّم الإدارة.
+          </Text>
         ) : order.status === 'requested' ? (
           <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
         ) : null}
@@ -95,6 +99,7 @@ const styles = StyleSheet.create({
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, lineHeight: 26 },
   code: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.ink, letterSpacing: 2 },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  unserved: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.warning },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2] },
   eta: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[3] },
   etaText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },

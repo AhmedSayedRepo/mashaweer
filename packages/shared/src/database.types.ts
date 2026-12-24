@@ -2102,6 +2102,7 @@ export type Database = {
         }[];
       };
       my_courier_zone: { Args: Record<PropertyKey, never>; Returns: string };
+      my_day_pass: { Args: Record<PropertyKey, never>; Returns: boolean };
       my_day_summary: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2645,6 +2646,7 @@ export type Database = {
       };
       transfer_order: { Args: { p_name: string }; Returns: string };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
+      unserved_orders: { Args: Record<PropertyKey, never>; Returns: { order_id: string }[] };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
       update_shop_customer: {
         Args: { p_address: string; p_customer: string; p_lat?: number; p_lng?: number; p_name: string };

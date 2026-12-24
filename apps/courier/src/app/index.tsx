@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { type OrderPayment, useCourierCash, useOrderPayments } from '../lib/cash';
-import { useDaySummary, useMyRating } from '../lib/day';
+import { useDayPass, useDaySummary, useMyRating } from '../lib/day';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
@@ -51,6 +51,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const hasActive = (board ?? []).some((o) => o.mine);
   const day = useDaySummary(approved, board);
   const rating = useMyRating();
+  const paid = useDayPass();
   const { items: cash, reload: reloadCash } = useCourierCash(approved);
   const { items: payments, reload: reloadPayments } = useOrderPayments(approved);
   const [choosing, setChoosing] = useState<{ id: string; method: PayMethod } | null>(null);
@@ -244,6 +245,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           transferError={transferError}
           onTransfer={sendTransfer}
           rating={rating}
+          unpaid={paid === false}
           onCall={callPhone}
           onDirections={openDirections}
         />
