@@ -85,13 +85,14 @@ object OrderAlert {
       putExtra(EXTRA, orderId)
     }
 
-  /** False when this phone shows no notifications, so the caller can leave it to the ordinary way. */
+  /** False when nothing of this order's alert is up, so the caller can leave it to the ordinary way. */
   fun show(context: Context, orderId: String, title: String, body: String): Boolean {
     val app = context.applicationContext
     val manager = NotificationManagerCompat.from(app)
     if (!manager.areNotificationsEnabled()) return false
     synchronized(shown) {
-      if (!shown.add(orderId)) return true
+      // A later reminder, after the alert was put away or timed out, is an ordinary notification.
+      if (!shown.add(orderId)) return isUp(app, orderId)
       if (shown.size > 100) shown.remove(shown.first())
     }
     // Only an alert posted here, just now, may bring the app over the lock screen.
@@ -135,6 +136,9 @@ object OrderAlert {
     }
     return true
   }
+
+  private fun isUp(context: Context, orderId: String) =
+    context.getSystemService(NotificationManager::class.java).activeNotifications.any { it.id == id(orderId) }
 
   fun dismiss(context: Context, orderId: String) {
     synchronized(shown) { shown.add(orderId) }
