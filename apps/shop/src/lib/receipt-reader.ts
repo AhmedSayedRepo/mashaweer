@@ -22,8 +22,12 @@ async function loadOwn(): Promise<ReceiptShop | null> {
   return { address: shop?.address_text ?? '', phones: phones.filter((p) => p !== null) };
 }
 
-/** Photographs a receipt and brings back the customer written on it, and what they pay. */
-export function useReceiptReader(onRead: (c: ReceiptCustomer) => void) {
+/**
+ * Photographs a receipt and brings back the customer written on it, and what they pay.
+ * `onPhoto` says that a new photo was taken, before it is read. `blocks`: buildings around the shop
+ * are named by number and letter.
+ */
+export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: () => void, blocks: boolean) {
   const { data: ready } = useLoad(loadReady);
   const { data: own } = useLoad(loadOwn);
   const [busy, setBusy] = useState(false);
@@ -68,6 +72,7 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void) {
     }
     if (photo === 'denied') return setError('محتاجين إذن الكاميرا عشان تصوّر الريسيت.');
     if (!photo) return;
+    onPhoto();
     setBusy(true);
     setFound(null);
     const { data: id, error: err } = await getSupabase().rpc('read_receipt', { p_photo: photo });
@@ -76,8 +81,8 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void) {
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
     if (words == null) return setError(NOT_READ);
-    const customer = readReceipt(words, own ?? undefined);
-    if (!customer.address && !customer.phone && !customer.amount) return setError(NOTHING);
+    const customer = readReceipt(words, { address: '', phones: [], ...own, blocks });
+    if (!customer.address && !customer.phone && !customer.amount && !customer.credit) return setError(NOTHING);
     setFound(customer);
     done.current(customer);
   }

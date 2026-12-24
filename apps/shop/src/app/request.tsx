@@ -8,6 +8,7 @@ import {
   applyPlace,
   errorMessageAr,
   fillFromCustomer,
+  hasBlocks,
   normalizeEgyptPhone,
   locateAddress,
   parseLatLng,
@@ -17,7 +18,7 @@ import {
   toLocalEgyptPhone,
 } from '@mashaweer/shared';
 import { router } from 'expo-router';
-import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useCustomerLocation } from '../lib/customer-location';
 import { type Customer, useCustomers } from '../lib/customers';
 import { describePoint, usePlaces } from '../lib/places';
@@ -132,19 +133,48 @@ export default function Request() {
     setTypedAddress('');
   }
 
+  // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
+  const fromReceipt = useRef(false);
+  const feeFromReceipt = useRef(false);
+  function forgetReceipt() {
+    if (!fromReceipt.current) return;
+    fromReceipt.current = false;
+    // The note is the shop's own word, and so is the fee unless the receipt wrote it.
+    const fee = feeFromReceipt.current;
+    feeFromReceipt.current = false;
+    setForm((f) => ({ ...f, customerPhone: '', customerName: '', address: '', orderValue: '', location: '', fee: fee ? EMPTY.fee : f.fee }));
+    setPin(null);
+    setFilled(null);
+    setPicked(null);
+    setStreet(null);
+    setLook(null);
+    setRefused('');
+    setSettled('');
+    setTypedAddress('');
+    setQuery('');
+    setError('');
+  }
+
   // Reading takes a while, and the shop may go on writing meanwhile: only what is still empty is filled.
   const receipt = useReceiptReader((read: ReceiptCustomer) => {
+    fromReceipt.current = true;
     const number = form.customerPhone.trim() ? '' : read.phone;
     const saved = number ? customers?.find((c) => c.phone === number) : null;
     if (number) typePhone(toLocalEgyptPhone(number));
-    if (read.amount) setForm((f) => ({ ...f, orderValue: f.orderValue.trim() ? f.orderValue : String(read.amount) }));
+    // The two go together: with the delivery service taken out of the sum, it is the fee.
+    // On credit there is no amount to write, only the fee.
+    if ((read.amount || read.delivery) && !form.orderValue.trim()) {
+      if (read.delivery) feeFromReceipt.current = true;
+      setForm((f) => ({ ...f, ...(read.amount ? { orderValue: String(read.amount) } : {}), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
+    }
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
-  });
+  }, forgetReceipt, !!shop && hasBlocks(places, shop));
 
   async function submit() {
     const fee = parseMoney(form.fee);
-    const value = parseMoney(form.orderValue);
+    // A receipt sold on credit leaves the field empty: the courier collects the fee only.
+    const value = receipt.found?.credit === 'all' && !form.orderValue.trim() ? 0 : parseMoney(form.orderValue);
     if (!phone) return setError('رقم موبايل العميل مش صحيح.');
     if (fee == null) return setError('اكتب رسوم التوصيل بالأرقام.');
     if (value == null) return setError('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.');

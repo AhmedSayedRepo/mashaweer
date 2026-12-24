@@ -16,9 +16,17 @@ type Props = {
 export function ReceiptReader({ busy, error, found, start, address, onUse }: Props) {
   const used = !!found && (!found.address || found.address === address);
   const said = found && [
-    found.amount ? `الإجمالي ${formatEgp(found.amount)}.` : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
+    found.credit
+      ? found.credit === 'all'
+        ? 'ريسيت أجل: سيبنا المبلغ فاضي، والطيار يحصّل التوصيل بس.'
+        : 'الريسيت فيه أجل، ومش متأكدين إنه المبلغ كله. اكتب اللي الطيار يحصّله.'
+      : found.amount
+      ? found.delivery
+        ? `قيمة الأوردر ${formatEgp(found.amount)}، والتوصيل ${formatEgp(found.delivery)}.`
+        : `الإجمالي ${formatEgp(found.amount)}.`
+      : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
     found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
-    used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
+    found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
   ];
   return (
     <>

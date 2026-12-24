@@ -1018,7 +1018,8 @@ test('the shop follows the money of its orders until it has it, and Relay confir
 
   // The shop forgot to confirm: the admin ends the shift, and the money stays on the courier.
   await admin.goto(`${ADMIN}/couriers`);
-  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
+  // Holding cash, they are listed twice: in the cash panel and in the table.
+  await admin.getByRole('table').getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'إنهاء الوردية' }).click();
   await shot(admin, 'end-shift-admin');
   await admin.getByRole('button', { name: 'أيوه، أنهي الوردية' }).click();
