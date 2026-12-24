@@ -225,6 +225,20 @@ describe('the quick reading and the full one', () => {
     expect(readReceipt(words, undefined, true).phone).toBe('+201012345678');
     expect(readReceipt(words).phone).toBe('');
   });
+  it('takes the model over a quick reading that stopped before the delivery', () => {
+    expect(mergeReads({ ...none, amount: 640, delivery: 40 }, { ...full, amount: 680, delivery: 20 })).toEqual({
+      customer: { ...full, amount: 680, delivery: 20 },
+      differ: {},
+    });
+  });
+  it('keeps the address over an items header that says فاتورة', () => {
+    const words = 'تليفون 01012345678 01198765432\nالعنوان 9\nالدور 2 شقه 3\n<table><tr><th>1</th><th>Price</th><th>اسم الفاتورة</th><th>الاجمالي</th></tr><tr><td>90.00</td><td>الصافي</td></tr></table>';
+    expect(readReceipt(words)).toEqual({ address: '9، الدور 2 شقه 3', name: '', phone: '+201012345678', amount: 90 });
+  });
+  it('finds the quick mobile over the address when the labels are lost', () => {
+    const words = 'كاشير\nالامسم منى\nبين 01012345678 01198765432\nالعنوان 9';
+    expect(readReceipt(words, undefined, true).phone).toBe('+201012345678');
+  });
   it('is on credit when either one saw it', () => {
     for (const [first, second] of [
       [{ ...none, credit: 'all' as const }, full],

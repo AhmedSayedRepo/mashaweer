@@ -123,6 +123,9 @@ def customer(lines):
         return next(((i, min(i + 4, len(lines) - 1)) for i, t in enumerate(texts)
                      if THEIRS.search(t) and any(MORE.search(u) for u in texts[i + 1:i + 5])), None)
     first = next((i for i in range(max(0, at - 5), at) if CUSTOMER.search(texts[i])), at)
+    # The name is over the mobile. When its label was misread, take that line too.
+    if not any(THEIRS.search(t) for t in texts[first:at + 1]):
+        first = max(0, first - 1)
     # The line after the label always: the address may be written under it, or be too long for one line.
     end = next((i for i in range(at + 1, len(lines)) if ITEMS.search(texts[i])), len(lines))
     last = min(at + 1, end - 1)
@@ -205,11 +208,16 @@ def sums(texts):
     if delivery:
         # The sum before delivery, the delivery, and what is paid: three sums one after the other. The
         # word may be on its own line beside them, when the receipt is held at a slant.
+        # Two items add up to their total too, so the fee must be the sum beside the word; of equals the
+        # lowest on the receipt.
         lines = [(i, m) for i, m in enumerate(money) if m and not CREDIT.search(texts[i])]
-        for (_, before), (at, fee), (_, net) in zip(lines, lines[1:], lines[2:]):
-            if fee < before and net in (round(before + fee, 2), before) and any(abs(at - i) <= 2 for i in delivery):
-                return [f'الإجمالي {before:.2f}', f'خدمة توصيل {fee:.2f}', f'الصافي {net:.2f}']
-        return []
+        found = [(min(abs(at - i) for i in delivery), -at, before, fee, net)
+                 for (_, before), (at, fee), (_, net) in zip(lines, lines[1:], lines[2:])
+                 if fee < before and net in (round(before + fee, 2), before)]
+        if not found or min(found)[0] > 1:
+            return []
+        _, _, before, fee, net = min(found)
+        return [f'الإجمالي {before:.2f}', f'خدمة توصيل {fee:.2f}', f'الصافي {net:.2f}']
     # No delivery was read: "الإجمالي" and the same sum again right under it. Not "الصافي": what was
     # paid repeats that one, with the delivery still in it.
     for i, t in enumerate(texts[:-1]):

@@ -201,8 +201,10 @@ function owner(lines: string[], at: number): number {
     if (theirs >= 0) sure += some(at + 1, at + 1 + theirs, BILL) ? -2 : 1;
   }
   // The shop's name and address come before the number and the date of the receipt, or at the very end.
+  // Not the items' own header: the model can call that one "اسم الفاتورة".
+  const items = lines.findIndex((l, i) => i > at && (NOT_TOTAL.test(l) || TOTAL.test(l)));
   if (some(0, at, BILL)) sure += 1;
-  else if (some(at + 1, lines.length, BILL)) sure -= 1;
+  else if (some(at + 1, items < 0 ? lines.length : items, BILL)) sure -= 1;
   if (lines.slice(0, at).some((l) => TOTAL.test(l) && !NOT_TOTAL.test(l))) sure -= 1;
   return sure;
 }
@@ -305,7 +307,10 @@ export function mergeReads(first: ReceiptCustomer, full: ReceiptCustomer): { cus
     // which took it out, is the right one.
     const holds = (whole: ReceiptCustomer, split: ReceiptCustomer) =>
       !whole.delivery && !!split.delivery && Math.abs(split.amount! + split.delivery - whole.amount!) < 0.005;
-    if (holds(first, full)) ({ amount, delivery } = full);
+    // And a quick reading that took the sum before delivery for the sum that is paid: its two add up to
+    // what the model read before delivery.
+    const short = !!first.delivery && !!full.delivery && Math.abs(first.amount + first.delivery - full.amount) < 0.005;
+    if (short || holds(first, full)) ({ amount, delivery } = full);
     else if (!holds(full, first)) differ.amount = [first.amount, full.amount];
   }
   if (first.phone && full.phone && first.phone !== full.phone) differ.phone = [first.phone, full.phone];
@@ -368,9 +373,10 @@ export function readReceipt(text: string, shop?: ReceiptShop, quick = false): Re
   const top = [named, at].filter((i) => i >= 0);
   if (!phone && top.length) {
     const first = Math.min(...top);
-    for (const l of lines.slice(first, first + 7)) {
+    // With the name's label lost, the mobile is over the address.
+    for (const l of lines.slice(quick && named < 0 ? Math.max(0, first - 3) : first, first + 7)) {
       if (phone) break;
-      // The quick reading misspells labels, so there any mobile under the name or the address will do.
+      // The quick reading misspells labels, so there any mobile under the name or about the address will do.
       if (quick || NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
     }
   }
