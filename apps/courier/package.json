@@ -50,5 +50,14 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint"
   },
+  "expo": {
+    "autolinking": {
+      "android": {
+        "buildFromSource": [
+          "expo-notifications"
+        ]
+      }
+    }
+  },
   "private": true
 }

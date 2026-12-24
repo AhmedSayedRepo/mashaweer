@@ -20,7 +20,9 @@ export type MapCommand =
   | { type: 'draw'; marks: MapMark[]; lines: MapLine[]; fitKey: string }
   | { type: 'start'; view: MapView }
   | { type: 'go'; view: MapView; animate?: boolean }
-  | { type: 'fit' };
+  | { type: 'fit' }
+  /** Takes the zoom buttons away, for a map that is only looked at. */
+  | { type: 'still' };
 
 /** What the page tells the app. */
 export type MapEvent =

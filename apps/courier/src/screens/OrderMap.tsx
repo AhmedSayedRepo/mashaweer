@@ -3,14 +3,17 @@ import type { BoardOrder } from '../lib/board';
 import { useMyPosition } from '../lib/tracking';
 
 /** The order in hand on a map: the shop, the customer and the courier. The buttons for the road open Google Maps. */
-export function OrderMap({ order }: { order: BoardOrder }) {
+/** `still`: a picture of the map only, for the new order's alert. */
+export function OrderMap({ order, height = 280, still }: { order: BoardOrder; height?: number; still?: boolean }) {
   const me = useMyPosition();
-  // An order whose customer has no pin is saved with the shop's own place.
-  const noPin = Math.abs(order.dropoff_lat - order.shop_lat) < 1e-6 && Math.abs(order.dropoff_lng - order.shop_lng) < 1e-6;
+  // The customer's place is hidden (null) until the courier accepts, and an order without a pin is saved with the shop's own place.
+  const { dropoff_lat: lat, dropoff_lng: lng } = order as { dropoff_lat: number | null; dropoff_lng: number | null };
+  const customer =
+    lat == null || lng == null || (Math.abs(lat - order.shop_lat) < 1e-6 && Math.abs(lng - order.shop_lng) < 1e-6) ? null : { lat, lng };
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', lat: order.shop_lat, lng: order.shop_lng }];
   const key: MapKeyItem[] = [['shop', 'المحل']];
-  if (!noPin) {
-    marks.push({ id: 'customer', kind: 'customer', lat: order.dropoff_lat, lng: order.dropoff_lng });
+  if (customer) {
+    marks.push({ id: 'customer', kind: 'customer', ...customer });
     key.push(['customer', 'العميل']);
   }
   if (me) {
@@ -21,10 +24,11 @@ export function OrderMap({ order }: { order: BoardOrder }) {
     <StreetMap
       testID="order-map"
       label="خريطة الأوردر"
-      height={280}
+      height={height}
       marks={marks}
       fitKey={marks.map((m) => m.id).join()}
-      legend={<MapKey items={key} />}
+      still={still}
+      legend={still ? undefined : <MapKey items={key} />}
     />
   );
 }

@@ -6,6 +6,7 @@ import type { BoardOrder } from '../lib/board';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
 import type { CourierCashRow, OrderPayment } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
+import { AlertHelp } from './AlertHelp';
 import { BatteryHelp } from './BatteryHelp';
 import { CourierCash } from './CourierCash';
 import { LocationHelp } from './LocationHelp';
@@ -101,6 +102,7 @@ export function CourierWork(p: Props) {
         <LocationHelp denied={p.tracking === 'denied'} onAllow={p.onAllowLocation} />
       ) : null}
       {p.onShift ? <PushHelp why={PUSH_WHY} /> : null}
+      {p.onShift ? <AlertHelp /> : null}
       {p.onShift && p.tracking === 'background' ? <BatteryHelp /> : null}
 
       <ErrorText>{p.error}</ErrorText>

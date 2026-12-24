@@ -22,6 +22,8 @@ export type StreetMapProps = {
   /** What the marks mean: under the map, and under it in full screen too. */
   legend?: ReactNode;
   testID?: string;
+  /** Only to look at: no buttons, and a touch passes it by. */
+  still?: boolean;
 };
 
 /** The dashboard's street map in the apps, with a button that opens it on the whole screen. */
@@ -37,7 +39,7 @@ export function StreetMap(props: StreetMapProps) {
   };
   return (
     <View style={{ gap: space[2] }}>
-      <View testID={testID} style={[styles.frame, { height }]}>
+      <View testID={testID} style={[styles.frame, { height }]} pointerEvents={props.still ? 'none' : 'auto'}>
         <MapPane {...props} view={full ? null : view} onView={(v) => !full && (seen.current = v)} full={false} onFull={() => toggle(true)} />
       </View>
       {legend}
@@ -70,12 +72,15 @@ export function StreetMap(props: StreetMapProps) {
 
 type PaneProps = StreetMapProps & { view: MapView | null; onView: (v: MapView) => void; full: boolean; onFull: () => void };
 
-function MapPane({ label, marks, lines = [], fitKey, focus, view, onView, onPress, onMark, onMoved, full, onFull }: PaneProps) {
+function MapPane({ label, marks, lines = [], fitKey, focus, view, onView, onPress, onMark, onMoved, full, onFull, still }: PaneProps) {
   const frame = useRef<MapFrameHandle>(null);
   // Counts the times the page came up: it starts empty each time.
   const [ready, setReady] = useState(0);
   const drawing = JSON.stringify({ marks, lines, fitKey });
 
+  useEffect(() => {
+    if (ready && still) frame.current?.send({ type: 'still' });
+  }, [ready, still]);
   useEffect(() => {
     if (ready && view) frame.current?.send({ type: 'start', view });
   }, [ready, view]);
@@ -99,15 +104,17 @@ function MapPane({ label, marks, lines = [], fitKey, focus, view, onView, onPres
   return (
     <>
       <MapFrame ref={frame} label={label} onEvent={onEvent} />
-      <View style={styles.tools} pointerEvents="box-none">
-        <Tool
-          testID={full ? 'map-shrink' : 'map-expand'}
-          icon={full ? 'fullscreen-exit' : 'fullscreen'}
-          label={full ? 'صغّر الخريطة' : 'الخريطة على الشاشة كلها'}
-          onPress={onFull}
-        />
-        <Tool icon="crosshairs-gps" label="اعرض الكل" onPress={() => frame.current?.send({ type: 'fit' })} />
-      </View>
+      {still ? null : (
+        <View style={styles.tools} pointerEvents="box-none">
+          <Tool
+            testID={full ? 'map-shrink' : 'map-expand'}
+            icon={full ? 'fullscreen-exit' : 'fullscreen'}
+            label={full ? 'صغّر الخريطة' : 'الخريطة على الشاشة كلها'}
+            onPress={onFull}
+          />
+          <Tool icon="crosshairs-gps" label="اعرض الكل" onPress={() => frame.current?.send({ type: 'fit' })} />
+        </View>
+      )}
     </>
   );
 }
