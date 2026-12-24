@@ -23,6 +23,8 @@ KEY = os.environ['READER_KEY']
 MODEL = os.environ.get('MODEL_URL', 'http://model:8080') + '/v1/chat/completions'
 # The most the model sees. More is slower: a whole photo of 0.8 megapixels took 69 seconds on the server.
 PIXELS = int(os.environ.get('PIXELS', 768 * 1024))
+# How long the model has. The shop waits meanwhile, and so does the next receipt.
+SECONDS = int(os.environ.get('MODEL_SECONDS', 90))
 LINE = 64  # The same for one line of text, when the parts to read were found.
 PROMPT = 'Convert this document to Markdown: headings, paragraphs, lists and tables in reading order. Include only the diacritics visible in the image.'
 
@@ -79,18 +81,19 @@ def prepare(photo, first=None):
     im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, 'JPEG', quality=95)
-    return out.getvalue(), paid if found else []  # The whole photo has its own totals.
+    return out.getvalue(), paid if found else [], bool(found)  # The whole photo has its own totals.
 
 
 def read(photo, first=None):
-    picture, paid = prepare(photo, first)
+    picture, paid, cut = prepare(photo, first)
     url = 'data:image/jpeg;base64,' + base64.b64encode(picture).decode()
-    # Shorter than the 3 minutes after which the database gives the photo out again.
     answer = post(MODEL, {
         'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
         'temperature': 0,
-        'max_tokens': 800,
-    }, timeout=160)
+        # A model that repeats itself is stopped, and what it read first is kept. The customer's lines are
+        # short; a whole photo has the items too.
+        'max_tokens': 400 if cut else 800,
+    }, timeout=SECONDS)
     text = re.sub(r'<think>.*?</think>', '', answer['choices'][0]['message']['content'], flags=re.S).strip()
     return '\n'.join([text, *paid])
 

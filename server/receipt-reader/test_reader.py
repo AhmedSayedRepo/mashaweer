@@ -167,6 +167,19 @@ class FirstWords(unittest.TestCase):
         lines = self.read([line(100, '900.00'), line(140, '25.00'), line(180, 'حدمه نوصيل'), line(220, 'نقدا 925.00'), line(260, 'الصافي 925.00')], [])
         self.assertEqual(lines[-3:], ['الإجمالي 900.00', 'خدمة توصيل 25.00', 'الصافي 925.00'])
 
+    def test_two_items_that_add_up_are_not_the_delivery(self):
+        rows = ['1.15 540.00 لحم 621.00', '1 40.00 عظم 40.00', 'الإجمالي 661.00', 'خدمة توصيل 20.00', 'الصافي 681.00', 'المدفوع نقدا 681.00']
+        self.assertEqual(finder.sums(rows), ['الإجمالي 661.00', 'خدمة توصيل 20.00', 'الصافي 681.00'])
+        # The real sums unread: the items alone say nothing.
+        self.assertEqual(finder.sums([*rows[:2], '661.00', 'خدمة توصيل']), [])
+
+    def test_the_name_is_over_a_mobile_whose_labels_were_misread(self):
+        lines = [line(100, 'فاتورة رقم'), line(140, 'كود 5'), line(180, 'الامسم منى'), line(220, 'تليفون 01012345678'),
+                 line(260, 'العنوان 9'), line(300, 'الدور 2'), line(340, 'Qty Price Item Name Total'), line(380, 'الإجمالي 90.00')]
+        with mock.patch.object(finder, 'engine', return_value=lambda _: seen(*lines)):
+            boxes, _ = finder.find(Image.new('RGB', (500, 1000)), paid=True)
+        self.assertTrue(160 <= boxes[0][1] <= 180, boxes)
+
     def test_a_phone_label_without_its_first_letter(self):
         self.assertEqual(self.read([line(100, 'ليفون 01012345678')], []), ['تليفون 01012345678'])
 
@@ -240,6 +253,19 @@ class Once(unittest.TestCase):
             # No customer found: the whole photo is read, with its own totals.
             with mock.patch.object(finder, 'find', return_value=None):
                 self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان: شارع 9')
+
+    def test_the_model_is_not_waited_for_long(self):
+        asked = []
+
+        def post(url, body, headers=None, timeout=0):
+            asked.append((body['max_tokens'], timeout))
+            return {'choices': [{'message': {'content': ''}}]}
+
+        with mock.patch.object(reader, 'post', post):
+            for found in (([(0, 0, 400, 80)], 40), None):
+                with mock.patch.object(finder, 'find', return_value=found):
+                    reader.read(photo())
+        self.assertEqual(asked, [(400, 90), (800, 90)])
 
     def test_the_first_reading_is_brought_first(self):
         noted = []

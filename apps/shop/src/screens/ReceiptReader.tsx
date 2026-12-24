@@ -33,7 +33,7 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
         : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
     differ.amount ? `المبلغ اتقرا مرتين مختلفين: ${formatEgp(differ.amount[0])} و${formatEgp(differ.amount[1])}. كتبنا الأول، راجعه من الوصل.` : '',
     differ.phone ? `راجع الموبايل من الوصل: ${toLocalEgyptPhone(differ.phone[0])} ولا ${toLocalEgyptPhone(differ.phone[1])}؟` : '',
-    early ? 'لسه بنقرا الاسم والعنوان.' : found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
+    early ? 'لسه بنقرا الاسم والعنوان. مش لازم تستنى: اكتبهم بنفسك لو تعرفهم.' : found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
     found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
   ];
   return (
@@ -48,7 +48,7 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
       />
       {busy ? (
         <StatusNote testID="receipt-reading" tone="info" title="بنقرا الريسيت">
-          بتاخد حوالي نص دقيقة. كمّل باقي البيانات لحد ما تخلص.
+          ممكن تاخد دقيقتين. مش لازم تستنى: اكتب اللي تعرفه، واللي كتبته مش هيتغير.
         </StatusNote>
       ) : null}
       {found ? (
