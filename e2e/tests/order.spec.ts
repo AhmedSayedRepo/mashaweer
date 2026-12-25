@@ -415,6 +415,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await shop.getByTestId('stat-delivered').click();
   await expect(shop.getByTestId('history-all')).toBeVisible();
   await shop.getByTestId('history-all').click();
+  await expect(shop.getByTestId(/^took-/)).toContainText('التوصيل خد');
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
   await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
