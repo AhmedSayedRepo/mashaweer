@@ -22,6 +22,17 @@ export function logLoadError(channel: string, error: unknown) {
   if (error instanceof Error && !('code' in error) && !/network|fetch/i.test(error.message)) logError('error.load', error, { channel });
 }
 
+let opened = 0;
+/**
+ * A channel name nobody holds yet. Supabase gives back the open channel when a name is used again,
+ * and refuses new listeners on it: opening a courier's page from one of their orders, on top of the
+ * same courier's page, crashed the admin app.
+ */
+export function liveTopic(...parts: string[]) {
+  opened += 1;
+  return [...parts, opened].join(':');
+}
+
 /**
  * Loads a list and keeps it fresh: reloads when a watched table changes (Supabase Realtime,
  * which respects RLS), every `pollMs` as a fallback, and when the app comes back to the

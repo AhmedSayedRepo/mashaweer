@@ -1,4 +1,4 @@
-import { getSupabase, logChannel, logLoadError, useAuth } from '@mashaweer/mobile';
+import { getSupabase, liveTopic, logChannel, logLoadError, useAuth } from '@mashaweer/mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -47,7 +47,7 @@ export function useLive<T>(
     if (!userId) return;
     reload();
     const supabase = getSupabase();
-    let channel = supabase.channel(`${opts.channel}:${userId}:${opts.key ?? ''}`);
+    let channel = supabase.channel(liveTopic(opts.channel, userId, opts.key ?? ''));
     for (const table of tablesKey.split(',').filter(Boolean)) {
       channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
         reload();
