@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
 import { MAP_TILES, RIDER_SVG, turnTo } from '../../packages/shared/src/map.ts';
 import { ratingAr } from '../../packages/shared/src/rating.ts';
-import { cssVariables } from '../../packages/shared/src/tokens.ts';
+import { flatCssVariables } from '../../packages/shared/src/tokens.ts';
 
 const here = new URL('.', import.meta.url);
 const SITE = 'https://mashaweer-landing.vercel.app';
@@ -14,7 +14,7 @@ const qr = async (path) => (await QRCode.toString(SITE + path, { type: 'svg', ma
 // Where someone without the app asks for their data to be erased; Play wants one before the apps go public.
 const CONTACT = '';
 const values = {
-  TOKENS: cssVariables(),
+  TOKENS: flatCssVariables(),
   // Meant to be public: without an account it opens public_order_track, the customer's rating and location link, latest_apps and request_signup only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',

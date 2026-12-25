@@ -16,6 +16,13 @@ export const SLA_COLORS: Record<SlaState, { ink: string; bar: [string, string]; 
   ok: { ink: '#0C6B5B', bar: ['#149C86', '#6FE0C2'], tint: 'rgba(47, 195, 163, 0.17)', clear: 'rgba(47, 195, 163, 0)' },
 };
 
+/** The same on the night glass: light lettering, a deeper wash. */
+export const SLA_COLORS_NIGHT: typeof SLA_COLORS = {
+  late: { ...SLA_COLORS.late, ink: '#FFA39B', tint: 'rgba(255, 107, 107, 0.28)' },
+  near: { ...SLA_COLORS.near, ink: '#FFD27A', tint: 'rgba(255, 181, 71, 0.20)' },
+  ok: { ...SLA_COLORS.ok, ink: '#86EBD0', tint: 'rgba(63, 224, 190, 0.13)' },
+};
+
 /** The shop's own time, or the standard one. `standard` is the value of the `delivery_sla_min` setting. */
 export function slaMinutes(own: number | null | undefined, standard: unknown): number {
   const n = Number(standard);

@@ -1,4 +1,4 @@
-import { colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing } from '@mashaweer/mobile';
+import { colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing, glass } from '@mashaweer/mobile';
 import { cairoToday, minutesAgoAr, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -29,7 +29,7 @@ export function SettingsScreen({
 }) {
   const [removing, setRemoving] = useState<Zone | null>(null);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الإعدادات" meta="توزيع الأوردرات، اللي بيحصل لوحده، والمناطق" />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

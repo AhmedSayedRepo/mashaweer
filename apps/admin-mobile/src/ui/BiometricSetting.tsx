@@ -37,7 +37,7 @@ export function BiometricSetting() {
 
   return (
     <Section title="الدخول بالبصمة">
-      <View style={{ padding: space[4], gap: space[3], backgroundColor: colors.surface }}>
+      <View style={{ padding: space[4], gap: space[3] }}>
         {state === 'ready' ? (
           <SwitchRow title="افتح التطبيق بالبصمة أو الوش" hint="على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر." value={on} onChange={(v) => void change(v)} />
         ) : (

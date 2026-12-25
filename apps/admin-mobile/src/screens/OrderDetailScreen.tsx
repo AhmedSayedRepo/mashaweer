@@ -1,4 +1,4 @@
-import { colors, font, fontSize, InfoRow, Receipt, radius, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, InfoRow, Receipt, radius, space, glass } from '@mashaweer/mobile';
 import {
   distanceMeters,
   formatDistanceAr,
@@ -45,7 +45,7 @@ export function OrderDetailScreen({
 
   if (!order) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="أوردر" onBack={onBack} />
         <Page>
           <Note tone="warn">الأوردر ده اتمسح، أو مقدرناش نجيبه.</Note>
@@ -96,7 +96,7 @@ export function OrderDetailScreen({
   const gaps = took === null ? [] : stepMinutes(steps.map(([, at]) => at));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={order.shops?.name ?? 'أوردر'} meta={ORDER_STATUS_AR[order.status]} onBack={onBack} />
       <Page>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -201,7 +201,7 @@ export function OrderDetailScreen({
           <View style={{ padding: 16, gap: 10 }}>
             {took !== null ? (
               <View style={{ alignItems: 'center', backgroundColor: colors.signTint, borderRadius: radius.md, paddingVertical: space[2] }}>
-                <Text testID="took" style={{ fontFamily: font.bold, fontSize: fontSize['3xl'], color: colors.signDeep }}>
+                <Text testID="took" style={{ fontFamily: font.bold, fontSize: fontSize['3xl'], color: colors.heading }}>
                   {durationAr(took)}
                 </Text>
                 <Text style={{ fontFamily: font.medium, fontSize: fontSize.xs, color: colors.inkSoft }}>من الطلب لحد ما العميل استلم</Text>
@@ -215,7 +215,7 @@ export function OrderDetailScreen({
                     <InfoRow label={label}>{at ? formatTime(at) : '—'}</InfoRow>
                   </View>
                   {gap != null ? (
-                    <Text style={{ fontFamily: font.semibold, fontSize: fontSize.xs, color: colors.sign }}>
+                    <Text style={{ fontFamily: font.semibold, fontSize: fontSize.xs, color: colors.accent }}>
                       {gap > 0 ? `بعد ${durationAr(gap)}` : 'في أقل من دقيقة'}
                     </Text>
                   ) : null}

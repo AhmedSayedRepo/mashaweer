@@ -90,7 +90,7 @@ function StepBtn({ icon, label, onPress }: { icon: 'add' | 'remove'; label: stri
       onPress={onPress}
       style={({ pressed }) => [s.stepBtn, pressed && { backgroundColor: colors.signTint }]}
     >
-      <Ionicons name={icon} size={22} color={colors.sign} />
+      <Ionicons name={icon} size={22} color={colors.accent} />
     </Pressable>
   );
 }
@@ -357,7 +357,7 @@ export function AssignSheet({
                   <Ionicons
                     name={on ? 'radio-button-on' : 'radio-button-off'}
                     size={22}
-                    color={on ? colors.sign : colors.lineStrong}
+                    color={on ? colors.accent : colors.lineStrong}
                   />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.optionName}>{c.name}</Text>

@@ -1,4 +1,4 @@
-import { colors, font, fontSize, space, type ScreenScroll } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, type ScreenScroll, glass } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -49,7 +49,7 @@ export function MapScreen({
   };
   if (!data) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="الخريطة" />
         {error ? <LoadError show /> : <Spinner />}
       </View>
@@ -64,7 +64,7 @@ export function MapScreen({
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader
         title="الخريطة"
         meta={`${counts.free} متاح، ${counts.busy} في أوردر، ${data.orders.length} أوردر شغال`}

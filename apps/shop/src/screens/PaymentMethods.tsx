@@ -30,7 +30,7 @@ export function PaymentMethods({ accepts, busy, saved, error, onChoose, onBack }
                 onPress={logged(`طرق الدفع: ${acceptsAr(option)}`, () => !on && onChoose(option))}
                 style={[styles.row, i > 0 && styles.line, busy && { opacity: 0.6 }]}
               >
-                <Icon name={on ? 'radiobox-marked' : 'radiobox-blank'} color={on ? colors.sign : colors.lineStrong} />
+                <Icon name={on ? 'radiobox-marked' : 'radiobox-blank'} color={on ? colors.accent : colors.lineStrong} />
                 <Text style={styles.label}>{acceptsAr(option)}</Text>
               </Pressable>
             );

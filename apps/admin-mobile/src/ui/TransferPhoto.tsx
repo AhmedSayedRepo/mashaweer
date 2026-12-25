@@ -29,5 +29,5 @@ export function TransferPhoto({ file }: { file: string }) {
 }
 
 const styles = StyleSheet.create({
-  frame: { width: 88, height: 120, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.ground, overflow: 'hidden', boxShadow: shadow.card },
+  frame: { width: 88, height: 120, borderRadius: radius.md, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.well, overflow: 'hidden', boxShadow: shadow.card },
 });

@@ -163,6 +163,17 @@ components:
 
 Token source of truth: `packages/shared/src/tokens.ts`. The admin receives it as CSS variables (`cssVariables()` injected in `apps/admin/src/app/layout.tsx`: `--color-sign`, `--space-4`, `--radius-md`, `--text-md`); the Expo apps import the same objects as numbers. Change a value there, never in a stylesheet.
 
+## Glass (2026-12-25, replaces the flat panels below in the apps and the dashboard)
+
+The screens wear a glass look, approved by Ahmed from `sla-mockups/5-glass.png`. The tokens are `themes.light` and `themes.dark` in `tokens.ts`; the apps spread the pieces in `packages/mobile/src/theme.ts` (`glass.page`, `glass.header`, `glass.card`, `glass.button`, `glass.sheet`, `glass.band`, `glass.notice`), the dashboard reads the same values as `--glass-*` variables.
+
+- **Ground:** a pale gradient with soft pools of coral, sky, amber and mint. Night: deep petrol with teal, red and blue pools.
+- **Cards:** see-through, a white rim, a light across the top, a soft shadow, 20px corners. Heading bands fade from the state colour.
+- **Night:** follows the phone's (or computer's) dark mode, and by itself from 7pm to 6am (`schemeFor`). The apps restart into the other look when they come back from the background and nothing is held.
+- **Lettering:** `accent` for petrol words and icons, `heading` for card headings, `sign` only as a fill. `surfaceSolid` where nothing may show through.
+- **No native blur:** gradients are `backgroundImage`, which React Native and the browser both draw.
+- The landing and tracking pages still use `flatCssVariables()`.
+
 ## Overview
 
 **Creative North Star: "The Street Sign You Work Under"**

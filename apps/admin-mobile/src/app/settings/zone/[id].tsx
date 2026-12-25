@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { colors } from '@mashaweer/mobile';
+import { colors, glass } from '@mashaweer/mobile';
 import { loadSettings } from '../../../lib/data';
 import { useLive } from '../../../lib/live';
 import { ZoneScreen } from '../../../screens/ZoneScreen';
@@ -14,7 +14,7 @@ export default function ZonePage() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/settings'));
   if (id !== 'new' && !zone) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="منطقة" onBack={back} />
         {!data && !error ? <Spinner /> : <Note tone="warn">{error ? 'مقدرناش نجيب المنطقة.' : 'المنطقة دي مش موجودة.'}</Note>}
       </View>

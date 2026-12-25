@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, getSupabase, logged, radius, signOut, space, useAuth, useLoad } from '@mashaweer/mobile';
+import { colors, font, fontSize, getSupabase, logged, radius, signOut, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
 import { SITE_URL } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -170,8 +170,8 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
                         onPress={logged(item.label, () => go(item))}
                         style={({ pressed }) => [s.item, (on || pressed) && { backgroundColor: colors.signTint }]}
                       >
-                        <Ionicons name={item.icon} size={22} color={on ? colors.sign : colors.muted} />
-                        <Text style={[s.label, on && { color: colors.signDeep, fontFamily: font.bold }]}>{item.label}</Text>
+                        <Ionicons name={item.icon} size={22} color={on ? colors.accent : colors.muted} />
+                        <Text style={[s.label, on && { color: colors.heading, fontFamily: font.bold }]}>{item.label}</Text>
                         {n > 0 ? (
                           <View style={s.badge}>
                             <Text style={s.badgeText}>{n > 99 ? '99+' : n}</Text>
@@ -206,12 +206,12 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
 
 const s = StyleSheet.create({
   button: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 4, end: 3, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger, borderWidth: 1.5, borderColor: colors.sign },
+  dot: { position: 'absolute', top: 4, end: 3, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.dangerFill, borderWidth: 1.5, borderColor: colors.sign },
   // The row starts on the reading side, so the panel comes from the right in Arabic.
   fill: { flex: 1, flexDirection: 'row' },
-  panel: { zIndex: 1, backgroundColor: colors.surface },
+  panel: { zIndex: 1, ...glass.sheet },
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
-  brand: { backgroundColor: colors.sign },
+  brand: { ...glass.header },
   brandRow: { paddingHorizontal: space[4], paddingVertical: space[3] },
   word: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, color: colors.onSign },
   sub: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted },
@@ -221,7 +221,7 @@ const s = StyleSheet.create({
   group: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.muted, paddingHorizontal: space[3], paddingVertical: space[1] },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[3], borderRadius: radius.md },
   label: { flex: 1, fontFamily: font.medium, fontSize: fontSize.lg, color: colors.ink },
-  badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
+  badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: colors.dangerFill, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontFamily: font.heavy, fontSize: fontSize.xs, color: '#fff' },
   error: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.danger, paddingHorizontal: space[3] },
   foot: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: space[2], paddingTop: space[2] },

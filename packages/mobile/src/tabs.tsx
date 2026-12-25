@@ -6,9 +6,9 @@ import { Icon, type IconName } from './ui';
 /** Bottom tab bar in the house style: white bar, petrol for the current tab, muted for the rest. */
 export const tabScreenOptions = {
   headerShown: false,
-  tabBarActiveTintColor: colors.sign,
+  tabBarActiveTintColor: colors.accent,
   tabBarInactiveTintColor: colors.muted,
-  tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, paddingTop: 4 },
+  tabBarStyle: { backgroundColor: colors.surfaceSolid, borderTopColor: colors.line, paddingTop: 4 },
   tabBarLabelStyle: { fontFamily: font.semibold, fontSize: fontSize.xs + 1 },
 } as const;
 

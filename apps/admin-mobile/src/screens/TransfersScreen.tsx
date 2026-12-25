@@ -1,4 +1,4 @@
-import { colors, font, fontSize, space, transferFile } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, transferFile, glass } from '@mashaweer/mobile';
 import { type TransferStanding, canDecideFee, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -76,7 +76,7 @@ export function TransfersScreen({
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="التحويلات" meta="آخر 7 أيام" onBack={onBack} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

@@ -1,4 +1,4 @@
-import { colors, formatDate } from '@mashaweer/mobile';
+import { colors, formatDate, glass } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR, type ReportRange } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -38,7 +38,7 @@ export function PaymentsScreen({
   const sum = (k?: Kind) => all.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.amount, 0);
   const count = (k: Kind) => all.filter((r) => r.kind === k).length;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="المدفوعات" meta={rangeLabel(range)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <RangePicker today={today} value={range} onChange={onRange} />

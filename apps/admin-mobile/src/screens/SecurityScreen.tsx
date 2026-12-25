@@ -1,4 +1,4 @@
-import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, glass } from '@mashaweer/mobile';
 import { describeAction, latinDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -16,7 +16,7 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
   const [done, setDone] = useState('');
   const factors = data?.factors ?? [];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الأمان" meta="دخولك، وسجل كل حاجة الأدمن عملها" />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

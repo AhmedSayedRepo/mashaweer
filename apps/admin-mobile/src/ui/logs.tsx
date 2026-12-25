@@ -74,6 +74,6 @@ const s = StyleSheet.create({
   hint: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.inkSoft },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, lineHeight: 20, color: colors.muted },
   raw: { fontFamily: 'monospace', fontSize: 12, lineHeight: 18, color: colors.inkSoft, textAlign: 'left', writingDirection: 'ltr' },
-  details: { gap: space[2], backgroundColor: colors.ground, borderRadius: radius.md, padding: space[3] },
+  details: { gap: space[2], backgroundColor: colors.well, borderRadius: radius.md, padding: space[3] },
   sub: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.ink },
 });

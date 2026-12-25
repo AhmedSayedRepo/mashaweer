@@ -1,4 +1,4 @@
-import { colors, formatDate } from '@mashaweer/mobile';
+import { colors, formatDate, glass } from '@mashaweer/mobile';
 import { byDeadline, formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -92,7 +92,7 @@ export function OrdersScreen({
   const onTheWay = filter === 'open' || filter === 'late';
   const list = onTheWay ? byDeadline(found, (o) => orderSla(o, net.slaStandard, now)) : found;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الأوردرات" meta={period ? 'من رقم دوست عليه' : 'آخر 200 أوردر، بتتحدّث لوحدها'} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error || !!period?.error} />

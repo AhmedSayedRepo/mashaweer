@@ -1,4 +1,4 @@
-import { callPhone, colors, formatDate, VersionLine } from '@mashaweer/mobile';
+import { callPhone, colors, formatDate, VersionLine, glass } from '@mashaweer/mobile';
 import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -97,7 +97,7 @@ export function TodayScreen({
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="النهارده" meta={formatWeekday(net.today)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

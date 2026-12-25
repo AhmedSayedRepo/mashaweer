@@ -1,6 +1,6 @@
-import { SlaBar, slaTint, colors, font, fontSize, radius, shadow, space } from '@mashaweer/mobile';
+import { SlaBar, slaInk, slaTint, colors, font, fontSize, glass, space } from '@mashaweer/mobile';
 export { SlaSummary } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, SLA_COLORS, slaMinutes, slaView, toWesternDigits, type Sla } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, slaMinutes, slaView, toWesternDigits, type Sla } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { saveShopSla, type Order } from '../lib/data';
@@ -14,7 +14,6 @@ export function orderSla(o: Order, standard: number, now: number): Sla {
 
 /** An order on the way: its colour and bar fill as the shop's time runs out. */
 export function SlaOrderRow({ o, sla, now, onPress }: { o: Order; sla: Sla; now: number; onPress: () => void }) {
-  const c = SLA_COLORS[sla.state];
   const courier = o.couriers ? courierName(o.couriers) : null;
   return (
     <Pressable
@@ -39,7 +38,7 @@ export function SlaOrderRow({ o, sla, now, onPress }: { o: Order; sla: Sla; now:
         <SlaBar sla={sla} />
       </View>
       <View style={s.line}>
-        <Text style={[s.time, { color: c.ink }]}>{sla.text}</Text>
+        <Text style={[s.time, { color: slaInk(sla) }]}>{sla.text}</Text>
         <Text style={s.small}>{sla.of}</Text>
       </View>
     </Pressable>
@@ -84,12 +83,12 @@ export function ShopSla({ shop, own, standard, onSaved }: { shop: string; own: n
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg + 6, borderWidth: 1, borderColor: colors.line, boxShadow: shadow.card },
+  card: { ...glass.card },
   order: { padding: space[4], gap: space[1] },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
   address: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.inkSoft },
-  courier: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+  courier: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent },
   small: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
   bar: { marginTop: space[2] },
   time: { fontFamily: font.bold, fontSize: fontSize.lg },

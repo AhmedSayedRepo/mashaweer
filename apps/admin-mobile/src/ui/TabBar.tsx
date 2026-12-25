@@ -66,16 +66,16 @@ export function TabBarView({
               onPress={() => onPress(i)}
               style={s.item}
             >
-              <View style={[s.topLine, on && { backgroundColor: colors.sign }]} />
+              <View style={[s.topLine, on && { backgroundColor: colors.accent }]} />
               <View>
-                <Ionicons name={on ? active : idle} size={24} color={on ? colors.sign : colors.muted} />
+                <Ionicons name={on ? active : idle} size={24} color={on ? colors.accent : colors.muted} />
                 {n > 0 ? (
                   <View style={s.badge}>
                     <Text style={s.badgeText}>{n > 99 ? '99+' : n}</Text>
                   </View>
                 ) : null}
               </View>
-              <Text style={[s.label, on && { color: colors.sign, fontFamily: font.bold }]} numberOfLines={1}>
+              <Text style={[s.label, on && { color: colors.accent, fontFamily: font.bold }]} numberOfLines={1}>
                 {r.title}
               </Text>
             </Pressable>
@@ -87,7 +87,7 @@ export function TabBarView({
 }
 
 const s = StyleSheet.create({
-  bar: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
+  bar: { backgroundColor: colors.surfaceSolid, borderTopWidth: 1, borderTopColor: colors.line },
   row: { flexDirection: 'row' },
   item: { flex: 1, alignItems: 'center', gap: 2, paddingBottom: space[2], minHeight: 58 },
   topLine: {
@@ -107,11 +107,11 @@ const s = StyleSheet.create({
     height: 18,
     paddingHorizontal: 4,
     borderRadius: 9,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.dangerFill,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: colors.surface,
+    borderColor: colors.surfaceSolid,
   },
   badgeText: { fontFamily: font.heavy, fontSize: 10, color: '#fff' },
 });

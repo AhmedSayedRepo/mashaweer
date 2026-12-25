@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, radius, space, glass } from '@mashaweer/mobile';
 import { toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
@@ -97,7 +97,7 @@ export function AccountsScreen({
       : counts.filter((s) => (f === 'on' ? s === 'active' || s === 'approved' : s === f)).length;
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader
         title="الحسابات"
         meta="المحلات والطيارين"

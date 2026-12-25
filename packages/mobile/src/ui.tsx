@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent, logged } from './log';
-import { colors, font, fontSize, radius, space, touch, shadow } from './theme';
+import { colors, font, fontSize, glass, radius, space, touch, shadow } from './theme';
 import { useHoldUpdate } from './updates';
 
 /**
@@ -39,7 +39,7 @@ export function Label({ children, ...props }: Omit<TextProps, 'children'> & { ch
 
 export type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-export function Icon({ name, size = 22, color = colors.sign }: { name: IconName; size?: number; color?: string }) {
+export function Icon({ name, size = 22, color = colors.accent }: { name: IconName; size?: number; color?: string }) {
   return <MaterialCommunityIcons name={name} size={size} color={color} />;
 }
 
@@ -145,7 +145,7 @@ export function Screen({
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.sign} colors={[colors.sign]} /> : undefined
+              onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.accent} colors={[colors.accent]} /> : undefined
             }
           >
             {children}
@@ -186,7 +186,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
   useShownError(children);
   if (!children) return null;
   return (
-    <View style={[styles.note, { backgroundColor: colors.dangerBg }]}>
+    <View style={[styles.note, { backgroundColor: colors.dangerBg }, glass.band.danger]}>
       <Icon name="alert-circle" color={colors.danger} size={20} />
       <Text accessibilityRole="alert" style={[styles.noteText, styles.errorText]} testID="error-text">
         {children}
@@ -199,7 +199,7 @@ export function ErrorText({ children }: { children: ReactNode }) {
 
 type Tone = 'info' | 'success' | 'warning' | 'danger';
 const TONE: Record<Tone, { fg: string; bg: string }> = {
-  info: { fg: colors.sign, bg: colors.signTint },
+  info: { fg: colors.accent, bg: colors.signTint },
   success: { fg: colors.success, bg: colors.successBg },
   warning: { fg: colors.warning, bg: colors.warningBg },
   danger: { fg: colors.danger, bg: colors.dangerBg },
@@ -227,7 +227,7 @@ export function Panel({
   return (
     <View style={[styles.panel, style]}>
       {title ? (
-        <View style={[styles.panelHead, { backgroundColor: TONE[tone].bg }]}>
+        <View style={[styles.panelHead, glass.band[tone]]}>
           <Text accessibilityRole="header" style={[styles.panelTitle, tone !== 'info' && { color: TONE[tone].fg }]}>
             {title}
           </Text>
@@ -244,7 +244,7 @@ export function StatusNote({ tone, title, children, testID }: { tone: Tone; titl
   const t = TONE[tone];
   useShownError(tone === 'danger' ? title : null);
   return (
-    <View testID={testID} style={[styles.note, { backgroundColor: t.bg }]}>
+    <View testID={testID} style={[styles.note, { backgroundColor: t.bg }, glass.band[tone]]}>
       <Icon name={NOTE_ICON[tone]} color={t.fg} size={22} />
       <View style={[styles.noteText, { gap: space[1] }]}>
         <Text style={[styles.noteTitle, { color: t.fg }]}>{title}</Text>
@@ -412,7 +412,7 @@ export function Button({
 }) {
   const inactive = disabled || loading;
   const primary = variant === 'primary';
-  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : colors.sign;
+  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : colors.accent;
   return (
     <Pressable
       testID={testID}
@@ -424,7 +424,7 @@ export function Button({
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
         (variant === 'quiet' || variant === 'danger') && styles.buttonQuiet,
-        pressed && (primary ? { backgroundColor: colors.signDeep } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
+        pressed && (primary ? { backgroundColor: colors.signDeep, backgroundImage: 'none' } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
         inactive && { opacity: 0.55 },
       ]}
     >
@@ -464,7 +464,7 @@ export function Action({
   loading?: boolean;
   testID?: string;
 }) {
-  const fg = tone === 'success' ? colors.success : tone === 'danger' ? colors.danger : colors.sign;
+  const fg = tone === 'success' ? colors.success : tone === 'danger' ? colors.danger : colors.accent;
   const bg = tone === 'success' ? colors.successBg : tone === 'danger' ? colors.dangerBg : colors.signTint;
   return (
     <Pressable
@@ -502,13 +502,13 @@ export function MenuRow({
   tone?: 'sign' | 'danger';
   testID?: string;
 }) {
-  const fg = tone === 'danger' ? colors.danger : colors.sign;
+  const fg = tone === 'danger' ? colors.danger : colors.accent;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
       onPress={logged(title, onPress)}
-      style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.ground }]}
+      style={({ pressed }) => [styles.menuRow, pressed && { backgroundColor: colors.well }]}
     >
       <View style={[styles.menuIcon, { backgroundColor: tone === 'danger' ? colors.dangerBg : colors.signTint }]}>
         <Icon name={icon} color={fg} size={20} />
@@ -554,7 +554,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 /** One number on the dashboard. With `onPress` it opens what the number counts, and shows a chevron. */
 export function Stat({ label, value, tone = 'ink', onPress, testID }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning'; onPress?: () => void; testID?: string }) {
-  const fg = tone === 'sign' ? colors.sign : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
+  const fg = tone === 'sign' ? colors.accent : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
   return (
     <Pressable
       testID={testID}
@@ -582,7 +582,7 @@ export function Stats({ children }: { children: ReactNode }) {
 
 /** A small rounded status label. */
 export function Pill({ label, tone = 'info', testID }: { label: string; tone?: Tone | 'neutral'; testID?: string }) {
-  const t = tone === 'neutral' ? { fg: colors.muted, bg: colors.ground } : TONE[tone];
+  const t = tone === 'neutral' ? { fg: colors.muted, bg: colors.well } : TONE[tone];
   return (
     <View style={[styles.pill, { backgroundColor: t.bg }]}>
       <Label testID={testID} style={[styles.pillText, { color: t.fg }]}>
@@ -608,10 +608,10 @@ export function Loading() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.ground },
+  page: { flex: 1, ...glass.page },
   content: { padding: space[5], gap: space[4], flexGrow: 1 },
 
-  signBar: { backgroundColor: colors.sign },
+  signBar: { ...glass.header },
   signRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -653,14 +653,7 @@ const styles = StyleSheet.create({
   noteText: { flex: 1 },
   errorText: { fontFamily: font.medium, color: colors.danger, fontSize: fontSize.md, lineHeight: 22 },
 
-  panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    overflow: 'hidden',
-    boxShadow: shadow.card,
-  },
+  panel: { ...glass.card, overflow: 'hidden' },
   panelHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -670,7 +663,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[4],
     paddingVertical: space[2],
   },
-  panelTitle: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26, color: colors.signDeep },
+  panelTitle: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26, color: colors.heading },
   panelBody: { padding: space[4], gap: space[4] },
 
   noteTitle: { fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 24 },
@@ -691,7 +684,7 @@ const styles = StyleSheet.create({
   },
   moneyText: { fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 26, color: colors.onSign, fontVariant: ['tabular-nums'] },
 
-  figures: { flexDirection: 'row', backgroundColor: colors.ground, borderRadius: radius.md, paddingVertical: space[2] },
+  figures: { flexDirection: 'row', backgroundColor: colors.well, borderRadius: radius.md, paddingVertical: space[2] },
   figure: { flex: 1, alignItems: 'center', paddingHorizontal: space[1] },
   figureLine: { borderStartWidth: 1, borderColor: colors.line },
   figureValue: { fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 26, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
@@ -699,8 +692,8 @@ const styles = StyleSheet.create({
 
   stop: { flexDirection: 'row', gap: space[3] },
   rail: { width: 14, alignItems: 'center', paddingTop: 4 },
-  stopFrom: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.sign },
-  stopTo: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: colors.sign },
+  stopFrom: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.accent },
+  stopTo: { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: colors.accent },
   stopLine: { width: 2, flex: 1, marginTop: 4, backgroundColor: colors.lineStrong },
   stopText: { flex: 1 },
   stopLabel: { fontFamily: font.regular, fontSize: fontSize.sm, lineHeight: 19, color: colors.muted },
@@ -710,13 +703,13 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: colors.surface,
     borderWidth: 2,
-    borderColor: colors.sign,
+    borderColor: colors.accent,
     borderRadius: radius.xs,
     paddingHorizontal: space[3],
     paddingVertical: 2,
   },
   zoneSignLg: { paddingHorizontal: space[4], paddingVertical: space[1] },
-  zoneSignText: { fontFamily: font.heavy, fontSize: fontSize.md, color: colors.sign, lineHeight: 24 },
+  zoneSignText: { fontFamily: font.heavy, fontSize: fontSize.md, color: colors.accent, lineHeight: 24 },
 
   plate: {
     alignSelf: 'flex-start',
@@ -744,24 +737,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   inputLtr: { writingDirection: 'ltr', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
-  inputFocused: { borderColor: colors.sign, borderWidth: 2 },
+  inputFocused: { borderColor: colors.accent, borderWidth: 2 },
   // Room on both sides, so the text never runs under the eye however the phone lays it out.
   inputSecret: { paddingHorizontal: 48 },
   eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
 
   button: {
     minHeight: touch + 2,
-    backgroundColor: colors.sign,
+    ...glass.button,
     borderRadius: radius.md,
     paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: shadow.button,
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   buttonInnerWide: { alignSelf: 'stretch' },
-  buttonSecondary: { backgroundColor: colors.signTint, boxShadow: shadow.card },
-  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch, boxShadow: 'none' },
+  buttonSecondary: { backgroundColor: colors.signTint, backgroundImage: 'none', borderWidth: 1, borderColor: glass.rim, boxShadow: shadow.card },
+  buttonQuiet: { backgroundColor: 'transparent', backgroundImage: 'none', minHeight: touch, boxShadow: 'none' },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 
@@ -770,7 +762,7 @@ const styles = StyleSheet.create({
   actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', boxShadow: shadow.card },
   actionLabel: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
 
-  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
+  menu: { ...glass.card, overflow: 'hidden' },
   menuDivider: { borderTopWidth: 1, borderTopColor: colors.line },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 60, paddingHorizontal: space[4], paddingVertical: space[2] },
   menuIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
@@ -779,19 +771,15 @@ const styles = StyleSheet.create({
 
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space[2] },
   sectionTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink },
-  sectionAction: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+  sectionAction: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent },
 
   stats: { flexDirection: 'row', gap: space[2] },
   stat: {
     flex: 1,
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    ...glass.card,
     paddingVertical: space[3],
     paddingHorizontal: space[3],
     gap: 2,
-    boxShadow: shadow.card,
   },
   statOpen: { position: 'absolute', top: space[2], end: space[1] },
   statValue: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, fontVariant: ['tabular-nums'] },
@@ -800,5 +788,5 @@ const styles = StyleSheet.create({
   pill: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: 3 },
   pillText: { fontFamily: font.semibold, fontSize: fontSize.sm },
 
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[6], backgroundColor: colors.sign },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[6], ...glass.header },
 });

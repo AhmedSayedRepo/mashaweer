@@ -1,4 +1,4 @@
-import { colors, space, StreetMap, type MapLine, type MapMark } from '@mashaweer/mobile';
+import { colors, space, StreetMap, type MapLine, type MapMark, glass } from '@mashaweer/mobile';
 import { boundaryPoints, pointsToBoundary, type Point } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -13,9 +13,9 @@ export function ZoneScreen({ zone, onBack, onSaved }: { zone: Zone | null; onBac
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const marks: MapMark[] = points.map(([lat, lng], i) => ({ id: `${i}`, kind: 'dot', color: colors.sign, draggable: true, lat, lng }));
+  const marks: MapMark[] = points.map(([lat, lng], i) => ({ id: `${i}`, kind: 'dot', color: colors.accent, draggable: true, lat, lng }));
   const ring = points.map(([lat, lng]) => ({ lat, lng }));
-  const lines: MapLine[] = ring.length > 1 ? [{ points: ring.length > 2 ? [...ring, ring[0]!] : ring, color: colors.sign }] : [];
+  const lines: MapLine[] = ring.length > 1 ? [{ points: ring.length > 2 ? [...ring, ring[0]!] : ring, color: colors.accent }] : [];
   const few = points.length === 1 || points.length === 2;
 
   async function save() {
@@ -30,7 +30,7 @@ export function ZoneScreen({ zone, onBack, onSaved }: { zone: Zone | null; onBac
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={zone ? `تعديل ${zone.name}` : 'منطقة جديدة'} onBack={onBack} />
       <Page>
         <Input label="اسم المنطقة" value={name} onChange={setName} max={60} />

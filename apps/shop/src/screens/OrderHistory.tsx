@@ -116,7 +116,7 @@ function Took({ order }: { order: ShopOrder }) {
   if (minutes === null) return null;
   return (
     <View style={styles.took}>
-      <Icon name="clock-outline" size={20} color={colors.signDeep} />
+      <Icon name="clock-outline" size={20} color={colors.heading} />
       <Text testID={`took-${order.id}`} style={styles.tookText}>
         التوصيل خد {durationAr(minutes)}
       </Text>
@@ -191,12 +191,12 @@ const styles = StyleSheet.create({
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   courierName: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
   took: { flexDirection: 'row', alignItems: 'center', gap: space[2], borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2], backgroundColor: colors.signTint },
-  tookText: { flexShrink: 1, fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.signDeep },
+  tookText: { flexShrink: 1, fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.heading },
   after: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stars: { flexDirection: 'row' },
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   complain: { minHeight: 44, justifyContent: 'center' },
-  complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
   cash: { flexDirection: 'row', alignItems: 'center', gap: space[2], borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[1] },
   cashOut: { minHeight: 44, backgroundColor: colors.warningBg },
   cashIn: { backgroundColor: colors.successBg },

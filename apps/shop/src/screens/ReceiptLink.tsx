@@ -17,5 +17,5 @@ export function ReceiptLink({ orderId }: { orderId: string }) {
 
 const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44, alignSelf: 'flex-start' },
-  text: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  text: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
 });
