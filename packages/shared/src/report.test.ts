@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, deliveredRate, fillReportDays, minutesAr, reportRanges } from './report';
+import { addDays, deliveredRate, fillReportDays, inCairoDays, isDay, minutesAr, queryBounds, reportRanges } from './report';
 
 describe('report helpers', () => {
   it('adds days across months', () => {
@@ -29,4 +29,15 @@ describe('report helpers', () => {
     expect(deliveredRate({ orders: 0, delivered: 0 })).toBeNull();
     expect(deliveredRate({ orders: 3, delivered: 2 })).toBe(67);
   });
+});
+
+it('counts a moment in the Cairo day it happened on', () => {
+  // 23:30 UTC is already the next morning in Cairo.
+  expect(inCairoDays('2026-12-21T23:30:00Z', '2026-12-22', '2026-12-22')).toBe(true);
+  expect(inCairoDays('2026-12-21T23:30:00Z', '2026-12-21', '2026-12-21')).toBe(false);
+  expect(inCairoDays(null, '2026-12-01', '2026-12-31')).toBe(false);
+  expect(queryBounds('2026-12-22', '2026-12-22')).toEqual({ since: '2026-12-21T00:00:00Z', until: '2026-12-24T00:00:00Z' });
+  expect(isDay('2026-12-22')).toBe(true);
+  expect(isDay('today')).toBe(false);
+  expect(isDay(undefined)).toBe(false);
 });

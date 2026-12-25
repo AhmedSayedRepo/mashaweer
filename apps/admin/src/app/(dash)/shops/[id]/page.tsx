@@ -89,7 +89,9 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
             </div>
             <div>
               <dt>اتسلّم (آخر 30 أوردر)</dt>
-              <dd className="num">{delivered}</dd>
+              <dd className="num">
+                <a href="#orders-h">{delivered}</a>
+              </dd>
             </div>
           </dl>
         </section>

@@ -1,5 +1,5 @@
-import { Body, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr } from '@mashaweer/shared';
+import { Body, Button, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
+import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
 import type { ShopMonth } from '../lib/history';
@@ -7,7 +7,13 @@ import type { ShopOrder } from '../lib/orders';
 import { CourierStars } from './CourierStars';
 import { ReceiptLink } from './ReceiptLink';
 
+/** The part of the history that a tapped figure counted. */
+export type Only = { day: string } | { month: string } | { phone: string };
+
 type Props = {
+  /** Null or left out: the whole history. */
+  only?: Only | null;
+  onOnly?: (only: Only | null) => void;
   orders: ShopOrder[] | null;
   months: ShopMonth[];
   failed: boolean;
@@ -21,24 +27,49 @@ type Props = {
   today?: string;
 };
 
-export function OrderHistory({ orders, months, failed, error, cash, onCash, onRate, onComplain, onRefresh, today }: Props) {
-  const days = orders ? groupOrdersByDay(orders) : [];
+export function OrderHistory({ orders, months, failed, error, cash, onCash, onRate, onComplain, onRefresh, today, only, onOnly }: Props) {
+  const mine = only && 'phone' in only ? orders?.filter((o) => o.customer_phone && toLocalEgyptPhone(o.customer_phone) === toLocalEgyptPhone(only.phone)) : orders;
+  const all = mine ? groupOrdersByDay(mine) : [];
+  const days = !only || 'phone' in only ? all : all.filter((d) => ('day' in only ? d.day === only.day : d.day.slice(0, 7) === only.month.slice(0, 7)));
+  const title = !only
+    ? ''
+    : 'day' in only
+      ? `أوردرات ${relativeDayAr(only.day, today) ?? formatDate(only.day)}`
+      : 'month' in only
+        ? `أوردرات ${monthAr(only.month)}`
+        : `أوردرات ${toLocalEgyptPhone(only.phone)}`;
   return (
     <Screen tabbed sign={{ title: 'الأوردرات' }} onRefresh={onRefresh}>
       <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.</Body>
       <ErrorText>{error}</ErrorText>
-      {months.length ? (
+      {only ? (
+        <Panel title={title}>
+          {orders && days.length === 0 ? <Body muted>مفيش أوردرات خلصت هنا.</Body> : null}
+          {orders && orders.length >= 200 ? <Body muted>من آخر 200 أوردر بس.</Body> : null}
+          <Button testID="history-all" variant="secondary" title="اعرض كل الأوردرات" onPress={() => onOnly?.(null)} />
+        </Panel>
+      ) : null}
+      {!only && months.length ? (
         <Panel title="إجمالي كل شهر">
           {months.map((m, i) => (
-            <View key={m.month} testID={`month-${m.month}`} style={[styles.month, i > 0 && styles.row]}>
-              <Text style={styles.address}>{monthAr(m.month)}</Text>
+            <Pressable
+              key={m.month}
+              testID={`month-${m.month}`}
+              accessibilityRole="button"
+              onPress={logged('أوردرات الشهر', () => onOnly?.({ month: m.month }))}
+              style={({ pressed }) => [styles.month, i > 0 && styles.row, pressed && { opacity: 0.6 }]}
+            >
+              <View style={styles.monthHead}>
+                <Text style={[styles.address, { flex: 1 }]}>{monthAr(m.month)}</Text>
+                <Icon name="chevron-left" size={22} color={colors.lineStrong} />
+              </View>
               <Totals delivered={m.delivered} cancelled={m.cancelled} fees={m.fees_egp} collected={Number(m.collected_egp)} />
-            </View>
+            </Pressable>
           ))}
         </Panel>
       ) : null}
       {orders === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
-      {orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
+      {!only && orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
       {days.map((d) => (
         <Panel key={d.day} title={relativeDayAr(d.day, today) ?? formatDate(d.day)}>
           <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
@@ -73,7 +104,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
           ))}
         </Panel>
       ))}
-      {orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
+      {!only && orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
     </Screen>
   );
 }
@@ -136,6 +167,7 @@ function Totals({ delivered, cancelled, fees, collected }: { delivered: number; 
 
 const styles = StyleSheet.create({
   month: { gap: space[2] },
+  monthHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   row: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.line },
   order: { gap: space[2] },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

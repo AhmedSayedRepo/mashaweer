@@ -99,15 +99,25 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
             </div>
             <div>
               <dt>وصّل (آخر 30 أوردر)</dt>
-              <dd className="num">{delivered}</dd>
+              <dd className="num">
+                <a href="#orders-h">{delivered}</a>
+              </dd>
             </div>
             <div>
               <dt>تقييم العملاء</dt>
-              <dd className="num">{ratingAr(customerAverage?.average ?? null, customerAverage?.ratings ?? 0)}</dd>
+              <dd className="num">
+                {customerRatings.length ? (
+                  <a href="#customer-ratings-h">{ratingAr(customerAverage?.average ?? null, customerAverage?.ratings ?? 0)}</a>
+                ) : (
+                  ratingAr(customerAverage?.average ?? null, customerAverage?.ratings ?? 0)
+                )}
+              </dd>
             </div>
             <div>
               <dt>تقييم المحلات (آخر 20)</dt>
-              <dd className="num">{ratings.length ? `${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5` : '—'}</dd>
+              <dd className="num">
+                {ratings.length ? <a href="#ratings-h">{`${(ratings.reduce((n, r) => n + r.stars, 0) / ratings.length).toFixed(1)} من 5`}</a> : '—'}
+              </dd>
             </div>
             {cash.length > 0 && (
               <div>

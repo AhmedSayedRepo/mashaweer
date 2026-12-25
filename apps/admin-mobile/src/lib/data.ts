@@ -4,10 +4,12 @@ import {
   adminAddedAr,
   cairoToday,
   errorMessageAr,
+  inCairoDays,
   mailTestAr,
   isMissingFunction,
   likePattern,
   normalizeEgyptPhone,
+  queryBounds,
   sinceFor,
   subscriptionPlanAr,
   type AdminReport,
@@ -124,6 +126,31 @@ export async function loadReport(from: string, to: string): Promise<AdminReport>
   const { data, error } = await getSupabase().rpc('admin_report', { p_from: from, p_to: to });
   if (error) throw error;
   return data as unknown as AdminReport;
+}
+
+/** The most orders one period lists. */
+export const PERIOD_ORDERS = 1000;
+
+/** The orders requested in these Cairo days, the same ones the report counts. */
+export async function loadOrdersBetween(from: string, to: string): Promise<{ rows: Order[]; cut: boolean }> {
+  const { since, until } = queryBounds(from, to);
+  const { data, error } = await getSupabase()
+    .from('orders')
+    .select(ORDER_COLUMNS)
+    .gte('requested_at', since)
+    .lt('requested_at', until)
+    .order('requested_at', { ascending: false })
+    .limit(PERIOD_ORDERS);
+  if (error) throw error;
+  const rows: Order[] = data ?? [];
+  return { rows: rows.filter((o) => inCairoDays(o.requested_at, from, to)), cut: rows.length === PERIOD_ORDERS };
+}
+
+/** One order that is older than the ones the network holds; null when there is none. */
+export async function loadOrder(id: string): Promise<Order | null> {
+  const { data, error } = await getSupabase().from('orders').select(ORDER_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
 }
 
 /** One shop with its subscriptions and latest orders. */
