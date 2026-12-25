@@ -1,0 +1,38 @@
+appId: com.mashaweer.courier
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- extendedWaitUntil:
+    visible:
+      id: phone-input
+    timeout: 180000
+- runFlow:
+    when:
+      visible:
+        id: whats-new-ok
+    commands:
+      - tapOn:
+          id: whats-new-ok
+- tapOn:
+    id: phone-input
+- inputText: '01000000011'
+- hideKeyboard
+- tapOn:
+    id: send-code
+- extendedWaitUntil:
+    visible:
+      id: code-input
+    timeout: 20000
+- tapOn:
+    id: code-input
+- inputText: '123456'
+- hideKeyboard
+- tapOn:
+    id: verify-code
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: name-input
+    timeout: 30000

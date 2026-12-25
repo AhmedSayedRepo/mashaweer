@@ -18,6 +18,10 @@ concurrency:
 
 jobs:
   emulator:
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 35]
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -49,6 +53,7 @@ jobs:
         with:
           path: e2e/.work/apk
           key: ${{ steps.apks.outputs.cache-primary-key }}
+      - run: python3 -m pip install --break-system-packages --quiet pillow
       - name: Install Maestro
         run: |
           curl -fsSL -o maestro.zip https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip
@@ -64,7 +69,7 @@ jobs:
         env:
           MAESTRO_CLI_NO_ANALYTICS: '1'
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -79,6 +84,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: android-e2e
+          name: android-e2e-${{ matrix.api }}
           path: e2e/.work/android
           include-hidden-files: true

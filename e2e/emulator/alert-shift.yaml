@@ -1,0 +1,27 @@
+appId: com.mashaweer.courier
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible:
+      id: toggle-shift
+    timeout: 90000
+- runFlow:
+    when:
+      visible:
+        id: whats-new-ok
+    commands:
+      - tapOn:
+          id: whats-new-ok
+- tapOn:
+    id: toggle-shift
+- runFlow:
+    when:
+      visible:
+        id: ask-later
+    commands:
+      - tapOn:
+          id: ask-later
+- waitForAnimationToEnd:
+    timeout: 8000
+- takeScreenshot: 1-shift

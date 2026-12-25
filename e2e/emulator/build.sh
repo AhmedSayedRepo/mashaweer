@@ -5,7 +5,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 export EXPO_PUBLIC_SUPABASE_URL="http://10.0.2.2:54321" EXPO_PUBLIC_SUPABASE_ANON_KEY="$PUBLISHABLE_KEY" EXPO_NO_TELEMETRY=1 CI=1
 mkdir -p e2e/.work/apk
-for app in shop courier; do
+cat >/tmp/google-services.json <<'JSON'
+{"project_info":{"project_number":"1234567890","project_id":"mashaweer-test","storage_bucket":"mashaweer-test.appspot.com"},
+ "client":[{"client_info":{"mobilesdk_app_id":"1:1234567890:android:0123456789abcdef","android_client_info":{"package_name":"com.mashaweer.courier"}},
+ "api_key":[{"current_key":"AIzaTESTTESTTESTTESTTESTTESTTESTTEST000"}]},
+ {"client_info":{"mobilesdk_app_id":"1:1234567890:android:fedcba9876543210","android_client_info":{"package_name":"com.mashaweer.shop"}},
+ "api_key":[{"current_key":"AIzaTESTTESTTESTTESTTESTTESTTESTTEST000"}]}],"configuration_version":"1"}
+JSON
+export GOOGLE_SERVICES_JSON=/tmp/google-services.json
+for app in courier; do
   cd "apps/$app"
   npx expo prebuild --platform android --no-install
   manifest=android/app/src/main/AndroidManifest.xml
