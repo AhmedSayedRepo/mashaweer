@@ -1,0 +1,50 @@
+import { colors, space, useAuth } from '@mashaweer/mobile';
+import { useEffect, useState } from 'react';
+import { AppState, View } from 'react-native';
+import { askBiometric, biometricOn, biometricState, setBiometricOn, setProven, type BiometricState } from '../lib/biometric';
+import { Muted, Note, Section, SwitchRow } from './kit';
+
+/** The switch for opening the app with a fingerprint, for this account on this phone. */
+export function BiometricSetting() {
+  const userId = useAuth().session?.user.id;
+  const [state, setState] = useState<BiometricState | null>(null);
+  const [on, setOn] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const look = () => void biometricState().then(setState);
+    look();
+    // Coming back from the phone's settings with a fingerprint just saved.
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && look());
+    return () => sub.remove();
+  }, []);
+
+  useEffect(() => {
+    if (userId) void biometricOn(userId).then(setOn);
+  }, [userId]);
+
+  if (!userId || !state || state === 'none') return null;
+
+  async function change(value: boolean) {
+    if (!userId) return;
+    setError('');
+    // Turning it on tries it once, so that a phone which can't read the finger never locks the app.
+    if (value && !(await askBiometric('أكّد ببصمتك'))) return setError('البصمة ما اتأكدتش. جرّب تاني.');
+    setProven(true);
+    await setBiometricOn(userId, value);
+    setOn(value);
+  }
+
+  return (
+    <Section title="الدخول بالبصمة">
+      <View style={{ padding: space[4], gap: space[3], backgroundColor: colors.surface }}>
+        {state === 'ready' ? (
+          <SwitchRow title="افتح التطبيق بالبصمة أو الوش" hint="على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر." value={on} onChange={(v) => void change(v)} />
+        ) : (
+          <Muted>{state === 'update' ? 'محتاجة نسخة جديدة من التطبيق تتسطّب على الموبايل.' : 'سجّل بصمتك أو وشك في إعدادات الموبايل الأول.'}</Muted>
+        )}
+        {error ? <Note tone="bad">{error}</Note> : null}
+      </View>
+    </Section>
+  );
+}

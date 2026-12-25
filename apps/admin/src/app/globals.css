@@ -865,6 +865,31 @@ input::placeholder {
   color: var(--color-ink-soft);
 }
 
+.password-field {
+  position: relative;
+  display: block;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 48px;
+}
+
+.password-eye {
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-ink-soft);
+  cursor: pointer;
+}
+
 .input-affix {
   position: relative;
   display: flex;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState, useState, useTransition } from 'react';
+import { PasswordInput } from '@/components/password-input';
 import { addAdmin, removeAdmin, type ActionState } from '../../actions';
 
 export function AddAdmin() {
@@ -23,7 +24,7 @@ export function AddAdmin() {
         <label className="field-label" htmlFor="admin-password">
           كلمة سر مؤقتة (8 حروف أو أكتر)
         </label>
-        <input id="admin-password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" dir="ltr" />
+        <PasswordInput id="admin-password" name="password" required minLength={8} maxLength={72} autoComplete="new-password" />
       </div>
       {state.error && <p role="alert" className="form-msg form-msg-bad">{state.error}</p>}
       {state.ok && <p role="status" className="form-msg form-msg-ok">{state.ok}</p>}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
+import { PasswordInput } from '@/components/password-input';
 import { signIn, type ActionState } from '../actions';
 
 export default function LoginPage() {
@@ -33,7 +34,7 @@ export default function LoginPage() {
             <label className="field-label" htmlFor="password">
               كلمة السر
             </label>
-            <input id="password" name="password" type="password" required autoComplete="current-password" dir="ltr" />
+            <PasswordInput id="password" name="password" required autoComplete="current-password" />
           </div>
           {state.error && (
             <p role="alert" className="form-msg form-msg-bad">
