@@ -1,21 +1,17 @@
 import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, StyleSheet, Text, View } from 'react-native';
-import { logError, logEvent } from './log';
+import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { logError, logEvent, logged } from './log';
 import { getSupabase } from './supabase';
+import { CodeBoxes, SignInHero } from './SignInParts';
 import { colors, font, fontSize, space } from './theme';
-import { Body, Button, ErrorText, Field, Panel, Screen, Title, ZoneSign } from './ui';
+import { Button, ErrorText, Field, Screen, Title, ZoneSign } from './ui';
 import { useHoldUpdate } from './updates';
 
 type Role = 'shop' | 'courier';
 type Props = { role: Role };
 /** Signing in by sending Mashaweer a message: the ticket stays here, the word goes in the message. */
 type WhatsAppLogin = { ticket: string; word: string; send_to: string };
-
-const ROLE = {
-  shop: { sub: 'للمحلات', tagline: 'اطلب طيار لأوردراتك من غير مكالمات.' },
-  courier: { sub: 'للطيارين', tagline: 'استلم مشاوير المحلات اللي حواليك.' },
-} as const;
 
 /** Two steps: phone number -> 6-digit code, by SMS or WhatsApp. New numbers are signed up with the given role. */
 export function PhoneLogin({ role }: Props) {
@@ -149,26 +145,23 @@ type StepProps = { role: Role; value: string; onChange: (v: string) => void; err
 
 export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: StepProps) {
   return (
-    <Screen sign={{ title: 'مشاوير', sub: ROLE[role].sub, tagline: ROLE[role].tagline }}>
-      <View style={{ gap: space[2] }}>
-        <Title>ادخل برقم موبايلك</Title>
-        <Body muted>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب.</Body>
-      </View>
-      <Panel>
-        <Field
-          testID="phone-input"
-          label="رقم الموبايل"
-          placeholder="01012345678"
-          keyboardType="phone-pad"
-          autoComplete="tel"
-          ltr
-          value={value}
-          onChangeText={onChange}
-          maxLength={16}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button testID="send-code" title="ابعت الكود" onPress={onSubmit} loading={busy} />
-      </Panel>
+    <Screen header={<SignInHero role={role} />}>
+      <Title>ادخل برقم موبايلك</Title>
+      <Field
+        testID="phone-input"
+        label="رقم الموبايل"
+        placeholder="01012345678"
+        keyboardType="phone-pad"
+        autoComplete="tel"
+        ltr
+        style={styles.phone}
+        value={value}
+        onChangeText={onChange}
+        maxLength={16}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button testID="send-code" title="ابعت الكود" onPress={onSubmit} loading={busy} />
+      <Text style={styles.under}>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب.</Text>
       <View style={styles.zoneLine}>
         <Text style={styles.zoneLabel}>شغّالين دلوقتي في</Text>
         <ZoneSign name="حدائق الأهرام" />
@@ -190,47 +183,41 @@ export function CodeStep({
   waiting,
 }: StepProps & { phone: string; onChangeNumber: () => void; onWhatsApp?: () => void; waiting?: boolean }) {
   return (
-    <Screen sign={{ title: 'مشاوير', sub: ROLE[role].sub }}>
-      <View style={{ gap: space[2] }}>
-        <Title>اكتب الكود</Title>
-        <Body muted>
-          هيوصلك كود من 6 أرقام على <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text> في رسالة
-          SMS أو واتساب. ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة.
-        </Body>
+    <Screen header={<SignInHero role={role} compact />}>
+      <Title>اكتب الكود</Title>
+      <View style={styles.sentTo}>
+        <Text style={styles.sentToText}>
+          هيوصلك على <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
+        </Text>
+        <Pressable accessibilityRole="button" onPress={logged('غيّر الرقم', onChangeNumber)} hitSlop={12}>
+          <Text style={styles.link}>غيّر الرقم</Text>
+        </Pressable>
       </View>
+      {/* Only there once the business number is set up (the whatsapp_login_number setting). */}
       {onWhatsApp ? (
-        <Panel title="ادخل على طول من واتساب">
-          <Body muted>
-            {waiting ? 'مستنيين رسالتك. ابعتها وارجع هنا، وهتدخل لوحدك.' : 'هيفتحلك رسالة جاهزة لمشاوير. ابعتها من نفس الرقم، وارجع هنا تلاقي نفسك دخلت.'}
-          </Body>
+        <>
           <Button testID="whatsapp-login" icon="whatsapp" title={waiting ? 'افتح واتساب تاني' : 'ادخل بواتساب'} onPress={onWhatsApp} />
-        </Panel>
+          <Text style={styles.under}>
+            {waiting ? 'مستنيين رسالتك. ابعتها وارجع هنا، وهتدخل لوحدك.' : 'ابعت الرسالة الجاهزة من نفس الرقم وتدخل.'}
+          </Text>
+          <Text style={styles.under}>أو اكتب الكود</Text>
+        </>
       ) : null}
-      <Panel title={onWhatsApp ? 'أو استنى الكود' : undefined}>
-        <Field
-          testID="code-input"
-          label="الكود"
-          placeholder="••••••"
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          textContentType="oneTimeCode"
-          ltr
-          style={styles.code}
-          value={value}
-          onChangeText={onChange}
-          maxLength={6}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
-      </Panel>
-      <Button variant="quiet" title="غيّر الرقم" onPress={onChangeNumber} />
+      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={onChange} />
+      <ErrorText>{error}</ErrorText>
+      <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
+      <Text style={styles.under}>الرسالة ممكن تاخد كام دقيقة، سيب الشاشة دي مفتوحة.</Text>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  zoneLine: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: 'auto', paddingTop: space[4] },
+  phone: { minHeight: 58, fontSize: 20 },
+  under: { textAlign: 'center', fontFamily: font.regular, fontSize: fontSize.md, color: colors.muted, lineHeight: 22 },
+  zoneLine: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space[2], marginTop: 'auto', paddingTop: space[4] },
   zoneLabel: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.muted },
+  sentTo: { alignItems: 'flex-start', gap: space[1] },
+  sentToText: { fontFamily: font.regular, fontSize: fontSize.lg, color: colors.muted },
   number: { fontFamily: font.semibold, color: colors.ink },
-  code: { fontFamily: font.heavy, fontSize: 26, letterSpacing: 10, textAlign: 'center' },
+  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign, textDecorationLine: 'underline' },
 });

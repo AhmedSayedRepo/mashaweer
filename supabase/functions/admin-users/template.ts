@@ -1,0 +1,69 @@
+// The mails of the admin accounts: what they say and how they look. No imports, so the unit tests read
+// it too (packages/shared/src/admin-mail.test.ts). Tables and inline styles, for Gmail and Outlook.
+
+export type Mail = { subject: string; html: string; text: string };
+
+const escape = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+const FONT = 'Tahoma,"Segoe UI",Arial,sans-serif';
+const MONO = 'Consolas,Menlo,"Courier New",monospace';
+
+/** The enamel street sign of the apps, over a white card. */
+function page(title: string, preview: string, body: string): string {
+  return `<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(title)}</title></head>
+<body style="margin:0;padding:0;background:#F1F5F6;">
+<div style="display:none;max-height:0;overflow:hidden;">${escape(preview)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F1F5F6" style="background:#F1F5F6;">
+<tr><td align="center" style="padding:28px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
+<tr><td bgcolor="#0A5677" style="background:#0A5677;border-radius:14px 14px 0 0;padding:10px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:2px solid #8FB8CC;border-radius:9px;padding:18px 16px;">
+<div style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
+<div style="font-size:13px;line-height:1.5;color:#BFD9E5;">لوحة الإدارة</div>
+</td></tr></table>
+</td></tr>
+<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:1px solid #D5DFE3;border-top:0;border-radius:0 0 14px 14px;padding:26px 24px;">
+${body}
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
+const heading = (text: string) => `<h1 style="margin:0 0 10px;font-size:20px;line-height:1.45;color:#10232B;">${escape(text)}</h1>`;
+const line = (text: string, color = '#31454D') => `<p style="margin:0 0 14px;font-size:14.5px;line-height:1.75;color:${color};">${escape(text)}</p>`;
+
+/** One labelled value, read left to right so that an email or a password is never reordered. */
+const value = (label: string, text: string, font: string) =>
+  `<div style="font-size:12.5px;color:#586A71;padding-bottom:4px;">${escape(label)}</div>
+<div dir="ltr" style="direction:ltr;unicode-bidi:embed;text-align:right;font-family:${font};font-size:17px;line-height:1.5;font-weight:bold;color:#073F58;word-break:break-all;">${escape(text)}</div>`;
+
+/** To a new admin, or one who came back: the email and the temporary password, and where to use them. */
+export function signInMail(p: { name: string; email: string; password: string; panel: string }): Mail {
+  const title = 'بيانات دخولك على مشاوير';
+  const intro = 'اتعمل لك حساب أدمن. ادخل بالبيانات دي على لوحة الإدارة أو على تطبيق الأدمن.';
+  const change = 'أول ما تدخل، غيّر كلمة السر من «الأمان»، وبعدها امسح الميل ده.';
+  const stranger = 'لو مش مستني الحساب ده، ما تعملش حاجة وكلّم اللي ضافك.';
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#E5F1F6" style="background:#E5F1F6;border-radius:12px;margin:0 0 18px;">
+<tr><td style="padding:16px 18px 12px;">${value('الإيميل', p.email, FONT)}</td></tr>
+<tr><td style="padding:12px 18px 16px;border-top:1px solid #C9DEE8;">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
+</table>`;
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="background:#0A5677;border-radius:10px;">
+<a href="${escape(p.panel)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">افتح لوحة الإدارة</a>
+</td></tr></table>`;
+  return {
+    subject: title,
+    html: page(title, intro, [heading(`أهلاً ${p.name}`), line(intro), box, button, line(change), line(stranger, '#586A71')].join('\n')),
+    text: [`أهلاً ${p.name}`, intro, `الإيميل: ${p.email}`, `كلمة السر المؤقتة: ${p.password}`, `لوحة الإدارة: ${p.panel}`, change, stranger].join('\n\n'),
+  };
+}
+
+/** What the super admin sends to themself to check the sender: the new admin's mail, with nothing real in it. */
+export function testMail(p: { email: string; panel: string }): Mail {
+  const mail = signInMail({ name: 'تجربة', email: p.email, password: '••••••••', panel: p.panel });
+  return { ...mail, subject: `تجربة: ${mail.subject}` };
+}

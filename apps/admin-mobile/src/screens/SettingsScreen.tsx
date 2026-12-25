@@ -2,7 +2,7 @@ import { colors, formatDate, space } from '@mashaweer/mobile';
 import { cairoToday, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import { deleteZone, saveAutomations, saveSettings, type SettingsData, type Zone } from '../lib/data';
+import { clearMail, deleteZone, saveAutomations, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
 
@@ -39,6 +39,7 @@ export function SettingsScreen({
             {/* Keyed by the saved values: a reload keeps what is being typed until the saved values change. */}
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
+            {data.mail ? <Mail key={JSON.stringify(data.mail)} saved={data.mail} onSaved={onChanged} /> : null}
             <Section title="المناطق" count={data.zones.length}>
               {data.zones.map((z) => (
                 <Row
@@ -161,6 +162,56 @@ function Automations({ saved, onSaved }: { saved: SettingsData['automations']; o
         <Input label="متأخر لو ما وصلش بعد (دقيقة)" value={v.delivery} onChange={set('delivery')} keyboardType="number-pad" max={3} />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn title="احفظ اللي بيحصل لوحده" busy={form.busy} onPress={submit} />
+      </View>
+    </Section>
+  );
+}
+
+/** The Gmail address new admins are mailed from, for the super admin. The password never comes back. */
+function Mail({ saved, onSaved }: { saved: NonNullable<SettingsData['mail']>; onSaved: () => void }) {
+  const [name, setName] = useState(saved.name || 'مشاوير');
+  const [email, setEmail] = useState(saved.email);
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState('');
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function act(what: string, run: () => Promise<{ ok: boolean; text: string } | null>) {
+    setBusy(what);
+    setResult(null);
+    const answer = await run();
+    setBusy('');
+    setResult(answer);
+  }
+  const save = () =>
+    act('save', async () => {
+      const error = await saveMail({ name, email: email.trim(), password });
+      if (error) return { ok: false, text: error };
+      setPassword('');
+      onSaved();
+      return { ok: true, text: 'اتحفظ. ابعت ميل تجربة تتأكد إنه شغال.' };
+    });
+  const remove = () =>
+    act('remove', async () => {
+      const error = await clearMail();
+      if (error) return { ok: false, text: error };
+      onSaved();
+      return null;
+    });
+
+  return (
+    <Section title="ميل الإرسال" hint="الأدمن الجديد بيوصله إيميله وكلمة سره المؤقتة من العنوان ده. محتاج حساب Gmail عليه التحقق بخطوتين، وتعمل منه App Password من حساب جوجل ← الأمان.">
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <Input label="اسم المرسل" value={name} onChange={setName} max={60} />
+        <Input label="إيميل Gmail" value={email} onChange={setEmail} keyboardType="email-address" max={120} />
+        <Input label="App Password (16 حرف)" hint={saved.email ? 'سيبها فاضية عشان تفضل زي ما هي.' : undefined} value={password} onChange={setPassword} secure max={32} />
+        {result ? <Note tone={result.ok ? 'ok' : 'bad'}>{result.text}</Note> : null}
+        <Btn title="احفظ ميل الإرسال" busy={busy === 'save'} onPress={save} />
+        {saved.email ? (
+          <>
+            <Btn variant="quiet" title="ابعت ميل تجربة" busy={busy === 'test'} onPress={() => act('test', testMail)} />
+            <Btn variant="quiet" title="شيل ميل الإرسال" busy={busy === 'remove'} onPress={remove} />
+          </>
+        ) : null}
       </View>
     </Section>
   );
