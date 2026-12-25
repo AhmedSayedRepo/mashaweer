@@ -5,6 +5,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { changePassword, confirmFactor, removeFactor, startFactor, type NewFactor, type Security } from '../lib/data';
 import { formatLogTime } from '../lib/logFormat';
 import { DeleteSheet } from '../ui/account';
+import { BiometricSetting } from '../ui/BiometricSetting';
 import { QrCode } from '../ui/QrCode';
 import { AppHeader, Btn, Empty, Input, kit, LoadError, Muted, Note, Page, Row, Section, Sheet, Spinner } from '../ui/kit';
 
@@ -50,6 +51,7 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
                 />
               </View>
             </Section>
+            <BiometricSetting />
             <Section title="كلمة السر">
               <View style={s.body}>
                 <Btn variant="quiet" icon="key-outline" title="غيّر كلمة السر" onPress={() => setPassword(true)} />

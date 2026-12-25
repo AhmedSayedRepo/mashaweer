@@ -27,6 +27,7 @@ export default function CourierPage() {
         reload();
         reloadNetwork();
       }}
+      onOpenShop={(sid) => router.push({ pathname: '/shop/[id]', params: { id: sid } })}
       onOpenOrder={(oid) => router.push({ pathname: '/order/[id]', params: { id: oid } })}
     />
   );

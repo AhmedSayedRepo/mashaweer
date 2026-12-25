@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { PasswordInput } from '@/components/password-input';
 import { setPassword, type ActionState } from '../actions';
 
 export function PasswordForm({ needsCode }: { needsCode: boolean }) {
@@ -13,13 +14,13 @@ export function PasswordForm({ needsCode }: { needsCode: boolean }) {
         <label className="field-label" htmlFor="password">
           كلمة السر الجديدة
         </label>
-        <input id="password" name="password" type="password" required minLength={8} autoComplete="new-password" dir="ltr" />
+        <PasswordInput id="password" name="password" required minLength={8} autoComplete="new-password" />
       </div>
       <div className="field">
         <label className="field-label" htmlFor="again">
           اكتبها تاني
         </label>
-        <input id="again" name="again" type="password" required minLength={8} autoComplete="new-password" dir="ltr" />
+        <PasswordInput id="again" name="again" required minLength={8} autoComplete="new-password" />
       </div>
       {needsCode && (
         <div className="field">

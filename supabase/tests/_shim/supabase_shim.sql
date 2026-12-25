@@ -42,6 +42,20 @@ create table auth.mfa_factors (
   status text not null
 );
 
+-- Supabase Vault: the same calls, without the encryption. Closed to the API roles, as there.
+create schema vault;
+create table vault.secrets (
+  id uuid primary key default gen_random_uuid(), name text unique, description text not null default '', secret text not null
+);
+create view vault.decrypted_secrets as select id, name, description, secret as decrypted_secret from vault.secrets;
+create function vault.create_secret(new_secret text, new_name text default null, new_description text default '')
+returns uuid language sql as $$ insert into vault.secrets (secret, name, description) values (new_secret, new_name, new_description) returning id $$;
+create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null)
+returns void language sql as $$
+  update vault.secrets set secret = coalesce(new_secret, secret), name = coalesce(new_name, name),
+    description = coalesce(new_description, description) where id = secret_id
+$$;
+
 -- Supabase's default privileges on public: API roles get everything,
 -- so every migration must revoke what it does not want exposed.
 grant usage on schema public to anon, authenticated, service_role;

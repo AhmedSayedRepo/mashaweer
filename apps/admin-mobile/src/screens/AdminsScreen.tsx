@@ -45,8 +45,8 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
       {adding ? (
         <AddSheet
           onClose={() => setAdding(false)}
-          onDone={() => {
-            setDone('اتضاف. ابعتله الإيميل وكلمة السر، ويغيّرها من «الأمان» أول ما يدخل.');
+          onDone={(text) => {
+            setDone(text);
             onChanged();
           }}
         />
@@ -69,7 +69,7 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
   );
 }
 
-function AddSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+function AddSheet({ onClose, onDone }: { onClose: () => void; onDone: (text: string) => void }) {
   const [a, setA] = useState({ name: '', email: '', password: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -78,10 +78,10 @@ function AddSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void
   async function save() {
     setBusy(true);
     setError('');
-    const err = await addAdmin({ ...a, email: a.email.trim() });
+    const added = await addAdmin({ ...a, email: a.email.trim() });
     setBusy(false);
-    if (err) return setError(err);
-    onDone();
+    if ('error' in added) return setError(added.error);
+    onDone(added.done);
     onClose();
   }
 
@@ -89,7 +89,7 @@ function AddSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void
     <Sheet open onClose={onClose} title="أدمن جديد">
       <Input label="الاسم" value={a.name} onChange={set('name')} />
       <Input label="الإيميل" value={a.email} onChange={set('email')} keyboardType="email-address" max={120} />
-      <Input label="كلمة سر مؤقتة" hint="8 حروف أو أكتر. ابعتهاله، ويغيّرها من «الأمان»." value={a.password} onChange={set('password')} secure max={72} />
+      <Input label="كلمة سر مؤقتة" hint="8 حروف أو أكتر. بتوصله على الإيميل لو ميل الإرسال متظبط، ويغيّرها من «الأمان»." value={a.password} onChange={set('password')} secure max={72} />
       {error ? <Note tone="bad">{error}</Note> : null}
       <Btn grow icon="checkmark" title="ضيف الأدمن" busy={busy} onPress={save} />
     </Sheet>

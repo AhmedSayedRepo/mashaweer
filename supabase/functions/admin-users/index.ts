@@ -1,10 +1,16 @@
-// The super admin adds another admin: POST {email, name, password} with their own session.
+// The super admin adds another admin: POST {email, name, password} with their own session. The new
+// admin is mailed their sign-in when a sender is saved in the settings; `mail` in the answer says how
+// that went, and the account is made either way. POST {action: 'test_mail'} mails the super admin.
 //
 // Making a sign-in needs the service key, so it happens here and not in the apps. Every check is the
 // database's: the caller's own token asks is_super_admin, admin_check_email and admin_grant
 // (20261227004500_super_admin.sql), and the service key only creates or re-keys the one account those
 // allowed. Deployed with verify_jwt off: a token that isn't the super admin's gets nothing.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { send } from './send.ts';
+import { signInMail, testMail } from './template.ts';
+
+const PANEL = Deno.env.get('ADMIN_URL') ?? 'https://mashaweer-admin.vercel.app';
 
 // The admin app also runs in a browser (the end-to-end tests).
 const CORS = {
@@ -30,6 +36,16 @@ Deno.serve(async (req) => {
   if (allowed !== true) return answer({ error: 'super_admin_only' }, 403);
 
   const body = await req.json().catch(() => null);
+  const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, options);
+
+  // To the caller's own address only, so this cannot be used to mail anyone else.
+  if (body?.action === 'test_mail') {
+    const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: caller } = await me.auth.getUser(token);
+    if (!caller.user?.email) return answer({ error: 'server' });
+    return answer({ mail: await send(db, caller.user.email, testMail({ email: caller.user.email, panel: PANEL })) });
+  }
+
   const email = String(body?.email ?? '').trim().toLowerCase();
   const name = String(body?.name ?? '').trim();
   const password = String(body?.password ?? '');
@@ -40,7 +56,6 @@ Deno.serve(async (req) => {
   const { data: former, error: checkError } = await me.rpc('admin_check_email', { p_email: email });
   if (checkError) return answer({ error: checkError.message });
 
-  const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, options);
   const { data, error } = former
     ? await db.auth.admin.updateUserById(former, { password })
     : await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } });
@@ -55,5 +70,6 @@ Deno.serve(async (req) => {
     if (!former) await db.auth.admin.deleteUser(data.user.id);
     return answer({ error: grantError.message });
   }
-  return answer({ id: data.user.id });
+  const mail = await send(db, email, signInMail({ name, email, password, panel: PANEL }));
+  return answer({ id: data.user.id, mail });
 });

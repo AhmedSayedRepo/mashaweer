@@ -1,11 +1,15 @@
 import { formatDate, getSupabase } from '@mashaweer/mobile';
 import {
   addDays,
+  adminAddedAr,
   cairoToday,
   errorMessageAr,
+  inCairoDays,
+  mailTestAr,
   isMissingFunction,
   likePattern,
   normalizeEgyptPhone,
+  queryBounds,
   sinceFor,
   subscriptionPlanAr,
   type AdminReport,
@@ -122,6 +126,31 @@ export async function loadReport(from: string, to: string): Promise<AdminReport>
   const { data, error } = await getSupabase().rpc('admin_report', { p_from: from, p_to: to });
   if (error) throw error;
   return data as unknown as AdminReport;
+}
+
+/** The most orders one period lists. */
+export const PERIOD_ORDERS = 1000;
+
+/** The orders requested in these Cairo days, the same ones the report counts. */
+export async function loadOrdersBetween(from: string, to: string): Promise<{ rows: Order[]; cut: boolean }> {
+  const { since, until } = queryBounds(from, to);
+  const { data, error } = await getSupabase()
+    .from('orders')
+    .select(ORDER_COLUMNS)
+    .gte('requested_at', since)
+    .lt('requested_at', until)
+    .order('requested_at', { ascending: false })
+    .limit(PERIOD_ORDERS);
+  if (error) throw error;
+  const rows: Order[] = data ?? [];
+  return { rows: rows.filter((o) => inCairoDays(o.requested_at, from, to)), cut: rows.length === PERIOD_ORDERS };
+}
+
+/** One order that is older than the ones the network holds; null when there is none. */
+export async function loadOrder(id: string): Promise<Order | null> {
+  const { data, error } = await getSupabase().from('orders').select(ORDER_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw error;
+  return data;
 }
 
 /** One shop with its subscriptions and latest orders. */
@@ -540,11 +569,11 @@ export async function loadAdmins() {
 }
 export type AdminRow = Awaited<ReturnType<typeof loadAdmins>>[number];
 
-/** The super admin adds another admin (see supabase/functions/admin-users). */
-export async function addAdmin(a: { name: string; email: string; password: string }): Result {
-  const { data, error } = await getSupabase().functions.invoke<{ error?: string }>('admin-users', { body: a });
+/** The super admin adds another admin (see supabase/functions/admin-users). `done` says if they were mailed. */
+export async function addAdmin(a: { name: string; email: string; password: string }): Promise<{ error: string } | { done: string }> {
+  const { data, error } = await getSupabase().functions.invoke<{ error?: string; mail?: string }>('admin-users', { body: a });
   const refused = data?.error;
-  return error || refused ? errorMessageAr({ message: refused }) : null;
+  return error || refused ? { error: errorMessageAr({ message: refused }) } : { done: adminAddedAr(data?.mail) };
 }
 
 export async function removeAdmin(userId: string): Result {
@@ -557,10 +586,11 @@ export async function removeAdmin(userId: string): Result {
 /** The numbers on the settings screen, the zones with their borders, and the newest APKs. */
 export async function loadSettings() {
   const supabase = getSupabase();
-  const [rows, zones, apps] = await Promise.all([
+  const [rows, zones, apps, mail] = await Promise.all([
     supabase.from('app_settings').select('key, value'),
     supabase.rpc('admin_zones'),
     supabase.rpc('latest_apps'),
+    supabase.rpc('admin_mail_settings'),
   ]);
   if (rows.error ?? zones.error) throw rows.error ?? zones.error;
   const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
@@ -581,10 +611,28 @@ export async function loadSettings() {
     },
     zones: zones.data ?? [],
     apps: apps.data ?? [],
+    // Null for anyone but the super admin, whom alone the database answers.
+    mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },
   };
 }
 export type SettingsData = Awaited<ReturnType<typeof loadSettings>>;
 export type Zone = SettingsData['zones'][number];
+
+/** The mail that sends new admins their sign-in. An empty password keeps the saved one. */
+export async function saveMail(m: { name: string; email: string; password: string }): Result {
+  const { error } = await getSupabase().rpc('admin_save_mail_settings', { p_sender_name: m.name, p_sender_email: m.email, p_password: m.password });
+  return fail(error);
+}
+
+export async function testMail(): Promise<{ ok: boolean; text: string }> {
+  const { data, error } = await getSupabase().functions.invoke<{ mail?: string }>('admin-users', { body: { action: 'test_mail' } });
+  return mailTestAr(error ? undefined : data?.mail);
+}
+
+export async function clearMail(): Result {
+  const { error } = await getSupabase().rpc('admin_clear_mail_settings');
+  return fail(error);
+}
 
 /** Distances are typed in km and the wait in minutes; the database keeps metres and seconds. */
 export async function saveSettings(p: { radiusKm: number; wideKm: number; waitMin: number; code: boolean }): Result {

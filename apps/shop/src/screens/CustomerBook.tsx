@@ -16,6 +16,8 @@ type Props = {
   importing: boolean;
   imported: number | null;
   onDelete: (c: Customer) => void;
+  /** This customer's finished orders, behind the count on the card. */
+  onOrders?: (c: Customer) => void;
   deleting: string | null;
   /** The customer being added (id null) or edited. */
   form: CustomerForm | null;
@@ -75,7 +77,14 @@ export function CustomerBook(p: Props) {
             <Text style={styles.name} numberOfLines={1}>
               {c.name || 'من غير اسم'}
             </Text>
-            <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : 'مستورد'} tone={c.orders_count ? 'info' : 'neutral'} />
+            {c.orders_count && p.onOrders ? (
+              <Pressable testID={`customer-orders-${c.phone}`} accessibilityRole="button" onPress={logged('أوردرات العميل', () => p.onOrders!(c))} hitSlop={10} style={styles.count}>
+                <Pill label={ordersCountAr(c.orders_count)} tone="info" />
+                <Icon name="chevron-left" size={20} color={colors.sign} />
+              </Pressable>
+            ) : (
+              <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : 'مستورد'} tone={c.orders_count ? 'info' : 'neutral'} />
+            )}
           </View>
           <View style={styles.cardBody}>
             <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(c.phone)}\u2069`}</Text>
@@ -143,6 +152,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], backgroundColor: colors.signTint },
   name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep },
+  count: { flexDirection: 'row', alignItems: 'center' },
   cardBody: { gap: space[1], paddingHorizontal: space[4], paddingVertical: space[3] },
   phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign, fontVariant: ['tabular-nums'] },
   address: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 22, color: colors.inkSoft },
