@@ -1,4 +1,4 @@
-import { type SendResult, askSheet, createPointSender, getSupabase, logError, logEvent, oneAtATime, permissionStep } from '@mashaweer/mobile';
+import { type SendResult, askSheet, createPointSender, createShiftWatch, getSupabase, logError, logEvent, oneAtATime, permissionStep } from '@mashaweer/mobile';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Location from 'expo-location';
@@ -54,6 +54,18 @@ const points = createPointSender({
   save: (v) => (v === null ? AsyncStorage.removeItem(POINTS_KEY) : AsyncStorage.setItem(POINTS_KEY, v)),
 });
 
+const shift = createShiftWatch(async () => {
+  const supabase = getSupabase();
+  const id = (await supabase.auth.getSession()).data.session?.user.id;
+  if (!id) return null;
+  const courier = await supabase.from('couriers').select('is_available').eq('id', id).maybeSingle();
+  if (courier.error || !courier.data) return null;
+  if (courier.data.is_available) return { onShift: true, carrying: false };
+  const board = await supabase.rpc('courier_board');
+  if (board.error) return null;
+  return { onShift: false, carrying: (board.data ?? []).some((o) => o.mine) };
+});
+
 type Position = { lat: number; lng: number };
 let position: Position | null = null;
 const watchers = new Set<(p: Position) => void>();
@@ -98,6 +110,10 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, 
   if (error) logEvent('error', 'location.failed', error.message);
   if (error || !data?.locations?.length) return;
   await send(data.locations[data.locations.length - 1]);
+  if (await shift.overIfDue()) {
+    logEvent('info', 'location.stopped', 'shift ended elsewhere');
+    await stopTracking();
+  }
 });
 
 let foregroundWatch: Location.LocationSubscription | null = null;
@@ -152,9 +168,13 @@ function startBackground(carrying: boolean) {
   });
 }
 
-/** Whether the courier has since allowed more than the running tracker uses, for example in the phone's settings. */
+/**
+ * Whether tracking should be started again: the courier has since allowed more than the running tracker
+ * uses (in the phone's settings), or it stopped itself for a shift that ended and is on again.
+ */
 export async function canTrackMore(mode: TrackingMode | null): Promise<boolean> {
   if (mode === 'denied') return (await Location.getForegroundPermissionsAsync()).granted;
+  if (mode === 'background') return !(await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) && !(await shift.over());
   return mode === 'foreground' && canTrackInBackground && (await Location.getBackgroundPermissionsAsync()).granted;
 }
 

@@ -22,6 +22,7 @@ export * from './map/StreetMap';
 export * from './map/MapKey';
 export type { MapLine, MapMark, Point } from './map/types';
 export * from './points';
+export * from './shift-watch';
 export * from './permission-step';
 export * from './camera';
 export * from './UpdateBar';

@@ -1308,6 +1308,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      shift_marks: {
+        Row: {
+          courier_id: string;
+          reminded_at: string | null;
+          started_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          reminded_at?: string | null;
+          started_at?: string;
+        };
+        Update: {
+          courier_id?: string;
+          reminded_at?: string | null;
+          started_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shift_marks_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: true;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shop_customers: {
         Row: {
           address: string;
@@ -2789,6 +2816,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      remind_idle_shifts: { Args: Record<PropertyKey, never>; Returns: number };
       remind_subscriptions: { Args: { p_today: string }; Returns: number };
       remind_unpaid_starts: { Args: Record<PropertyKey, never>; Returns: number };
       remove_admin_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
