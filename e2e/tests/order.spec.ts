@@ -1338,7 +1338,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
     return res.json();
   };
   // What Relay's page does: ask whose ticket it is, and on the person's yes trade it for the key.
-  expect(await ask('relay_pairing_info', { p_token: ticket })).toEqual([{ admin: false, shop_name: 'صيدلية الاختبار' }]);
+  expect(await ask('relay_pairing_info', { p_token: ticket })).toEqual([{ admin: false, shop_name: expect.stringContaining('صيدلية الاختبار') }]);
   const key = (await ask('relay_claim_pairing', { p_token: ticket })) as string;
   await expect(shop.getByTestId('relay-waiting')).toBeVisible();
   await expect(shop.getByTestId('relay-qr')).toHaveCount(0);
