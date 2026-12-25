@@ -174,6 +174,8 @@ The screens wear a glass look, approved by Ahmed from `sla-mockups/5-glass.png`.
 - **No native blur:** gradients are `backgroundImage`, which React Native and the browser both draw.
 - The public pages (landing, tracking, location, download, privacy) wear it too: `apps/landing/build.mjs` injects `cssVariables()` and the same night rule.
 
+**Mail** (`supabase/functions/admin-users/template.ts`) wears the same glass as far as a mail program can draw it: no blur, a gradient over a plain colour, rounded cards and a soft shadow. Light only.
+
 ## Overview
 
 **Creative North Star: "The Street Sign You Work Under"**
