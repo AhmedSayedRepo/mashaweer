@@ -8,6 +8,7 @@ import {
   Stat,
   Stats,
   StatusNote,
+  shadow,
   Title,
   ZoneSign,
   colors,
@@ -17,7 +18,6 @@ import {
   radius,
   space,
   logged,
-  shadow,
 } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
