@@ -531,6 +531,27 @@ export async function changePassword(password: string, again: string): Result {
   return null;
 }
 
+/* ----------------------------------------------------------------- admins */
+
+export async function loadAdmins() {
+  const { data, error } = await getSupabase().rpc('admin_list');
+  if (error) throw error;
+  return data;
+}
+export type AdminRow = Awaited<ReturnType<typeof loadAdmins>>[number];
+
+/** The super admin adds another admin (see supabase/functions/admin-users). */
+export async function addAdmin(a: { name: string; email: string; password: string }): Result {
+  const { data, error } = await getSupabase().functions.invoke<{ error?: string }>('admin-users', { body: a });
+  const refused = data?.error;
+  return error || refused ? errorMessageAr({ message: refused }) : null;
+}
+
+export async function removeAdmin(userId: string): Result {
+  const { error } = await getSupabase().rpc('admin_remove', { p_user: userId });
+  return error ? errorMessageAr(error) : null;
+}
+
 /* --------------------------------------------------------------- settings */
 
 /** The numbers on the settings screen, the zones with their borders, and the newest APKs. */

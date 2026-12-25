@@ -10,7 +10,7 @@ import { CodeScreen } from './security/forms';
 import { Nav, TabBar } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isAdmin, needsCode } = await requireAdmin();
+  const { supabase, user, isAdmin, needsCode } = await requireAdmin();
   if (needsCode) return <CodeScreen />;
   if (!user || !isAdmin) {
     return (
@@ -29,7 +29,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     );
   }
 
-  const net = await getNetwork();
+  const [net, superAdmin] = await Promise.all([getNetwork(), supabase.rpc('is_super_admin')]);
+  const isSuper = superAdmin.data === true;
   const pendingShops = net.shops.filter((s) => s.status === 'pending').length;
   const pendingCouriers = net.couriers.filter((c) => c.status === 'pending').length;
   const subsDue = net.shops.filter(
@@ -73,11 +74,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <span className="rail-word">مشاوير</span>
           <span className="rail-sub">لوحة الإدارة</span>
         </div>
-        <Nav counts={counts} />
+        <Nav counts={counts} isSuper={isSuper} />
         {account}
       </aside>
       <main className="content">{children}</main>
-      <TabBar counts={counts} account={account} />
+      <TabBar counts={counts} account={account} isSuper={isSuper} />
     </div>
   );
 }

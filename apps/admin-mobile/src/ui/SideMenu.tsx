@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, logged, radius, signOut, space, useAuth } from '@mashaweer/mobile';
+import { colors, font, fontSize, getSupabase, logged, radius, signOut, space, useAuth, useLoad } from '@mashaweer/mobile';
 import { SITE_URL } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
@@ -17,6 +17,8 @@ type Item = {
   /** Which list the accounts screen opens on. */
   kind?: 'shops' | 'couriers';
   count?: 'home' | 'support' | 'orders' | 'shops' | 'couriers' | 'payments';
+  /** Shown to the super admin only; the database refuses everyone else anyway. */
+  superOnly?: boolean;
 };
 
 /** The dashboard's sections, in its order and groups (apps/admin/src/app/(dash)/nav.tsx). */
@@ -30,6 +32,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { label: 'الشكاوى والدعم', icon: 'help-buoy-outline', path: '/support', count: 'support' },
       { label: 'السجل', icon: 'list-outline', path: '/logs' },
       { label: 'الأمان', icon: 'shield-checkmark-outline', path: '/security' },
+      { label: 'الأدمنز', icon: 'people-outline', path: '/admins', superOnly: true },
       { label: 'الإعدادات', icon: 'settings-outline', path: '/settings' },
     ],
   },
@@ -74,10 +77,17 @@ function useCounts(): Partial<Record<NonNullable<Item['count']>, number>> {
   };
 }
 
+/** A database without the function yet answers with an error, which reads as no. */
+async function loadIsSuper() {
+  const { data } = await getSupabase().rpc('is_super_admin');
+  return data === true;
+}
+
 /** The three lines on a section's header, and the side menu they open. */
 export function MenuButton() {
   const [open, setOpen] = useState(false);
   const counts = useCounts();
+  const { data: isSuper } = useLoad(loadIsSuper);
   // Messages have no tab of their own, so the button says when one waits.
   const dot = !!counts.support;
   return (
@@ -93,12 +103,12 @@ export function MenuButton() {
         <Ionicons name="menu" size={26} color={colors.onSign} />
         {dot ? <View style={s.dot} /> : null}
       </Pressable>
-      {open ? <SideMenu counts={counts} onClose={() => setOpen(false)} /> : null}
+      {open ? <SideMenu counts={counts} isSuper={!!isSuper} onClose={() => setOpen(false)} /> : null}
     </>
   );
 }
 
-function SideMenu({ counts, onClose }: { counts: ReturnType<typeof useCounts>; onClose: () => void }) {
+function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useCounts>; isSuper: boolean; onClose: () => void }) {
   const router = useRouter();
   const current = usePathname();
   const { session } = useAuth();
@@ -145,7 +155,7 @@ function SideMenu({ counts, onClose }: { counts: ReturnType<typeof useCounts>; o
               {GROUPS.map((g) => (
                 <View key={g.title}>
                   <Text style={s.group}>{g.title}</Text>
-                  {g.items.map((item) => {
+                  {g.items.filter((item) => isSuper || !item.superOnly).map((item) => {
                     const on = !item.kind && item.path === current;
                     const n = item.count ? (counts[item.count] ?? 0) : 0;
                     return (

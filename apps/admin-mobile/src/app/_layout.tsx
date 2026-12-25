@@ -62,6 +62,7 @@ function RootStack() {
         <Stack.Screen name="logs/problem/[fingerprint]" />
         <Stack.Screen name="logs/session/[id]" />
         <Stack.Screen name="security" />
+        <Stack.Screen name="admins" />
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/zone/[id]" />
         <Stack.Screen name="payments" />

@@ -12,6 +12,11 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 29,
+    date: '2026-12-25',
+    admin_mobile: ['للسوبر أدمن: من المنيو «الأدمنز» تقدر تضيف أدمن جديد بالإيميل وكلمة سر، أو تشيله.'],
+  },
+  {
     n: 28,
     date: '2026-12-24',
     courier: ['لو حاولت تبدأ الوردية ولسه ما دفعتش رسوم النهارده، هيوصلك إشعار يفكّرك بعد حوالي 10 دقايق.'],

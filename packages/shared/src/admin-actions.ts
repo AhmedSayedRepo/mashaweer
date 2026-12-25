@@ -27,6 +27,8 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${after('with_relay') ? 'مع Relay ' : ''}${formatEgp(Number(after('amount_egp')))}`;
   if (table === 'courier_day_passes' && op === 'insert') return `سجّل رسوم يوم ${formatEgp(Number(after('amount_egp')))}`;
   if (table === 'profiles' && !d.role) return d.phone ? 'غيّر رقم موبايل حساب' : 'غيّر اسم حساب';
+  if (table === 'profiles' && after('role') === 'admin') return 'ضاف أدمن';
+  if (table === 'profiles' && d.role?.[0] === 'admin') return 'شال أدمن';
   if (table === 'profiles') return after('role') === 'courier' ? 'غيّر حساب لطيار' : after('role') === 'shop' ? 'غيّر حساب لمحل' : 'غيّر صلاحية حساب';
   if (table === 'app_settings') return `غيّر إعداد من ${String(d.value?.[0] ?? '')} لـ ${String(after('value') ?? '')}`;
   if (table === 'zones') return op === 'insert' ? `ضاف منطقة ${String(after('name') ?? '')}` : 'عدّل منطقة';

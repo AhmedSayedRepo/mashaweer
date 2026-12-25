@@ -48,6 +48,46 @@ export type Database = {
           },
         ];
       };
+      admin_accounts: {
+        Row: {
+          added_at: string;
+          added_by: string | null;
+          is_super: boolean;
+          removed_at: string | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          added_at?: string;
+          added_by?: string | null;
+          is_super?: boolean;
+          removed_at?: string | null;
+          user_id: string;
+        };
+        Update: {
+          added_at?: string;
+          added_by?: string | null;
+          is_super?: boolean;
+          removed_at?: string | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'admin_accounts_added_by_fkey';
+            columns: ['added_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'admin_accounts_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       admin_actions: {
         Row: {
           action: string;
@@ -1680,6 +1720,7 @@ export type Database = {
           ratings: number;
         }[];
       };
+      admin_check_email: { Args: { p_email: string }; Returns: string };
       admin_customer_ratings: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1694,6 +1735,18 @@ export type Database = {
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
       admin_end_shift: { Args: { p_courier: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
+      admin_grant: { Args: { p_name: string; p_user: string }; Returns: undefined };
+      admin_list: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          email: string;
+          full_name: string;
+          is_super: boolean;
+          last_sign_in_at: string;
+          two_step: boolean;
+          user_id: string;
+        }[];
+      };
       admin_log_problems: {
         Args: { p_app?: string; p_since: string };
         Returns: {
@@ -1752,6 +1805,7 @@ export type Database = {
         }[];
       };
       admin_push_tokens: { Args: Record<PropertyKey, never>; Returns: string[] };
+      admin_remove: { Args: { p_user: string }; Returns: undefined };
       admin_reassign_order: {
         Args: { p_from: string; p_order: string; p_to: string };
         Returns: {
@@ -2094,6 +2148,7 @@ export type Database = {
       delete_shop_customer: { Args: { p_customer: string }; Returns: undefined };
       deliver_order: { Args: { p_code: string; p_order: string }; Returns: string };
       dispatch_push_tokens: { Args: { p_order: string }; Returns: string[] };
+      end_admin_sessions: { Args: { p_user: string }; Returns: undefined };
       eta_handover_s: { Args: { p_shop: string }; Returns: number };
       eta_pace: { Args: { p_source: string }; Returns: number };
       finish_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
@@ -2102,6 +2157,7 @@ export type Database = {
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_receipt_reader: { Args: { p_key: string }; Returns: boolean };
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       latest_apps: {
         Args: Record<PropertyKey, never>;
         Returns: {
