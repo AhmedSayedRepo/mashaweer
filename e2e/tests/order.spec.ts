@@ -903,7 +903,8 @@ test('every section of the dashboard opens from the phone app’s side menu', as
     );
   await app.mouse.move(195, 300);
   await app.mouse.wheel(0, 150);
-  await expect.poll(behind).toContain(150);
+  // As far as it goes, up to 150: how far that is depends on how long «النهارده» is.
+  await expect.poll(async () => Math.max(0, ...(await behind()))).toBeGreaterThan(0);
   const before = await behind();
   await app.getByRole('button', { name: 'القايمة' }).click();
   await app.waitForTimeout(400);
