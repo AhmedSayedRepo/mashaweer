@@ -172,7 +172,7 @@ The screens wear a glass look, approved by Ahmed from `sla-mockups/5-glass.png`.
 - **Night:** follows the phone's (or computer's) dark mode, and by itself from 7pm to 6am (`schemeFor`). The apps restart into the other look when they come back from the background and nothing is held.
 - **Lettering:** `accent` for petrol words and icons, `heading` for card headings, `sign` only as a fill. `surfaceSolid` where nothing may show through.
 - **No native blur:** gradients are `backgroundImage`, which React Native and the browser both draw.
-- The landing and tracking pages still use `flatCssVariables()`.
+- The public pages (landing, tracking, location, download, privacy) wear it too: `apps/landing/build.mjs` injects `cssVariables()` and the same night rule.
 
 ## Overview
 
