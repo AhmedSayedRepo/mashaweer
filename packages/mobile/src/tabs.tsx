@@ -9,7 +9,7 @@ export const tabScreenOptions = {
   tabBarActiveTintColor: colors.accent,
   tabBarInactiveTintColor: colors.muted,
   tabBarStyle: { backgroundColor: colors.surfaceSolid, borderTopColor: colors.line, paddingTop: 4 },
-  tabBarLabelStyle: { fontFamily: font.semibold, fontSize: fontSize.xs + 1 },
+  tabBarLabelStyle: { fontFamily: font.semibold, fontSize: fontSize.xs + 1, lineHeight: 20 },
 } as const;
 
 /**
@@ -21,7 +21,7 @@ export function useTabScreenOptions() {
   const { bottom } = useSafeAreaInsets();
   return {
     ...tabScreenOptions,
-    tabBarStyle: { ...tabScreenOptions.tabBarStyle, height: 64 + bottom, paddingTop: 6, paddingBottom: bottom + 6 },
+    tabBarStyle: { ...tabScreenOptions.tabBarStyle, height: 72 + bottom, paddingTop: 6, paddingBottom: bottom + 6 },
     tabBarItemStyle: { paddingVertical: 2 },
   };
 }

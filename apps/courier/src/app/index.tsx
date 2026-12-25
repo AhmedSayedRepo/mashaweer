@@ -2,18 +2,20 @@ import { Button, Loading, Screen, StatusNote, askSheet, callPhone, getSupabase, 
 import { type PayMethod, errorMessageAr, shiftHoldAr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, View } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { type OrderPayment, useCourierCash, useOrderPayments } from '../lib/cash';
 import { noteUnpaidStart, useDayPass, useDaySummary, useMyRating } from '../lib/day';
 import { useCourierFee } from '../lib/fee';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
+import { useOrderAlert } from '../lib/useOrderAlert';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
 import { openPickupMap } from '../lib/pickup';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
+import { OrderAlert } from '../screens/OrderAlert';
 import { type MyCourier, useMyCourier } from '../useMyCourier';
 
 export default function Home() {
@@ -101,6 +103,13 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
 
   usePush(approved, PUSH_WHY);
 
+  // With an order in hand a new one is an ordinary notification: it mustn't cover the delivery.
+  const { alert, close: closeAlert } = useOrderAlert(board, reload, approved && onShift && !hasActive);
+  // The alert is drawn on this screen: whatever was opened over it makes way.
+  const alerting = !!alert;
+  useEffect(() => {
+    if (alerting && router.canDismiss()) router.dismissAll();
+  }, [alerting]);
   // A shift left open overnight has no fees for the new day.
   useEffect(() => {
     if (onShift && paid === false) void noteUnpaidStart();
@@ -123,6 +132,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     reload();
   }
 
+  /** Returns why the order could not be taken, or null. */
   async function accept(id: string) {
     // Before the call: the board can show the order as this courier's before the call returns.
     openPickupMap(id);
@@ -130,8 +140,10 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     setError('');
     const { error: err } = await getSupabase().rpc('accept_order', { p_order: id });
     setBusyOrder(null);
-    if (err) setError(errorMessageAr(err));
+    const problem = err ? errorMessageAr(err) : null;
+    if (problem) setError(problem);
     reload();
+    return problem;
   }
 
   async function advance(o: BoardOrder, code?: string) {
@@ -216,61 +228,64 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   }
 
   return (
-    <CourierHome
-      courier={courier}
-      onRefresh={() => {
-        refresh();
-        reloadCash();
-        reloadFee();
-        return reload();
-      }}
-      onSignOut={leave}
-      onSupport={() => router.push('/support')}
-      namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
-      docs={
-        <CourierDocs
-          uploaded={{ national_id: !!courier.national_id_path, license: !!courier.license_path }}
-          busy={docBusy}
-          error={docError}
-          onPick={uploadDoc}
-        />
-      }
-      work={
-        <CourierWork
-          onShift={onShift}
-          tracking={tracking}
-          shiftBusy={shiftBusy}
-          onToggleShift={toggleShift}
-          onAllowLocation={() => startTracking(hasActive, true).then(setTracking)}
-          error={error}
-          board={board}
-          day={day}
-          busyOrder={busyOrder}
-          onAccept={accept}
-          onAdvance={advance}
-          codeError={codeError}
-          receiptBusy={receiptBusy}
-          receiptError={receiptError}
-          onReceipt={photograph}
-          cash={cash ?? []}
-          payments={payments ?? []}
-          choosing={choosing}
-          payError={payError}
-          onChoosePayment={choosePayment}
-          transferBusy={transferBusy}
-          transferError={transferError}
-          onTransfer={sendTransfer}
-          rating={rating}
-          unpaid={paid === false}
-          fee={fee}
-          onPayFee={() => {
-            void noteUnpaidStart();
-            router.push('/pay');
-          }}
-          onCall={callPhone}
-          onDirections={openDirections}
-        />
-      }
-    />
+    <View style={{ flex: 1 }}>
+      <CourierHome
+        courier={courier}
+        onRefresh={() => {
+          refresh();
+          reloadCash();
+          reloadFee();
+          return reload();
+        }}
+        onSignOut={leave}
+        onSupport={() => router.push('/support')}
+        namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
+        docs={
+          <CourierDocs
+            uploaded={{ national_id: !!courier.national_id_path, license: !!courier.license_path }}
+            busy={docBusy}
+            error={docError}
+            onPick={uploadDoc}
+          />
+        }
+        work={
+          <CourierWork
+            onShift={onShift}
+            tracking={tracking}
+            shiftBusy={shiftBusy}
+            onToggleShift={toggleShift}
+            onAllowLocation={() => startTracking(hasActive, true).then(setTracking)}
+            error={error}
+            board={board}
+            day={day}
+            busyOrder={busyOrder}
+            onAccept={accept}
+            onAdvance={advance}
+            codeError={codeError}
+            receiptBusy={receiptBusy}
+            receiptError={receiptError}
+            onReceipt={photograph}
+            cash={cash ?? []}
+            payments={payments ?? []}
+            choosing={choosing}
+            payError={payError}
+            onChoosePayment={choosePayment}
+            transferBusy={transferBusy}
+            transferError={transferError}
+            onTransfer={sendTransfer}
+            rating={rating}
+            unpaid={paid === false}
+            fee={fee}
+            onPayFee={() => {
+              void noteUnpaidStart();
+              router.push('/pay');
+            }}
+            onCall={callPhone}
+            onDirections={openDirections}
+          />
+        }
+      />
+      {alert ? <OrderAlert key={alert.id} alert={alert} board={board} onAccept={accept} onClose={closeAlert} /> : null}
+    </View>
   );
 }

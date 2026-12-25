@@ -3,12 +3,21 @@ import '../lib/tracking';
 import { colors, AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { orderAlert } from '../../modules/order-alert';
 
 startAppLog('courier');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
 
 function RootStack() {
   const { session, loading } = useAuth();
+  const signedOut = !loading && !session;
+  // Signed out, nothing rings and nothing shows over the lock screen.
+  useEffect(() => {
+    if (!signedOut) return;
+    orderAlert?.setEnabled(false);
+    orderAlert?.hideOverLockScreen();
+  }, [signedOut]);
   if (loading) return <Loading />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>

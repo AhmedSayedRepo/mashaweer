@@ -38,7 +38,7 @@ const SCRIPT = `
   var map = L.map('map', { zoomControl: false }).setView([HOME.lat, HOME.lng], 14);
   map.attributionControl.setPrefix(false);
   // The app's own buttons are at the top.
-  L.control.zoom({ position: 'bottomleft' }).addTo(map);
+  var zoom = L.control.zoom({ position: 'bottomleft' }).addTo(map);
   L.tileLayer(TILES.url, TILES.options).addTo(map);
   var lines = L.layerGroup().addTo(map), marks = {}, fitKey = null, started = false;
 
@@ -100,6 +100,7 @@ const SCRIPT = `
     start: function (c) { started = true; map.setView([c.view.lat, c.view.lng], c.view.zoom, { animate: false }); },
     go: function (c) { map.setView([c.view.lat, c.view.lng], c.view.zoom, { animate: !!c.animate }); },
     fit: fit,
+    still: function () { zoom.remove(); },
     draw: function (c) {
       var keep = {};
       c.marks.forEach(function (m) { keep[m.id] = 1; put(m); });

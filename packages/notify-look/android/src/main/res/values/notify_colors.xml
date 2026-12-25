@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The apps' light glass (packages/mobile/src/theme.ts). The phone picks values-night in dark mode. -->
+<resources>
+  <color name="notify_ink">#10232B</color>
+  <color name="notify_soft">#31454D</color>
+  <color name="notify_accent">#0A5677</color>
+  <color name="notify_tile">#170A5677</color>
+  <color name="notify_tile_rim">#F2FFFFFF</color>
+</resources>

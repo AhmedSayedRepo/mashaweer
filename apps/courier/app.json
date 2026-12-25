@@ -2,7 +2,7 @@
   "expo": {
     "name": "مشاوير طيار",
     "slug": "mashaweer-courier",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mashaweer-courier",
@@ -20,7 +20,6 @@
       "package": "com.mashaweer.courier",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],

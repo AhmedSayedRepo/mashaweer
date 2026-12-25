@@ -1,0 +1,31 @@
+diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+index 8f1305480086c5cfe3464e3380ea7e7cbe83a08f..cadd7aba884434d04566aa7f12ac6805c2f905ef 100644
+--- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
++++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+@@ -120,9 +120,23 @@ class LocationTaskService : Service() {
+       getDefaultNotificationIcon()
+     }
+ 
+-    return builder.setCategory(Notification.CATEGORY_SERVICE)
+-      .setSmallIcon(iconsResId)
+-      .build()
++    return decorated(
++      builder.setCategory(Notification.CATEGORY_SERVICE)
++        .setSmallIcon(iconsResId)
++        .build()
++    )
++  }
++
++  /**
++   * Mashaweer: lets the app's notification look redraw this one, when the app has it
++   * (packages/notify-look). Found by name, so this library needs no dependency on it.
++   */
++  private fun decorated(built: Notification): Notification = try {
++    Class.forName("com.mashaweer.notifylook.NotifyLook")
++      .getMethod("shift", android.content.Context::class.java, Notification::class.java)
++      .invoke(null, this, built) as Notification
++  } catch (_: Exception) {
++    built
+   }
+ 
+   @TargetApi(26)
