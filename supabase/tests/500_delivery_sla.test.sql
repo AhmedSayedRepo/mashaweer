@@ -38,6 +38,8 @@ select is(public.alert_late_orders(), 0, 'inside the time nothing is sent');
 -- Accepted nine minutes ago, so no step is late: only the shop's time is over.
 update public.orders set status = 'accepted', courier_id = tests.id('c1'), accepted_at = now() - interval '9 minutes',
   requested_at = now() - interval '21 minutes' where id = (select id from o where name = 'a');
+-- Accepting itself told the shop; only what the job sends is looked at.
+truncate sent;
 select is(public.alert_late_orders(), 1, 'the shop''s own 20 minutes are over');
 select results_eq('select tokens::text, title, body from sent order by 1',
   $$ values ('{admin}', 'أوردر عدّى المهلة · صيدلية الهرم', 'عدّى مهلة الـ 20 دقيقة ولسه ما اتسلّمش.'),
