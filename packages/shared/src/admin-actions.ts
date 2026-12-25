@@ -36,6 +36,7 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'app_settings') return `غيّر إعداد من ${String(d.value?.[0] ?? '')} لـ ${String(after('value') ?? '')}`;
   if (table === 'zones') return op === 'insert' ? `ضاف منطقة ${String(after('name') ?? '')}` : 'عدّل منطقة';
   if (table === 'support_tickets') return after('status') === 'closed' ? 'رد على رسالة وقفلها' : 'رد على رسالة';
+  if (table === 'shops' && d.sla_minutes && !d.status) return after('sla_minutes') ? `حدد مهلة توصيل محل: ${String(after('sla_minutes'))} دقيقة` : 'رجّع محل للمهلة العادية';
   if (table === 'shops' && !d.status) return 'عدّل بيانات محل';
   if (table === 'couriers' && !d.status) return 'عدّل بيانات طيار';
   return STATUS[table]?.[String(after('status'))] ?? `عدّل ${table}`;

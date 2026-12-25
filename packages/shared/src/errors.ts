@@ -50,6 +50,8 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   ticket_not_found: 'الرسالة دي مش موجودة.',
   invalid_setting: 'راجع الأرقام: الدايرة الكبيرة لازم تكون قد الصغيرة أو أكبر.',
   invalid_automation: 'راجع الأرقام: من 20 لـ 60 ثانية لكل طيار، ومن 5 لـ 240 دقيقة للتأخير.',
+  invalid_sla: 'المهلة من 5 لـ 240 دقيقة.',
+  shop_not_found: 'المحل ده مش موجود.',
   invalid_zone: 'اكتب اسم المنطقة.',
   invalid_boundary: 'الحدود مش مظبوطة. الخطوط مينفعش تقطع بعض، ولازم 3 نقط على الأقل.',
   zone_exists: 'في منطقة تانية بنفس الاسم.',
