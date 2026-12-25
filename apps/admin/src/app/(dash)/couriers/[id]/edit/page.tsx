@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AccountForm } from '@/components/account-form';
 import { LoadError, PageHeader } from '@/components/ui';
-import { loadCourier, loadZones } from '@/lib/data';
+import { loadCourier, loadLoginEmail, loadZones } from '@/lib/data';
 
 export default async function EditCourierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -10,6 +10,7 @@ export default async function EditCourierPage({ params }: { params: Promise<{ id
   if (error) return <LoadError show />;
   if (!x?.profiles?.phone) notFound();
   const name = x.profiles?.full_name || 'من غير اسم';
+  const email = await loadLoginEmail(x.profiles.phone);
   return (
     <>
       <p className="crumbs">
@@ -17,7 +18,7 @@ export default async function EditCourierPage({ params }: { params: Promise<{ id
       </p>
       <PageHeader title={`تعديل ${name}`} />
       <section className="panel" aria-label="البيانات">
-        <AccountForm role="courier" zones={await loadZones()} start={{ id, name: x.profiles?.full_name ?? '', phone: x.profiles?.phone ?? '', zone: x.zone_id, plate: x.plate_number }} />
+        <AccountForm role="courier" zones={await loadZones()} start={{ id, name: x.profiles?.full_name ?? '', phone: x.profiles?.phone ?? '', zone: x.zone_id, plate: x.plate_number, email }} />
       </section>
     </>
   );

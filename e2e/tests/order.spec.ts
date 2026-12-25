@@ -754,6 +754,7 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await admin.getByRole('link', { name: 'ضيف طيار' }).click();
   await admin.getByLabel('اسم الطيار').fill('كريم الجديد');
   await admin.getByLabel('رقم الموبايل').fill('01000000013');
+  await admin.getByLabel('الإيميل (اختياري)').fill('Karim@Example.test');
   await admin.getByLabel('رقم لوحة الموتوسيكل').fill('ك ر 7');
   await admin.getByLabel('المنطقة').selectOption({ index: 1 });
   await shot(admin, 'add-courier');
@@ -771,6 +772,7 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await admin.getByRole('link', { name: 'كريم الجديد' }).click();
   await expect(admin.getByRole('heading', { name: 'كريم الجديد', level: 1 })).toBeVisible();
   await admin.getByRole('link', { name: 'عدّل' }).click();
+  await expect(admin.getByLabel('الإيميل (اختياري)')).toHaveValue('karim@example.test');
   await admin.getByLabel('اسم الطيار').fill('كريم سعيد');
   await admin.getByLabel('رقم الموبايل').fill('01000000014');
   await admin.getByRole('button', { name: 'احفظ' }).click();

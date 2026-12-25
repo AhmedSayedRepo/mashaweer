@@ -373,6 +373,18 @@ export async function saveAccount(role: 'shop' | 'courier', id: string, a: Accou
   return error ? errorMessageAr(error) : null;
 }
 
+/** The email of a shop or a courier: '' when they have none, null when it could not be read. */
+export async function loginEmail(phone: string): Promise<string | null> {
+  const { data, error } = await getSupabase().rpc('admin_login_email', { p_phone: normalizeEgyptPhone(phone) ?? phone });
+  return error ? null : (data ?? '');
+}
+
+/** Sets the email, or takes it off when empty. `welcome` mails them that the account was added. */
+export async function setLoginEmail(phone: string, email: string, welcome: boolean): Result {
+  const { error } = await getSupabase().rpc('admin_set_login_email', { p_phone: normalizeEgyptPhone(phone) ?? '', p_email: email, p_welcome: welcome });
+  return error ? errorMessageAr(error) : null;
+}
+
 export async function deleteInvite(id: string): Result {
   const { error } = await getSupabase().rpc('admin_delete_invite', { p_invite: id });
   return error ? errorMessageAr(error) : null;

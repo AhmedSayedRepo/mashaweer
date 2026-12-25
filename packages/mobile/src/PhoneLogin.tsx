@@ -161,7 +161,7 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: Step
       />
       <ErrorText>{error}</ErrorText>
       <Button testID="send-code" title="ابعت الكود" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب.</Text>
+      <Text style={styles.under}>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب، ولو إيميلك متسجّل هيوصلك عليه كمان.</Text>
       <View style={styles.zoneLine}>
         <Text style={styles.zoneLabel}>شغّالين دلوقتي في</Text>
         <ZoneSign name="حدائق الأهرام" />
@@ -206,7 +206,7 @@ export function CodeStep({
       <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={onChange} />
       <ErrorText>{error}</ErrorText>
       <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>الرسالة ممكن تاخد كام دقيقة، سيب الشاشة دي مفتوحة.</Text>
+      <Text style={styles.under}>الرسالة ممكن تاخد كام دقيقة، سيب الشاشة دي مفتوحة. ولو إيميلك متسجّل، بص فيه.</Text>
     </Screen>
   );
 }

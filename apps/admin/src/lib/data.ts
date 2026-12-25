@@ -226,6 +226,13 @@ export async function loadCourier(id: string) {
 }
 
 /** One shop with its subscriptions and latest orders. */
+/** The email of a shop or a courier: '' when they have none, undefined when it could not be read. */
+export async function loadLoginEmail(phone: string): Promise<string | undefined> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc('admin_login_email', { p_phone: phone });
+  return error ? undefined : (data ?? '');
+}
+
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
   const [shop, subs, orders, customers, staff] = await Promise.all([

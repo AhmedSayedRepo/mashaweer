@@ -1,6 +1,6 @@
 'use server';
 
-import { adminAddedAr, errorMessageAr, mailTestAr, normalizeEgyptPhone } from '@mashaweer/shared';
+import { adminAddedAr, errorMessageAr, isLoginEmail, loginEmailNotSavedAr, mailTestAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import type { Enums } from '@mashaweer/shared';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -239,13 +239,30 @@ export async function saveZone(_prev: ActionState, form: FormData): Promise<Acti
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '');
 
+/** A typed email that cannot be one, checked before anything is saved. */
+const badEmail = (form: FormData) => {
+  const email = text(form, 'email').trim();
+  return email !== '' && !isLoginEmail(email) ? 'اكتب الإيميل صح.' : null;
+};
+
+/** Saves the email of a shop or a courier, after the account itself. Nothing to do when the form has none and had none. */
+async function saveLoginEmail(supabase: Awaited<ReturnType<typeof adminClient>>, phone: string, form: FormData, welcome: boolean) {
+  const email = text(form, 'email').trim();
+  if (!email && !text(form, 'emailBefore')) return true;
+  const { error } = await supabase.rpc('admin_set_login_email', { p_phone: phone, p_email: email, p_welcome: welcome });
+  return !error;
+}
+
 /** Adds a shop or a courier by phone number (see admin_add_account). */
 export async function addAccount(role: 'shop' | 'courier', _prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
-  const values = Object.fromEntries(['name', 'phone', 'plate', 'category', 'zone', 'approved'].map((k) => [k, text(form, k)]));
+  const values = Object.fromEntries(['name', 'phone', 'email', 'plate', 'category', 'zone', 'approved'].map((k) => [k, text(form, k)]));
+  const invalid = badEmail(form);
+  if (invalid) return { error: invalid, values };
+  const phone = normalizeEgyptPhone(values.phone!) ?? '';
   const { data, error } = await supabase.rpc('admin_add_account', {
     p_role: role,
-    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_phone: phone,
     p_name: values.name!,
     p_zone: (values.zone || null) as string,
     p_plate: values.plate,
@@ -253,38 +270,50 @@ export async function addAccount(role: 'shop' | 'courier', _prev: ActionState, f
     p_approved: values.approved === 'on',
   });
   if (error) return { error: errorMessageAr(error), values };
+  const mailed = await saveLoginEmail(supabase, phone, form, true);
   revalidatePath('/', 'layout');
+  if (!mailed) return { error: loginEmailNotSavedAr.add, values };
   redirect(role === 'courier' ? (data ? `/couriers/${data}` : '/couriers#waiting') : '/shops#waiting');
 }
 
 export async function saveCourier(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
-  const values = Object.fromEntries(['name', 'phone', 'plate', 'zone'].map((k) => [k, text(form, k)]));
+  const values = Object.fromEntries(['name', 'phone', 'email', 'plate', 'zone'].map((k) => [k, text(form, k)]));
+  const invalid = badEmail(form);
+  if (invalid) return { error: invalid, values };
+  const phone = normalizeEgyptPhone(values.phone!) ?? '';
   const { error } = await supabase.rpc('admin_save_courier', {
     p_courier: id,
     p_name: values.name!,
-    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_phone: phone,
     p_plate: values.plate!,
     p_zone: (values.zone || null) as string,
   });
   if (error) return { error: errorMessageAr(error), values };
+  const mailed = await saveLoginEmail(supabase, phone, form, false);
   revalidatePath('/', 'layout');
+  if (!mailed) return { error: loginEmailNotSavedAr.edit, values };
   redirect(`/couriers/${id}`);
 }
 
 export async function saveShop(id: string, _prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
-  const values = Object.fromEntries(['name', 'phone', 'category', 'address', 'zone'].map((k) => [k, text(form, k)]));
+  const values = Object.fromEntries(['name', 'phone', 'email', 'category', 'address', 'zone'].map((k) => [k, text(form, k)]));
+  const invalid = badEmail(form);
+  if (invalid) return { error: invalid, values };
+  const phone = normalizeEgyptPhone(values.phone!) ?? '';
   const { error } = await supabase.rpc('admin_save_shop', {
     p_shop: id,
     p_name: values.name!,
-    p_phone: normalizeEgyptPhone(values.phone!) ?? '',
+    p_phone: phone,
     p_category: values.category!,
     p_address: values.address!,
     p_zone: (values.zone || null) as string,
   });
   if (error) return { error: errorMessageAr(error), values };
+  const mailed = await saveLoginEmail(supabase, phone, form, false);
   revalidatePath('/', 'layout');
+  if (!mailed) return { error: loginEmailNotSavedAr.edit, values };
   redirect(`/shops/${id}`);
 }
 

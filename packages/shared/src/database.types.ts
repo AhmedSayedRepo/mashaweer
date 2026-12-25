@@ -2074,6 +2074,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_login_email: {
+        Args: { p_phone: string };
+        Returns: string;
+      };
       admin_save_courier: {
         Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
         Returns: undefined;
@@ -2129,6 +2133,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      admin_set_login_email: {
+        Args: { p_email: string; p_phone: string; p_welcome?: boolean };
+        Returns: undefined;
       };
       admin_set_shop_fee: {
         Args: { p_amount: number; p_shop: string; p_with_relay?: boolean };
