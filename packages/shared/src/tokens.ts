@@ -187,6 +187,17 @@ function kebab(key: string) {
   return key.replace(/[A-Z]/g, (m) => `-${m.toLowerCase()}`);
 }
 
+/** The flat tokens the public pages (landing, tracking) are still drawn with. */
+export function flatCssVariables(): string {
+  const lines: string[] = [];
+  for (const [k, v] of Object.entries(color)) lines.push(`--color-${kebab(k)}: ${v};`);
+  for (const [k, v] of Object.entries(space)) lines.push(`--space-${k}: ${v}px;`);
+  for (const [k, v] of Object.entries({ xs: 4, sm: 6, md: 8, lg: 12, pill: 999 })) lines.push(`--radius-${k}: ${v}px;`);
+  for (const [k, v] of Object.entries(fontSize)) lines.push(`--text-${k}: ${v / 16}rem;`);
+  lines.push('--shadow-card: 0px 2px 10px rgba(16, 35, 43, 0.10);', '--shadow-button: 0px 3px 8px rgba(7, 63, 88, 0.24);');
+  return `:root{${lines.join('')}}`;
+}
+
 /** Tokens as CSS custom properties (`--color-sign`, `--space-4`, ...): light in `:root`, night under `[data-theme=dark]`. */
 export function cssVariables(): string {
   const themed = (scheme: Scheme) => {
