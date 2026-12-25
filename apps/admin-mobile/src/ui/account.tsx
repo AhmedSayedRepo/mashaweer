@@ -1,8 +1,8 @@
 import { colors, font, fontSize, space, ZonePicker } from '@mashaweer/mobile';
-import { toLocalEgyptPhone } from '@mashaweer/shared';
-import { useState, type ComponentProps } from 'react';
+import { isLoginEmail, loginEmailHintAr, loginEmailNotSavedAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
-import { addAccount, eraseAccount, saveAccount } from '../lib/data';
+import { addAccount, eraseAccount, loginEmail, saveAccount, setLoginEmail } from '../lib/data';
 import { Btn, Input, Muted, Note, Sheet } from './kit';
 
 export type AccountStart = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string };
@@ -25,14 +25,42 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (k: keyof typeof a) => (v: string) => setA((x) => ({ ...x, [k]: v }));
+  // The email on file; null until it is read, and then the field stays away so that saving cannot take it off.
+  const [emailBefore, setEmailBefore] = useState<string | null>(start ? null : '');
+  const [email, setEmail] = useState('');
+  // The account was added but its email was not: saving again would only say the number is taken.
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!start?.phone) return;
+    let open = true;
+    loginEmail(start.phone).then((v) => {
+      if (!open || v === null) return;
+      setEmailBefore(v);
+      setEmail(v);
+    });
+    return () => {
+      open = false;
+    };
+  }, [start?.phone]);
 
   async function save() {
+    const mail = email.trim();
+    if (mail && !isLoginEmail(mail)) return setError('اكتب الإيميل صح.');
     setBusy(true);
     setError('');
     const err = start ? await saveAccount(role, start.id, a) : await addAccount(role, a, approved);
+    if (err) {
+      setBusy(false);
+      return setError(err);
+    }
+    const mailErr = mail || emailBefore ? await setLoginEmail(a.phone, mail, !start) : null;
     setBusy(false);
-    if (err) return setError(err);
     onDone();
+    if (mailErr) {
+      if (!start) setAdded(true);
+      return setError(start ? loginEmailNotSavedAr.edit : loginEmailNotSavedAr.add);
+    }
     onClose();
   }
 
@@ -41,12 +69,15 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
       <Input label={courier ? 'اسم الطيار' : 'اسم المحل'} value={a.name} onChange={set('name')} />
       <Input
         label={courier ? 'رقم الموبايل' : 'موبايل صاحب المحل'}
-        hint={start ? 'بيدخل بالرقم ده. لو غيّرته هيخرج من التطبيق ويدخل بالجديد.' : 'هيدخل التطبيق بالرقم ده، والكود هيوصله عليه.'}
+        hint={start ? 'بيدخل بالرقم ده. لو غيّرته هيخرج من التطبيق ويدخل بالجديد.' : 'هيدخل التطبيق بالرقم ده.'}
         value={a.phone}
         onChange={set('phone')}
         keyboardType="phone-pad"
         max={16}
       />
+      {emailBefore !== null ? (
+        <Input label="الإيميل (اختياري)" hint={start ? loginEmailHintAr.edit : loginEmailHintAr.add} value={email} onChange={setEmail} keyboardType="email-address" max={254} />
+      ) : null}
       {courier ? <Input label="رقم لوحة الموتوسيكل" value={a.plate} onChange={set('plate')} max={20} /> : <Input label="نوع المحل" value={a.category} onChange={set('category')} max={40} />}
       {!courier && start ? <Input label="العنوان" value={a.address} onChange={set('address')} max={300} /> : null}
       {request?.area ? <Muted>{`كتب في الطلب إن منطقته: ${request.area}`}</Muted> : null}
@@ -61,7 +92,11 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
         </View>
       ) : null}
       {error ? <Note tone="bad">{error}</Note> : null}
-      <Btn grow icon="checkmark" title={start ? 'احفظ' : courier ? 'ضيف الطيار' : 'ضيف المحل'} busy={busy} onPress={save} />
+      {added ? (
+        <Btn grow variant="quiet" title="تمام" onPress={onClose} />
+      ) : (
+        <Btn grow icon="checkmark" title={start ? 'احفظ' : courier ? 'ضيف الطيار' : 'ضيف المحل'} busy={busy} onPress={save} />
+      )}
     </Sheet>
   );
 }

@@ -1,13 +1,13 @@
 'use client';
 
-import { toLocalEgyptPhone } from '@mashaweer/shared';
+import { loginEmailHintAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import Link from 'next/link';
 import { useActionState, useId, type ReactNode } from 'react';
 import { addAccount, saveCourier, saveShop, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 
 type Zone = { id: string; name: string };
-type Start = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string };
+type Start = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string; email?: string };
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) {
   const id = useId();
@@ -36,12 +36,23 @@ export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'c
       </Field>
       <Field
         label={courier ? 'رقم الموبايل' : 'موبايل صاحب المحل'}
-        hint={start ? 'ده الرقم اللي بيدخل بيه. لو غيّرته هيخرج من التطبيق ويدخل بالرقم الجديد.' : 'هيدخل التطبيق بالرقم ده، والكود هيوصله عليه.'}
+        hint={start ? 'ده الرقم اللي بيدخل بيه. لو غيّرته هيخرج من التطبيق ويدخل بالرقم الجديد.' : 'هيدخل التطبيق بالرقم ده.'}
       >
         {(id) => (
           <input id={id} name="phone" type="tel" dir="ltr" inputMode="tel" placeholder="01012345678" required autoComplete="off" defaultValue={v?.phone ?? toLocalEgyptPhone(start?.phone ?? request?.phone ?? '')} />
         )}
       </Field>
+      {/* Not shown when the email on file could not be read: saving must not take it off. */}
+      {(!start || start.email !== undefined) && (
+        <Field label="الإيميل (اختياري)" hint={start ? loginEmailHintAr.edit : loginEmailHintAr.add}>
+          {(id) => (
+            <>
+              <input id={id} name="email" type="email" dir="ltr" maxLength={254} autoComplete="off" defaultValue={v?.email ?? start?.email} />
+              <input type="hidden" name="emailBefore" value={start?.email ?? ''} />
+            </>
+          )}
+        </Field>
+      )}
       {courier ? (
         <Field label="رقم لوحة الموتوسيكل">
           {(id) => <input id={id} name="plate" type="text" maxLength={20} autoComplete="off" defaultValue={v?.plate ?? start?.plate} />}
