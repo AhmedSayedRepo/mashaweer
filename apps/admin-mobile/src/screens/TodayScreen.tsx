@@ -1,4 +1,4 @@
-import { colors, formatDate, VersionLine } from '@mashaweer/mobile';
+import { callPhone, colors, formatDate, VersionLine } from '@mashaweer/mobile';
 import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
@@ -21,6 +21,9 @@ import {
   Badge,
   Btn,
   Empty,
+  Fold,
+  Folds,
+  Heading,
   kit,
   LoadError,
   Note,
@@ -55,6 +58,11 @@ export type TodayProps = {
   };
 };
 
+function CallShop({ order }: { order: Order }) {
+  const phone = order.shops?.phone ?? order.shops?.profiles?.phone;
+  return phone ? <Btn small variant="quiet" icon="call" title="كلّم المحل" onPress={() => callPhone(phone)} /> : null;
+}
+
 /** What needs the admin right now, most urgent first. */
 export function TodayScreen({
   net,
@@ -68,6 +76,9 @@ export function TodayScreen({
   const v = todayView(net, now);
   const held = groupCash(net.cash, (r) => r.courier_id);
   const onShift = new Set(net.couriers.filter((c) => c.is_available).map((c) => c.id));
+  // Someone is waiting on these this minute; the rest can be done any time today.
+  const urgent = v.lost.length + v.unserved.length + v.stale.length + v.silent.length + net.logins.length + held.length;
+  const follow = net.signups.length + v.pendingShops.length + v.pendingCouriers.length + v.unpaid.length + v.subsDue.length + v.unregistered.length;
   const [busy, setBusy] = useState<string | null>(null);
   const [subFor, setSubFor] = useState<Shop | null>(null);
   const [passFor, setPassFor] = useState<Courier | null>(null);
@@ -90,29 +101,23 @@ export function TodayScreen({
       <AppHeader title="النهارده" meta={formatWeekday(net.today)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
-        <View style={kit.inline}>
-          <Btn grow testID="open-couriers" icon="bicycle" title="الطيارين" onPress={() => open.accounts('couriers')} />
-          <Btn grow testID="open-shops" variant="quiet" icon="storefront-outline" title="المحلات" onPress={() => open.accounts('shops')} />
-        </View>
         <Stats
+          compact
           items={[
-            { label: 'أوردرات شغالة', value: v.openOrders.length, onPress: () => open.orders('open') },
-            { label: 'اتسلّموا النهارده', value: v.deliveredToday, onPress: () => open.orders('delivered', net.today) },
-            {
-              label: 'طيارين متاحين',
-              value: v.available,
-              of: `من ${v.approved.length}`,
-              onPress: () => open.tab('map'),
-            },
+            { label: 'أوردرات شغالة', short: 'شغالة', value: v.openOrders.length, onPress: () => open.orders('open') },
+            { label: 'اتسلّموا النهارده', short: 'اتسلّموا', value: v.deliveredToday, onPress: () => open.orders('delivered', net.today) },
+            { label: 'طيارين متاحين', value: v.available, total: v.approved.length, onPress: () => open.tab('map') },
             {
               label: 'دفعوا رسوم النهارده',
+              short: 'دفعوا الرسوم',
               value: v.approved.length - v.unpaid.length,
-              of: `من ${v.approved.length}`,
+              total: v.approved.length,
               onPress: open.dayPasses,
             },
             { label: 'محلات مفعّلة', value: v.activeShops, onPress: () => open.accounts('shops', 'on') },
             {
               label: 'مستنيين موافقة',
+              short: 'مستني موافقة',
               value: v.pendingShops.length + v.pendingCouriers.length,
               onPress: () => open.accounts(v.pendingShops.length ? 'shops' : 'couriers', 'pending'),
             },
@@ -125,31 +130,7 @@ export function TodayScreen({
           <Btn testID="open-fee-transfers" icon="swap-horizontal" title={`تحويلات رسوم مستنياك (${net.feeTransfers})`} onPress={open.transfers} />
         ) : null}
 
-        {held.length > 0 ? (
-          <Section
-            title="طيارين معاهم فلوس لسه ما اتسلمتش"
-            count={held.length}
-            tone="warn"
-            hint={`المجموع ${formatEgp(held.reduce((n, g) => n + g.total, 0))}. بتتشال أول ما المحل يدوس «استلمت الفلوس».`}
-          >
-            {held.map((g) => (
-              <Row
-                key={g.key}
-                testID="held-cash"
-                title={g.rows[0]!.courier_name || 'من غير اسم'}
-                badge={<Badge tone="warn">{formatEgp(g.total)}</Badge>}
-                lines={[
-                  ...groupCash(g.rows, (r) => r.shop_id).map((s) => cashLineAr(s, now)),
-                  onShift.has(g.key) ? null : 'خارج الوردية',
-                ]}
-                meta={<PhoneLink value={g.rows[0]!.courier_phone} />}
-                onPress={() => open.courier(g.key)}
-              />
-            ))}
-          </Section>
-        ) : null}
-
-        {v.attention === 0 ? (
+        {v.attention === 0 && held.length === 0 && !net.feeTransfers ? (
           <Section title="محتاج تدخّل منك">
             <Empty title="مفيش حاجة مستنياك دلوقتي">
               أي محل أو طيار يسجّل هيظهر هنا عشان توافق عليه، وكمان الأوردرات اللي محدش قبلها والاشتراكات اللي
@@ -157,6 +138,8 @@ export function TodayScreen({
             </Empty>
           </Section>
         ) : null}
+
+        {urgent > 0 ? <Heading tone="bad">دلوقتي حالًا</Heading> : null}
 
         {v.lost.length > 0 ? (
           <Section
@@ -199,9 +182,13 @@ export function TodayScreen({
                   o.dropoff_address,
                   o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
                 ]}
-                meta={<PhoneLink value={o.shops?.phone ?? o.shops?.profiles?.phone} />}
                 onPress={() => open.order(o.id)}
-                actions={<Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />}
+                actions={
+                  <View style={kit.inline}>
+                    <Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />
+                    <CallShop order={o} />
+                  </View>
+                }
               />
             ))}
           </Section>
@@ -225,9 +212,13 @@ export function TodayScreen({
                   o.dropoff_address,
                   o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
                 ]}
-                meta={<PhoneLink value={o.shops?.phone ?? o.shops?.profiles?.phone} />}
                 onPress={() => open.order(o.id)}
-                actions={<Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />}
+                actions={
+                  <View style={kit.inline}>
+                    <Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />
+                    <CallShop order={o} />
+                  </View>
+                }
               />
             ))}
           </Section>
@@ -288,179 +279,205 @@ export function TodayScreen({
           </Section>
         ) : null}
 
-        {net.signups.length > 0 ? (
-          <Section title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. بعد القبول يدخلوا بنفس الرقم.">
-            {net.signups.map((r) => (
-              <Row
-                key={r.id}
-                kind={r.role === 'shop' ? 'محل' : 'طيار'}
-                title={r.name}
-                lines={[r.area || null]}
-                meta={<PhoneLink value={r.phone} />}
-                actions={
-                  <>
-                    <Btn small icon="checkmark" title="اقبل" onPress={() => setAccepting(r)} />
-                    <Btn small variant="danger" title="ارفض" onPress={() => setRefusing(r)} />
-                  </>
-                }
-              />
-            ))}
-          </Section>
-        ) : null}
-
-        {v.pendingShops.length + v.pendingCouriers.length > 0 ? (
-          <Section title="مستنيين موافقتك" count={v.pendingShops.length + v.pendingCouriers.length}>
-            {v.pendingShops.map((s) => (
-              <Row
-                key={s.id}
-                kind="محل"
-                title={s.name}
-                lines={[s.category, s.address_text]}
-                meta={
-                  <>
-                    <ZoneTag name={s.zones?.name} />
-                    <PhoneLink value={s.profiles?.phone} />
-                  </>
-                }
-                onPress={() => open.shop(s.id)}
-                actions={
-                  <Btn
-                    small
-                    icon="checkmark"
-                    title="فعّل المحل"
-                    busy={busy === s.id}
-                    onPress={() => run(s.id, () => setShopStatus(s.id, 'active'))}
-                  />
-                }
-              />
-            ))}
-            {v.pendingCouriers.map((c) => {
-              const docsOk = !!c.national_id_path && !!c.license_path;
-              return (
-                <Row
-                  key={c.id}
-                  kind="طيار"
-                  title={courierName(c)}
-                  badge={
-                    <Badge tone={docsOk ? 'ok' : 'warn'}>{docsOk ? 'الأوراق كاملة' : 'الأوراق ناقصة'}</Badge>
-                  }
-                  lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
-                  meta={
-                    <>
-                      <ZoneTag name={c.zones?.name} />
-                      <PhoneLink value={c.profiles?.phone} />
-                    </>
-                  }
-                  onPress={() => open.courier(c.id)}
-                  actions={
-                    <Btn
-                      small
-                      icon="checkmark"
-                      title="وافق على الطيار"
-                      busy={busy === c.id}
-                      onPress={() => run(c.id, () => setCourierStatus(c.id, 'approved'))}
-                    />
-                  }
-                />
-              );
-            })}
-          </Section>
-        ) : null}
-
-        {v.unpaid.length > 0 ? (
-          <Section title="لسه ما دفعوش رسوم النهارده" count={v.unpaid.length} tone="warn">
-            {v.unpaid.map((c) => (
-              <Row
-                key={c.id}
-                title={courierName(c)}
-                lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
-                meta={
-                  <>
-                    <ZoneTag name={c.zones?.name} />
-                    <PhoneLink value={c.profiles?.phone} />
-                  </>
-                }
-                onPress={() => open.courier(c.id)}
-                actions={
-                  <Btn
-                    small
-                    variant="quiet"
-                    icon="cash-outline"
-                    title="سجّل الرسوم"
-                    onPress={() => setPassFor(c)}
-                  />
-                }
-              />
-            ))}
-          </Section>
-        ) : null}
-
-        {v.subsDue.length > 0 ? (
-          <Section title="اشتراكات محتاجة تجديد" count={v.subsDue.length} tone="warn">
-            {v.subsDue.map(({ shop: s, sub }) => (
-              <Row
-                key={s.id}
-                title={s.name}
-                badge={<Badge tone={sub.tone}>{sub.label}</Badge>}
-                meta={
-                  <>
-                    <ZoneTag name={s.zones?.name} />
-                    <PhoneLink value={s.profiles?.phone} />
-                  </>
-                }
-                onPress={() => open.shop(s.id)}
-                actions={
-                  <Btn
-                    small
-                    variant="quiet"
-                    icon="receipt-outline"
-                    title="سجّل اشتراك"
-                    onPress={() => setSubFor(s)}
-                  />
-                }
-              />
-            ))}
-          </Section>
-        ) : null}
-
-        {v.unregistered.length > 0 ? (
+        {held.length > 0 ? (
           <Section
-            title="حسابات دخلت ومسجّلتش"
-            count={v.unregistered.length}
-            hint="غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج."
+            title="فلوس لسه ما اتسلمتش"
+            count={held.length}
+            tone="warn"
+            hint={`المجموع ${formatEgp(held.reduce((n, g) => n + g.total, 0))}. بتتشال أول ما المحل يدوس «استلمت الفلوس».`}
           >
-            {v.unregistered.map((p) => (
+            {held.map((g) => (
               <Row
-                key={p.id}
-                kind={p.role === 'shop' ? 'محل' : 'طيار'}
-                title={`دخل ${formatDate(p.created_at.slice(0, 10))}`}
-                meta={<PhoneLink value={p.phone} />}
-                actions={
-                  <View style={kit.inline}>
-                    {p.role === 'shop' ? (
-                      <Btn
-                        small
-                        variant="quiet"
-                        icon="bicycle"
-                        title="خليه طيار"
-                        busy={busy === p.id}
-                        onPress={() => run(p.id, () => setUserRole(p.id, 'courier'))}
-                      />
-                    ) : (
-                      <Btn
-                        small
-                        variant="quiet"
-                        icon="storefront-outline"
-                        title="خليه محل"
-                        busy={busy === p.id}
-                        onPress={() => run(p.id, () => setUserRole(p.id, 'shop'))}
-                      />
-                    )}
-                  </View>
-                }
+                key={g.key}
+                testID="held-cash"
+                title={g.rows[0]!.courier_name || 'من غير اسم'}
+                badge={<Badge tone="warn">{formatEgp(g.total)}</Badge>}
+                lines={[
+                  ...groupCash(g.rows, (r) => r.shop_id).map((s) => cashLineAr(s, now)),
+                  onShift.has(g.key) ? null : 'خارج الوردية',
+                ]}
+                onPress={() => open.courier(g.key)}
               />
             ))}
           </Section>
+        ) : null}
+
+        {follow > 0 ? (
+          <>
+            <Heading>متابعة على مهلك</Heading>
+            <Folds>
+              {net.signups.length > 0 ? (
+                <Fold title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. بعد القبول يدخلوا بنفس الرقم.">
+                  {net.signups.map((r) => (
+                    <Row
+                      key={r.id}
+                      kind={r.role === 'shop' ? 'محل' : 'طيار'}
+                      title={r.name}
+                      lines={[r.area || null]}
+                      meta={<PhoneLink value={r.phone} />}
+                      actions={
+                        <>
+                          <Btn small icon="checkmark" title="اقبل" onPress={() => setAccepting(r)} />
+                          <Btn small variant="danger" title="ارفض" onPress={() => setRefusing(r)} />
+                        </>
+                      }
+                    />
+                  ))}
+                </Fold>
+              ) : null}
+              {v.pendingShops.length + v.pendingCouriers.length > 0 ? (
+                <Fold title="مستنيين موافقتك" count={v.pendingShops.length + v.pendingCouriers.length}>
+                  {v.pendingShops.map((s) => (
+                    <Row
+                      key={s.id}
+                      kind="محل"
+                      title={s.name}
+                      lines={[s.category, s.address_text]}
+                      meta={
+                        <>
+                          <ZoneTag name={s.zones?.name} />
+                          <PhoneLink value={s.profiles?.phone} />
+                        </>
+                      }
+                      onPress={() => open.shop(s.id)}
+                      actions={
+                        <Btn
+                          small
+                          icon="checkmark"
+                          title="فعّل المحل"
+                          busy={busy === s.id}
+                          onPress={() => run(s.id, () => setShopStatus(s.id, 'active'))}
+                        />
+                      }
+                    />
+                  ))}
+                  {v.pendingCouriers.map((c) => {
+                    const docsOk = !!c.national_id_path && !!c.license_path;
+                    return (
+                      <Row
+                        key={c.id}
+                        kind="طيار"
+                        title={courierName(c)}
+                        badge={
+                          <Badge tone={docsOk ? 'ok' : 'warn'}>{docsOk ? 'الأوراق كاملة' : 'الأوراق ناقصة'}</Badge>
+                        }
+                        lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                        meta={
+                          <>
+                            <ZoneTag name={c.zones?.name} />
+                            <PhoneLink value={c.profiles?.phone} />
+                          </>
+                        }
+                        onPress={() => open.courier(c.id)}
+                        actions={
+                          <Btn
+                            small
+                            icon="checkmark"
+                            title="وافق على الطيار"
+                            busy={busy === c.id}
+                            onPress={() => run(c.id, () => setCourierStatus(c.id, 'approved'))}
+                          />
+                        }
+                      />
+                    );
+                  })}
+                </Fold>
+              ) : null}
+              {v.unpaid.length > 0 ? (
+                <Fold title="لسه ما دفعوش رسوم النهارده" count={v.unpaid.length} tone="warn">
+                  {v.unpaid.map((c) => (
+                    <Row
+                      key={c.id}
+                      title={courierName(c)}
+                      lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                      meta={
+                        <>
+                          <ZoneTag name={c.zones?.name} />
+                          <PhoneLink value={c.profiles?.phone} />
+                        </>
+                      }
+                      onPress={() => open.courier(c.id)}
+                      actions={
+                        <Btn
+                          small
+                          variant="quiet"
+                          icon="cash-outline"
+                          title="سجّل الرسوم"
+                          onPress={() => setPassFor(c)}
+                        />
+                      }
+                    />
+                  ))}
+                </Fold>
+              ) : null}
+              {v.subsDue.length > 0 ? (
+                <Fold title="اشتراكات محتاجة تجديد" count={v.subsDue.length} tone="warn">
+                  {v.subsDue.map(({ shop: s, sub }) => (
+                    <Row
+                      key={s.id}
+                      title={s.name}
+                      badge={<Badge tone={sub.tone}>{sub.label}</Badge>}
+                      meta={
+                        <>
+                          <ZoneTag name={s.zones?.name} />
+                          <PhoneLink value={s.profiles?.phone} />
+                        </>
+                      }
+                      onPress={() => open.shop(s.id)}
+                      actions={
+                        <Btn
+                          small
+                          variant="quiet"
+                          icon="receipt-outline"
+                          title="سجّل اشتراك"
+                          onPress={() => setSubFor(s)}
+                        />
+                      }
+                    />
+                  ))}
+                </Fold>
+              ) : null}
+              {v.unregistered.length > 0 ? (
+                <Fold
+                  title="حسابات دخلت ومسجّلتش"
+                  count={v.unregistered.length}
+                  hint="غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج."
+                >
+                  {v.unregistered.map((p) => (
+                    <Row
+                      key={p.id}
+                      kind={p.role === 'shop' ? 'محل' : 'طيار'}
+                      title={`دخل ${formatDate(p.created_at.slice(0, 10))}`}
+                      meta={<PhoneLink value={p.phone} />}
+                      actions={
+                        <View style={kit.inline}>
+                          {p.role === 'shop' ? (
+                            <Btn
+                              small
+                              variant="quiet"
+                              icon="bicycle"
+                              title="خليه طيار"
+                              busy={busy === p.id}
+                              onPress={() => run(p.id, () => setUserRole(p.id, 'courier'))}
+                            />
+                          ) : (
+                            <Btn
+                              small
+                              variant="quiet"
+                              icon="storefront-outline"
+                              title="خليه محل"
+                              busy={busy === p.id}
+                              onPress={() => run(p.id, () => setUserRole(p.id, 'shop'))}
+                            />
+                          )}
+                        </View>
+                      }
+                    />
+                  ))}
+                </Fold>
+              ) : null}
+            </Folds>
+          </>
         ) : null}
         <VersionLine />
       </Page>
