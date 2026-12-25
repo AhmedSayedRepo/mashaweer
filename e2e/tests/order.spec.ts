@@ -104,6 +104,21 @@ async function drawReceipt(browser: Browser, customer = '') {
   return photo;
 }
 
+/** The code screen's paste button fills the boxes from what was copied, and says so when nothing fits. */
+async function pasteCode(page: Page, url: string, number: string) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(url);
+  await page.getByTestId('phone-input').fill(number);
+  await page.getByTestId('send-code').click();
+  await page.evaluate(() => navigator.clipboard.writeText('مفيش أرقام'));
+  await page.getByTestId('paste-code').click();
+  await expect(page.getByText('مفيش كود منسوخ')).toBeVisible();
+  await page.evaluate(() => navigator.clipboard.writeText('123456'));
+  await page.getByTestId('paste-code').click();
+  await expect(page.getByTestId('code-input')).toHaveValue('123456');
+  await shot(page, 'paste-code');
+}
+
 async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
@@ -764,7 +779,8 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await shot(admin, 'couriers');
 
   const first = await browser.newPage(phone);
-  await signIn(first, COURIER, '01000000013');
+  await pasteCode(first, COURIER, '01000000013');
+  await first.getByTestId('verify-code').click();
   await expect(first.getByTestId('toggle-shift')).toBeVisible();
 
   // Their number changes: the old phone is signed out and the new number opens the same account.

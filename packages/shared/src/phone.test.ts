@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits } from './phone';
+import { codeFromText, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits } from './phone';
 
 describe('toWesternDigits', () => {
   it('converts Arabic-Indic and Persian digits', () => {
@@ -48,5 +48,16 @@ describe('toLocalEgyptPhone', () => {
   });
   it('leaves anything else as is', () => {
     expect(toLocalEgyptPhone('+447700900123')).toBe('+447700900123');
+  });
+});
+
+describe('codeFromText', () => {
+  it('finds the 6-digit code in what was copied', () => {
+    expect(codeFromText(' 482913\n')).toBe('482913');
+    expect(codeFromText('كود الدخول لتطبيق مشاوير: ٤٨٢٩١٣\nصالح 10 دقايق.')).toBe('482913');
+  });
+  it('takes neither a phone number nor nothing', () => {
+    expect(codeFromText('01012345678')).toBeNull();
+    expect(codeFromText('')).toBeNull();
   });
 });
