@@ -83,7 +83,7 @@ export function codeMail(p: { name: string; code: string; role: Audience }): Mai
   const title = 'كود دخولك على مشاوير';
   const intro = 'اكتب الكود ده في التطبيق. صالح 10 دقايق.';
   const stranger = 'لو مش إنت اللي طلبته، ما تديهوش لحد.';
-  const box = framed(`<tr><td align="center" style="padding:16px 18px;"><div dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:34px;line-height:1.4;font-weight:bold;letter-spacing:6px;color:#073F58;">${escape(p.code)}</div></td></tr>`);
+  const box = framed(`<tr><td align="center" style="padding:16px 18px;"><div dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div></td></tr>`);
   return {
     subject: title,
     html: page(title, intro, [heading(hello(p.name)), line(intro), box, line(stranger)].join('\n'), audienceAr[p.role]),
