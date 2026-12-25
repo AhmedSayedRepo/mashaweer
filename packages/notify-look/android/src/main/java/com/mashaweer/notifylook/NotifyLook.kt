@@ -8,7 +8,8 @@ import android.widget.RemoteViews
 import androidx.annotation.Keep
 
 /**
- * The inside of a notification: petrol with a soft light, the event small and what happened big,
+ * The inside of a notification: the apps' glass (light, or night glass in the phone's dark mode),
+ * the event small and what happened big,
  * and the pay of a new order on its own plate. The frame around it belongs to Android.
  */
 object NotifyLook {

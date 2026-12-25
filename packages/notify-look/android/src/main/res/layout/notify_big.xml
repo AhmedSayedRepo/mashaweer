@@ -13,6 +13,7 @@
 
   <ImageView
     android:id="@+id/notify_icon"
+    android:tint="@color/notify_accent"
     android:layout_width="44dp"
     android:layout_height="44dp"
     android:layout_gravity="top"
@@ -38,7 +39,7 @@
       android:maxLines="1"
       android:textAlignment="viewStart"
       android:textDirection="rtl"
-      android:textColor="#D0E7EE"
+      android:textColor="@color/notify_soft"
       android:textSize="13sp" />
 
     <TextView
@@ -49,7 +50,7 @@
       android:maxLines="4"
       android:textAlignment="viewStart"
       android:textDirection="rtl"
-      android:textColor="#FFFFFF"
+      android:textColor="@color/notify_ink"
       android:textSize="16sp"
       android:textStyle="bold" />
 
@@ -61,7 +62,7 @@
       android:maxLines="1"
       android:textAlignment="viewStart"
       android:textDirection="rtl"
-      android:textColor="#D0E7EE"
+      android:textColor="@color/notify_soft"
       android:textSize="12sp" />
   </LinearLayout>
 
@@ -79,14 +80,14 @@
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:text="التوصيل"
-      android:textColor="#D0E7EE"
+      android:textColor="@color/notify_soft"
       android:textSize="12sp" />
 
     <TextView
       android:id="@+id/notify_fee"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
-      android:textColor="#FFFFFF"
+      android:textColor="@color/notify_ink"
       android:textSize="18sp"
       android:textStyle="bold" />
   </LinearLayout>
