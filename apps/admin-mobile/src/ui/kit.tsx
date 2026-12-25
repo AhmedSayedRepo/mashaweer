@@ -588,7 +588,7 @@ export function Input({
         maxLength={max}
         multiline={multiline}
         secureTextEntry={secure}
-        autoCapitalize={secure ? 'none' : undefined}
+        autoCapitalize={secure || keyboardType === 'email-address' ? 'none' : undefined}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         onSubmitEditing={onSubmit}

@@ -97,6 +97,28 @@ export async function cancelOrder(orderId: string) {
   revalidatePath('/', 'layout');
 }
 
+/** The super admin adds another admin (see supabase/functions/admin-users). */
+export async function addAdmin(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  // React resets the form after every action, so hand back what was typed, without the password.
+  const values = { name: String(form.get('name') ?? ''), email: String(form.get('email') ?? '') };
+  const { data, error } = await supabase.functions.invoke<{ error?: string }>('admin-users', {
+    body: { ...values, password: String(form.get('password') ?? '') },
+  });
+  const refused = data?.error;
+  if (error || refused) return { error: errorMessageAr({ message: refused }), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتضاف. ابعتله الإيميل وكلمة السر، ويغيّرها من «الأمان» أول ما يدخل.' };
+}
+
+export async function removeAdmin(userId: string): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } = await supabase.rpc('admin_remove', { p_user: userId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
+}
+
 /** Fixes an account whose first login happened in the wrong app (see admin_set_user_role). */
 export async function setUserRole(userId: string, role: 'shop' | 'courier') {
   const supabase = await adminClient();

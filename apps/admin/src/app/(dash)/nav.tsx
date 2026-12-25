@@ -1,12 +1,20 @@
 'use client';
 
-import { BarChart3, Bike, Globe, ScrollText, ShieldCheck, LayoutDashboard, Map as MapIcon, LifeBuoy, Menu, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bike, Globe, ScrollText, ShieldCheck, UserCog, LayoutDashboard, Map as MapIcon, LifeBuoy, Menu, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
 import { SITE_URL } from '@mashaweer/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 
-type Item = { href: string; label: string; Icon: LucideIcon; /** Outside the dashboard: opens in its own tab. */ external?: true };
+type Item = {
+  href: string;
+  label: string;
+  Icon: LucideIcon;
+  /** Outside the dashboard: opens in its own tab. */
+  external?: true;
+  /** Shown to the super admin only; the database refuses everyone else anyway. */
+  superOnly?: true;
+};
 
 /** The sections, grouped the way the work goes: run the day, look after the network, then the money. */
 const GROUPS: { title: string; items: Item[] }[] = [
@@ -19,6 +27,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
       { href: '/support', label: 'الشكاوى والدعم', Icon: LifeBuoy },
       { href: '/logs', label: 'السجل', Icon: ScrollText },
       { href: '/security', label: 'الأمان', Icon: ShieldCheck },
+      { href: '/admins', label: 'الأدمنز', Icon: UserCog, superOnly: true },
       { href: '/settings', label: 'الإعدادات', Icon: Settings },
     ],
   },
@@ -67,7 +76,7 @@ function NavLink({ item, count, current }: { item: Item; count: number; current:
 }
 
 /** The side rail on wide screens. */
-export function Nav({ counts }: { counts: Record<string, number> }) {
+export function Nav({ counts, isSuper }: { counts: Record<string, number>; isSuper: boolean }) {
   const isCurrent = useCurrent();
   return (
     <nav aria-label="الأقسام" className="rail-nav">
@@ -75,7 +84,7 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
         <div key={g.title} className="nav-group">
           <p className="nav-group-title">{g.title}</p>
           <ul>
-            {g.items.map((item) => (
+            {g.items.filter((item) => isSuper || !item.superOnly).map((item) => (
               <li key={item.href}>
                 <NavLink item={item} count={counts[item.href] ?? 0} current={isCurrent(item.href)} />
               </li>
@@ -90,13 +99,13 @@ export function Nav({ counts }: { counts: Record<string, number> }) {
 /** On phones four sections sit in the bar and the rest open from «المزيد». */
 const BAR = ['/', '/orders', '/shops', '/couriers'];
 
-export function TabBar({ counts, account }: { counts: Record<string, number>; account: ReactNode }) {
+export function TabBar({ counts, account, isSuper }: { counts: Record<string, number>; account: ReactNode; isSuper: boolean }) {
   const isCurrent = useCurrent();
   const path = usePathname();
   // Remembers the page it was opened on, so going anywhere closes it.
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === path;
-  const items = GROUPS.flatMap((g) => g.items);
+  const items = GROUPS.flatMap((g) => g.items).filter((i) => isSuper || !i.superOnly);
   const bar = BAR.map((href) => items.find((i) => i.href === href)!);
   const rest = items.filter((i) => !BAR.includes(i.href));
   const restCount = rest.reduce((n, i) => n + (counts[i.href] ?? 0), 0);
