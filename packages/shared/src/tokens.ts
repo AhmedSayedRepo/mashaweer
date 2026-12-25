@@ -105,12 +105,12 @@ export const themes: Record<Scheme, { colors: Palette; glass: Glass; shadow: { c
     },
     glass: {
       page: [
-        pool(230, '94% 20%', '255, 156, 143', 0.5),
+        pool(200, '94% 20%', '255, 170, 150', 0.2),
         pool(250, '4% 40%', '143, 211, 232', 0.6),
         pool(220, '90% 66%', '255, 208, 138', 0.45),
         pool(260, '8% 88%', '134, 224, 200', 0.55),
         pool(200, '80% 100%', '169, 184, 255', 0.4),
-        'linear-gradient(to bottom, #EAF4F7 0%, #F3F1F4 55%, #E9F3F1 100%)',
+        'linear-gradient(to bottom, #EAF4F7 0%, #F1F3F5 55%, #E9F3F1 100%)',
       ].join(', '),
       header: 'linear-gradient(to bottom left, #0F7C9C 0%, #0A5677 60%, #073F58 100%)',
       sheen: 'linear-gradient(to bottom, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 48%)',
@@ -157,7 +157,7 @@ export const themes: Record<Scheme, { colors: Palette; glass: Glass; shadow: { c
     glass: {
       page: [
         pool(220, '10% 6%', '43, 179, 200', 0.4),
-        pool(220, '94% 32%', '229, 72, 77', 0.24),
+        pool(200, '94% 32%', '150, 110, 170', 0.12),
         pool(250, '2% 64%', '20, 163, 139', 0.34),
         pool(250, '92% 84%', '59, 111, 224', 0.3),
         'linear-gradient(to bottom, #0A5F7D 0%, #094C6B 30%, #063751 65%, #04222F 100%)',
