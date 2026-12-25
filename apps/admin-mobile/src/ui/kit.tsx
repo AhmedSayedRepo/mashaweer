@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { callPhone, colors, font, fontSize, logged, radius, space, touch } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -334,9 +334,33 @@ export function NumPlate({ value, small }: { value: number | string; small?: boo
 /** A grid of headline numbers. */
 export function Stats({
   items,
+  compact,
 }: {
-  items: { label: string; value: number | string; of?: string; onPress?: () => void }[];
+  items: { label: string; value: number | string; of?: string; onPress?: () => void; short?: string; total?: number }[];
+  /** Three to a row, plain figures: for a screen whose work starts under them. */
+  compact?: boolean;
 }) {
+  if (compact)
+    return (
+      <View style={s.stats}>
+        {items.map((it) => (
+          <Pressable
+            key={it.label}
+            disabled={!it.onPress}
+            onPress={it.onPress}
+            accessibilityRole={it.onPress ? 'button' : undefined}
+            accessibilityLabel={`${it.label}: ${it.value}${it.total != null ? ` من ${it.total}` : ''}`}
+            style={({ pressed }) => [s.stat, s.statCompact, pressed && { backgroundColor: colors.signTint }]}
+          >
+            {it.onPress ? <Ionicons name="chevron-back" size={14} color={colors.lineStrong} style={s.statOpenCompact} /> : null}
+            <Text style={s.compactValue}>{it.total != null ? `${it.value}/${it.total}` : it.value}</Text>
+            <Text style={s.compactLabel} numberOfLines={1}>
+              {it.short ?? it.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    );
   return (
     <View style={s.stats}>
       {items.map((it) => (
@@ -356,6 +380,47 @@ export function Stats({
           <Text style={s.statLabel}>{it.label}</Text>
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+/** A heading over a group of panels. */
+export function Heading({ children, tone }: { children: string; tone?: 'bad' }) {
+  return (
+    <Text accessibilityRole="header" style={[s.heading, tone === 'bad' && { color: colors.danger }]}>
+      {children}
+    </Text>
+  );
+}
+
+/** One panel holding several folded lists. */
+export function Folds({ children }: { children: ReactNode }) {
+  return <View style={s.panel}>{children}</View>;
+}
+
+/** A list that stays folded to its name and count until it is wanted. */
+export function Fold({ title, count, tone, hint, children }: { title: string; count: number; tone?: 'warn'; hint?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.fold}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={logged(title, () => setOpen((o) => !o))}
+        style={({ pressed }) => [s.foldHead, pressed && { backgroundColor: colors.signTint }]}
+      >
+        <Text style={s.foldTitle}>{title}</Text>
+        <View style={[s.count, tone === 'warn' && { backgroundColor: colors.warning }]}>
+          <Text style={s.countText}>{count}</Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-back'} size={18} color={colors.lineStrong} />
+      </Pressable>
+      {open ? (
+        <View>
+          {hint ? <Text style={[s.panelHint, s.foldHint]}>{hint}</Text> : null}
+          {children}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -788,6 +853,16 @@ const s = StyleSheet.create({
     borderEndWidth: 1,
   },
   statOpen: { position: 'absolute', top: space[3], end: space[3] },
+  statCompact: { width: '33.333%', alignItems: 'center', gap: 0, paddingVertical: space[3], paddingHorizontal: space[1] },
+  statOpenCompact: { position: 'absolute', top: space[2], end: space[2] },
+  compactValue: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 28, color: colors.sign, fontVariant: ['tabular-nums'] },
+  compactLabel: { fontFamily: font.regular, fontSize: fontSize.xs, lineHeight: 18, color: colors.muted },
+
+  heading: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep, marginBottom: -space[2] },
+  fold: { borderBottomWidth: 1, borderColor: colors.line, marginBottom: -1 },
+  foldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 54, paddingHorizontal: space[4] },
+  foldTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  foldHint: { paddingTop: 0, paddingBottom: space[3] },
   statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   statOf: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
   statLabel: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },

@@ -12,9 +12,14 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
-    n: 31,
+    n: 32,
     date: '2026-12-25',
     admin_mobile: ['«التقارير» فيها زرار «تصدير إكسل»: بيحفظ ملف مترتب بالملخص والأيام والمحلات والطيارين.'],
+  },
+  {
+    n: 31,
+    date: '2026-12-25',
+    admin_mobile: ['«النهارده» بقت أرتب: اللي محتاجك دلوقتي فوق، والباقي تحت «متابعة على مهلك» تفتحه بدوسة.'],
   },
   {
     n: 30,
