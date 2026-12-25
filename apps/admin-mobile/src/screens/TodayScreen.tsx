@@ -53,6 +53,8 @@ export type TodayProps = {
     /** The fees recorded today. */
     dayPasses: () => void;
     tab: (name: 'map') => void;
+    /** Fee screenshots to decide. */
+    transfers?: () => void;
   };
 };
 
@@ -124,7 +126,11 @@ export function TodayScreen({
 
         {actionError ? <Note tone="bad">{actionError}</Note> : null}
 
-        {v.attention === 0 && held.length === 0 ? (
+        {net.feeTransfers > 0 && open.transfers ? (
+          <Btn testID="open-fee-transfers" icon="swap-horizontal" title={`تحويلات رسوم مستنياك (${net.feeTransfers})`} onPress={open.transfers} />
+        ) : null}
+
+        {v.attention === 0 && held.length === 0 && !net.feeTransfers ? (
           <Section title="محتاج تدخّل منك">
             <Empty title="مفيش حاجة مستنياك دلوقتي">
               أي محل أو طيار يسجّل هيظهر هنا عشان توافق عليه، وكمان الأوردرات اللي محدش قبلها والاشتراكات اللي

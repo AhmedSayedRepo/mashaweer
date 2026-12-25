@@ -10,9 +10,10 @@ import {
   toWesternDigits,
   type Enums,
 } from '@mashaweer/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { assignOrder, reassignOrder, recordDayPass, recordSubscription } from '../lib/data';
+import { loadDayFee } from '../lib/fees';
 import {
   DEFAULT_DAY_PASS_EGP,
   DEFAULT_SUBSCRIPTION_EGP,
@@ -250,6 +251,10 @@ export function DayPassSheet({
   onDone: () => void;
 }) {
   const [amount, setAmount] = useState(String(DEFAULT_DAY_PASS_EGP));
+  // The fee of the settings, unless the admin already typed another.
+  useEffect(() => {
+    if (open) void loadDayFee().then((fee) => fee && setAmount((old) => (old === String(DEFAULT_DAY_PASS_EGP) ? String(fee) : old)));
+  }, [open]);
   const [method, setMethod] = useState<Method>('cash');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

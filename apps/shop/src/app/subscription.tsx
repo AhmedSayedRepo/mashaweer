@@ -1,5 +1,6 @@
 import { getSupabase, useAutoRefresh, useLoad } from '@mashaweer/mobile';
 import { router } from 'expo-router';
+import { feeByTransfer, useShopFee } from '../lib/fee';
 import { SubscriptionDetails, type Payment } from '../screens/SubscriptionDetails';
 
 async function loadPayments(userId: string): Promise<Payment[]> {
@@ -17,5 +18,13 @@ async function loadPayments(userId: string): Promise<Payment[]> {
 export default function Subscription() {
   const { latest, refresh } = useLoad(loadPayments);
   useAutoRefresh(refresh);
-  return <SubscriptionDetails payments={latest} onBack={() => router.back()} />;
+  const { fee } = useShopFee(true);
+  return (
+    <SubscriptionDetails
+      payments={latest}
+      onBack={() => router.back()}
+      renewAmount={feeByTransfer(fee) ? Number(fee!.fee_egp) : undefined}
+      onRenew={() => router.push('/renew')}
+    />
+  );
 }
