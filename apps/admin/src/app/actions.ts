@@ -1,6 +1,6 @@
 'use server';
 
-import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
+import { adminAddedAr, errorMessageAr, mailTestAr, normalizeEgyptPhone } from '@mashaweer/shared';
 import type { Enums } from '@mashaweer/shared';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
@@ -95,6 +95,58 @@ export async function cancelOrder(orderId: string) {
   const supabase = await adminClient();
   await supabase.rpc('cancel_order', { p_order: orderId });
   revalidatePath('/', 'layout');
+}
+
+/** The super admin adds another admin (see supabase/functions/admin-users). */
+export async function addAdmin(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  // React resets the form after every action, so hand back what was typed, without the password.
+  const values = { name: String(form.get('name') ?? ''), email: String(form.get('email') ?? '') };
+  const { data, error } = await supabase.functions.invoke<{ error?: string; mail?: string }>('admin-users', {
+    body: { ...values, password: String(form.get('password') ?? '') },
+  });
+  const refused = data?.error;
+  if (error || refused) return { error: errorMessageAr({ message: refused }), values };
+  revalidatePath('/', 'layout');
+  return { ok: adminAddedAr(data?.mail) };
+}
+
+/* The mail that sends new admins their sign-in. The database lets the super admin alone near it. */
+
+export async function saveMail(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = { name: String(form.get('name') ?? ''), email: String(form.get('email') ?? '') };
+  const { error } = await supabase.rpc('admin_save_mail_settings', {
+    p_sender_name: values.name,
+    p_sender_email: values.email,
+    p_password: String(form.get('password') ?? ''),
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ. ابعت ميل تجربة تتأكد إنه شغال.', values };
+}
+
+export async function testMail(): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { data, error } = await supabase.functions.invoke<{ mail?: string }>('admin-users', { body: { action: 'test_mail' } });
+  const result = mailTestAr(error ? undefined : data?.mail);
+  return result.ok ? { ok: result.text } : { error: result.text };
+}
+
+export async function clearMail(): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } = await supabase.rpc('admin_clear_mail_settings');
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
+}
+
+export async function removeAdmin(userId: string): Promise<ActionState> {
+  const supabase = await adminClient();
+  const { error } = await supabase.rpc('admin_remove', { p_user: userId });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
 }
 
 /** Fixes an account whose first login happened in the wrong app (see admin_set_user_role). */

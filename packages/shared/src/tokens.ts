@@ -32,6 +32,15 @@ export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12
 
 export const radius = { xs: 4, sm: 6, md: 8, lg: 12, pill: 999 } as const;
 
+/**
+ * A soft shadow under cards and buttons, as CSS `box-shadow` values; React Native takes the same
+ * strings in `boxShadow` (Android 9 and up draws them).
+ */
+export const shadow = {
+  card: '0px 2px 10px rgba(16, 35, 43, 0.10)',
+  button: '0px 3px 8px rgba(7, 63, 88, 0.24)',
+} as const;
+
 /** Type scale (px). Ratio ~1.15, product UI. */
 export const fontSize = { xs: 12, sm: 13, md: 14, lg: 16, xl: 19, '2xl': 23, '3xl': 28 } as const;
 
@@ -51,5 +60,6 @@ export function cssVariables(): string {
   for (const [k, v] of Object.entries(space)) lines.push(`--space-${k}: ${v}px;`);
   for (const [k, v] of Object.entries(radius)) lines.push(`--radius-${k}: ${v}px;`);
   for (const [k, v] of Object.entries(fontSize)) lines.push(`--text-${k}: ${v / 16}rem;`);
+  for (const [k, v] of Object.entries(shadow)) lines.push(`--shadow-${k}: ${v};`);
   return `:root{${lines.join('')}}`;
 }

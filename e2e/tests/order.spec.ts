@@ -406,6 +406,15 @@ test('the admin sees a courier on shift without an order, and hears when the pos
 test('the shop sees the month, rates the courier and complains, and the admin answers', async () => {
   await shop.getByRole('tab', { name: /الأوردرات/ }).click();
   await expect(shop.getByTestId(/^month-/)).toContainText('30');
+  // A figure opens what it counted: a month, and today's count on the home tab.
+  await shop.getByTestId(/^month-/).click();
+  await expect(shop.getByTestId('history-all')).toBeVisible();
+  await expect(shop.getByTestId(/^month-/)).toHaveCount(0);
+  await shop.getByTestId('history-all').click();
+  await shop.getByRole('tab', { name: /الرئيسية/ }).click();
+  await shop.getByTestId('stat-delivered').click();
+  await expect(shop.getByTestId('history-all')).toBeVisible();
+  await shop.getByTestId('history-all').click();
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
   await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
@@ -438,6 +447,12 @@ test('the shop sees the month, rates the courier and complains, and the admin an
 
   await admin.goto(`${ADMIN}/couriers`);
   await expect(admin.getByText(/4 من 5/)).toBeVisible();
+
+  // A figure of the report opens the orders it counted.
+  await admin.goto(`${ADMIN}/reports`);
+  await admin.getByRole('link', { name: 'اتسلّم', exact: true }).click();
+  await expect(admin).toHaveURL(/\/orders\?status=delivered&from=/);
+  await expect(admin.getByRole('listitem').filter({ hasText: 'صيدلية الاختبار' }).first()).toBeVisible();
 
   // On a phone there is no side rail.
   await admin.setViewportSize({ width: 390, height: 844 });
@@ -888,7 +903,8 @@ test('every section of the dashboard opens from the phone app’s side menu', as
     );
   await app.mouse.move(195, 300);
   await app.mouse.wheel(0, 150);
-  await expect.poll(behind).toContain(150);
+  // As far as it goes, up to 150: how far that is depends on how long «النهارده» is.
+  await expect.poll(async () => Math.max(0, ...(await behind()))).toBeGreaterThan(0);
   const before = await behind();
   await app.getByRole('button', { name: 'القايمة' }).click();
   await app.waitForTimeout(400);
@@ -1004,7 +1020,16 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await expect(app.getByRole('button', { name: 'ضيف محل' })).toBeVisible();
   await open('الأوردرات');
   await open('التقارير');
+  // The report leaves as an Excel file, from the app and from the dashboard.
+  const [fromApp] = await Promise.all([app.waitForEvent('download'), app.getByRole('button', { name: 'تصدير إكسل' }).click()]);
+  expect(fromApp.suggestedFilename()).toContain('.xlsx');
   await open('النهارده');
+  // A figure opens what it counted, and the list goes back to the latest orders.
+  await app.getByRole('button', { name: /اتسلّموا النهارده/ }).click();
+  const all = app.getByRole('button', { name: 'اعرض آخر الأوردرات' });
+  await expect(all).toBeVisible();
+  await all.click();
+  await expect(all).toHaveCount(0);
   await context.close();
 
   // Turning two-step sign-in on ends the other sessions that never gave a code: the dashboard signs in again.
@@ -1013,6 +1038,10 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await admin.locator('input[name=password]').fill(password);
   await admin.getByRole('button', { name: 'دخول' }).click();
   await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
+  await admin.goto(`${ADMIN}/reports`);
+  const [fromDashboard] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('link', { name: 'تصدير إكسل' }).click()]);
+  expect(fromDashboard.suggestedFilename()).toContain('.xlsx');
+  expect(readFileSync(await fromDashboard.path()).subarray(0, 2).toString()).toBe('PK');
 });
 
 test('someone asks to join on the landing page and the admin accepts', async ({ browser }) => {
@@ -1398,7 +1427,7 @@ test('an admin who forgot the password sets a new one, and two-step sign-in stil
   await expect(page).toHaveURL(/\/(forgot|login)/);
   await page.goto(`${ADMIN}/login`);
   await page.getByLabel('الإيميل').fill(email);
-  await page.getByLabel('كلمة السر').fill(password);
+  await page.getByLabel('كلمة السر', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'دخول' }).click();
   await expect(home).toBeVisible();
 

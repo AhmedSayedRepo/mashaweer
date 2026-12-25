@@ -25,18 +25,20 @@ export default async function PaymentsPage({ searchParams }: { searchParams: Par
       <LoadError show={!!error} />
 
       <dl className="summary">
-        <div>
-          <dd className="summary-text">{formatEgp(sum())}</dd>
-          <dt>إجمالي اللي اتحصّل</dt>
-        </div>
-        <div>
-          <dd className="summary-text">{formatEgp(sum('subscription'))}</dd>
-          <dt>اشتراكات المحلات</dt>
-        </div>
-        <div>
-          <dd className="summary-text">{formatEgp(sum('day_pass'))}</dd>
-          <dt>رسوم الطيارين</dt>
-        </div>
+        {[
+          ['all', 'إجمالي اللي اتحصّل', sum()],
+          ['subscription', 'اشتراكات المحلات', sum('subscription')],
+          ['day_pass', 'رسوم الطيارين', sum('day_pass')],
+        ].map(([k, label, value]) => (
+          <div key={k} className="tap">
+            <dd className="summary-text">{formatEgp(value as number)}</dd>
+            <dt>
+              <Link className="tap-link" href={`/payments?${keep}${k === 'all' ? '' : `&kind=${k}`}`}>
+                {label}
+              </Link>
+            </dt>
+          </div>
+        ))}
       </dl>
 
       <nav className="tabs" aria-label="النوع">

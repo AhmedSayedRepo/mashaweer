@@ -1,4 +1,4 @@
-import { Action, Actions, Icon, Label, Money, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Label, Money, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
@@ -34,7 +34,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
   const [fg, bg] = BAND[order.status];
   return (
     <View style={styles.card}>
-      <View style={[styles.head, { backgroundColor: bg }]}>
+      <Pressable onPress={onTrack} style={[styles.head, { backgroundColor: bg }]}>
         <View style={{ flex: 1 }}>
           <Label testID={`order-status-${order.id}`} style={[styles.status, { color: fg }]}>
             {unserved ? 'مفيش طيار متاح دلوقتي' : ORDER_STATUS_AR[order.status]}
@@ -42,7 +42,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           <Text style={styles.meta}>{minutesAgoAr(order.requested_at)}</Text>
         </View>
         <Money>{formatEgp(order.delivery_fee_egp)}</Money>
-      </View>
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.ground }]}>
         <Text style={styles.address} numberOfLines={2}>
           {order.dropoff_address}
@@ -107,7 +107,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   body: { padding: space[4], gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   status: { alignSelf: 'flex-start', fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26 },

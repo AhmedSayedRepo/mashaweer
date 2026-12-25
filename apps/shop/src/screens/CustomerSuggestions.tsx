@@ -1,4 +1,4 @@
-import { Icon, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
+import { Icon, colors, font, fontSize, logged, radius, space, shadow } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
@@ -49,6 +49,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     overflow: 'hidden',
     backgroundColor: colors.surface,
+    boxShadow: shadow.card,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: colors.sign, paddingHorizontal: space[3], paddingVertical: space[2] },
   headText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.onSign },

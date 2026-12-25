@@ -1,21 +1,25 @@
-import { getNetwork } from '@/lib/data';
+import Link from 'next/link';
+import { getNetwork, loadOrdersBetween, PERIOD_ORDERS } from '@/lib/data';
+import { formatDate } from '@/lib/format';
 import { courierOptions } from '@/lib/couriers';
 import { LoadError, PageHeader } from '@/components/ui';
 import { ListFilters } from '@/components/filters';
 import { hasLostCourier, OrderItem } from '@/components/orders';
-import { isStaleOrder } from '@mashaweer/shared';
+import { isDay, isStaleOrder } from '@mashaweer/shared';
 
-type Params = Promise<{ status?: string; q?: string }>;
+type Params = Promise<{ status?: string; q?: string; from?: string; to?: string }>;
 const OPEN = new Set(['requested', 'accepted', 'picked_up']);
 
 export default async function OrdersPage({ searchParams }: { searchParams: Params }) {
-  const { status = 'open', q = '' } = await searchParams;
-  const net = await getNetwork();
+  const { status = 'open', q = '', from, to } = await searchParams;
+  // Opened from a figure of the reports: only the orders requested in those days.
+  const days = isDay(from) && isDay(to) && from <= to ? { from, to } : null;
+  const [net, period] = await Promise.all([getNetwork(), days ? loadOrdersBetween(days.from, days.to) : null]);
   const assign = courierOptions(net);
   // A server component renders once per request, so reading the clock here is fine.
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
-  const all = net.orders;
+  const all = period ? period.rows : net.orders;
   const stale = all.filter((o) => isStaleOrder(o.status, o.requested_at, now));
   const lost = all.filter((o) => hasLostCourier(o, now));
   const pick = (s: string) =>
@@ -28,12 +32,22 @@ export default async function OrdersPage({ searchParams }: { searchParams: Param
   return (
     <>
       <PageHeader title="الأوردرات" meta="بتتحدّث لوحدها كل 10 ثواني" />
-      <LoadError show={!!net.error} />
+      <LoadError show={!!net.error || !!period?.error} />
+      {days && (
+        <p className="period-note">
+          <span>
+            الأوردرات اللي اتطلبت {days.from === days.to ? formatDate(days.from) : `من ${formatDate(days.from)} لحد ${formatDate(days.to)}`}
+            {period?.cut ? `، أحدث ${PERIOD_ORDERS} بس` : ''}
+          </span>
+          <Link href="/orders">اعرض آخر الأوردرات</Link>
+        </p>
+      )}
       <ListFilters
         base="/orders"
         status={status}
         q={q}
         searchLabel="دوّر بالمحل أو العنوان أو الطيار"
+        keep={days ?? undefined}
         tabs={[
           { value: 'open', label: 'شغالة', count: pick('open').length },
           { value: 'stale', label: 'محدش قبلها', count: stale.length },

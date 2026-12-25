@@ -176,7 +176,7 @@ The interface is dense, calm product UI, Arabic and right to left first. One fam
 - Zones, counts, and page titles rendered as miniature sign plaques.
 - Blue is the only action colour; green, amber, red are reserved for state.
 - One typeface, compact 1.15 ramp, tabular numerals everywhere numbers live.
-- Flat: depth comes from tone and the keyline, never shadow.
+- Cards and buttons cast a soft shadow (`shadow` in the tokens); everything else stays flat.
 
 ## Colors
 
@@ -236,10 +236,7 @@ Breakpoints: at 1100px the record form reflows to three columns; at 820px the ra
 
 ## Elevation & Depth
 
-Flat. There are no shadows anywhere in the system. Depth is tonal: blue shell over pale ground, white panels with a 1px hairline, wash tint for whatever is open or selected, and the white keyline that makes a blue area read as a sign.
-
-### Named Rules
-**The Enamel Is Flat Rule.** Nothing floats. If a surface needs to stand out, change its tone or give it a keyline; never add box-shadow.
+Cards and buttons lift off the ground with a soft shadow (Ahmed's call, 2026-12-25). There are two, both in `tokens.ts`: `shadow.card` under panels, summary strips and white buttons, and `shadow.button`, a little deeper and bluer, under solid petrol buttons. Text-only buttons, inputs, badges, plaques and rows inside a card cast none. Depth is otherwise tonal: blue shell over pale ground, white panels with a 1px hairline, wash tint for whatever is open or selected, and the white keyline that makes a blue area read as a sign.
 
 ## Shapes
 
@@ -260,7 +257,7 @@ Compact and solid.
 - **Count chip:** pill, 22px line, 12px/650 tabular; neutral in panels, amber in the rail nav where it means "needs action".
 
 ### Cards / Containers
-- **Panel:** white, 1px hairline, 12px radius, no shadow. The same card in all the apps and on the tracking page: a heading band (the wash, night-enamel lettering), at its far end the one figure or state that matters (a money plate, a status badge, a count), then the facts, then the action. The band turns amber or red only when the card itself waits on someone.
+- **Panel:** white, 1px hairline, 12px radius, the card shadow. The same card in all the apps and on the tracking page: a heading band (the wash, night-enamel lettering), at its far end the one figure or state that matters (a money plate, a status badge, a count), then the facts, then the action. The band turns amber or red only when the card itself waits on someone.
 - **Money plate:** a fee or a sum on a card is set like a house number: blue, keyline, tabular numerals (`Money` in the mobile kit).
 - **Figures:** a row's or a card's numbers stand side by side, each with its name under it (`Figures`, or `figures` on the admin app's `Row`), never a sentence of numbers.
 - **Trip:** pickup and drop-off are two stops joined by a line, a filled square then a ring (`Route`).
@@ -278,6 +275,10 @@ Compact and solid.
 - **Rail:** the blue sign itself, keyline inset 6px. Items 44px, white text with an 18px line icon; hover is 10% white; current page becomes a white chip with blue text at 650. Account and logout pinned at the bottom.
 - **Tabs:** a white bordered track; current tab solid blue with white text.
 
+### Sign-in
+- One enamel sign over a drawn street plan, holding the picture on that app's icon (shopfront, scooter, signpost), the name and who it is for. It folds to one line on the code step and while the keyboard is up. The fields sit straight on the ground, without a panel; on the web the form stands in one panel.
+- A one-time code is typed into six boxes, left to right.
+
 ### Sign Plaques (signature)
 - **Brand / page sign:** blue (night enamel inside the rail), keyline inset, word in display or headline weight with an optional faded subtitle. Page titles are always a page sign.
 - **Zone sign:** a 4px-radius blue plaque with caption lettering. Every zone name is shown this way, never as plain text.
@@ -293,7 +294,7 @@ Compact and solid.
 - **Do** isolate phones, emails, plates, and dates as LTR runs inside RTL text, in tabular numerals.
 
 ### Don't:
-- **Don't** add shadows or floating cards; depth is tone and keyline.
+- **Don't** write a shadow by hand; cards and buttons take the two in the tokens, and nothing else takes one.
 - **Don't** use green, amber, or red for primary actions or decoration, and don't bring back the retired orange (#E8590C).
 - **Don't** introduce a second typeface or a system display face; Readex Pro carries everything.
 - **Don't** put small labels or kickers above headings; the plaque is the heading.

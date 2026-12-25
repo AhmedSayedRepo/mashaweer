@@ -10,36 +10,68 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
   const peak = Math.max(1, ...days.map((d) => d.orders));
   const income = report ? Number(report.income.subscriptions) + Number(report.income.day_passes) : 0;
   const rate = t ? deliveredRate(t) : null;
+  const orders = (status: string, from = range.from, to = range.to) => `/orders?status=${status}&from=${from}&to=${to}`;
+  const paid = (kind?: string) => `/payments?from=${range.from}&to=${range.to}${kind ? `&kind=${kind}` : ''}`;
   return (
     <>
       {t && (
         <dl className="summary">
-          <div>
+          <div className="tap">
             <dd>
               <span className="num-plate">{t.orders}</span>
             </dd>
-            <dt>أوردر</dt>
+            <dt>
+              <Link className="tap-link" href={orders('everything')}>
+                أوردر
+              </Link>
+            </dt>
           </div>
-          <div>
+          <div className="tap">
             <dd>
               <span className="num-plate">{t.delivered}</span>
               {rate != null && <span className="summary-of">{rate}%</span>}
             </dd>
-            <dt>اتسلّم</dt>
+            <dt>
+              <Link className="tap-link" href={orders('delivered')}>
+                اتسلّم
+              </Link>
+            </dt>
           </div>
-          <div>
+          <div className="tap">
             <dd>
               <span className="num-plate">{t.cancelled}</span>
             </dd>
-            <dt>اتلغى</dt>
+            <dt>
+              <Link className="tap-link" href={orders('cancelled')}>
+                اتلغى
+              </Link>
+            </dt>
           </div>
-          <div>
+          <div className="tap">
+            <dd>
+              <span className="num-plate">{t.open}</span>
+            </dd>
+            <dt>
+              <Link className="tap-link" href={orders('open')}>
+                لسه شغالة
+              </Link>
+            </dt>
+          </div>
+          <div className="tap">
             <dd className="summary-text">{minutesAr(t.avg_accept_min)}</dd>
-            <dt>متوسط لحد ما طيار يقبل</dt>
+            <dt>
+              <Link className="tap-link" href={orders('everything')}>
+                متوسط لحد ما طيار يقبل
+              </Link>
+            </dt>
           </div>
-          <div>
+          <div className="tap">
             <dd className="summary-text">{minutesAr(t.avg_delivery_min)}</dd>
-            <dt>متوسط من الطلب للتسليم</dt>
+            <dt>
+              <Link className="tap-link" href={orders('delivered')}>
+                متوسط من الطلب للتسليم
+              </Link>
+            </dt>
           </div>
         </dl>
       )}
@@ -49,61 +81,81 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
           <section className="panel" aria-labelledby="income-h">
             <h2 id="income-h">دخل مشاوير</h2>
             <dl className="money">
-              <div>
-                <dt>اشتراكات المحلات ({report.income.subscriptions_count})</dt>
+              <div className="tap">
+                <dt>
+                  <Link className="tap-link" href={paid('subscription')}>
+                    اشتراكات المحلات ({report.income.subscriptions_count})
+                  </Link>
+                </dt>
                 <dd>{formatEgp(report.income.subscriptions)}</dd>
               </div>
-              <div>
-                <dt>رسوم الطيارين اليومية ({report.income.day_passes_count})</dt>
+              <div className="tap">
+                <dt>
+                  <Link className="tap-link" href={paid('day_pass')}>
+                    رسوم الطيارين اليومية ({report.income.day_passes_count})
+                  </Link>
+                </dt>
                 <dd>{formatEgp(report.income.day_passes)}</dd>
               </div>
-              <div className="money-total">
-                <dt>الإجمالي</dt>
+              <div className="money-total tap">
+                <dt>
+                  <Link className="tap-link" href={paid()}>
+                    الإجمالي
+                  </Link>
+                </dt>
                 <dd>{formatEgp(income)}</dd>
               </div>
             </dl>
             <p className="muted">
               رسوم التوصيل في الفترة دي {formatEgp(t?.delivery_fees)}، ودي بتروح للطيارين كلها. التفاصيل في{' '}
-              <Link href={`/payments?from=${range.from}&to=${range.to}`}>المدفوعات</Link>.
+              <Link href={paid()}>المدفوعات</Link>.
             </p>
           </section>
 
           {days.length > 1 && (
             <section className="panel" aria-labelledby="days-h">
               <h2 id="days-h">الأوردرات كل يوم</h2>
-              <table className="bars">
-                <caption className="sr-only">عدد الأوردرات واللي اتسلّم منها في كل يوم</caption>
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">اليوم</th>
-                    <th scope="col">الأوردرات</th>
-                    <th scope="col">اتسلّم</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((d) => (
-                    <tr key={d.day}>
-                      <th scope="row">{dayFmt.format(new Date(`${d.day}T00:00:00Z`))}</th>
-                      <td className="bar-cell">
-                        <span className="bar" style={{ inlineSize: `${(d.orders / peak) * 100}%` }}>
-                          <span className="bar-done" style={{ inlineSize: d.orders ? `${(d.delivered / d.orders) * 100}%` : 0 }} />
-                        </span>
-                      </td>
-                      <td className="num bar-num">
-                        {d.orders}
-                        {d.orders > 0 && <span className="muted"> ({d.delivered} اتسلّم)</span>}
-                      </td>
+              <div className="bars-scroll">
+                <table className="bars">
+                  <caption className="sr-only">عدد الأوردرات واللي اتسلّم منها في كل يوم</caption>
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">اليوم</th>
+                      <th scope="col">الأوردرات</th>
+                      <th scope="col">اتسلّم</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {days.map((d) => (
+                      <tr key={d.day}>
+                        <th scope="row">
+                          {d.orders > 0 ? (
+                            <Link href={orders('everything', d.day, d.day)}>{dayFmt.format(new Date(`${d.day}T00:00:00Z`))}</Link>
+                          ) : (
+                            dayFmt.format(new Date(`${d.day}T00:00:00Z`))
+                          )}
+                        </th>
+                        <td className="bar-cell">
+                          <span className="bar" style={{ inlineSize: `${(d.orders / peak) * 100}%` }}>
+                            <span className="bar-done" style={{ inlineSize: d.orders ? `${(d.delivered / d.orders) * 100}%` : 0 }} />
+                          </span>
+                        </td>
+                        <td className="num bar-num">
+                          {d.orders}
+                          {d.orders > 0 && <span className="muted"> ({d.delivered} اتسلّم)</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
         </div>
       )}
 
       {report && (
-        <div className="report-grid">
+        <>
           <section className="panel table-panel" aria-labelledby="shops-h">
             <h2 id="shops-h" className="table-title">المحلات</h2>
             {report.shops.length ? (
@@ -171,7 +223,7 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
             )}
             <p className="muted table-note">متوسط المشوار من استلام الأوردر من المحل لحد التسليم.</p>
           </section>
-        </div>
+        </>
       )}
     </>
   );

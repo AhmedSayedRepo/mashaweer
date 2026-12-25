@@ -8,6 +8,7 @@ import {
   Stat,
   Stats,
   StatusNote,
+  shadow,
   Title,
   ZoneSign,
   colors,
@@ -17,9 +18,10 @@ import {
   radius,
   space,
   logged,
+  type ScreenScroll,
 } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
@@ -49,6 +51,8 @@ type Props = {
   onRequest?: () => void;
   onSubscription?: () => void;
   onAllOrders?: () => void;
+  /** The orders that finished today, behind today's delivered count and fees. */
+  onToday?: () => void;
   /** The live order cards. */
   orders?: ReactNode;
   refreshing?: boolean;
@@ -56,12 +60,15 @@ type Props = {
 };
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
-export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onRequest, onSubscription, onAllOrders, orders, refreshing, onRefresh }: Props) {
+export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onRequest, onSubscription, onAllOrders, onToday, orders, refreshing, onRefresh }: Props) {
+  const scroll = useRef<ScreenScroll>(null);
+  const listTop = useRef(0);
+  const showList = () => scroll.current?.scrollTo({ y: listTop.current, animated: true });
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const status = STATUS[shop.status === 'active' && sub.kind === 'none' ? 'unpaid' : shop.status];
   const canRequest = shop.status === 'active' && !!onRequest && sub.kind !== 'expired' && sub.kind !== 'none';
   return (
-    <Screen tabbed sign={{ title: 'مشاوير', sub: 'للمحلات' }} refreshing={refreshing} onRefresh={onRefresh}>
+    <Screen tabbed scrollRef={scroll} sign={{ title: 'مشاوير', sub: 'للمحلات' }} refreshing={refreshing} onRefresh={onRefresh}>
       <View style={styles.hello}>
         <Title>{shop.name}</Title>
         {shop.zone ? <ZoneSign name={shop.zone.name} /> : null}
@@ -100,9 +107,9 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onR
         <>
           <SectionTitle>النهارده</SectionTitle>
           <Stats>
-            <Stat label="شغالة" value={numbers ? numbers.active : '–'} tone="sign" />
-            <Stat label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" />
-            <Stat label="جنيه رسوم" value={numbers ? numbers.fees : '–'} />
+            <Stat testID="stat-active" label="شغالة" value={numbers ? numbers.active : '–'} tone="sign" onPress={showList} />
+            <Stat testID="stat-delivered" label="اتسلّموا" value={numbers ? numbers.delivered : '–'} tone="success" onPress={onToday} />
+            <Stat testID="stat-fees" label="جنيه رسوم" value={numbers ? numbers.fees : '–'} onPress={onToday} />
           </Stats>
           {cash && onCash ? (
             <Menu>
@@ -120,7 +127,9 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onR
             </Menu>
           ) : null}
 
-          <SectionTitle action={onAllOrders ? { label: 'كل الأوردرات', onPress: onAllOrders } : undefined}>الأوردرات الشغالة</SectionTitle>
+          <View onLayout={(e) => (listTop.current = e.nativeEvent.layout.y)}>
+            <SectionTitle action={onAllOrders ? { label: 'كل الأوردرات', onPress: onAllOrders } : undefined}>الأوردرات الشغالة</SectionTitle>
+          </View>
           {orders}
         </>
       ) : (
@@ -140,6 +149,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingHorizontal: space[4],
     paddingVertical: space[4],
+    boxShadow: shadow.button,
   },
   ctaIcon: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.onSign, alignItems: 'center', justifyContent: 'center' },
   ctaTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign },

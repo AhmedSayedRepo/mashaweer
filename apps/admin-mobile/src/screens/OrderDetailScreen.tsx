@@ -45,7 +45,7 @@ export function OrderDetailScreen({
       <View style={{ flex: 1, backgroundColor: colors.ground }}>
         <AppHeader title="أوردر" onBack={onBack} />
         <Page>
-          <Note tone="warn">الأوردر ده مش في آخر 200 أوردر، أو اتمسح.</Note>
+          <Note tone="warn">الأوردر ده اتمسح، أو مقدرناش نجيبه.</Note>
         </Page>
       </View>
     );

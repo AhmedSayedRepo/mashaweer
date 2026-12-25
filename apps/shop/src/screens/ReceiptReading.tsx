@@ -1,4 +1,4 @@
-import { Icon, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Icon, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 
@@ -81,7 +81,7 @@ export function ReceiptReading({ early }: { early: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.signTint, borderRadius: radius.lg, padding: space[4], gap: space[3] },
+  card: { backgroundColor: colors.signTint, borderRadius: radius.lg, padding: space[4], gap: space[3], boxShadow: shadow.card },
   top: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   words: { flex: 1, gap: space[2] },
   title: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign },

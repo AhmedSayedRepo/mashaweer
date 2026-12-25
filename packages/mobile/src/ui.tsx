@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent, logged } from './log';
-import { colors, font, fontSize, radius, space, touch } from './theme';
+import { colors, font, fontSize, radius, space, touch, shadow } from './theme';
 import { useHoldUpdate } from './updates';
 
 /**
@@ -103,15 +103,24 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
   );
 }
 
+/** What `scrollRef` hands back: the screen's scroll view. */
+export type ScreenScroll = ComponentRef<typeof ScrollView>;
+
 export function Screen({
   children,
   sign,
+  header,
   tabbed,
   refreshing,
   onRefresh,
+  scrollRef,
 }: {
+  /** For a figure that brings its list into view. */
+  scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
   sign?: SignProps;
+  /** Something of the screen's own in place of the sign bar, such as the big sign on the way in. */
+  header?: ReactNode;
   /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
   tabbed?: boolean;
   /** Pull down to reload. */
@@ -125,13 +134,14 @@ export function Screen({
     await Promise.all([onRefresh?.(), new Promise((r) => setTimeout(r, 700))]);
     setPulled(false);
   }
-  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
+  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {sign ? <SignHeader {...sign} /> : null}
+      {header ?? (sign ? <SignHeader {...sign} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={
@@ -336,9 +346,9 @@ export function Field({
   ...props
 }: TextInputProps & { label: string; hint?: string; ltr?: boolean }) {
   const [focused, setFocused] = useState(false);
-  return (
-    <View style={{ gap: space[2] }}>
-      <Text style={styles.label}>{label}</Text>
+  const [shown, setShown] = useState(false);
+  const secret = !!props.secureTextEntry;
+  const input = (
       <TextInput
         placeholderTextColor={colors.muted}
         accessibilityLabel={label}
@@ -351,8 +361,30 @@ export function Field({
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, ltr && styles.inputLtr, focused && styles.inputFocused, style]}
+        secureTextEntry={secret && !shown}
+        // Shown as plain text, a password must still not be corrected or learnt by the keyboard.
+        {...(secret ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : null)}
+        style={[styles.input, ltr && styles.inputLtr, focused && styles.inputFocused, secret && styles.inputSecret, style]}
       />
+  );
+  return (
+    <View style={{ gap: space[2] }}>
+      <Text style={styles.label}>{label}</Text>
+      {secret ? (
+        <View>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'}
+            onPress={() => setShown(!shown)}
+            style={styles.eye}
+          >
+            <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : (
+        input
+      )}
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
@@ -520,16 +552,27 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-/** One number on the dashboard. */
-export function Stat({ label, value, tone = 'ink' }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning' }) {
+/** One number on the dashboard. With `onPress` it opens what the number counts, and shows a chevron. */
+export function Stat({ label, value, tone = 'ink', onPress, testID }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning'; onPress?: () => void; testID?: string }) {
   const fg = tone === 'sign' ? colors.sign : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
   return (
-    <View style={styles.stat}>
+    <Pressable
+      testID={testID}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={onPress ? logged(label, onPress) : undefined}
+      style={({ pressed }) => [styles.stat, pressed && { backgroundColor: colors.signTint }]}
+    >
+      {onPress ? (
+        <View style={styles.statOpen}>
+          <Icon name={FORWARD_ICON} color={colors.lineStrong} size={18} />
+        </View>
+      ) : null}
       <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
       <Text numberOfLines={1} style={styles.statLabel}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -616,6 +659,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   panelHead: {
     flexDirection: 'row',
@@ -701,6 +745,9 @@ const styles = StyleSheet.create({
   },
   inputLtr: { writingDirection: 'ltr', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   inputFocused: { borderColor: colors.sign, borderWidth: 2 },
+  // Room on both sides, so the text never runs under the eye however the phone lays it out.
+  inputSecret: { paddingHorizontal: 48 },
+  eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
 
   button: {
     minHeight: touch + 2,
@@ -709,20 +756,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: shadow.button,
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   buttonInnerWide: { alignSelf: 'stretch' },
-  buttonSecondary: { backgroundColor: colors.signTint },
-  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch },
+  buttonSecondary: { backgroundColor: colors.signTint, boxShadow: shadow.card },
+  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch, boxShadow: 'none' },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 
   actions: { flexDirection: 'row', gap: space[2] },
   action: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
-  actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', boxShadow: shadow.card },
   actionLabel: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
 
-  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   menuDivider: { borderTopWidth: 1, borderTopColor: colors.line },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 60, paddingHorizontal: space[4], paddingVertical: space[2] },
   menuIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
@@ -743,7 +791,9 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     paddingHorizontal: space[3],
     gap: 2,
+    boxShadow: shadow.card,
   },
+  statOpen: { position: 'absolute', top: space[2], end: space[1] },
   statValue: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, fontVariant: ['tabular-nums'] },
   statLabel: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
 

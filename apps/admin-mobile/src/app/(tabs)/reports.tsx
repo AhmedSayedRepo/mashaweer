@@ -1,4 +1,5 @@
 import { cairoToday, reportRanges } from '@mashaweer/shared';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { loadReport } from '../../lib/data';
 import { useLive } from '../../lib/live';
@@ -16,6 +17,12 @@ export default function Reports() {
   return (
     <ReportsScreen
       today={today}
+      open={{
+        orders: (filter, from, to) => router.navigate({ pathname: '/orders', params: { filter, from, to, on: '', at: String(Date.now()) } }),
+        payments: (from, to, kind) => router.push({ pathname: '/payments', params: { from, to, kind } }),
+        shop: (id) => router.push({ pathname: '/shop/[id]', params: { id } }),
+        courier: (id) => router.push({ pathname: '/courier/[id]', params: { id } }),
+      }}
       range={r}
       onRange={setRange}
       report={data}

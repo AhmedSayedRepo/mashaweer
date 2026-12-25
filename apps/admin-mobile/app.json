@@ -31,6 +31,12 @@
       ],
       "expo-router",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "عشان تفتح مشاوير أدمن بوشك."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#0A5677",

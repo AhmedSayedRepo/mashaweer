@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useId } from 'react';
-import { saveAutomations, saveSettings, type ActionState } from '@/app/actions';
+import { useActionState, useId, useState, useTransition } from 'react';
+import { clearMail, saveAutomations, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 
 export type Settings = { radius: number; wide: number; wait: number; code: boolean };
@@ -79,6 +79,53 @@ export function AutomationsForm({ automations }: { automations: Automations }) {
         </button>
         <Feedback state={state} />
       </div>
+    </form>
+  );
+}
+
+/** The Gmail address new admins are mailed from. The password is write-only: it never comes back. */
+export function MailForm({ mail }: { mail: { name: string; email: string } }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveMail, {});
+  const [tried, setTried] = useState<ActionState>({});
+  const [busy, start] = useTransition();
+  const id = useId();
+  const saved = !!mail.email;
+  const v = state.values;
+  return (
+    <form action={action} className="login-form" key={JSON.stringify([mail, v])}>
+      <div className="field">
+        <label className="field-label" htmlFor={`${id}-name`}>
+          اسم المرسل
+        </label>
+        <input id={`${id}-name`} name="name" type="text" required maxLength={60} defaultValue={v?.name ?? (mail.name || 'مشاوير')} />
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor={`${id}-email`}>
+          إيميل Gmail
+        </label>
+        <input id={`${id}-email`} name="email" type="email" required autoComplete="off" dir="ltr" defaultValue={v?.email ?? mail.email} />
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor={`${id}-password`}>
+          {saved ? 'App Password (سيبها فاضية عشان تفضل زي ما هي)' : 'App Password (16 حرف)'}
+        </label>
+        <input id={`${id}-password`} name="password" type="password" required={!saved} maxLength={32} autoComplete="new-password" dir="ltr" />
+      </div>
+      <Feedback state={state} />
+      <button className="btn btn-primary" disabled={pending}>
+        {pending ? 'بيحفظ…' : 'احفظ ميل الإرسال'}
+      </button>
+      {saved && (
+        <>
+          <Feedback state={tried} />
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => start(async () => setTried(await testMail()))}>
+            {busy ? 'ثانية…' : 'ابعت ميل تجربة'}
+          </button>
+          <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => start(async () => setTried(await clearMail()))}>
+            شيل ميل الإرسال
+          </button>
+        </>
+      )}
     </form>
   );
 }

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, logged, radius, space, touch } from '@mashaweer/mobile';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -334,9 +334,33 @@ export function NumPlate({ value, small }: { value: number | string; small?: boo
 /** A grid of headline numbers. */
 export function Stats({
   items,
+  compact,
 }: {
-  items: { label: string; value: number | string; of?: string; onPress?: () => void }[];
+  items: { label: string; value: number | string; of?: string; onPress?: () => void; short?: string; total?: number }[];
+  /** Three to a row, plain figures: for a screen whose work starts under them. */
+  compact?: boolean;
 }) {
+  if (compact)
+    return (
+      <View style={s.stats}>
+        {items.map((it) => (
+          <Pressable
+            key={it.label}
+            disabled={!it.onPress}
+            onPress={it.onPress}
+            accessibilityRole={it.onPress ? 'button' : undefined}
+            accessibilityLabel={`${it.label}: ${it.value}${it.total != null ? ` من ${it.total}` : ''}`}
+            style={({ pressed }) => [s.stat, s.statCompact, pressed && { backgroundColor: colors.signTint }]}
+          >
+            {it.onPress ? <Ionicons name="chevron-back" size={14} color={colors.lineStrong} style={s.statOpenCompact} /> : null}
+            <Text style={s.compactValue}>{it.total != null ? `${it.value}/${it.total}` : it.value}</Text>
+            <Text style={s.compactLabel} numberOfLines={1}>
+              {it.short ?? it.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    );
   return (
     <View style={s.stats}>
       {items.map((it) => (
@@ -344,15 +368,60 @@ export function Stats({
           key={it.label}
           disabled={!it.onPress}
           onPress={it.onPress}
+          accessibilityRole={it.onPress ? 'button' : undefined}
           style={({ pressed }) => [s.stat, pressed && { backgroundColor: colors.signTint }]}
         >
-          <View style={s.statValue}>
-            <NumPlate value={it.value} />
+          {/* RTL: "open" points to the left. */}
+          {it.onPress ? <Ionicons name="chevron-back" size={16} color={colors.lineStrong} style={s.statOpen} /> : null}
+          <View style={[s.statValue, it.onPress && s.statValueBesideOpen]}>
+            {/* A plate is for a count. A time or a sum in words is too long for one. */}
+            {typeof it.value === 'number' ? <NumPlate value={it.value} /> : <Text style={s.statText}>{it.value}</Text>}
             {it.of ? <Text style={s.statOf}>{it.of}</Text> : null}
           </View>
           <Text style={s.statLabel}>{it.label}</Text>
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+/** A heading over a group of panels. */
+export function Heading({ children, tone }: { children: string; tone?: 'bad' }) {
+  return (
+    <Text accessibilityRole="header" style={[s.heading, tone === 'bad' && { color: colors.danger }]}>
+      {children}
+    </Text>
+  );
+}
+
+/** One panel holding several folded lists. */
+export function Folds({ children }: { children: ReactNode }) {
+  return <View style={s.panel}>{children}</View>;
+}
+
+/** A list that stays folded to its name and count until it is wanted. */
+export function Fold({ title, count, tone, hint, children }: { title: string; count: number; tone?: 'warn'; hint?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={s.fold}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={logged(title, () => setOpen((o) => !o))}
+        style={({ pressed }) => [s.foldHead, pressed && { backgroundColor: colors.signTint }]}
+      >
+        <Text style={s.foldTitle}>{title}</Text>
+        <View style={[s.count, tone === 'warn' && { backgroundColor: colors.warning }]}>
+          <Text style={s.countText}>{count}</Text>
+        </View>
+        <Ionicons name={open ? 'chevron-up' : 'chevron-back'} size={18} color={colors.lineStrong} />
+      </Pressable>
+      {open ? (
+        <View>
+          {hint ? <Text style={[s.panelHint, s.foldHint]}>{hint}</Text> : null}
+          {children}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -576,23 +645,44 @@ export function Input({
   placeholder?: string;
   onSubmit?: () => void;
 }) {
-  return (
-    <View style={{ gap: space[1] }}>
-      <Label>{label}</Label>
+  const [shown, setShown] = useState(false);
+  const input = (
       <TextInput
         accessibilityLabel={label}
-        style={[s.input, multiline && s.inputTall]}
+        style={[s.input, multiline && s.inputTall, secure && s.inputSecret]}
         value={value}
         onChangeText={onChange}
         keyboardType={keyboardType}
         maxLength={max}
         multiline={multiline}
-        secureTextEntry={secure}
-        autoCapitalize={secure ? 'none' : undefined}
+        secureTextEntry={secure && !shown}
+        autoCapitalize={secure || keyboardType === 'email-address' ? 'none' : undefined}
+        // Shown as plain text, a password must still not be corrected or learnt by the keyboard.
+        autoCorrect={secure ? false : undefined}
+        spellCheck={secure ? false : undefined}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         onSubmitEditing={onSubmit}
       />
+  );
+  return (
+    <View style={{ gap: space[1] }}>
+      <Label>{label}</Label>
+      {secure ? (
+        <View>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'}
+            onPress={() => setShown(!shown)}
+            style={s.eye}
+          >
+            <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : (
+        input
+      )}
       {hint ? <Muted>{hint}</Muted> : null}
     </View>
   );
@@ -656,6 +746,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   panelHead: {
     flexDirection: 'row',
@@ -775,6 +866,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   stat: {
     width: '50%',
@@ -784,7 +876,21 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderEndWidth: 1,
   },
-  statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  statOpen: { position: 'absolute', top: space[3], end: space[3] },
+  statCompact: { width: '33.333%', alignItems: 'center', gap: 0, paddingVertical: space[3], paddingHorizontal: space[1] },
+  statOpenCompact: { position: 'absolute', top: space[2], end: space[2] },
+  compactValue: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 28, color: colors.sign, fontVariant: ['tabular-nums'] },
+  compactLabel: { fontFamily: font.regular, fontSize: fontSize.xs, lineHeight: 18, color: colors.muted },
+
+  heading: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep, marginBottom: -space[2] },
+  fold: { borderBottomWidth: 1, borderColor: colors.line, marginBottom: -1 },
+  foldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 54, paddingHorizontal: space[4] },
+  foldTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  foldHint: { paddingTop: 0, paddingBottom: space[3] },
+  statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 32 },
+  // Clear of the arrow in the corner.
+  statValueBesideOpen: { paddingEnd: space[4] },
+  statText: { flexShrink: 1, fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 24, color: colors.ink, fontVariant: ['tabular-nums'] },
   statOf: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
   statLabel: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
 
@@ -851,10 +957,11 @@ const s = StyleSheet.create({
     backgroundColor: colors.sign,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: shadow.button,
   },
   btnSmall: { minHeight: 38, paddingHorizontal: space[3] },
-  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong },
-  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
+  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
+  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
   btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
 
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
@@ -881,5 +988,7 @@ const s = StyleSheet.create({
   muted: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.muted },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: 'right' },
   inputTall: { minHeight: 88, paddingVertical: space[2], textAlignVertical: 'top' },
+  inputSecret: { paddingHorizontal: 48 },
+  eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 });
