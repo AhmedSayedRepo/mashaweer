@@ -1,4 +1,4 @@
-import { cairoToday, isMissingFunction, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
+import { cairoToday, inCairoDays, isMissingFunction, queryBounds, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -88,6 +88,24 @@ export const getNetwork = cache(async () => {
   const { supabase } = await requireAdmin();
   return loadNetwork(supabase);
 });
+
+/** The most orders one period lists. */
+export const PERIOD_ORDERS = 1000;
+
+/** The orders requested in these Cairo days, the same ones the report counts. */
+export async function loadOrdersBetween(from: string, to: string) {
+  const { supabase } = await requireAdmin();
+  const { since, until } = queryBounds(from, to);
+  const { data, error } = await supabase
+    .from('orders')
+    .select(ORDER_COLUMNS)
+    .gte('requested_at', since)
+    .lt('requested_at', until)
+    .order('requested_at', { ascending: false })
+    .limit(PERIOD_ORDERS);
+  const rows = (data ?? []) as unknown as Order[];
+  return { rows: rows.filter((o) => inCairoDays(o.requested_at, from, to)), cut: rows.length === PERIOD_ORDERS, error };
+}
 
 /** Couriers and moving orders for the live map. */
 export async function loadMap() {

@@ -378,6 +378,37 @@ td,
   gap: var(--space-3);
 }
 
+.summary > .tap:hover,
+.money > .tap:hover {
+  background: var(--color-sign-tint);
+}
+
+/* A figure that opens what it counted: the whole box is the link's target. */
+.tap {
+  position: relative;
+}
+
+.tap-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 3px;
+}
+
+.tap-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.period-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
 .summary dt {
   font-size: var(--text-sm);
   color: var(--color-ink-soft);
@@ -2441,6 +2472,7 @@ body:has(.map-frame-full) {
   margin: 0;
   padding-inline-end: var(--space-5);
   font-size: var(--text-sm);
+  color: inherit;
 }
 
 .log-broken {

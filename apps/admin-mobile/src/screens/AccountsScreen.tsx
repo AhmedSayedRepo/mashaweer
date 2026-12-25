@@ -47,6 +47,7 @@ export function AccountsScreen({
   onOpenShop,
   onOpenCourier,
   initialKind = 'shops',
+  initialStatus = 'all',
 }: {
   net: Network;
   error?: boolean;
@@ -55,9 +56,10 @@ export function AccountsScreen({
   onOpenShop: (id: string) => void;
   onOpenCourier: (id: string) => void;
   initialKind?: Kind;
+  initialStatus?: StatusFilter;
 }) {
   const [kind, setKind] = useState<Kind>(initialKind);
-  const [status, setStatus] = useState<StatusFilter>('all');
+  const [status, setStatus] = useState<StatusFilter>(initialStatus);
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const [removing, setRemoving] = useState<Network['invites'][number] | null>(null);

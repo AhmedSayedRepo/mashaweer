@@ -344,8 +344,11 @@ export function Stats({
           key={it.label}
           disabled={!it.onPress}
           onPress={it.onPress}
+          accessibilityRole={it.onPress ? 'button' : undefined}
           style={({ pressed }) => [s.stat, pressed && { backgroundColor: colors.signTint }]}
         >
+          {/* RTL: "open" points to the left. */}
+          {it.onPress ? <Ionicons name="chevron-back" size={16} color={colors.lineStrong} style={s.statOpen} /> : null}
           <View style={s.statValue}>
             <NumPlate value={it.value} />
             {it.of ? <Text style={s.statOf}>{it.of}</Text> : null}
@@ -784,6 +787,7 @@ const s = StyleSheet.create({
     borderBottomWidth: 1,
     borderEndWidth: 1,
   },
+  statOpen: { position: 'absolute', top: space[3], end: space[3] },
   statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   statOf: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
   statLabel: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },

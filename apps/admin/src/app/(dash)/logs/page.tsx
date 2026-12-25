@@ -103,12 +103,12 @@ function ProblemItem({ p, range, now }: { p: Problem; range: LogRange; now: numb
         {hint && <span>{hint}</span>}
         <Raw>{p.message}</Raw>
       </Link>
-      <p className="log-counts">
+      <Link href={`/logs/problem/${p.fingerprint}?range=${range}`} className="log-counts">
         <span>
           حصلت <b className="num">{p.times}</b> مرة عند <b className="num">{p.people}</b> شخص
         </span>
         <span className="muted">آخرها {minutesAgoAr(p.last_at, now)}</span>
-      </p>
+      </Link>
     </li>
   );
 }

@@ -1,7 +1,7 @@
 import { Body, Button, ErrorText, Panel, colors, font, fontSize, space } from '@mashaweer/mobile';
 import { formatEgp, groupCash, isTransfer, minutesAgoAr, ordersCountAr, transferStateAr } from '@mashaweer/shared';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CourierCashRow } from '../lib/cash';
 
 type Props = {
@@ -14,6 +14,7 @@ type Props = {
 
 /** The shops' money that the courier holds, until each shop confirms that it has it. */
 export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
+  // The shop whose orders show, or every shop's after a press on the total.
   const [open, setOpen] = useState<string | null>(null);
   if (!rows.length) return null;
   const cash = groupCash(rows.filter((r) => !isTransfer(r.transfer_state)), (r) => r.shop_id);
@@ -22,12 +23,12 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
     <Panel title="فلوس المحلات" tone="warning">
       {cash.length ? (
         <>
-          <View style={styles.head}>
+          <Pressable accessibilityRole="button" onPress={() => setOpen(open === 'all' ? null : 'all')} style={styles.head}>
             <Text style={styles.name}>معاك دلوقتي</Text>
             <Text testID="cash-total" style={styles.total}>
               {formatEgp(cash.reduce((n, g) => n + g.total, 0))}
             </Text>
-          </View>
+          </Pressable>
           <Body muted>سلّمها للمحل، وخليه يدوس «استلمت الفلوس» عشان تتشال من عليك.</Body>
         </>
       ) : null}
@@ -35,7 +36,7 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
         const shop = g.rows[0]!;
         return (
           <View key={g.key} style={styles.shop} testID={`owed-${g.key}`}>
-            <View style={styles.head}>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(open === g.key ? null : g.key)} style={styles.head}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{shop.shop_name}</Text>
                 <Text style={styles.meta}>
@@ -43,8 +44,8 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
                 </Text>
               </View>
               <Text style={styles.amount}>{formatEgp(g.total)}</Text>
-            </View>
-            {open === g.key ? (
+            </Pressable>
+            {open === g.key || open === 'all' ? (
               <>
                 {g.rows.map((r) => (
                   <View key={r.order_id} style={styles.order}>

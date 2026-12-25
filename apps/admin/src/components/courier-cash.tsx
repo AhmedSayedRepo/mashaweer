@@ -43,7 +43,9 @@ export function CashByShop({ rows, now }: { rows: HeldCash[]; now: number }) {
   return (
     <div>
       {groupCash(rows, (r) => r.shop_id).map((s) => (
-        <div key={s.key}>{cashLineAr(s, now)}</div>
+        <div key={s.key}>
+          <Link href={`/shops/${s.key}`}>{cashLineAr(s, now)}</Link>
+        </div>
       ))}
     </div>
   );

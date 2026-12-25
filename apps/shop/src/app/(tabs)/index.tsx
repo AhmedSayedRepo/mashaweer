@@ -81,7 +81,8 @@ export default function Home() {
       }}
       onRequest={() => router.push('/request')}
       onSubscription={owner ? () => router.push('/subscription') : undefined}
-      onAllOrders={() => router.navigate('/orders')}
+      onAllOrders={() => router.navigate({ pathname: '/orders', params: { day: '', phone: '', at: String(Date.now()) } })}
+      onToday={() => router.navigate({ pathname: '/orders', params: { day: cairoToday(), phone: '', at: String(Date.now()) } })}
       orders={active ? list : null}
     />
   );
