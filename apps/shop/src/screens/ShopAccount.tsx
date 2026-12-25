@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, InfoRow, LookChoice, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
 import { acceptsAr, subscriptionState } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -49,6 +49,8 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
         <InfoRow label="النشاط">{shop.category === 'other' ? 'غير محدد' : shop.category}</InfoRow>
         <InfoRow label="العنوان">{shop.address_text || '—'}</InfoRow>
       </Panel>
+
+      <LookChoice />
 
       {leaving ? (
         <Panel title={`تسيب ${shop.name}؟`}>

@@ -25,6 +25,7 @@ export * from './points';
 export * from './permission-step';
 export * from './camera';
 export * from './UpdateBar';
+export * from './LookChoice';
 export * from './WhatsNew';
 export { useHoldUpdate } from './updates';
 export * from './Support';

@@ -97,7 +97,7 @@ export async function startUpdateIfFree(updateId: string): Promise<void> {
   }
 }
 
-/** Restarts to put on the day or night look, only when nothing on screen would be lost. */
-export async function restartIfFree(): Promise<void> {
-  if (holds === 0 && !starting && canUpdate()) await startUpdate();
+/** Restarts to put on the day or night look, only when nothing on screen would be lost. False when it did not. */
+export async function restartIfFree(): Promise<boolean> {
+  return holds === 0 && !starting && canUpdate() ? startUpdate() : false;
 }
