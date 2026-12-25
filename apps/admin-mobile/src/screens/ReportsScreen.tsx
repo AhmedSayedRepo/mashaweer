@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, formatDate, logError, radius, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, formatDate, logError, radius, space, glass } from '@mashaweer/mobile';
 import {
   deliveredRate,
   fillReportDays,
@@ -48,7 +48,7 @@ export function ReportsScreen({
   const r = range;
   const ready = report && report.from === r.from && report.to === r.to;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="التقارير" meta={r.key === 'custom' ? rangeLabel(r) : r.label} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <RangePicker today={today} value={r} onChange={onRange} />
@@ -157,7 +157,7 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
             ))}
           </View>
           <View style={s.legend}>
-            <View style={[s.dot, { backgroundColor: colors.sign }]} />
+            <View style={[s.dot, { backgroundColor: colors.accent }]} />
             <Text style={s.hint}>اتسلّمت</Text>
             <View
               style={[
@@ -245,11 +245,11 @@ const s = StyleSheet.create({
     borderTopColor: colors.line,
     paddingTop: space[3],
   },
-  totalLabel: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep },
+  totalLabel: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading },
   totalValue: {
     fontFamily: font.heavy,
     fontSize: fontSize['2xl'],
-    color: colors.sign,
+    color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
   hint: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, lineHeight: 19 },
@@ -270,7 +270,7 @@ const s = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'flex-end',
   },
-  barDone: { backgroundColor: colors.sign, width: '100%' },
+  barDone: { backgroundColor: colors.accent, width: '100%' },
   barLabel: {
     fontFamily: font.medium,
     fontSize: fontSize.xs,

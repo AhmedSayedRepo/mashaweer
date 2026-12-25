@@ -10,9 +10,10 @@ import {
   toWesternDigits,
   type Enums,
 } from '@mashaweer/shared';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { assignOrder, reassignOrder, recordDayPass, recordSubscription } from '../lib/data';
+import { loadDayFee } from '../lib/fees';
 import {
   DEFAULT_DAY_PASS_EGP,
   DEFAULT_SUBSCRIPTION_EGP,
@@ -89,7 +90,7 @@ function StepBtn({ icon, label, onPress }: { icon: 'add' | 'remove'; label: stri
       onPress={onPress}
       style={({ pressed }) => [s.stepBtn, pressed && { backgroundColor: colors.signTint }]}
     >
-      <Ionicons name={icon} size={22} color={colors.sign} />
+      <Ionicons name={icon} size={22} color={colors.accent} />
     </Pressable>
   );
 }
@@ -250,6 +251,10 @@ export function DayPassSheet({
   onDone: () => void;
 }) {
   const [amount, setAmount] = useState(String(DEFAULT_DAY_PASS_EGP));
+  // The fee of the settings, unless the admin already typed another.
+  useEffect(() => {
+    if (open) void loadDayFee().then((fee) => fee && setAmount((old) => (old === String(DEFAULT_DAY_PASS_EGP) ? String(fee) : old)));
+  }, [open]);
   const [method, setMethod] = useState<Method>('cash');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -352,7 +357,7 @@ export function AssignSheet({
                   <Ionicons
                     name={on ? 'radio-button-on' : 'radio-button-off'}
                     size={22}
-                    color={on ? colors.sign : colors.lineStrong}
+                    color={on ? colors.accent : colors.lineStrong}
                   />
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.optionName}>{c.name}</Text>

@@ -1,4 +1,4 @@
-import { cairoToday, inCairoDays, isMissingFunction, queryBounds, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
+import { cairoToday, inCairoDays, isMissingFunction, queryBounds, slaMinutes, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, sla] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -16,7 +16,7 @@ export async function loadNetwork(supabase: Client) {
     supabase
       .from('orders')
       .select(
-        'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))',
+        'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name, sla_minutes), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))',
       )
       .order('requested_at', { ascending: false })
       .limit(200),
@@ -29,6 +29,7 @@ export async function loadNetwork(supabase: Client) {
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_customer_ratings'),
     supabase.rpc('admin_courier_cash'),
+    supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
   ]);
 
   const latestSub = new Map<string, string>();
@@ -51,6 +52,8 @@ export async function loadNetwork(supabase: Client) {
 
   return {
     today,
+    /** The standard delivery time in minutes, for shops without their own. */
+    slaStandard: slaMinutes(null, sla.data?.value),
     // An erased account keeps its row for the old orders and payments, and has no number any more.
     shops: (shops.data ?? []).filter((s) => s.profiles?.phone),
     couriers: (couriers.data ?? []).filter((c) => c.profiles?.phone),
@@ -183,7 +186,7 @@ function nextDay(day: string) {
 }
 
 const ORDER_COLUMNS =
-  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
+  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, courier_id, shops(name, sla_minutes), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
 
 /** One courier with their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
@@ -226,17 +229,26 @@ export async function loadCourier(id: string) {
 }
 
 /** One shop with its subscriptions and latest orders. */
+/** The email of a shop or a courier: '' when they have none, undefined when it could not be read. */
+export async function loadLoginEmail(phone: string): Promise<string | undefined> {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc('admin_login_email', { p_phone: phone });
+  return error ? undefined : (data ?? '');
+}
+
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
-  const [shop, subs, orders, customers, staff] = await Promise.all([
-    supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
+  const [shop, subs, orders, customers, staff, sla] = await Promise.all([
+    supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
     supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at').eq('shop_id', id).order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
     supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
+    supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
   ]);
   return {
     shop: shop.data,
+    slaStandard: slaMinutes(null, sla.data?.value),
     subs: subs.data ?? [],
     orders: orders.data ?? [],
     customers: customers.data ?? 0,
@@ -275,6 +287,7 @@ export async function loadSettings() {
       delivery: number('late_delivery_min'),
       summary: number('day_summary') === 1,
     },
+    sla: slaMinutes(null, rows.data?.find((r) => r.key === 'delivery_sla_min')?.value),
     zones: zones.data ?? [],
     // Null for anyone but the super admin, whom alone the database answers.
     mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },

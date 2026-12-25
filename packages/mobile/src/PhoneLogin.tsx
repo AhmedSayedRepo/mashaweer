@@ -1,12 +1,18 @@
-import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { codeFromText, errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { logError, logEvent, logged } from './log';
 import { getSupabase } from './supabase';
 import { CodeBoxes, SignInHero } from './SignInParts';
 import { colors, font, fontSize, space } from './theme';
 import { Button, ErrorText, Field, Screen, Title, ZoneSign } from './ui';
 import { useHoldUpdate } from './updates';
+
+// An app installed before the clipboard was added gets this file in an update but not the module: there
+// the paste button is left out. Importing it at the top would stop such an app from opening.
+const Clipboard =
+  Platform.OS === 'web' || requireOptionalNativeModule('ExpoClipboard') ? (require('expo-clipboard') as typeof import('expo-clipboard')) : null;
 
 type Role = 'shop' | 'courier';
 type Props = { role: Role };
@@ -161,7 +167,7 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: Step
       />
       <ErrorText>{error}</ErrorText>
       <Button testID="send-code" title="ابعت الكود" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>هيوصلك كود من 6 أرقام في رسالة SMS أو واتساب.</Text>
+      <Text style={styles.under}>هيوصلك كود من 6 أرقام على إيميلك المتسجّل. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.</Text>
       <View style={styles.zoneLine}>
         <Text style={styles.zoneLabel}>شغّالين دلوقتي في</Text>
         <ZoneSign name="حدائق الأهرام" />
@@ -182,12 +188,27 @@ export function CodeStep({
   onWhatsApp,
   waiting,
 }: StepProps & { phone: string; onChangeNumber: () => void; onWhatsApp?: () => void; waiting?: boolean }) {
+  const [pasteError, setPasteError] = useState('');
+
+  function type(next: string) {
+    setPasteError('');
+    onChange(next);
+  }
+
+  async function paste() {
+    // Reading can be refused (a browser asks first): the same advice serves.
+    const copied = await Clipboard!.getStringAsync().catch(() => '');
+    const found = codeFromText(copied);
+    if (found) type(found);
+    else setPasteError('مفيش كود منسوخ. انسخ الكود من الميل الأول، أو اكتبه.');
+  }
+
   return (
     <Screen header={<SignInHero role={role} compact />}>
       <Title>اكتب الكود</Title>
       <View style={styles.sentTo}>
         <Text style={styles.sentToText}>
-          هيوصلك على <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
+          هيوصلك على إيميلك المتسجّل لرقم <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
         </Text>
         <Pressable accessibilityRole="button" onPress={logged('غيّر الرقم', onChangeNumber)} hitSlop={12}>
           <Text style={styles.link}>غيّر الرقم</Text>
@@ -203,10 +224,11 @@ export function CodeStep({
           <Text style={styles.under}>أو اكتب الكود</Text>
         </>
       ) : null}
-      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={onChange} />
-      <ErrorText>{error}</ErrorText>
+      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={type} />
+      {Clipboard ? <Button testID="paste-code" variant="secondary" icon="content-paste" title="لصق الكود" onPress={paste} /> : null}
+      <ErrorText>{pasteError || error}</ErrorText>
       <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>الرسالة ممكن تاخد كام دقيقة، سيب الشاشة دي مفتوحة.</Text>
+      <Text style={styles.under}>الكود ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.</Text>
     </Screen>
   );
 }
@@ -219,5 +241,5 @@ const styles = StyleSheet.create({
   sentTo: { alignItems: 'flex-start', gap: space[1] },
   sentToText: { fontFamily: font.regular, fontSize: fontSize.lg, color: colors.muted },
   number: { fontFamily: font.semibold, color: colors.ink },
-  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign, textDecorationLine: 'underline' },
+  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent, textDecorationLine: 'underline' },
 });

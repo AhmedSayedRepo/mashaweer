@@ -25,6 +25,11 @@ export function isValidOtp(code: string): boolean {
   return /^\d{6}$/.test(toWesternDigits(code.trim()));
 }
 
+/** The sign-in code in something copied from the mail or a message: the first run of exactly 6 digits. */
+export function codeFromText(text: string): string | null {
+  return toWesternDigits(text).match(/\d+/g)?.find((run) => run.length === 6) ?? null;
+}
+
 /** +201012345678 or 201012345678 -> 01012345678 (how numbers are written in Egypt). Other input is returned as is. */
 export function toLocalEgyptPhone(e164: string): string {
   const m = /^\+?20(1[0125]\d{8})$/.exec(e164);

@@ -1,7 +1,11 @@
 import { getSupabase, useAutoRefresh, useLoad } from '@mashaweer/mobile';
-import type { Tables } from '@mashaweer/shared';
+import { slaMinutes, type Tables } from '@mashaweer/shared';
 
-export type MyShop = Tables<'shops'> & { zone: { name: string } | null };
+export type MyShop = Tables<'shops'> & {
+  zone: { name: string } | null;
+  /** How long an order of this shop may take, in minutes. */
+  sla: number;
+};
 export type MySubscription = Pick<Tables<'subscriptions'>, 'starts_on' | 'ends_on'>;
 
 async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: MySubscription | null; owner: boolean } | null> {
@@ -11,9 +15,11 @@ async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: M
   // Without this, no network would look like "not registered yet".
   if (error) throw error;
   if (!shop) return null;
+  // Without an answer the standard time is the usual one.
+  const { data: standard } = await supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle();
   const { data: subscription, error: subError } = await supabase.rpc('my_shop_subscription').maybeSingle();
   if (subError) throw subError;
-  return { shop, subscription, owner: shop.owner_id === userId };
+  return { shop: { ...shop, sla: slaMinutes(shop.sla_minutes, standard?.value) }, subscription, owner: shop.owner_id === userId };
 }
 
 export function useMyShop() {

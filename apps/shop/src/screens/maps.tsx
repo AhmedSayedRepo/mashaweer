@@ -1,4 +1,5 @@
-import { MapKey, StreetMap, colors, type MapKeyItem, type MapLine, type MapMark, type Point } from '@mashaweer/mobile';
+import { MapKey, StreetMap, type MapKeyItem, type MapLine, type MapMark, type Point } from '@mashaweer/mobile';
+import { color } from '@mashaweer/shared';
 import { useMemo, useState } from 'react';
 
 export type { Point };
@@ -50,7 +51,7 @@ export function TrackMap({ shop, dropoff, courier, trail = [] }: TrackProps) {
     marks.push({ id: 'rider', kind: 'rider', ...courier });
     key.push(['rider', 'الطيار']);
   }
-  const lines: MapLine[] = trail.length > 1 ? [{ points: trail, color: colors.sign, weight: 5 }] : [];
+  const lines: MapLine[] = trail.length > 1 ? [{ points: trail, color: color.sign, weight: 5 }] : [];
   return (
     <StreetMap
       testID="track-map"

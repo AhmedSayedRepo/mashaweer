@@ -25,6 +25,7 @@ export default function Today() {
           router.navigate({ pathname: '/orders', params: { filter, on: deliveredOn ?? '', from: '', to: '', at: String(Date.now()) } }),
         dayPasses: () => router.push({ pathname: '/payments', params: { range: 'today', kind: 'day_pass' } }),
         tab: (name) => router.navigate(`/${name}`),
+        transfers: () => router.push('/transfers'),
       }}
     />
   );

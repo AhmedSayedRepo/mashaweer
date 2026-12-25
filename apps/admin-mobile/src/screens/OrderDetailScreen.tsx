@@ -1,13 +1,16 @@
-import { colors, InfoRow, Receipt } from '@mashaweer/mobile';
+import { colors, font, fontSize, InfoRow, Receipt, radius, space, glass } from '@mashaweer/mobile';
 import {
   distanceMeters,
   formatDistanceAr,
   formatEgp,
   minutesAgoAr,
   ORDER_STATUS_AR,
+  deliveryMinutes,
+  durationAr,
+  stepMinutes,
 } from '@mashaweer/shared';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { cancelOrder, completeOrder, type MapData, type Network, type Order } from '../lib/data';
 import { courierName, courierOptions, formatTime } from '../lib/format';
 import { hasLostCourier, isOpen } from '../lib/today';
@@ -42,7 +45,7 @@ export function OrderDetailScreen({
 
   if (!order) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="أوردر" onBack={onBack} />
         <Page>
           <Note tone="warn">الأوردر ده اتمسح، أو مقدرناش نجيبه.</Note>
@@ -88,9 +91,12 @@ export function OrderDetailScreen({
     ['اتسلّم للعميل', order.delivered_at],
   ];
   if (order.cancelled_at) steps.push(['اتلغى', order.cancelled_at]);
+  const took = deliveryMinutes(order);
+  // How long each step took is only said of a finished delivery.
+  const gaps = took === null ? [] : stepMinutes(steps.map(([, at]) => at));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={order.shops?.name ?? 'أوردر'} meta={ORDER_STATUS_AR[order.status]} onBack={onBack} />
       <Page>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -193,11 +199,29 @@ export function OrderDetailScreen({
 
         <Section title="المشوار">
           <View style={{ padding: 16, gap: 10 }}>
-            {steps.map(([label, at]) => (
-              <InfoRow key={label} label={label}>
-                {at ? formatTime(at) : '—'}
-              </InfoRow>
-            ))}
+            {took !== null ? (
+              <View style={{ alignItems: 'center', backgroundColor: colors.signTint, borderRadius: radius.md, paddingVertical: space[2] }}>
+                <Text testID="took" style={{ fontFamily: font.bold, fontSize: fontSize['3xl'], color: colors.heading }}>
+                  {durationAr(took)}
+                </Text>
+                <Text style={{ fontFamily: font.medium, fontSize: fontSize.xs, color: colors.inkSoft }}>من الطلب لحد ما العميل استلم</Text>
+              </View>
+            ) : null}
+            {steps.map(([label, at], i) => {
+              const gap = gaps[i];
+              return (
+                <View key={label} style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
+                  <View style={{ flex: 1 }}>
+                    <InfoRow label={label}>{at ? formatTime(at) : '—'}</InfoRow>
+                  </View>
+                  {gap != null ? (
+                    <Text style={{ fontFamily: font.semibold, fontSize: fontSize.xs, color: colors.accent }}>
+                      {gap > 0 ? `بعد ${durationAr(gap)}` : 'في أقل من دقيقة'}
+                    </Text>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         </Section>
 

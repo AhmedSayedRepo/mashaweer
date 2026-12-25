@@ -1,6 +1,6 @@
-import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, type ScreenScroll, glass } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MapData } from '../lib/data';
 import {
@@ -41,9 +41,15 @@ export function MapScreen({
   onOpenOrder: (id: string) => void;
 }) {
   const [focus, setFocus] = useState<MapFocus>(null);
+  const page = useRef<ScreenScroll>(null);
+  // The buttons are in the lists under the map, where the map is scrolled off the screen: back up to it.
+  const show = (lat: number, lng: number) => {
+    setFocus({ lat, lng, at: Date.now() });
+    page.current?.scrollTo({ y: 0, animated: true });
+  };
   if (!data) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="الخريطة" />
         {error ? <LoadError show /> : <Spinner />}
       </View>
@@ -58,12 +64,12 @@ export function MapScreen({
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader
         title="الخريطة"
         meta={`${counts.free} متاح، ${counts.busy} في أوردر، ${data.orders.length} أوردر شغال`}
       />
-      <Page refreshing={refreshing} onRefresh={onRefresh}>
+      <Page scroller={page} refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         <LiveMap
           couriers={data.couriers}
@@ -97,7 +103,7 @@ export function MapScreen({
                     variant="quiet"
                     icon="locate-outline"
                     title="وريني على الخريطة"
-                    onPress={() => setFocus({ lat: o.shop_lat, lng: o.shop_lng, at: Date.now() })}
+                    onPress={() => show(o.shop_lat, o.shop_lng)}
                   />
                 }
               />
@@ -137,7 +143,7 @@ export function MapScreen({
                         variant="quiet"
                         icon="locate-outline"
                         title="وريني على الخريطة"
-                        onPress={() => setFocus({ lat: c.lat!, lng: c.lng!, at: Date.now() })}
+                        onPress={() => show(c.lat!, c.lng!)}
                       />
                     </View>
                   ) : undefined

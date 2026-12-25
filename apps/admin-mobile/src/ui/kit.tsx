@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow } from '@mashaweer/mobile';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow, type ScreenScroll, glass } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -90,16 +90,20 @@ export function Page({
   refreshing,
   onRefresh,
   padded = true,
+  scroller,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   padded?: boolean;
+  /** For a screen that moves its own page. */
+  scroller?: Ref<ScreenScroll>;
 }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
-        style={{ flex: 1, backgroundColor: colors.ground }}
+        ref={scroller}
+        style={{ flex: 1, ...glass.page }}
         contentContainerStyle={[padded && s.page]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -107,8 +111,8 @@ export function Page({
             <RefreshControl
               refreshing={!!refreshing}
               onRefresh={onRefresh}
-              colors={[colors.sign]}
-              tintColor={colors.sign}
+              colors={[colors.accent]}
+              tintColor={colors.accent}
             />
           ) : undefined
         }
@@ -122,7 +126,7 @@ export function Page({
 export function Spinner() {
   return (
     <View style={s.center}>
-      <ActivityIndicator size="large" color={colors.sign} accessibilityLabel="بنحمّل" />
+      <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="بنحمّل" />
     </View>
   );
 }
@@ -148,8 +152,8 @@ export function Section({
       <View
         style={[
           s.panelHead,
-          tone === 'bad' && { backgroundColor: colors.dangerBg },
-          tone === 'warn' && { backgroundColor: colors.warningBg },
+          tone === 'bad' && glass.band.danger,
+          tone === 'warn' && glass.band.warning,
         ]}
       >
         <Text
@@ -166,8 +170,8 @@ export function Section({
           <View
             style={[
               s.count,
-              tone === 'bad' && { backgroundColor: colors.danger },
-              tone === 'warn' && { backgroundColor: colors.warning },
+              tone === 'bad' && { backgroundColor: colors.dangerFill },
+              tone === 'warn' && { backgroundColor: colors.warningFill },
             ]}
           >
             <Text style={s.countText}>{count}</Text>
@@ -272,7 +276,7 @@ export function Empty({
 export function LoadError({ show, onRetry }: { show: boolean; onRetry?: () => void }) {
   if (!show) return null;
   return (
-    <View style={[s.note, { backgroundColor: colors.dangerBg }]}>
+    <View style={[s.note, { backgroundColor: colors.dangerBg }, glass.band.danger]}>
       <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
       <Text style={[s.noteText, { color: colors.danger }]}>
         مقدرناش نجيب آخر البيانات. اسحب لتحت عشان تحاول تاني.
@@ -290,14 +294,14 @@ export function Note({
   children: ReactNode;
 }) {
   const c = {
-    info: [colors.sign, colors.signTint, 'information-circle'],
+    info: [colors.accent, colors.signTint, 'information-circle'],
     warn: [colors.warning, colors.warningBg, 'warning'],
     bad: [colors.danger, colors.dangerBg, 'alert-circle'],
     ok: [colors.success, colors.successBg, 'checkmark-circle'],
   } as const;
   const [fg, bg, icon] = c[tone];
   return (
-    <View style={[s.note, { backgroundColor: bg }]}>
+    <View style={[s.note, { backgroundColor: bg }, glass.band[tone === 'warn' ? 'warning' : tone === 'bad' ? 'danger' : tone === 'ok' ? 'success' : 'info']]}>
       <Ionicons name={icon} size={20} color={fg} />
       <Text style={[s.noteText, { color: tone === 'info' ? colors.inkSoft : fg }]}>{children}</Text>
     </View>
@@ -411,7 +415,7 @@ export function Fold({ title, count, tone, hint, children }: { title: string; co
         style={({ pressed }) => [s.foldHead, pressed && { backgroundColor: colors.signTint }]}
       >
         <Text style={s.foldTitle}>{title}</Text>
-        <View style={[s.count, tone === 'warn' && { backgroundColor: colors.warning }]}>
+        <View style={[s.count, tone === 'warn' && { backgroundColor: colors.warningFill }]}>
           <Text style={s.countText}>{count}</Text>
         </View>
         <Ionicons name={open ? 'chevron-up' : 'chevron-back'} size={18} color={colors.lineStrong} />
@@ -446,7 +450,7 @@ export function PhoneLink({ value }: { value?: string | null }) {
       hitSlop={6}
       style={s.phone}
     >
-      <Ionicons name="call-outline" size={14} color={colors.sign} />
+      <Ionicons name="call-outline" size={14} color={colors.accent} />
       <Text style={s.phoneText}>{`\u2066${toLocalEgyptPhone(value)}\u2069`}</Text>
     </Pressable>
   );
@@ -541,7 +545,7 @@ export function Btn({
   testID?: string;
   grow?: boolean;
 }) {
-  const fg = variant === 'primary' ? colors.onSign : variant === 'danger' ? colors.danger : colors.sign;
+  const fg = variant === 'primary' ? colors.onSign : variant === 'danger' ? colors.danger : colors.accent;
   const off = disabled || busy;
   return (
     <Pressable
@@ -557,6 +561,7 @@ export function Btn({
         variant === 'quiet' && s.btnQuiet,
         variant === 'danger' && s.btnDanger,
         pressed && {
+          backgroundImage: 'none',
           backgroundColor:
             variant === 'primary'
               ? colors.signDeep
@@ -591,10 +596,12 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  // Over the whole screen, so that the sheet reaches its bottom edge and the page does not show under it.
+  // Android then no longer makes room for the keyboard by itself, so the padding does.
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal visible={open} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView style={s.sheetRoot} behavior="padding">
+        <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
         <SafeAreaView edges={['bottom']} style={s.sheet}>
           <View style={s.sheetHead}>
             <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={2}>
@@ -706,7 +713,7 @@ export const kit = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
-  header: { backgroundColor: colors.sign },
+  header: { ...glass.header },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -736,17 +743,13 @@ const s = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.ground,
+    backgroundColor: colors.well,
     padding: space[8],
   },
 
   panel: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    ...glass.card,
     overflow: 'hidden',
-    boxShadow: shadow.card,
   },
   panelHead: {
     flexDirection: 'row',
@@ -754,11 +757,11 @@ const s = StyleSheet.create({
     justifyContent: 'space-between',
     gap: space[2],
     minHeight: 48,
-    backgroundColor: colors.signTint,
+    ...glass.band.info,
     paddingHorizontal: space[4],
     paddingVertical: space[3],
   },
-  panelTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep, flexShrink: 1 },
+  panelTitle: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading, flexShrink: 1 },
   panelHint: {
     fontFamily: font.regular,
     fontSize: fontSize.sm,
@@ -796,7 +799,7 @@ const s = StyleSheet.create({
     fontFamily: font.semibold,
     fontSize: fontSize.xs,
     color: colors.muted,
-    backgroundColor: colors.ground,
+    backgroundColor: colors.well,
     borderRadius: radius.xs,
     paddingHorizontal: 6,
     paddingVertical: 1,
@@ -808,7 +811,7 @@ const s = StyleSheet.create({
   rowLine: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.inkSoft },
   rowMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[3], marginTop: 2 },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  figures: { flexDirection: 'row', backgroundColor: colors.ground, borderRadius: radius.md, paddingVertical: space[2], marginTop: space[1] },
+  figures: { flexDirection: 'row', backgroundColor: colors.well, borderRadius: radius.md, paddingVertical: space[2], marginTop: space[1] },
   figure: { flex: 1, alignItems: 'center', paddingHorizontal: space[1] },
   figureLine: { borderStartWidth: 1, borderColor: colors.line },
   figureValue: { fontFamily: font.bold, fontSize: fontSize.md, lineHeight: 22, color: colors.ink, textAlign: 'center', fontVariant: ['tabular-nums'] },
@@ -861,12 +864,8 @@ const s = StyleSheet.create({
   stats: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
+    ...glass.card,
     overflow: 'hidden',
-    boxShadow: shadow.card,
   },
   stat: {
     width: '50%',
@@ -879,10 +878,10 @@ const s = StyleSheet.create({
   statOpen: { position: 'absolute', top: space[3], end: space[3] },
   statCompact: { width: '33.333%', alignItems: 'center', gap: 0, paddingVertical: space[3], paddingHorizontal: space[1] },
   statOpenCompact: { position: 'absolute', top: space[2], end: space[2] },
-  compactValue: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 28, color: colors.sign, fontVariant: ['tabular-nums'] },
+  compactValue: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 28, color: colors.accent, fontVariant: ['tabular-nums'] },
   compactLabel: { fontFamily: font.regular, fontSize: fontSize.xs, lineHeight: 18, color: colors.muted },
 
-  heading: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep, marginBottom: -space[2] },
+  heading: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading, marginBottom: -space[2] },
   fold: { borderBottomWidth: 1, borderColor: colors.line, marginBottom: -1 },
   foldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 54, paddingHorizontal: space[4] },
   foldTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
@@ -906,7 +905,7 @@ const s = StyleSheet.create({
   phoneText: {
     fontFamily: font.semibold,
     fontSize: fontSize.md,
-    color: colors.sign,
+    color: colors.accent,
     fontVariant: ['tabular-nums'],
   },
 
@@ -954,19 +953,19 @@ const s = StyleSheet.create({
     minHeight: touch,
     paddingHorizontal: space[4],
     borderRadius: radius.md,
-    backgroundColor: colors.sign,
+    ...glass.button,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: shadow.button,
   },
   btnSmall: { minHeight: 38, paddingHorizontal: space[3] },
-  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
-  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
+  btnQuiet: { backgroundColor: colors.surface, backgroundImage: 'none', borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
+  btnDanger: { backgroundColor: colors.surface, backgroundImage: 'none', borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
   btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
 
+  sheetRoot: { flex: 1 },
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
   sheet: {
-    backgroundColor: colors.surface,
+    ...glass.sheet,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
     maxHeight: '88%',

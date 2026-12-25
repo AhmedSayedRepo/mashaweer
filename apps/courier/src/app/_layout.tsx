@@ -1,6 +1,6 @@
 // Registers the background location task before anything can fire it.
 import '../lib/tracking';
-import { AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { colors, AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -20,11 +20,12 @@ function RootStack() {
   }, [signedOut]);
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="index" />
         <Stack.Screen name="register" />
         <Stack.Screen name="support" />
+        <Stack.Screen name="pay" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

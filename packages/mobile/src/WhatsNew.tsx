@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatDate } from './format';
 import { appName, appVersion, logged } from './log';
-import { colors, font, fontSize, radius, space, touch } from './theme';
+import { colors, font, fontSize, glass, radius, space, touch } from './theme';
 import { Label, Panel } from './ui';
 import { releaseNotes, whatsNew, type Seen } from './whats-new';
 
@@ -92,15 +92,15 @@ export function VersionLine() {
 }
 
 const styles = StyleSheet.create({
-  bar: { backgroundColor: colors.success },
+  bar: { ...glass.notice },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   title: { flex: 1, fontFamily: font.bold, fontSize: fontSize.md, lineHeight: 24, color: colors.onSign },
-  button: { minHeight: touch, minWidth: 80, paddingHorizontal: space[4], borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.success },
+  button: { minHeight: touch, minWidth: 80, paddingHorizontal: space[4], borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceSolid },
+  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.accent },
   list: { paddingHorizontal: space[4], paddingBottom: space[3] },
   item: { flexDirection: 'row', gap: space[2] },
   itemText: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 24 },
   versionRow: { minHeight: touch, alignItems: 'center', justifyContent: 'center' },
   version: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, textAlign: 'center' },
-  link: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  link: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
 });

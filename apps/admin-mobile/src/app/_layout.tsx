@@ -14,6 +14,7 @@ import {
   useAuth,
   useLoad,
   useMyProfile,
+  colors,
 } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -52,7 +53,7 @@ function RootStack() {
   if (session && allowed === false) return <CodeScreen onDone={refresh} />;
 
   const stack = (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="shop/[id]" />
@@ -67,6 +68,8 @@ function RootStack() {
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/zone/[id]" />
         <Stack.Screen name="payments" />
+        <Stack.Screen name="transfers" />
+        <Stack.Screen name="shop-fees" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

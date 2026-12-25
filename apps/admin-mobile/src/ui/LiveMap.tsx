@@ -28,7 +28,7 @@ export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, lege
     const courier = o.courier_id ? byId.get(o.courier_id) : undefined;
     lines.push(
       courier
-        ? { points: [courier, dropoff], color: colors.sign }
+        ? { points: [courier, dropoff], color: colors.accent }
         : { points: [shop, dropoff], color: ORDER_PIN.waiting, dashed: true, weight: 2 },
     );
     marks.push({ id: `shop:${o.order_id}`, kind: 'name', text: o.shop_name, color: ORDER_PIN.shop, ...shop });

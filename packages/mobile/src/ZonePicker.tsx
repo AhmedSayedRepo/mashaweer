@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     minHeight: touch,
     borderRadius: radius.sm,
     borderWidth: 2,
-    borderColor: colors.sign,
+    borderColor: colors.accent,
     backgroundColor: colors.surface,
     padding: 3,
   },
@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   keylineOn: { borderColor: colors.signKeyline },
-  optionText: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.sign },
+  optionText: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.accent },
   check: { fontFamily: font.heavy, fontSize: fontSize.lg, color: colors.onSign },
 });

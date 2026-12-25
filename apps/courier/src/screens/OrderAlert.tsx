@@ -150,13 +150,13 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
               accessibilityState={{ busy }}
               disabled={busy}
               onPress={logged('اقبل الأوردر', accept)}
-              style={({ pressed }) => [styles.accept, pressed && { backgroundColor: colors.signTint }]}
+              style={({ pressed }) => [styles.accept, pressed && { backgroundColor: '#E5F1F6' }]}
             >
               {busy ? (
-                <ActivityIndicator color={colors.sign} />
+                <ActivityIndicator color={WHITE_BUTTON_INK} />
               ) : (
                 <>
-                  <Icon name="check" size={24} />
+                  <Icon name="check" size={24} color={WHITE_BUTTON_INK} />
                   <Text style={styles.acceptText}>اقبل الأوردر</Text>
                 </>
               )}
@@ -206,6 +206,9 @@ function Place({ icon, label, name, detail }: { icon: IconName; label: string; n
   );
 }
 
+/** The accept button is white in both looks, over the petrol screen. */
+const WHITE_BUTTON_INK = '#0A5677';
+
 /** Petrol with two soft lights, under panels of frosted glass. */
 const BACKGROUND = [
   'radial-gradient(circle at 12% 6%, rgba(38, 170, 194, 0.75), rgba(38, 170, 194, 0) 45%)',
@@ -237,9 +240,9 @@ const styles = StyleSheet.create({
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[5] },
   message: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 30, textAlign: 'center', color: colors.onSign },
   buttons: { gap: space[2], paddingHorizontal: space[5], paddingTop: space[3], paddingBottom: space[3] },
-  error: { borderRadius: radius.md, padding: space[3], backgroundColor: colors.surface },
-  accept: { flexDirection: 'row', gap: space[2], minHeight: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  acceptText: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 34, color: colors.sign },
+  error: { borderRadius: radius.md, padding: space[3], backgroundColor: colors.surfaceSolid },
+  accept: { flexDirection: 'row', gap: space[2], minHeight: 64, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+  acceptText: { fontFamily: font.heavy, fontSize: fontSize.xl, lineHeight: 34, color: WHITE_BUTTON_INK },
   later: { minHeight: 52, alignItems: 'center', justifyContent: 'center' },
   laterText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.onSign },
 });

@@ -1,27 +1,28 @@
 name: Android APK (EAS Build)
 
-# Builds installable Android APKs of the shop, courier and admin apps on Expo's servers (free plan), or,
-# by hand with kind = store, the AAB files for Google Play.
-# The install link (and a QR code) is on the build's page on expo.dev, and in this run's summary.
-# An APK built from main also becomes the one people download from the landing page, by itself.
+# Builds installable Android APKs of the shop, courier and admin apps on this runner, so a build does not
+# count against Expo's monthly allowance, or, by hand with kind = store, the AAB files for Google Play
+# (those are built on Expo's servers).
+# An APK built from main also becomes the one people download from the landing page and the admin's
+# settings, by itself. The admin app is offered to admins only.
 #
 # Runs when:
+#   - main gets a change to an app's own files or to what the apps share (only the apps it touches), or
 #   - started by hand: Actions -> "Android APK (EAS Build)" -> Run workflow (pick an app), or
-#   - a pushed commit's first line contains [apk] (both apps) or [apk shop] / [apk courier].
-# Builds are counted against the Expo free plan's monthly allowance, so it never runs on every push.
-# Needs the repository secret EXPO_TOKEN (the same one the Expo preview workflow uses).
+#   - a pushed commit's first line contains [apk] (shop and courier) or [apk shop] / [apk courier] / [apk admin].
+# Needs the repository secret EXPO_TOKEN (the same one the Expo preview workflow uses): the signing key,
+# the Firebase file and the build numbers are kept on expo.dev.
 #
 # The APK uses the "preview" update channel, so it picks up JavaScript-only changes from the
-# Expo preview workflow without a rebuild. A rebuild is needed only for native changes
-# (new native modules, permissions, icons, app.json plugins).
+# Expo preview workflow without a rebuild.
 
 on:
   workflow_dispatch:
     inputs:
       app:
-        description: Which app to build (both = shop and courier)
+        description: Which app to build (both = shop and courier, all = the admin app too)
         type: choice
-        options: [both, shop, courier, admin-mobile]
+        options: [both, all, shop, courier, admin-mobile]
         default: both
       kind:
         description: apk to install by hand, store for the file Google Play takes (needs the production environment on expo.dev), or check to only look at the signing key and Firebase
@@ -30,24 +31,27 @@ on:
         default: apk
   push:
 
-concurrency:
-  # A check or a push does not wait for a build that is running.
-  group: eas-build-${{ github.ref }}-${{ inputs.kind || 'push' }}-${{ inputs.app }}
-  cancel-in-progress: false
-
 jobs:
   plan:
-    # A skipped job is free; one that only finds nothing to build costs a minute on every push.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[apk')
+    # A skipped job is free; one that only finds nothing to build costs a minute.
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[apk')
     runs-on: ubuntu-24.04
     outputs:
       apps: ${{ steps.pick.outputs.apps }}
     steps:
+      # To see which files a push to main changed.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
           INPUT_APP: ${{ inputs.app }}
           MSG: ${{ github.event.head_commit.message }}
+          REF: ${{ github.ref }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
         run: |
           # Only the first line of the commit message counts.
           MSG=$(printf '%s' "$MSG" | head -1)
@@ -56,11 +60,22 @@ jobs:
               shop) apps='["shop"]' ;;
               courier) apps='["courier"]' ;;
               admin-mobile) apps='["admin-mobile"]' ;;
+              all) apps='["shop","courier","admin-mobile"]' ;;
               *) apps='["shop","courier"]' ;;
             esac
           elif printf '%s' "$MSG" | grep -q '\[apk shop\]'; then apps='["shop"]'
           elif printf '%s' "$MSG" | grep -q '\[apk courier\]'; then apps='["courier"]'
+          elif printf '%s' "$MSG" | grep -q '\[apk admin\]'; then apps='["admin-mobile"]'
           elif printf '%s' "$MSG" | grep -q '\[apk\]'; then apps='["shop","courier"]'
+          elif [ "$REF" = "refs/heads/main" ]; then
+            # What every app is built from. If the earlier commit is unknown, all of them are built.
+            changed=$(git diff --name-only "$BEFORE" "$AFTER") || changed=pnpm-lock.yaml
+            shared='^(packages/|patches/|package\.json$|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|\.github/workflows/eas-build\.yml$|scripts/publish-apk\.mjs$)'
+            picked=""
+            for app in shop courier admin-mobile; do
+              if printf '%s\n' "$changed" | grep -qE "$shared|^apps/$app/"; then picked="$picked,\"$app\""; fi
+            done
+            apps="[${picked#,}]"
           else apps='[]'
           fi
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
@@ -71,6 +86,11 @@ jobs:
     if: needs.plan.outputs.apps != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    # One build of an app at a time, so an older one never publishes over a newer one. While one runs,
+    # only the newest of those waiting is kept. Job level: a push that builds nothing replaces nothing.
+    concurrency:
+      group: eas-build-${{ github.ref }}-${{ inputs.kind || 'apk' }}-${{ matrix.app }}
+      cancel-in-progress: false
     permissions:
       contents: read
       # GitHub vouches for this run to supabase/functions/publish-apk, so no key is kept here.
@@ -98,12 +118,66 @@ jobs:
         run: node scripts/check-android-build.mjs ${{ matrix.app }} ${{ inputs.kind == 'store' && 'production' || 'preview' }}
       - if: inputs.kind != 'check'
         run: pnpm install --frozen-lockfile
+      - if: inputs.kind != 'check' && inputs.kind != 'store'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # On this runner, not on Expo's servers: it needs no Expo build credit.
       - name: Build ${{ matrix.app }} APK
-        if: inputs.kind != 'check'
+        if: inputs.kind != 'check' && inputs.kind != 'store'
         working-directory: apps/${{ matrix.app }}
         run: |
-          # --wait keeps this job open until Expo finishes, so the summary can show the install link.
-          npx -y eas-cli@28.5.0 build --platform android --profile "$PROFILE" \
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          # A local build does not get Expo's variables by itself, Firebase's file among them.
+          npx -y eas-cli@28.5.0 env:pull preview --non-interactive --path .env.eas >/dev/null
+          set -a; . ./.env.eas; set +a
+          export GOOGLE_SERVICES_JSON="$(realpath "$GOOGLE_SERVICES_JSON")"
+          rm .env.eas
+          test -s "$GOOGLE_SERVICES_JSON"
+          npx -y eas-cli@28.5.0 build --platform android --profile preview --local --non-interactive --output "$GITHUB_WORKSPACE/app.apk"
+      - name: Check what was built
+        id: apk
+        if: inputs.kind != 'check' && inputs.kind != 'store'
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          key=$("$tools/apksigner" verify --print-certs app.apk | awk '/SHA-256 digest/{print $NF}' | head -1)
+          if ! grep -qE "^ *'?$APP'?: '$key'" scripts/check-android-build.mjs; then
+            echo "::error::$APP is not signed with the key of the installed app"; exit 1
+          fi
+          if [ "$("$tools/aapt2" dump resources app.apk | grep -c 'string/google_app_id')" -lt 1 ]; then
+            echo "::error::$APP has no Firebase settings inside, so it would get no notifications"; exit 1
+          fi
+          badging=$("$tools/aapt2" dump badging app.apk)
+          version=$(printf '%s\n' "$badging" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
+          code=$(printf '%s\n' "$badging" | sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p")
+          if [ -z "$version" ] || [ -z "$code" ]; then
+            echo "::error::could not read the version of $APP from the APK"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "### $APP $version (build $code)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # The landing page and the dashboard offer the newest APK of each app; only main decides which.
+      - name: Put ${{ matrix.app }} on the landing page
+        if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
+        run: node scripts/publish-apk.mjs ${{ matrix.app }} app.apk "${{ steps.apk.outputs.version }}" "${{ steps.apk.outputs.code }}"
+      # A page with a QR code on expo.dev too. The download above does not depend on it.
+      - name: Share it on Expo
+        if: inputs.kind != 'check' && inputs.kind != 'store'
+        continue-on-error: true
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          npx -y eas-cli@28.5.0 upload --platform android --build-path "$GITHUB_WORKSPACE/app.apk" --non-interactive --json > upload.json
+          echo "Install page: $(node -p 'require("./upload.json").url')" >> "$GITHUB_STEP_SUMMARY"
+      # Google Play takes an AAB, built on Expo's servers.
+      - name: Build ${{ matrix.app }} for Google Play
+        if: inputs.kind == 'store'
+        working-directory: apps/${{ matrix.app }}
+        run: |
+          # --wait keeps this job open until Expo finishes, so the summary can show the file.
+          npx -y eas-cli@28.5.0 build --platform android --profile production \
             --non-interactive --wait --json \
             --message "$(git log -1 --pretty=%s | head -c 200)" > build.json
           cat build.json
@@ -112,11 +186,11 @@ jobs:
             const b = Array.isArray(out) ? out[0] : out;
             const { owner, slug } = require("./app.json").expo;
             const page = `https://expo.dev/accounts/${owner}/projects/${slug}/builds/${b.id}`;
-            const apk = b.artifacts?.applicationArchiveUrl ?? b.artifacts?.buildUrl ?? "";
+            const file = b.artifacts?.applicationArchiveUrl ?? b.artifacts?.buildUrl ?? "";
             const lines = [
-              `### ${process.env.APP} ${process.env.PROFILE}: ${b.status}`,
-              `Build page (install link + QR code): ${page}`,
-              apk ? `Direct download: ${apk}` : "",
+              `### ${process.env.APP} for Google Play: ${b.status}`,
+              `Build page: ${page}`,
+              file ? `Direct download: ${file}` : "",
               `Version ${b.appVersion} (build ${b.appBuildVersion}), runtime ${b.runtimeVersion}`,
             ];
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.filter(Boolean).join("\n\n") + "\n");
@@ -125,8 +199,3 @@ jobs:
           '
         env:
           APP: ${{ matrix.app }}
-          PROFILE: ${{ inputs.kind == 'store' && 'production' || 'preview' }}
-      # The landing page and the dashboard offer the newest APK of each app; only main decides which.
-      - name: Put ${{ matrix.app }} on the landing page
-        if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
-        run: node scripts/publish-apk.mjs ${{ matrix.app }} apps/${{ matrix.app }}/build.json

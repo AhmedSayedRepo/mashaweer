@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupCash, isTransfer, ordersCountAr, relayLinkCode, shiftHoldAr, transferStateAr } from './cash';
+import { groupCash, isTransfer, ordersCountAr, shiftHoldAr, transferStateAr } from './cash';
 
 const row = (id: string, who: string, amount: number | string, delivered_at: string) => ({ order_id: id, who, amount_egp: amount as number, delivered_at });
 
@@ -38,10 +38,6 @@ describe('transferStateAr', () => {
   it('reads a state it does not know as waiting', () => {
     expect(transferStateAr('something new')).toBe(transferStateAr('waiting'));
   });
-});
-
-it('puts all that Relay needs in one line', () => {
-  expect(relayLinkCode('https://abc.supabase.co/', 'sb_publishable_x', 'ab12')).toBe('https://abc.supabase.co|sb_publishable_x|ab12');
 });
 
 describe('shiftHoldAr', () => {

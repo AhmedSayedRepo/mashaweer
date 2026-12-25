@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, font, fontSize, radius, space } from './theme';
+import { colors, font, fontSize, glass, radius, space } from './theme';
 import { Body, Button, Icon, type IconName } from './ui';
 
 export type Question = { icon: IconName; title: string; lines: string[]; ok: string; later?: string };
@@ -55,7 +55,7 @@ export function AskSheetHost() {
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(9, 28, 38, 0.55)' },
-  sheet: { maxHeight: '90%', backgroundColor: colors.surface, borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg },
+  sheet: { maxHeight: '90%', ...glass.sheet, borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg },
   body: { padding: space[5], gap: space[3] },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.signTint },
   title: { fontFamily: font.bold, fontSize: fontSize.xl, lineHeight: 32, color: colors.ink },

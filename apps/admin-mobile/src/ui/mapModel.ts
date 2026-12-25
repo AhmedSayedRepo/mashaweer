@@ -1,5 +1,5 @@
-import { colors } from '@mashaweer/mobile';
-import { isSilentCourier, minutesAgoAr } from '@mashaweer/shared';
+// Pins sit on a light street map in both looks, so they keep the flat palette.
+import { color, isSilentCourier, minutesAgoAr } from '@mashaweer/shared';
 import type { MapCourier } from '../lib/data';
 
 /** A position older than this is shown faded: the app may be closed or offline. */
@@ -7,12 +7,12 @@ export const STALE_MS = 5 * 60_000;
 
 export type CourierKind = 'busy' | 'free' | 'off';
 export const KIND_COLOR: Record<CourierKind, string> = {
-  busy: colors.sign,
-  free: colors.success,
-  off: colors.muted,
+  busy: color.sign,
+  free: color.success,
+  off: color.muted,
 };
 export const KIND_AR: Record<CourierKind, string> = { busy: 'في أوردر', free: 'متاح', off: 'مش متاح' };
-export const ORDER_PIN = { shop: colors.ink, waiting: colors.warning, moving: colors.sign } as const;
+export const ORDER_PIN = { shop: color.ink, waiting: color.warning, moving: color.sign } as const;
 
 export type MapFocus = { lat: number; lng: number; at: number } | null;
 

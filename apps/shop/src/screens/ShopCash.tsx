@@ -63,7 +63,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                     onPress={logged('اختار أوردر للتحصيل', () => toggle(r.order_id))}
                     style={styles.row}
                   >
-                    <Icon name={on ? 'checkbox-marked' : 'checkbox-blank-outline'} color={on ? colors.sign : colors.lineStrong} />
+                    <Icon name={on ? 'checkbox-marked' : 'checkbox-blank-outline'} color={on ? colors.accent : colors.lineStrong} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.address} numberOfLines={2}>
                         {r.dropoff_address}
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   address: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.ink },
   amount: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink, fontVariant: ['tabular-nums'] },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44, alignSelf: 'flex-start' },
-  linkText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  linkText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
   done: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   line: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[3] },
 });

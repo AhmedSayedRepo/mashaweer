@@ -1,9 +1,10 @@
-import { ORDER_STATUS_AR, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr } from '@mashaweer/shared';
-import { ReceiptText, XCircle } from 'lucide-react';
+import { ORDER_STATUS_AR, deliveryMinutes, durationAr, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr, type Sla } from '@mashaweer/shared';
+import { Clock, ReceiptText, XCircle } from 'lucide-react';
 import type { Order } from '@/lib/data';
 import { cancelOrder } from '@/app/actions';
 import { AssignForm, CloseOrderForm, type CourierOption } from '@/app/forms';
 import { InlineDisclosure } from './disclosure';
+import { SlaLine, slaStyle } from './sla';
 import { Badge, Phone } from './ui';
 
 const TONE = { requested: 'warn', accepted: 'info', picked_up: 'info', delivered: 'ok', cancelled: 'none' } as const;
@@ -20,11 +21,12 @@ export function OrderStatus({ order, now }: { order: Order; now: number }) {
 }
 
 /** One order as a row in the attention list or the orders table. */
-export function OrderItem({ order, now, assign }: { order: Order; now: number; assign?: CourierOption[] }) {
+export function OrderItem({ order, now, assign, sla }: { order: Order; now: number; assign?: CourierOption[]; sla?: Sla }) {
   const courier = order.couriers;
   const seen = courier?.courier_locations?.updated_at;
+  const took = deliveryMinutes(order);
   return (
-    <li className="item">
+    <li className={sla ? 'item item-sla' : 'item'} style={sla && slaStyle(sla)}>
       <div className="item-main">
         <strong>{order.shops?.name ?? 'محل'}</strong>
         <OrderStatus order={order} now={now} />
@@ -44,8 +46,15 @@ export function OrderItem({ order, now, assign }: { order: Order; now: number; a
             صورة الريسيت
           </a>
         )}
+        {took !== null && (
+          <span className="took">
+            <Clock aria-hidden="true" size={16} />
+            التوصيل خد {durationAr(took)}
+          </span>
+        )}
         {hasLostCourier(order, now) && <span>{seen ? `آخر مكان وصل ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}</span>}
       </div>
+      {sla && <SlaLine sla={sla} />}
       {order.status === 'requested' && assign && (
         <div className="item-assign">
           <AssignForm orderId={order.id} options={assign} />

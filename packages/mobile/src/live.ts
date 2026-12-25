@@ -4,17 +4,33 @@ import { useAuth } from './auth';
 import { logError, logEvent, logStep } from './log';
 import { getSupabase } from './supabase';
 
-/** Live updates dropping out explains "the order didn't change on my screen". */
+/**
+ * Live updates dropping out explains "the order didn't change on my screen". Off the screen it is
+ * not a problem: Android slows the app's timers, the socket misses its heartbeat, closes and joins
+ * again, so it is only kept as a step before the next real problem.
+ */
 export function logChannel(channel: string, status: string, error?: Error) {
   // Track screens put the order's id in the channel name.
   const name = channel.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/i, '#');
-  if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') logEvent('warn', 'live.disconnected', `${name}: ${error?.message ?? status}`);
+  const dropped = status === 'CHANNEL_ERROR' || status === 'TIMED_OUT';
+  if (dropped && AppState.currentState === 'active') logEvent('warn', 'live.disconnected', `${name}: ${error?.message ?? status}`);
   else logStep(`live ${name} ${status}`);
 }
 
 /** A failed call is already logged by the Supabase client; this is for bugs in our own loading code. */
 export function logLoadError(channel: string, error: unknown) {
   if (error instanceof Error && !('code' in error) && !/network|fetch/i.test(error.message)) logError('error.load', error, { channel });
+}
+
+let opened = 0;
+/**
+ * A channel name nobody holds yet. Supabase gives back the open channel when a name is used again,
+ * and refuses new listeners on it: opening a courier's page from one of their orders, on top of the
+ * same courier's page, crashed the admin app.
+ */
+export function liveTopic(...parts: string[]) {
+  opened += 1;
+  return [...parts, opened].join(':');
 }
 
 /**

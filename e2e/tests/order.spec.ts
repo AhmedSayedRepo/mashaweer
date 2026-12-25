@@ -104,6 +104,21 @@ async function drawReceipt(browser: Browser, customer = '') {
   return photo;
 }
 
+/** The code screen's paste button fills the boxes from what was copied, and says so when nothing fits. */
+async function pasteCode(page: Page, url: string, number: string) {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(url);
+  await page.getByTestId('phone-input').fill(number);
+  await page.getByTestId('send-code').click();
+  await page.evaluate(() => navigator.clipboard.writeText('مفيش أرقام'));
+  await page.getByTestId('paste-code').click();
+  await expect(page.getByText('مفيش كود منسوخ')).toBeVisible();
+  await page.evaluate(() => navigator.clipboard.writeText('123456'));
+  await page.getByTestId('paste-code').click();
+  await expect(page.getByTestId('code-input')).toHaveValue('123456');
+  await shot(page, 'paste-code');
+}
+
 async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
@@ -415,6 +430,7 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await shop.getByTestId('stat-delivered').click();
   await expect(shop.getByTestId('history-all')).toBeVisible();
   await shop.getByTestId('history-all').click();
+  await expect(shop.getByTestId(/^took-/)).toContainText('التوصيل خد');
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
   await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
@@ -636,8 +652,10 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await customer.reload();
   await expect(customer.locator('#title')).toHaveText('وصل، شكرًا!');
 
-  // It reached the order, and next time the form knows it.
-  await shop.getByRole('button', { name: 'الخريطة' }).first().click();
+  // It reached the order, and next time the form knows it. The orders on the road are sorted by
+  // their delivery time, so this one is found by its address and not by its place in the list.
+  const [sent] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent('شارع جاردينيا، عمارة 7')}&select=id`);
+  await shop.getByTestId(`track-${sent.id}`).click();
   await expect(shop.getByTestId('track-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
   await shop.goto(SHOP);
   await shop.getByTestId('request-courier').click();
@@ -675,10 +693,11 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await expect(shop.getByTestId('request-submit')).toHaveCount(0);
   await expect(shop.getByText(/قريب من|المكان متحدد على الخريطة/).first()).toBeVisible();
   await shot(shop, 'address-from-pin');
-  // These two orders; one from before stays.
+  // Two of the three on the road; one stays.
   for (const left of [2, 1]) {
     await shop.goto(SHOP);
-    await shop.getByRole('button', { name: 'إلغاء' }).first().click();
+    // The newest are at the bottom: they have the most time left.
+    await shop.getByRole('button', { name: 'إلغاء' }).last().click();
     await expect(shop.getByRole('button', { name: 'إلغاء' })).toHaveCount(left);
   }
 });
@@ -754,6 +773,7 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await admin.getByRole('link', { name: 'ضيف طيار' }).click();
   await admin.getByLabel('اسم الطيار').fill('كريم الجديد');
   await admin.getByLabel('رقم الموبايل').fill('01000000013');
+  await admin.getByLabel('الإيميل (اختياري)').fill('Karim@Example.test');
   await admin.getByLabel('رقم لوحة الموتوسيكل').fill('ك ر 7');
   await admin.getByLabel('المنطقة').selectOption({ index: 1 });
   await shot(admin, 'add-courier');
@@ -762,7 +782,8 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await shot(admin, 'couriers');
 
   const first = await browser.newPage(phone);
-  await signIn(first, COURIER, '01000000013');
+  await pasteCode(first, COURIER, '01000000013');
+  await first.getByTestId('verify-code').click();
   await expect(first.getByTestId('toggle-shift')).toBeVisible();
 
   // Their number changes: the old phone is signed out and the new number opens the same account.
@@ -771,6 +792,7 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await admin.getByRole('link', { name: 'كريم الجديد' }).click();
   await expect(admin.getByRole('heading', { name: 'كريم الجديد', level: 1 })).toBeVisible();
   await admin.getByRole('link', { name: 'عدّل' }).click();
+  await expect(admin.getByLabel('الإيميل (اختياري)')).toHaveValue('karim@example.test');
   await admin.getByLabel('اسم الطيار').fill('كريم سعيد');
   await admin.getByLabel('رقم الموبايل').fill('01000000014');
   await admin.getByRole('button', { name: 'احفظ' }).click();
@@ -824,6 +846,22 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.waitForTimeout(400);
   await shot(app, 'app-menu');
 
+  // «وريني على الخريطة» is pressed from the list under the map, and brings the map back into view.
+  await app.goto(`${ADMIN_APP}/map`);
+  // What is new in this version, so the screen has its whole height.
+  await app.getByTestId('whats-new-ok').click();
+  await app.setViewportSize({ width: 390, height: 640 });
+  const show = app.getByRole('button', { name: 'وريني على الخريطة' }).last();
+  await expect(show).toBeVisible();
+  // Scrolled as a person does it, beside the map.
+  await app.mouse.move(6, 300);
+  await app.mouse.wheel(0, 3000);
+  await expect(app.getByTestId('live-map')).not.toBeInViewport({ ratio: 0.9 });
+  await show.click();
+  await expect(app.getByTestId('live-map')).toBeInViewport({ ratio: 0.9 });
+  await app.setViewportSize(phone.viewport);
+
+  // A fresh page: the map above was moved to one place.
   await app.goto(`${ADMIN_APP}/map`);
   await app.getByTestId('map-expand').click();
   await expect(app.getByTestId('map-full').getByText('طيار في أوردر')).toBeVisible();
@@ -1286,7 +1324,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   // Mashaweer alone has no Relay. The admin records the other subscription, from today.
   await shop.goto(`${SHOP}/relay`);
   await expect(shop.getByTestId('relay-unpaid')).toBeVisible();
-  await expect(shop.getByTestId('relay-make')).toHaveCount(0);
+  await expect(shop.getByTestId('relay-open')).toHaveCount(0);
   await shot(shop, 'relay-unpaid');
   await admin.goto(`${ADMIN}/shops`);
   await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
@@ -1308,15 +1346,25 @@ test('the shop follows the money of its orders until it has it, and Relay confir
 
   // Relay is linked: from here on the photo is enough. The test answers in its place.
   await shop.goto(`${SHOP}/relay`);
-  await shop.getByTestId('relay-make').click();
-  const [url, publishable, key] = (await shop.getByTestId('relay-code').innerText()).trim().split('|') as [string, string, string];
-  await expect(shop.getByTestId('relay-waiting')).toBeVisible();
-  await shot(shop, 'relay-code');
-  const asRelay = async (name: string, body: object) => {
-    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: publishable, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: key, ...body }) });
+  const made = shop.waitForResponse((r) => r.url().endsWith('/rpc/make_relay_pairing') && r.request().method() === 'POST');
+  await shop.getByTestId('relay-show-qr').click();
+  const response = await made;
+  const ticket = (await response.json()) as string;
+  const url = new URL(response.url()).origin;
+  const publishable = (await response.request().allHeaders()).apikey!;
+  await expect(shop.getByTestId('relay-qr')).toBeVisible();
+  await shot(shop, 'relay-qr');
+  const ask = async (name: string, body: object) => {
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: publishable, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
     return res.json();
   };
+  // What Relay's page does: ask whose ticket it is, and on the person's yes trade it for the key.
+  expect(await ask('relay_pairing_info', { p_token: ticket })).toEqual([{ admin: false, shop_name: expect.stringContaining('صيدلية الاختبار') }]);
+  const key = (await ask('relay_claim_pairing', { p_token: ticket })) as string;
+  await expect(shop.getByTestId('relay-waiting')).toBeVisible();
+  await expect(shop.getByTestId('relay-qr')).toHaveCount(0);
+  const asRelay = (name: string, body: object) => ask(name, { p_key: key, ...body });
   expect(await asRelay('relay_transfers', {})).toEqual([]);
   const third = await carryOrder('شارع 17، عمارة 6', '200');
   await courier.getByTestId('pay-instapay').click();

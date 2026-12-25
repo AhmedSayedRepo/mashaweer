@@ -114,7 +114,7 @@ function CustomSheet({ today, start, onClose, onPick }: { today: string; start: 
 function Arrow({ icon, label, onPress, disabled }: { icon: 'chevron-forward' | 'chevron-back'; label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} hitSlop={10} style={disabled && { opacity: 0.3 }}>
-      <Ionicons name={icon} size={24} color={colors.sign} />
+      <Ionicons name={icon} size={24} color={colors.accent} />
     </Pressable>
   );
 }

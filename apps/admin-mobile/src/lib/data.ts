@@ -11,6 +11,7 @@ import {
   normalizeEgyptPhone,
   queryBounds,
   sinceFor,
+  slaMinutes,
   subscriptionPlanAr,
   type AdminReport,
   type Database,
@@ -26,12 +27,12 @@ import {
  */
 
 const ORDER_COLUMNS =
-  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, profiles(phone)), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
+  'id, status, requested_at, accepted_at, picked_up_at, delivered_at, cancelled_at, receipt_at, dropoff_address, delivery_fee_egp, order_value_egp, shop_id, courier_id, shops(name, phone, sla_minutes, profiles(phone)), couriers(plate_number, profiles(full_name, phone), courier_locations(updated_at))';
 
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved, fees, sla] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -53,6 +54,9 @@ export async function loadNetwork() {
     supabase.rpc('admin_courier_cash'),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.rpc('unserved_orders'),
+    // Fee screenshots that wait for someone. A database without them yet counts none.
+    supabase.from('fee_transfers').select('id', { count: 'exact', head: true }).not('state', 'in', '(confirmed,refused)').gt('sent_at', new Date(Date.now() - 7 * 86_400_000).toISOString()),
+    supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
   ]);
   const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
@@ -98,6 +102,9 @@ export async function loadNetwork() {
     /** Which shop each employee works in. */
     employees,
     openTickets: tickets.count ?? 0,
+    feeTransfers: fees.count ?? 0,
+    /** The standard delivery time in minutes, for shops without their own. */
+    slaStandard: slaMinutes(null, sla.data?.value),
   };
 }
 
@@ -156,10 +163,10 @@ export async function loadOrder(id: string): Promise<Order | null> {
 /** One shop with its subscriptions and latest orders. */
 export async function loadShop(id: string) {
   const supabase = getSupabase();
-  const [shop, subs, orders, customers, staff] = await Promise.all([
+  const [shop, subs, orders, customers, staff, sla] = await Promise.all([
     supabase
       .from('shops')
-      .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, zones(name), profiles(phone)')
+      .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -175,11 +182,13 @@ export async function loadShop(id: string) {
       .limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
     supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
+    supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
   ]);
   const error = shop.error ?? subs.error ?? orders.error ?? staff.error;
   if (error) throw error;
   return {
     shop: shop.data,
+    slaStandard: slaMinutes(null, sla.data?.value),
     subs: subs.data ?? [],
     orders: orders.data ?? [],
     customers: customers.data ?? 0,
@@ -370,6 +379,18 @@ export async function saveAccount(role: 'shop' | 'courier', id: string, a: Accou
   return error ? errorMessageAr(error) : null;
 }
 
+/** The email of a shop or a courier: '' when they have none, null when it could not be read. */
+export async function loginEmail(phone: string): Promise<string | null> {
+  const { data, error } = await getSupabase().rpc('admin_login_email', { p_phone: normalizeEgyptPhone(phone) ?? phone });
+  return error ? null : (data ?? '');
+}
+
+/** Sets the email, or takes it off when empty. `welcome` mails them that the account was added. */
+export async function setLoginEmail(phone: string, email: string, welcome: boolean): Result {
+  const { error } = await getSupabase().rpc('admin_set_login_email', { p_phone: normalizeEgyptPhone(phone) ?? '', p_email: email, p_welcome: welcome });
+  return error ? errorMessageAr(error) : null;
+}
+
 export async function deleteInvite(id: string): Result {
   const { error } = await getSupabase().rpc('admin_delete_invite', { p_invite: id });
   return error ? errorMessageAr(error) : null;
@@ -401,6 +422,14 @@ export async function eraseAccount(userId: string): Result {
   if (files.length) {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
+  // The screenshots of fees they paid by transfer.
+  const fees = supabase.storage.from('order-receipts');
+  const { data: shots, error: shotsError } = await fees.list(`fee/${userId}`, { limit: 1000 });
+  if (shotsError) return errorMessageAr(shotsError);
+  if (shots.length) {
+    const { error } = await fees.remove(shots.map((f) => `fee/${userId}/${f.name}`));
+    if (error) return 'صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
   // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
@@ -586,11 +615,13 @@ export async function removeAdmin(userId: string): Result {
 /** The numbers on the settings screen, the zones with their borders, and the newest APKs. */
 export async function loadSettings() {
   const supabase = getSupabase();
-  const [rows, zones, apps, mail] = await Promise.all([
+  const [rows, zones, apps, mail, relay, superAdmin] = await Promise.all([
     supabase.from('app_settings').select('key, value'),
     supabase.rpc('admin_zones'),
     supabase.rpc('latest_apps'),
     supabase.rpc('admin_mail_settings'),
+    supabase.rpc('admin_relay_link'),
+    supabase.rpc('is_super_admin'),
   ]);
   if (rows.error ?? zones.error) throw rows.error ?? zones.error;
   const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
@@ -609,7 +640,19 @@ export async function loadSettings() {
       delivery: number('late_delivery_min'),
       summary: number('day_summary') === 1,
     },
+    /** The standard delivery time in minutes. */
+    sla: slaMinutes(null, rows.data?.find((r) => r.key === 'delivery_sla_min')?.value),
     zones: zones.data ?? [],
+    // Where couriers' fees are paid to, and the Relay that confirms them: the super admin's alone.
+    transfer:
+      superAdmin.data && !relay.error
+        ? {
+            fee: number('day_pass_fee_egp'),
+            number: String(rows.data?.find((r) => r.key === 'transfer_number')?.value ?? ''),
+            link: String(rows.data?.find((r) => r.key === 'transfer_link')?.value ?? ''),
+            relay: relay.data?.[0] ?? null,
+          }
+        : null,
     apps: apps.data ?? [],
     // Null for anyone but the super admin, whom alone the database answers.
     mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },
@@ -654,6 +697,18 @@ export async function saveAutomations(p: SettingsData['automations']): Result {
     p_late_delivery_min: Math.round(p.delivery),
     p_day_summary: p.summary,
   });
+  return fail(error);
+}
+
+export async function saveDeliverySla(minutes: number): Result {
+  const { error } = await getSupabase().rpc('admin_save_delivery_sla', { p_minutes: minutes });
+  return fail(error);
+}
+
+/** Null puts the shop back on the standard time. */
+export async function saveShopSla(shop: string, minutes: number | null): Result {
+  // The generated types don't know a function's argument may be null.
+  const { error } = await getSupabase().rpc('admin_set_shop_sla', { p_shop: shop, p_minutes: minutes as number });
   return fail(error);
 }
 

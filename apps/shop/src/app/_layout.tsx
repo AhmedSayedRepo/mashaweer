@@ -1,4 +1,4 @@
-import { AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { colors, AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
@@ -9,7 +9,7 @@ function RootStack() {
   const { session, loading } = useAuth();
   if (loading) return <Loading />;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="register" />
@@ -21,6 +21,8 @@ function RootStack() {
         <Stack.Screen name="cash" />
         <Stack.Screen name="relay" />
         <Stack.Screen name="payments" />
+        <Stack.Screen name="renew" />
+        <Stack.Screen name="transfers" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

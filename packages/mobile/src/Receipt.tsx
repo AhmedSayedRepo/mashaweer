@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Image, Linking, Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { getSupabase } from './supabase';
-import { colors, space } from './theme';
+import { colors, space, glass } from './theme';
 import { Body, Button, ErrorText } from './ui';
 
 /** Where the photo of an order's receipt is kept (see 20261227002100_order_receipts.sql). */
@@ -63,7 +63,7 @@ export function Receipt({ orderId, file = receiptFile(orderId), title = 'صور�
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.ground },
+  page: { flex: 1, ...glass.page },
   photo: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[4] },
   foot: { padding: space[4], gap: space[2] },
 });

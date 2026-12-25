@@ -1,9 +1,10 @@
-import { Body, PushHelp, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder } from '@mashaweer/shared';
+import { Body, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
+import { byDeadline, cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView } from '@mashaweer/shared';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { splitCash, useShopCash } from '../../lib/cash';
+import { feeByTransfer, feeChecking, useShopFee } from '../../lib/fee';
 import { useShopOrders } from '../../lib/orders';
 import { PUSH_WHY } from '../../lib/push';
 import { shareWithCustomer } from '../../lib/share';
@@ -16,6 +17,11 @@ export default function Home() {
   const active = shop?.status === 'active';
   const { items: orders, reload } = useShopOrders(!!active);
   const { items: cashRows, reload: reloadCash } = useShopCash(!!active);
+  const { fee, reload: reloadFee } = useShopFee(!!active && owner);
+  // A renewal confirmed by Relay or the admin: the new end date, as soon as we hear.
+  useEffect(() => {
+    if (fee?.ends_on) refresh();
+  }, [fee?.ends_on, refresh]);
   const [busy, setBusy] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -38,7 +44,9 @@ export default function Home() {
     if (problem) setError(problem);
   }
 
-  const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;
+  // What is on the way, against the shop's delivery time: the most urgent first.
+  const sla = (o: { requested_at: string }) => slaView(o.requested_at, shop.sla);
+  const current = orders ? byDeadline(orders.filter((o) => isActiveOrder(o.status)), sla) : null;
   const today = orders ? groupOrdersByDay(orders).find((d) => d.day === cairoToday()) : undefined;
   const numbers = orders ? { active: current?.length ?? 0, delivered: today?.delivered ?? 0, fees: today?.fees ?? 0 } : undefined;
 
@@ -52,10 +60,12 @@ export default function Home() {
       <PushHelp why={PUSH_WHY} canHide />
       {current === null ? <Body muted>بنحمّل…</Body> : null}
       {current?.length === 0 ? <Body muted>مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
+      {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
       {current?.map((o) => (
         <ShopOrderCard
           key={o.id}
           order={o}
+          sla={sla(o)}
           busy={busy === o.id}
           onCancel={() => cancel(o.id)}
           onCallCourier={() => o.courier_phone && callPhone(o.courier_phone)}
@@ -74,9 +84,12 @@ export default function Home() {
       numbers={numbers}
       cash={cash}
       onCash={() => router.push('/cash')}
+      renew={feeByTransfer(fee) ? { amount: Number(fee!.fee_egp), checking: feeChecking(fee) } : undefined}
+      onRenew={() => router.push('/renew')}
       onRefresh={() => {
         refresh();
         reloadCash();
+        reloadFee();
         return reload();
       }}
       onRequest={() => router.push('/request')}
