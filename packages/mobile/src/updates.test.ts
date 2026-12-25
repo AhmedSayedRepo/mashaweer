@@ -151,6 +151,22 @@ describe('starting it without being asked', () => {
     expect(updates.reloadAsync).toHaveBeenCalledTimes(2);
   });
 
+  it('restarts for another look on its own only when free, and at once when asked', async () => {
+    const { holdUpdate, restartIfFree, restartOnRequest } = await load();
+    holdUpdate();
+    await expect(restartIfFree()).resolves.toBe(false);
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+    await expect(restartOnRequest()).resolves.toBe(true);
+    expect(updates.reloadAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it could not restart where updates are off', async () => {
+    updates.isEnabled = false;
+    const { restartOnRequest } = await load();
+    await expect(restartOnRequest()).resolves.toBe(false);
+    expect(updates.reloadAsync).not.toHaveBeenCalled();
+  });
+
   it('counts coming back as opening only after two minutes away', async () => {
     const { cameBack } = await load();
     expect(cameBack(60_000)).toBe(false);
