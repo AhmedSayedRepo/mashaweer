@@ -20,6 +20,7 @@ import {
   Spinner,
   ZoneTag,
 } from '../ui/kit';
+import { ShopSla } from '../ui/sla';
 import { SHOP_STATUS } from './AccountsScreen';
 import { OrderRow } from './OrdersScreen';
 
@@ -106,6 +107,8 @@ export function ShopDetailScreen({
             />
           ) : null}
         </View>
+
+        <ShopSla key={`${shop.sla_minutes}-${data.slaStandard}`} shop={shop.id} own={shop.sla_minutes} standard={data.slaStandard} onSaved={onChanged} />
 
         <Section title="بيانات المحل">
           <View style={{ padding: 16, gap: 10 }}>

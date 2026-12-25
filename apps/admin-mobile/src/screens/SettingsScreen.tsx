@@ -3,7 +3,7 @@ import { cairoToday, minutesAgoAr, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { amountOf, makeAdminRelayTicket, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
-import { clearMail, deleteZone, saveAutomations, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
+import { clearMail, deleteZone, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
 
@@ -39,6 +39,7 @@ export function SettingsScreen({
           <>
             {/* Keyed by the saved values: a reload keeps what is being typed until the saved values change. */}
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
+            <DeliverySla key={data.sla} saved={data.sla} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
             {data.transfer ? <FeeTransferSettings key={`${data.transfer.fee}|${data.transfer.number}|${data.transfer.link}`} saved={data.transfer} onSaved={onChanged} /> : null}
             {data.transfer ? <AdminRelay link={data.transfer.relay} onChanged={onChanged} /> : null}
@@ -200,6 +201,27 @@ function AdminRelay({ link, onChanged }: { link: NonNullable<SettingsData['trans
           </>
         )}
         {link ? <Btn testID="relay-remove" variant="danger" title="افصل Relay" disabled={removing} onPress={() => void unlink()} /> : null}
+      </View>
+    </Section>
+  );
+}
+
+function DeliverySla({ saved, onSaved }: { saved: number; onSaved: () => void }) {
+  const [minutes, setMinutes] = useState(String(saved));
+  const form = useSave(onSaved);
+
+  function submit() {
+    const n = num(minutes);
+    if (!(n > 0)) return form.fail('كمّل الأرقام.');
+    form.save(() => saveDeliverySla(Math.round(n)));
+  }
+
+  return (
+    <Section title="المهلة العادية لكل المحلات" hint="من وقت ما المحل يطلب طيار لحد ما العميل يستلم. أي محل من غير مهلة خاصة بيمشي عليها.">
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <Input label="المهلة (دقيقة)" value={minutes} onChange={setMinutes} keyboardType="number-pad" max={3} />
+        {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
+        <Btn title="احفظ المهلة" busy={form.busy} onPress={submit} />
       </View>
     </Section>
   );

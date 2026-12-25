@@ -222,6 +222,30 @@ export async function saveAutomations(_prev: ActionState, form: FormData): Promi
   return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
 }
 
+/** The delivery time of every shop that has none of its own. */
+export async function saveDeliverySla(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = { sla: String(form.get('sla') ?? '') };
+  const { error } = await supabase.rpc('admin_save_delivery_sla', { p_minutes: Math.round(Number(values.sla)) });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
+}
+
+/** An empty field puts the shop back on the standard time. */
+export async function saveShopSla(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = { sla: String(form.get('sla') ?? '').trim() };
+  const { error } = await supabase.rpc('admin_set_shop_sla', {
+    p_shop: String(form.get('shop')),
+    // The generated types don't know a function's argument may be null.
+    p_minutes: (values.sla ? Math.round(Number(values.sla)) : null) as number,
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
+}
+
 export async function saveZone(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
   const values = { name: String(form.get('name') ?? ''), active: String(form.get('active') ?? '') };

@@ -1,10 +1,11 @@
 import { colors, formatDate, glass } from '@mashaweer/mobile';
-import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr } from '@mashaweer/shared';
+import { byDeadline, formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Network, Order } from '../lib/data';
 import { courierName, formatTime, type Tone } from '../lib/format';
 import { hasLostCourier, isOpen } from '../lib/today';
+import { orderSla, SlaOrderRow, SlaSummary } from '../ui/sla';
 import { AppHeader, Badge, Btn, Chips, Empty, Input, LoadError, Note, Page, Row, Section, Spinner } from '../ui/kit';
 
 export const STATUS_TONE: Record<OrderStatus, Tone> = {
@@ -15,7 +16,7 @@ export const STATUS_TONE: Record<OrderStatus, Tone> = {
   cancelled: 'bad',
 };
 
-export type Filter = 'open' | 'requested' | 'stale' | 'moving' | 'lost' | 'delivered' | 'cancelled' | 'all';
+export type Filter = 'open' | 'late' | 'requested' | 'stale' | 'moving' | 'lost' | 'delivered' | 'cancelled' | 'all';
 
 /** The list a figure was counted from, when it is not the latest orders. */
 export type Period = {
@@ -28,8 +29,10 @@ export type Period = {
   onClear: () => void;
 };
 
-const MATCH: Record<Filter, (o: Order, now: number) => boolean> = {
+const MATCH: Record<Filter, (o: Order, now: number, slaStandard: number) => boolean> = {
   open: (o) => isOpen(o.status),
+  // Past its shop's time, whatever step it is in.
+  late: (o, now, slaStandard) => isOpen(o.status) && orderSla(o, slaStandard, now).state === 'late',
   requested: (o) => o.status === 'requested',
   // Nobody took it for too long, and the courier's phone went silent: the dashboard's two warnings.
   stale: (o, now) => isStaleOrder(o.status, o.requested_at, now),
@@ -80,11 +83,14 @@ export function OrdersScreen({
   const [filter, setFilter] = useState<Filter>(initial);
   const [search, setSearch] = useState('');
   const orders = period ? (period.orders ?? []) : net.orders;
-  const count = (f: Filter) => orders.filter((o) => MATCH[f](o, now)).length;
+  const count = (f: Filter) => orders.filter((o) => MATCH[f](o, now, net.slaStandard)).length;
   const needle = search.trim();
-  const list = orders.filter(
-    (o) => MATCH[filter](o, now) && (!needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle))),
+  const found = orders.filter(
+    (o) => MATCH[filter](o, now, net.slaStandard) && (!needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle))),
   );
+  // The orders not delivered yet are shown against their shops' times, the most urgent first.
+  const onTheWay = filter === 'open' || filter === 'late';
+  const list = onTheWay ? byDeadline(found, (o) => orderSla(o, net.slaStandard, now)) : found;
   return (
     <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الأوردرات" meta={period ? 'من رقم دوست عليه' : 'آخر 200 أوردر، بتتحدّث لوحدها'} />
@@ -102,6 +108,7 @@ export function OrdersScreen({
           onChange={setFilter}
           options={[
             { value: 'open', label: 'شغالة', count: count('open') },
+            { value: 'late', label: 'متأخرة', count: count('late') },
             { value: 'requested', label: 'مستنية طيار', count: count('requested') },
             { value: 'stale', label: 'محدش قبلها', count: count('stale') },
             { value: 'moving', label: 'مع طيار', count: count('moving') },
@@ -111,15 +118,24 @@ export function OrdersScreen({
             { value: 'all', label: 'الكل', count: orders.length },
           ]}
         />
-        <Section title={filter === 'open' ? 'الأوردرات الشغالة' : 'الأوردرات'} count={list.length}>
-          {period && !period.orders ? (
-            period.error ? null : <Spinner />
-          ) : list.length === 0 ? (
-            <Empty icon="file-tray-outline" title="مفيش أوردرات هنا" />
-          ) : (
-            list.map((o) => <OrderRow key={o.id} o={o} now={now} onPress={() => onOpen(o.id)} />)
-          )}
-        </Section>
+        {onTheWay && list.length > 0 ? (
+          <>
+            <SlaSummary views={list.map((o) => orderSla(o, net.slaStandard, now))} />
+            {list.map((o) => (
+              <SlaOrderRow key={o.id} o={o} sla={orderSla(o, net.slaStandard, now)} now={now} onPress={() => onOpen(o.id)} />
+            ))}
+          </>
+        ) : (
+          <Section title={filter === 'open' ? 'الأوردرات الشغالة' : 'الأوردرات'} count={list.length}>
+            {period && !period.orders ? (
+              period.error ? null : <Spinner />
+            ) : list.length === 0 ? (
+              <Empty icon="file-tray-outline" title="مفيش أوردرات هنا" />
+            ) : (
+              list.map((o) => <OrderRow key={o.id} o={o} now={now} onPress={() => onOpen(o.id)} />)
+            )}
+          </Section>
+        )}
       </Page>
     </View>
   );

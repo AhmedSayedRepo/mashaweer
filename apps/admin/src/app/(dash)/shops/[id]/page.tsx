@@ -8,6 +8,7 @@ import { InlineDisclosure } from '@/components/disclosure';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
+import { ShopSlaForm } from './sla-form';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
 import { loadShop } from '@/lib/data';
 import { formatDate, subscriptionView } from '@/lib/format';
@@ -15,7 +16,7 @@ import { cairoToday } from '@mashaweer/shared';
 
 export default async function ShopPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { shop: s, subs, orders, customers, staff, error } = await loadShop(id);
+  const { shop: s, subs, orders, customers, staff, slaStandard, error } = await loadShop(id);
   if (!s && !error) notFound();
   if (!s) return <LoadError show />;
   const st = SHOP_STATUS[s.status];
@@ -123,6 +124,14 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
           )}
         </section>
       </div>
+
+      <section className="panel" aria-labelledby="sla-h">
+        <h2 id="sla-h">مهلة التوصيل</h2>
+        <div className="security-body">
+          <p className="muted">الأوردر يبقى متأخر لو ما اتسلّمش في المهلة دي، من وقت ما المحل طلب طيار. سيبها فاضية عشان يمشي على العادية ({slaStandard} دقيقة).</p>
+          <ShopSlaForm shop={s.id} own={s.sla_minutes} standard={slaStandard} />
+        </div>
+      </section>
 
       {staff.length > 0 && (
         <section className="panel" aria-labelledby="staff-h">
