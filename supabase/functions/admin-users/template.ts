@@ -8,7 +8,17 @@ const escape = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
 const FONT = 'Tahoma,"Segoe UI",Arial,sans-serif';
 const MONO = 'Consolas,Menlo,"Courier New",monospace';
 
-/** The enamel street sign of the apps, over a white card. */
+// The glass look of the apps, as far as mail can draw it: no blur, and gradients only where the reader's
+// program draws them (Gmail does). Each has a plain colour under it for the ones that don't (Outlook).
+const glass = (colour: string, gradient: string) => `background-color:${colour};background-image:${gradient};`;
+const GROUND = glass('#EEF4F6', 'linear-gradient(160deg,#D6EEF7 0%,#F1F3F5 38%,#FBEFDC 68%,#DDF4EC 100%)');
+const HEADER = glass('#0A5677', 'linear-gradient(225deg,#0F7C9C 0%,#0A5677 60%,#073F58 100%)');
+const CARD = glass('#FFFFFF', 'linear-gradient(180deg,#FFFFFF 0%,#F4F9FA 100%)');
+const BOX = glass('#EFF6F8', 'linear-gradient(225deg,#E3F1F6 0%,#F8FBFC 70%)');
+const BUTTON = glass('#0A5677', 'linear-gradient(225deg,#137D9D 0%,#0A5677 55%,#084A68 100%)');
+const SHADOW = 'box-shadow:0 8px 24px rgba(11,42,58,0.14);';
+
+/** The apps' petrol header over a see-through looking card, on their pale ground. */
 function page(title: string, preview: string, body: string, audience = 'لوحة الإدارة'): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -16,15 +26,16 @@ function page(title: string, preview: string, body: string, audience = 'لوحة
 <body style="margin:0;padding:0;">
 <div style="display:none;max-height:0;overflow:hidden;">${escape(preview)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td align="center" style="padding:8px 0;">
+<tr><td align="center" bgcolor="#EEF4F6" style="${GROUND}padding:16px 8px 22px;border-radius:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
-<tr><td bgcolor="#0A5677" style="background:#0A5677;border-radius:14px 14px 0 0;padding:10px;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:2px solid #8FB8CC;border-radius:9px;padding:18px 16px;">
+<tr><td bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1px solid #5E98B0;border-radius:14px;padding:18px 16px;">
 <div style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
-<div style="font-size:13px;line-height:1.5;color:#BFD9E5;">${escape(audience)}</div>
+<div style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
 </td></tr></table>
 </td></tr>
-<tr><td bgcolor="#FFFFFF" style="background:#FFFFFF;border:2px solid #0A5677;border-top:0;border-radius:0 0 14px 14px;padding:26px 18px 12px;">
+<tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
+<tr><td bgcolor="#FFFFFF" style="${CARD}border:1px solid #FFFFFF;border-radius:20px;padding:26px 18px 12px;${SHADOW}">
 ${body}
 </td></tr>
 </table>
@@ -48,11 +59,11 @@ export function signInMail(p: { name: string; email: string; password: string; p
   const intro = 'اتعمل لك حساب أدمن. ادخل بالبيانات دي على لوحة الإدارة أو على تطبيق الأدمن.';
   const change = 'أول ما تدخل، غيّر كلمة السر من «الأمان»، وبعدها امسح الميل ده.';
   const stranger = 'لو مش مستني الحساب ده، ما تعملش حاجة وكلّم اللي ضافك.';
-  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px solid #4A8CAB;border-bottom-width:5px;border-radius:12px;margin:0 0 18px;">
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;">
 <tr><td style="padding:16px 18px 12px;">${value('الإيميل', p.email, FONT)}</td></tr>
-<tr><td style="padding:12px 18px 16px;border-top:1px solid #4A8CAB;">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
+<tr><td style="padding:12px 18px 16px;border-top:1px solid #D3E5EC;">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
 </table>`;
-  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="background:#0A5677;border-radius:10px;border-bottom:4px solid #073F58;">
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
 <a href="${escape(p.panel)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">افتح لوحة الإدارة</a>
 </td></tr></table>`;
   return {
@@ -72,7 +83,7 @@ type Audience = 'shop' | 'courier';
 const audienceAr = { shop: 'للمحلات', courier: 'للطيارين' } as const;
 
 /** One framed box around what has to be read or typed. */
-const framed = (inside: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:2px solid #4A8CAB;border-bottom-width:5px;border-radius:12px;margin:0 0 18px;">
+const framed = (inside: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;">
 ${inside}
 </table>`;
 
