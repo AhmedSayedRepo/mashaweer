@@ -98,34 +98,33 @@ jobs:
         run: node scripts/check-android-build.mjs ${{ matrix.app }} ${{ inputs.kind == 'store' && 'production' || 'preview' }}
       - if: inputs.kind != 'check'
         run: pnpm install --frozen-lockfile
-      - name: Build ${{ matrix.app }} APK
-        if: inputs.kind != 'check'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # temp: built on this runner, so it does not count against Expo's monthly builds.
+      - name: Build ${{ matrix.app }} APK on this runner
         working-directory: apps/${{ matrix.app }}
         run: |
-          # --wait keeps this job open until Expo finishes, so the summary can show the install link.
-          npx -y eas-cli@28.5.0 build --platform android --profile "$PROFILE" \
-            --non-interactive --wait --json \
-            --message "$(git log -1 --pretty=%s | head -c 200)" > build.json
-          cat build.json
-          node -e '
-            const out = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
-            const b = Array.isArray(out) ? out[0] : out;
-            const { owner, slug } = require("./app.json").expo;
-            const page = `https://expo.dev/accounts/${owner}/projects/${slug}/builds/${b.id}`;
-            const apk = b.artifacts?.applicationArchiveUrl ?? b.artifacts?.buildUrl ?? "";
-            const lines = [
-              `### ${process.env.APP} ${process.env.PROFILE}: ${b.status}`,
-              `Build page (install link + QR code): ${page}`,
-              apk ? `Direct download: ${apk}` : "",
-              `Version ${b.appVersion} (build ${b.appBuildVersion}), runtime ${b.runtimeVersion}`,
-            ];
-            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.filter(Boolean).join("\n\n") + "\n");
-            console.log(lines.join("\n"));
-            if (b.status !== "FINISHED") process.exit(1);
-          '
-        env:
-          APP: ${{ matrix.app }}
-          PROFILE: ${{ inputs.kind == 'store' && 'production' || 'preview' }}
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          # A local build does not get Expo's variables by itself, Firebase's file among them.
+          npx -y eas-cli@28.5.0 env:pull preview --non-interactive --path .env.eas >/dev/null
+          set -a; . ./.env.eas; set +a
+          export GOOGLE_SERVICES_JSON="$(realpath "$GOOGLE_SERVICES_JSON")"
+          rm .env.eas
+          test -s "$GOOGLE_SERVICES_JSON"
+          npx -y eas-cli@28.5.0 build --platform android --profile preview --local --non-interactive --output "$GITHUB_WORKSPACE/app.apk"
+      - name: Check what was built
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          key=$("$tools/apksigner" verify --print-certs app.apk | awk '/SHA-256 digest/{print $NF}' | head -1)
+          grep -q "$key" scripts/check-android-build.mjs
+          firebase=$("$tools/aapt2" dump resources app.apk | grep -c 'string/google_app_id')
+          echo "Same signing key as the installed app: yes; Firebase settings inside: $firebase"
+          test "$firebase" -ge 1
+      - name: Share it on Expo
+        working-directory: apps/${{ matrix.app }}
+        run: npx -y eas-cli@28.5.0 upload --platform android --build-path "$GITHUB_WORKSPACE/app.apk" --non-interactive --json
       # The landing page and the dashboard offer the newest APK of each app; only main decides which.
       - name: Put ${{ matrix.app }} on the landing page
         if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
