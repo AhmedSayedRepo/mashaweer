@@ -365,7 +365,7 @@ export function Field({
           {input}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? 'اخفي كلمة السر' : 'اظهر كلمة السر'}
+            accessibilityLabel={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'}
             onPress={() => setShown(!shown)}
             style={styles.eye}
           >

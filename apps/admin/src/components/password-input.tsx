@@ -10,7 +10,7 @@ export function PasswordInput(props: Omit<ComponentProps<'input'>, 'type'>) {
   return (
     <span className="password-field">
       <input {...props} type={shown ? 'text' : 'password'} dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-      <button type="button" className="password-eye" aria-label={shown ? 'اخفي كلمة السر' : 'اظهر كلمة السر'} aria-pressed={shown} onClick={() => setShown(!shown)}>
+      <button type="button" className="password-eye" aria-label={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'} aria-pressed={shown} onClick={() => setShown(!shown)}>
         <Icon size={20} aria-hidden="true" />
       </button>
     </span>
