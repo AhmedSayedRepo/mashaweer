@@ -11,6 +11,7 @@ const securityHeaders = [
   { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
 ];
 
+// Vercel builds this dashboard from every change to main.
 const nextConfig: NextConfig = {
   transpilePackages: ['@mashaweer/shared'],
   poweredByHeader: false,
