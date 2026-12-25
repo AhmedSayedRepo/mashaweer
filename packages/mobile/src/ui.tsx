@@ -336,9 +336,9 @@ export function Field({
   ...props
 }: TextInputProps & { label: string; hint?: string; ltr?: boolean }) {
   const [focused, setFocused] = useState(false);
-  return (
-    <View style={{ gap: space[2] }}>
-      <Text style={styles.label}>{label}</Text>
+  const [shown, setShown] = useState(false);
+  const secret = !!props.secureTextEntry;
+  const input = (
       <TextInput
         placeholderTextColor={colors.muted}
         accessibilityLabel={label}
@@ -351,8 +351,30 @@ export function Field({
           setFocused(false);
           onBlur?.(e);
         }}
-        style={[styles.input, ltr && styles.inputLtr, focused && styles.inputFocused, style]}
+        secureTextEntry={secret && !shown}
+        // Shown as plain text, a password must still not be corrected or learnt by the keyboard.
+        {...(secret ? { autoCapitalize: 'none' as const, autoCorrect: false, spellCheck: false } : null)}
+        style={[styles.input, ltr && styles.inputLtr, focused && styles.inputFocused, secret && styles.inputSecret, style]}
       />
+  );
+  return (
+    <View style={{ gap: space[2] }}>
+      <Text style={styles.label}>{label}</Text>
+      {secret ? (
+        <View>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'اخفي كلمة السر' : 'اظهر كلمة السر'}
+            onPress={() => setShown(!shown)}
+            style={styles.eye}
+          >
+            <Icon name={shown ? 'eye-off-outline' : 'eye-outline'} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : (
+        input
+      )}
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
   );
@@ -701,6 +723,9 @@ const styles = StyleSheet.create({
   },
   inputLtr: { writingDirection: 'ltr', fontVariant: ['tabular-nums'], letterSpacing: 0.5 },
   inputFocused: { borderColor: colors.sign, borderWidth: 2 },
+  // Room on both sides, so the text never runs under the eye however the phone lays it out.
+  inputSecret: { paddingHorizontal: 48 },
+  eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
 
   button: {
     minHeight: touch + 2,

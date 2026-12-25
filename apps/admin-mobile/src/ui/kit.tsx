@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { callPhone, colors, font, fontSize, logged, radius, space, touch } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -576,23 +576,44 @@ export function Input({
   placeholder?: string;
   onSubmit?: () => void;
 }) {
-  return (
-    <View style={{ gap: space[1] }}>
-      <Label>{label}</Label>
+  const [shown, setShown] = useState(false);
+  const input = (
       <TextInput
         accessibilityLabel={label}
-        style={[s.input, multiline && s.inputTall]}
+        style={[s.input, multiline && s.inputTall, secure && s.inputSecret]}
         value={value}
         onChangeText={onChange}
         keyboardType={keyboardType}
         maxLength={max}
         multiline={multiline}
-        secureTextEntry={secure}
+        secureTextEntry={secure && !shown}
         autoCapitalize={secure || keyboardType === 'email-address' ? 'none' : undefined}
+        // Shown as plain text, a password must still not be corrected or learnt by the keyboard.
+        autoCorrect={secure ? false : undefined}
+        spellCheck={secure ? false : undefined}
         placeholder={placeholder}
         placeholderTextColor={colors.muted}
         onSubmitEditing={onSubmit}
       />
+  );
+  return (
+    <View style={{ gap: space[1] }}>
+      <Label>{label}</Label>
+      {secure ? (
+        <View>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={shown ? 'اخفي كلمة السر' : 'اظهر كلمة السر'}
+            onPress={() => setShown(!shown)}
+            style={s.eye}
+          >
+            <Ionicons name={shown ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : (
+        input
+      )}
       {hint ? <Muted>{hint}</Muted> : null}
     </View>
   );
@@ -881,5 +902,7 @@ const s = StyleSheet.create({
   muted: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.muted },
   input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: 'right' },
   inputTall: { minHeight: 88, paddingVertical: space[2], textAlignVertical: 'top' },
+  inputSecret: { paddingHorizontal: 48 },
+  eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
 });
