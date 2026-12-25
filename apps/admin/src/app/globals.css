@@ -490,6 +490,46 @@ td,
   justify-self: end;
 }
 
+/* An order on the way, coloured by the time its shop's delivery still has (--sla-* come from the row). */
+.item-sla {
+  background-image: linear-gradient(to left, var(--sla-tint), var(--sla-clear) 65%);
+}
+
+.sla {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sla > strong {
+  color: var(--sla-ink);
+}
+
+.sla-track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(16, 35, 43, 0.09);
+}
+
+.sla-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to left, var(--sla-from), var(--sla-to));
+}
+
+.sla-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
 .inline-disclosure {
   display: contents;
 }

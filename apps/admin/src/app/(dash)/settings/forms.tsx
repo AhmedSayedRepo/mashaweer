@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId, useState, useTransition } from 'react';
-import { clearMail, saveAutomations, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
+import { clearMail, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 
 export type Settings = { radius: number; wide: number; wait: number; code: boolean };
@@ -39,6 +39,22 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ'}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function DeliverySlaForm({ minutes }: { minutes: number }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveDeliverySla, {});
+  const v = state.values;
+  return (
+    <form action={action} className="record-form" key={JSON.stringify([minutes, v])}>
+      <NumberField name="sla" label="المهلة" unit="دقيقة" value={v?.sla ?? minutes} min={5} max={240} step={1} />
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيحفظ…' : 'احفظ المهلة'}
         </button>
         <Feedback state={state} />
       </div>

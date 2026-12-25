@@ -1,5 +1,5 @@
-import { Body, PushHelp, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
-import { cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder } from '@mashaweer/shared';
+import { Body, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
+import { byDeadline, cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -44,7 +44,9 @@ export default function Home() {
     if (problem) setError(problem);
   }
 
-  const current = orders?.filter((o) => isActiveOrder(o.status)) ?? null;
+  // What is on the way, against the shop's delivery time: the most urgent first.
+  const sla = (o: { requested_at: string }) => slaView(o.requested_at, shop.sla);
+  const current = orders ? byDeadline(orders.filter((o) => isActiveOrder(o.status)), sla) : null;
   const today = orders ? groupOrdersByDay(orders).find((d) => d.day === cairoToday()) : undefined;
   const numbers = orders ? { active: current?.length ?? 0, delivered: today?.delivered ?? 0, fees: today?.fees ?? 0 } : undefined;
 
@@ -58,10 +60,12 @@ export default function Home() {
       <PushHelp why={PUSH_WHY} canHide />
       {current === null ? <Body muted>بنحمّل…</Body> : null}
       {current?.length === 0 ? <Body muted>مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
+      {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
       {current?.map((o) => (
         <ShopOrderCard
           key={o.id}
           order={o}
+          sla={sla(o)}
           busy={busy === o.id}
           onCancel={() => cancel(o.id)}
           onCallCourier={() => o.courier_phone && callPhone(o.courier_phone)}

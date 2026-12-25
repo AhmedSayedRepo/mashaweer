@@ -4,7 +4,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { Badge, LoadError, PageHeader } from '@/components/ui';
 import { loadApps, loadSettings } from '@/lib/data';
 import { formatDate } from '@/lib/format';
-import { AutomationsForm, MailForm, SettingsForm } from './forms';
+import { AutomationsForm, DeliverySlaForm, MailForm, SettingsForm } from './forms';
 import { ZoneEditor } from './zone-editor';
 
 const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار', 'admin-mobile': 'تطبيق الأدمن' };
@@ -12,7 +12,7 @@ const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courie
 /** The numbers dispatch works with, the delivery code, and the zones. */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ zone?: string }> }) {
   const { zone } = await searchParams;
-  const [{ settings, automations, zones, mail, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
+  const [{ settings, automations, sla, zones, mail, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
   const editing = zone === 'new' ? null : zones.find((z) => z.id === zone);
   return (
     <>
@@ -27,6 +27,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               الأوردر بيروح الأول للطيارين القريبين من المحل. لو محدش قبله في المدة اللي هنا، بيوصل للأبعد. طيار من غير GPS شغال بيشوف كل أوردرات منطقته.
             </p>
             <SettingsForm settings={settings} />
+          </div>
+        </section>
+      )}
+
+      {!error && (
+        <section className="panel" aria-labelledby="sla-h">
+          <h2 id="sla-h">المهلة العادية لكل المحلات</h2>
+          <div className="security-body">
+            <p className="muted">من وقت ما المحل يطلب طيار لحد ما العميل يستلم. الأوردر اللي يعدّيها يتلوّن ويوصل بيه إشعار للمحل وللأدمن. أي محل من غير مهلة خاصة بيمشي عليها.</p>
+            <DeliverySlaForm minutes={sla} />
           </div>
         </section>
       )}
