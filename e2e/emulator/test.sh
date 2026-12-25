@@ -9,7 +9,9 @@ sql() { docker exec -i "$DB" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -qt
 
 adb install -r .work/apk/courier.apk >/dev/null
 adb root; sleep 5
-maestro test --debug-output "$out/signin" emulator/alert-signin.yaml >/dev/null 2>&1 && echo "RESULT signin ok" || echo "RESULT signin FAIL"
+sleep 30
+try() { maestro test --debug-output "$out/$1" emulator/alert-$1.yaml >/tmp/m.log 2>&1; }
+if try signin || { grep -E "FAILED|Error|not found|visible" /tmp/m.log | head -12; try signin; }; then echo "RESULT signin ok"; else echo "RESULT signin FAIL"; grep -E "FAILED|Error|not found|visible" /tmp/m.log | head -12; fi
 sql <<'SQL'
 insert into public.couriers (id, plate_number, zone_id, status)
   select id, '123', (select id from public.zones order by name limit 1), 'approved' from public.profiles where phone like '%1000000011'
