@@ -21,6 +21,33 @@ export type HistoryDay<T> = {
   orders: T[];
 };
 
+const minutesBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
+
+/**
+ * The minutes a delivery really took: from the shop asking for a courier to the order being recorded as
+ * delivered, the same span as the average in the reports. Null while it is on its way or when cancelled.
+ */
+export function deliveryMinutes(o: { status: string; requested_at: string; delivered_at?: string | null }): number | null {
+  if (o.status !== 'delivered' || !o.delivered_at) return null;
+  return Math.max(1, minutesBetween(o.requested_at, o.delivered_at));
+}
+
+/**
+ * The minutes from each step of an order to the next one that happened. Counted from the first step, so
+ * that the rounded parts add up to the rounded whole. Null for the first step and for a missing one.
+ */
+export function stepMinutes(times: (string | null | undefined)[]): (number | null)[] {
+  const start = times[0];
+  let last = 0;
+  return times.map((at, i) => {
+    if (i === 0 || !start || !at) return null;
+    const soFar = minutesBetween(start, at);
+    const gap = soFar - last;
+    last = soFar;
+    return gap;
+  });
+}
+
 const ACTIVE = new Set(['requested', 'accepted', 'picked_up']);
 
 export function isActiveOrder(status: string): boolean {

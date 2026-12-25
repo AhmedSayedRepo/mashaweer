@@ -1,5 +1,5 @@
-import { ORDER_STATUS_AR, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr, type Sla } from '@mashaweer/shared';
-import { ReceiptText, XCircle } from 'lucide-react';
+import { ORDER_STATUS_AR, deliveryMinutes, durationAr, formatEgp, isLostCourier, isStaleOrder, minutesAgoAr, type Sla } from '@mashaweer/shared';
+import { Clock, ReceiptText, XCircle } from 'lucide-react';
 import type { Order } from '@/lib/data';
 import { cancelOrder } from '@/app/actions';
 import { AssignForm, CloseOrderForm, type CourierOption } from '@/app/forms';
@@ -24,6 +24,7 @@ export function OrderStatus({ order, now }: { order: Order; now: number }) {
 export function OrderItem({ order, now, assign, sla }: { order: Order; now: number; assign?: CourierOption[]; sla?: Sla }) {
   const courier = order.couriers;
   const seen = courier?.courier_locations?.updated_at;
+  const took = deliveryMinutes(order);
   return (
     <li className={sla ? 'item item-sla' : 'item'} style={sla && slaStyle(sla)}>
       <div className="item-main">
@@ -44,6 +45,12 @@ export function OrderItem({ order, now, assign, sla }: { order: Order; now: numb
             <ReceiptText aria-hidden="true" size={16} />
             صورة الريسيت
           </a>
+        )}
+        {took !== null && (
+          <span className="took">
+            <Clock aria-hidden="true" size={16} />
+            التوصيل خد {durationAr(took)}
+          </span>
         )}
         {hasLostCourier(order, now) && <span>{seen ? `آخر مكان وصل ${minutesAgoAr(seen, now)}` : 'مكانه ما وصلش خالص'}</span>}
       </div>
