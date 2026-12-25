@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, getSupabase, Panel, Screen, Title } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, getSupabase, Screen, SignInHero, Title } from '@mashaweer/mobile';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { setProven } from '../lib/biometric';
@@ -26,39 +26,35 @@ export default function Login() {
   }
 
   return (
-    <Screen
-      sign={{ title: 'مشاوير', sub: 'الإدارة', tagline: 'تابع الأوردرات والطيارين والمحلات من موبايلك.' }}
-    >
-      <View style={{ gap: 8 }}>
+    <Screen header={<SignInHero role="admin" />}>
+      <View style={{ gap: 4 }}>
         <Title>دخول الأدمن</Title>
-        <Body muted>نفس الإيميل وكلمة السر بتوع لوحة الأدمن على الويب.</Body>
+        <Body muted>نفس حساب لوحة الويب.</Body>
       </View>
-      <Panel>
-        <Field
-          testID="email-input"
-          label="الإيميل"
-          placeholder="name@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          ltr
-          value={email}
-          onChangeText={setEmail}
-        />
-        <Field
-          testID="password-input"
-          label="كلمة السر"
-          secureTextEntry
-          autoComplete="password"
-          ltr
-          value={password}
-          onChangeText={setPassword}
-          onSubmitEditing={signIn}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button testID="sign-in" title="دخول" onPress={signIn} loading={busy} />
-        <Button testID="forgot-password" variant="quiet" title="نسيت كلمة السر؟" onPress={() => void Linking.openURL(FORGOT_URL).catch(() => {})} />
-      </Panel>
+      <Field
+        testID="email-input"
+        label="الإيميل"
+        placeholder="name@example.com"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoComplete="email"
+        ltr
+        value={email}
+        onChangeText={setEmail}
+      />
+      <Field
+        testID="password-input"
+        label="كلمة السر"
+        secureTextEntry
+        autoComplete="password"
+        ltr
+        value={password}
+        onChangeText={setPassword}
+        onSubmitEditing={signIn}
+      />
+      <ErrorText>{error}</ErrorText>
+      <Button testID="sign-in" title="دخول" onPress={signIn} loading={busy} />
+      <Button testID="forgot-password" variant="quiet" title="نسيت كلمة السر؟" onPress={() => void Linking.openURL(FORGOT_URL).catch(() => {})} />
     </Screen>
   );
 }

@@ -1398,7 +1398,7 @@ test('an admin who forgot the password sets a new one, and two-step sign-in stil
   await expect(page).toHaveURL(/\/(forgot|login)/);
   await page.goto(`${ADMIN}/login`);
   await page.getByLabel('الإيميل').fill(email);
-  await page.getByLabel('كلمة السر').fill(password);
+  await page.getByLabel('كلمة السر', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'دخول' }).click();
   await expect(home).toBeVisible();
 

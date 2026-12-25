@@ -278,6 +278,10 @@ Compact and solid.
 - **Rail:** the blue sign itself, keyline inset 6px. Items 44px, white text with an 18px line icon; hover is 10% white; current page becomes a white chip with blue text at 650. Account and logout pinned at the bottom.
 - **Tabs:** a white bordered track; current tab solid blue with white text.
 
+### Sign-in
+- One enamel sign over a drawn street plan, holding the picture on that app's icon (shopfront, scooter, signpost), the name and who it is for. It folds to one line on the code step and while the keyboard is up. The fields sit straight on the ground, without a panel; on the web the form stands in one panel.
+- A one-time code is typed into six boxes, left to right.
+
 ### Sign Plaques (signature)
 - **Brand / page sign:** blue (night enamel inside the rail), keyline inset, word in display or headline weight with an optional faded subtitle. Page titles are always a page sign.
 - **Zone sign:** a 4px-radius blue plaque with caption lettering. Every zone name is shown this way, never as plain text.
