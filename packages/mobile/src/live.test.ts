@@ -7,7 +7,7 @@ vi.mock('./log', () => log);
 vi.mock('./auth', () => ({ useAuth: () => ({ session: null }) }));
 vi.mock('./supabase', () => ({ getSupabase: vi.fn() }));
 
-import { logChannel } from './live';
+import { liveTopic, logChannel } from './live';
 
 beforeEach(() => {
   app.currentState = 'active';
@@ -26,5 +26,14 @@ describe('logChannel', () => {
     logChannel('courier-board', 'TIMED_OUT');
     expect(log.logEvent).not.toHaveBeenCalled();
     expect(log.logStep).toHaveBeenCalledWith('live courier-board CHANNEL_ERROR');
+  });
+});
+
+describe('liveTopic', () => {
+  it('gives a second screen of the same courier a channel of its own', () => {
+    const first = liveTopic('admin-courier', 'admin', 'courier');
+    const second = liveTopic('admin-courier', 'admin', 'courier');
+    expect(first).toMatch(/^admin-courier:admin:courier:\d+$/);
+    expect(second).not.toBe(first);
   });
 });
