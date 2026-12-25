@@ -109,6 +109,7 @@ export type ScreenScroll = ComponentRef<typeof ScrollView>;
 export function Screen({
   children,
   sign,
+  header,
   tabbed,
   refreshing,
   onRefresh,
@@ -118,6 +119,8 @@ export function Screen({
   scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
   sign?: SignProps;
+  /** Something of the screen's own in place of the sign bar, such as the big sign on the way in. */
+  header?: ReactNode;
   /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
   tabbed?: boolean;
   /** Pull down to reload. */
@@ -131,10 +134,10 @@ export function Screen({
     await Promise.all([onRefresh?.(), new Promise((r) => setTimeout(r, 700))]);
     setPulled(false);
   }
-  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
+  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {sign ? <SignHeader {...sign} /> : null}
+      {header ?? (sign ? <SignHeader {...sign} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
