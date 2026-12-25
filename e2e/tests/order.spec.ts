@@ -824,6 +824,17 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   await app.waitForTimeout(400);
   await shot(app, 'app-menu');
 
+  // «وريني على الخريطة» is pressed from the list under the map, and brings the map back into view.
+  await app.goto(`${ADMIN_APP}/map`);
+  await app.setViewportSize({ width: 390, height: 640 });
+  const show = app.getByRole('button', { name: 'وريني على الخريطة' }).first();
+  await show.scrollIntoViewIfNeeded();
+  await expect(app.getByTestId('live-map')).not.toBeInViewport({ ratio: 0.9 });
+  await show.click();
+  await expect(app.getByTestId('live-map')).toBeInViewport({ ratio: 0.9 });
+  await app.setViewportSize(phone.viewport);
+
+  // A fresh page: the map above was moved to one place.
   await app.goto(`${ADMIN_APP}/map`);
   await app.getByTestId('map-expand').click();
   await expect(app.getByTestId('map-full').getByText('طيار في أوردر')).toBeVisible();

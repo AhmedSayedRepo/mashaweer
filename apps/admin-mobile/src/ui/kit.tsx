@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -90,15 +90,19 @@ export function Page({
   refreshing,
   onRefresh,
   padded = true,
+  scroller,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   padded?: boolean;
+  /** For a screen that moves its own page. */
+  scroller?: Ref<ScrollView>;
 }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
+        ref={scroller}
         style={{ flex: 1, backgroundColor: colors.ground }}
         contentContainerStyle={[padded && s.page]}
         keyboardShouldPersistTaps="handled"
@@ -591,10 +595,12 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  // Over the whole screen, so that the sheet reaches its bottom edge and the page does not show under it.
+  // Android then no longer makes room for the keyboard by itself, so the padding does.
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <Modal visible={open} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
+      <KeyboardAvoidingView style={s.sheetRoot} behavior="padding">
+        <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
         <SafeAreaView edges={['bottom']} style={s.sheet}>
           <View style={s.sheetHead}>
             <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={2}>
@@ -964,6 +970,7 @@ const s = StyleSheet.create({
   btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
   btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
 
+  sheetRoot: { flex: 1 },
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
   sheet: {
     backgroundColor: colors.surface,
