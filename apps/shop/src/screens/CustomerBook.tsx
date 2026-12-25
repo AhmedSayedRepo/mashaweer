@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space, shadow } from '@mashaweer/mobile';
 import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -140,7 +140,7 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], backgroundColor: colors.signTint },
   name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep },
   cardBody: { gap: space[1], paddingHorizontal: space[4], paddingVertical: space[3] },

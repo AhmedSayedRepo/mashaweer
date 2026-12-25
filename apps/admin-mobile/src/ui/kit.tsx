@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, logged, radius, space, touch } from '@mashaweer/mobile';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import type { ComponentProps, ReactNode } from 'react';
 import {
@@ -656,6 +656,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   panelHead: {
     flexDirection: 'row',
@@ -775,6 +776,7 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   stat: {
     width: '50%',
@@ -851,10 +853,11 @@ const s = StyleSheet.create({
     backgroundColor: colors.sign,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: shadow.button,
   },
   btnSmall: { minHeight: 38, paddingHorizontal: space[3] },
-  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong },
-  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger },
+  btnQuiet: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
+  btnDanger: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
   btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
 
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },

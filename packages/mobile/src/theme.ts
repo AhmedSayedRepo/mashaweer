@@ -1,4 +1,4 @@
-import { color, fontSize, radius, space } from '@mashaweer/shared';
+import { color, fontSize, radius, shadow, space } from '@mashaweer/shared';
 
 /**
  * The street-sign design system for the Expo apps. Values come from @mashaweer/shared/tokens,
@@ -14,7 +14,7 @@ export const colors = {
 };
 
 export const spacing = { xs: space[1], sm: space[2], md: space[4], lg: space[6], xl: space[8] };
-export { fontSize, radius, space };
+export { fontSize, radius, shadow, space };
 
 /**
  * Readex Pro is loaded as four static weights (see useAppFonts). On Android a custom family ignores

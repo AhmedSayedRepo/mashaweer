@@ -1,4 +1,4 @@
-import { Action, Actions, Icon, Label, Money, colors, font, fontSize, radius, space } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Label, Money, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
@@ -107,7 +107,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   body: { padding: space[4], gap: space[2] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   status: { alignSelf: 'flex-start', fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26 },

@@ -17,6 +17,7 @@ import {
   radius,
   space,
   logged,
+  shadow,
 } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
@@ -140,6 +141,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     paddingHorizontal: space[4],
     paddingVertical: space[4],
+    boxShadow: shadow.button,
   },
   ctaIcon: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.onSign, alignItems: 'center', justifyContent: 'center' },
   ctaTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign },
