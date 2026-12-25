@@ -1,7 +1,8 @@
-import { colors, formatDate, space } from '@mashaweer/mobile';
-import { cairoToday, toWesternDigits } from '@mashaweer/shared';
+import { colors, formatDate, radius, space } from '@mashaweer/mobile';
+import { cairoToday, minutesAgoAr, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Share, Text, View } from 'react-native';
+import { amountOf, makeAdminRelayCode, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
 import { clearMail, deleteZone, saveAutomations, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
@@ -39,6 +40,7 @@ export function SettingsScreen({
             {/* Keyed by the saved values: a reload keeps what is being typed until the saved values change. */}
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
+            {data.transfer ? <FeeTransferSettings key={`${data.transfer.fee}|${data.transfer.number}|${data.transfer.link}`} saved={data.transfer} onSaved={onChanged} /> : null}
             {data.mail ? <Mail key={JSON.stringify(data.mail)} saved={data.mail} onSaved={onChanged} /> : null}
             <Section title="المناطق" count={data.zones.length}>
               {data.zones.map((z) => (
@@ -128,6 +130,63 @@ function Dispatch({ saved, onSaved }: { saved: SettingsData['settings']; onSaved
         />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn title="احفظ التوزيع" busy={form.busy} onPress={submit} />
+      </View>
+    </Section>
+  );
+}
+
+/** The courier's fee paid by transfer: how much, where to, and the Relay that confirms it. */
+function FeeTransferSettings({ saved, onSaved }: { saved: NonNullable<SettingsData['transfer']>; onSaved: () => void }) {
+  const [fee, setFee] = useState(String(saved.fee));
+  const [number, setNumber] = useState(saved.number);
+  const [link, setLink] = useState(saved.link);
+  const [code, setCode] = useState<string | null>(null);
+  const [linking, setLinking] = useState(false);
+  const form = useSave(onSaved);
+
+  async function makeCode() {
+    setLinking(true);
+    const made = await makeAdminRelayCode();
+    setLinking(false);
+    if ('error' in made) return form.fail(made.error);
+    setCode(made.code);
+    onSaved();
+  }
+
+  async function unlink() {
+    setLinking(true);
+    const err = await removeAdminRelay();
+    setLinking(false);
+    if (err) return form.fail(err);
+    setCode(null);
+    onSaved();
+  }
+
+  return (
+    <Section title="دفع الوردية بالتحويل" hint="من غير رقم، الطيار بيدفع للإدارة زي الأول. رسايل البنك بتاعة الحساب لازم توصل لموبايل Relay.">
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <Input label="رسوم اليوم (جنيه)" value={fee} onChange={setFee} keyboardType="decimal-pad" max={7} />
+        <Input label="الرقم اللي الطيار يحوّل عليه" value={number} onChange={setNumber} max={60} />
+        <Input label="لينك الدفع من إنستا باي (لو عندك)" value={link} onChange={setLink} max={300} placeholder="https://" />
+        {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
+        <Btn testID="save-fee-settings" title="احفظ الدفع" busy={form.busy} onPress={() => form.save(() => saveCourierPayTo(amountOf(fee), number, link))} />
+        {saved.relay ? (
+          <Note tone={saved.relay.seen_at ? 'ok' : 'warn'}>
+            {saved.relay.seen_at ? `Relay مربوط · آخر اتصال ${minutesAgoAr(saved.relay.seen_at)}` : 'مستنيين أول اتصال من Relay.'}
+          </Note>
+        ) : null}
+        {code ? (
+          <>
+            <Text selectable testID="relay-code" style={{ writingDirection: 'ltr', color: colors.ink, backgroundColor: colors.ground, borderRadius: radius.md, padding: space[3] }}>
+              {code}
+            </Text>
+            <Muted>الكود بيظهر مرة واحدة. حطّه في Relay في «رسوم مشاوير»، ومتديهوش لحد.</Muted>
+            <Btn variant="quiet" icon="share-outline" title="ابعته لنفسك" onPress={() => void Share.share({ message: code }).catch(() => {})} />
+          </>
+        ) : (
+          <Btn variant="quiet" icon="link-outline" title={saved.relay ? 'اعمل كود ربط جديد' : 'اعمل كود ربط Relay'} busy={linking} onPress={() => void makeCode()} />
+        )}
+        {saved.relay ? <Btn variant="danger" title="افصل Relay" disabled={linking} onPress={() => void unlink()} /> : null}
       </View>
     </Section>
   );

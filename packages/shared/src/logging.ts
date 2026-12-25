@@ -266,6 +266,11 @@ const EVENT_AR: Record<string, string> = {
   'api.admin_set_user_role': 'تغيير نوع حساب',
   'api.record_subscription_payment': 'تسجيل اشتراك',
   'api.record_day_pass': 'تسجيل رسوم يوم',
+  'api.courier_send_fee': 'طيار بعت تحويل الرسوم',
+  'api.shop_send_fee': 'محل بعت تحويل الاشتراك',
+  'api.admin_confirm_fee_transfer': 'قبول تحويل رسوم',
+  'api.admin_refuse_fee_transfer': 'رفض تحويل رسوم',
+  'api.admin_set_shop_fee': 'تحديد مبلغ محل',
   'storage.courier-docs': 'صور ورق الطيار',
 };
 

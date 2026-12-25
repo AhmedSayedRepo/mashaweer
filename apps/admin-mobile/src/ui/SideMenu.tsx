@@ -16,7 +16,7 @@ type Item = {
   path?: string;
   /** Which list the accounts screen opens on. */
   kind?: 'shops' | 'couriers';
-  count?: 'home' | 'support' | 'orders' | 'shops' | 'couriers' | 'payments';
+  count?: 'home' | 'support' | 'orders' | 'shops' | 'couriers' | 'payments' | 'transfers';
   /** Shown to the super admin only; the database refuses everyone else anyway. */
   superOnly?: boolean;
 };
@@ -48,6 +48,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'الفلوس',
     items: [
       { label: 'المدفوعات', icon: 'wallet-outline', path: '/payments', count: 'payments' },
+      { label: 'التحويلات', icon: 'swap-horizontal-outline', path: '/transfers', count: 'transfers' },
+      { label: 'اشتراكات المحلات', icon: 'pricetag-outline', path: '/shop-fees' },
       { label: 'التقارير', icon: 'bar-chart-outline', path: '/reports' },
     ],
   },
@@ -74,6 +76,7 @@ function useCounts(): Partial<Record<NonNullable<Item['count']>, number>> {
     shops: v.pendingShops.length + v.subsDue.length,
     couriers: v.pendingCouriers.length,
     payments: v.unpaid.length,
+    transfers: net.feeTransfers,
   };
 }
 

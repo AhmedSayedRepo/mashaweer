@@ -12,6 +12,8 @@ type Props = {
   onTeam?: () => void;
   onPayments?: () => void;
   onRelay?: () => void;
+  /** With the plan with Relay. */
+  onTransfers?: () => void;
   /** Only an employee can leave the shop. */
   onLeave?: () => void;
   error?: string;
@@ -20,7 +22,7 @@ type Props = {
   today?: string;
 };
 
-export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPayments, onRelay, onLeave, error, onSupport, onSignOut, today }: Props) {
+export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPayments, onRelay, onTransfers, onLeave, error, onSupport, onSignOut, today }: Props) {
   const [leaving, setLeaving] = useState(false);
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const subDetail =
@@ -38,6 +40,7 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
         ) : null}
         {onTeam ? <MenuRow testID="open-team" icon="account-multiple-plus-outline" title="الموظفين" detail="ضيف حد يطلب طيارين معاك" onPress={onTeam} /> : null}
         {onPayments ? <MenuRow testID="open-payments" icon="cash-multiple" title="طرق الدفع" detail={acceptsAr(shop.accepts)} onPress={onPayments} /> : null}
+        {onTransfers ? <MenuRow testID="open-transfers" icon="bank-transfer" title="التحويلات" detail="اللي اتقبل واللي اترفض وسببه" onPress={onTransfers} /> : null}
         {onRelay ? <MenuRow testID="open-relay" icon="link-variant" title="ربط Relay" detail="تحويلات العملاء تتأكد لوحدها" onPress={onRelay} /> : null}
         <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
       </Menu>

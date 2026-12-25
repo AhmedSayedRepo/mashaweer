@@ -124,6 +124,28 @@ export type Database = {
           },
         ];
       };
+      admin_relay: {
+        Row: {
+          created_at: string;
+          key_hash: string;
+          only_row: boolean;
+          seen_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          key_hash: string;
+          only_row?: boolean;
+          seen_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          key_hash?: string;
+          only_row?: boolean;
+          seen_at?: string | null;
+        };
+        Relationships: [];
+      };
       app_logs: {
         Row: {
           app: string;
@@ -498,6 +520,87 @@ export type Database = {
           },
         ];
       };
+      fee_transfers: {
+        Row: {
+          amount_egp: number;
+          amount_found: number | null;
+          confirmed_via: string | null;
+          courier_id: string | null;
+          day: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          sent_at: string;
+          sent_by: string;
+          shop_id: string | null;
+          state: string;
+          taken_at: string | null;
+          with_relay: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_egp: number;
+          amount_found?: number | null;
+          confirmed_via?: string | null;
+          courier_id?: string | null;
+          day: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id: string;
+          sent_at?: string;
+          sent_by: string;
+          shop_id?: string | null;
+          state?: string;
+          taken_at?: string | null;
+          with_relay?: boolean;
+        };
+        Update: {
+          amount_egp?: number;
+          amount_found?: number | null;
+          confirmed_via?: string | null;
+          courier_id?: string | null;
+          day?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          sent_at?: string;
+          sent_by?: string;
+          shop_id?: string | null;
+          state?: string;
+          taken_at?: string | null;
+          with_relay?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fee_transfers_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fee_transfers_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fee_transfers_sent_by_fkey';
+            columns: ['sent_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'fee_transfers_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       location_pings: {
         Row: {
           courier_id: string;
@@ -617,6 +720,7 @@ export type Database = {
           sender_name: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           only_row?: boolean;
           password_secret: string;
@@ -1228,6 +1332,39 @@ export type Database = {
           },
         ];
       };
+      shop_fees: {
+        Row: {
+          amount_egp: number;
+          id: string | null;
+          shop_id: string;
+          updated_at: string;
+          with_relay: boolean;
+        };
+        ComputedFields: never;
+        Insert: {
+          amount_egp: number;
+          id?: never;
+          shop_id: string;
+          updated_at?: string;
+          with_relay?: boolean;
+        };
+        Update: {
+          amount_egp?: number;
+          id?: never;
+          shop_id?: string;
+          updated_at?: string;
+          with_relay?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'shop_fees_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: true;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       shop_relays: {
         Row: {
           created_at: string;
@@ -1689,6 +1826,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_check_email: { Args: { p_email: string }; Returns: string };
       admin_clear_mail_settings: { Args: Record<PropertyKey, never>; Returns: undefined };
       admin_complete_order: {
         Args: { p_order: string };
@@ -1724,6 +1862,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_confirm_fee_transfer: { Args: { p_id: string }; Returns: undefined };
       admin_courier_cash: {
         Args: { p_courier?: string };
         Returns: {
@@ -1745,7 +1884,6 @@ export type Database = {
           ratings: number;
         }[];
       };
-      admin_check_email: { Args: { p_email: string }; Returns: string };
       admin_customer_ratings: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1760,6 +1898,23 @@ export type Database = {
       admin_delete_zone: { Args: { p_zone: string }; Returns: undefined };
       admin_end_shift: { Args: { p_courier: string }; Returns: undefined };
       admin_erase_user: { Args: { p_user: string }; Returns: undefined };
+      admin_fee_transfers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          amount_found: number;
+          confirmed_via: string;
+          courier_id: string;
+          day: string;
+          id: string;
+          name: string;
+          phone: string;
+          sent_at: string;
+          sent_by: string;
+          shop_id: string;
+          state: string;
+        }[];
+      };
       admin_grant: { Args: { p_name: string; p_user: string }; Returns: undefined };
       admin_list: {
         Args: Record<PropertyKey, never>;
@@ -1837,7 +1992,6 @@ export type Database = {
         }[];
       };
       admin_push_tokens: { Args: Record<PropertyKey, never>; Returns: string[] };
-      admin_remove: { Args: { p_user: string }; Returns: undefined };
       admin_reassign_order: {
         Args: { p_from: string; p_order: string; p_to: string };
         Returns: {
@@ -1872,6 +2026,15 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_refuse_fee_transfer: { Args: { p_id: string }; Returns: undefined };
+      admin_relay_link: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          created_at: string;
+          seen_at: string;
+        }[];
+      };
+      admin_remove: { Args: { p_user: string }; Returns: undefined };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
       admin_save_automations: {
         Args: {
@@ -1912,6 +2075,11 @@ export type Database = {
         };
         Returns: undefined;
       };
+      admin_save_shop_transfer_settings: { Args: { p_link?: string; p_number: string }; Returns: undefined };
+      admin_save_transfer_settings: {
+        Args: { p_fee: number; p_link?: string; p_number: string };
+        Returns: undefined;
+      };
       admin_save_zone: {
         Args: { p_active: boolean; p_boundary: Json; p_name: string; p_zone: string };
         Returns: string;
@@ -1934,6 +2102,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      admin_set_shop_fee: {
+        Args: { p_amount: number; p_shop: string; p_with_relay?: boolean };
+        Returns: undefined;
       };
       admin_set_shop_status: {
         Args: { p_shop: string; p_status: Database['public']['Enums']['shop_status'] };
@@ -1974,6 +2146,22 @@ export type Database = {
         };
       };
       admin_shop_customer_count: { Args: { p_shop: string }; Returns: number };
+      admin_shop_transfers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          amount_found: number;
+          courier_name: string;
+          dropoff_address: string;
+          order_id: string;
+          received_at: string;
+          received_via: string;
+          sent_at: string;
+          shop_id: string;
+          shop_name: string;
+          state: string;
+        }[];
+      };
       admin_zones: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2063,6 +2251,7 @@ export type Database = {
       };
       carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
       change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
+      check_pay_to: { Args: { p_link: string; p_number: string }; Returns: undefined };
       claim_order_route: {
         Args: { p_order: string };
         Returns: {
@@ -2077,6 +2266,7 @@ export type Database = {
           traffic_ok: boolean;
         }[];
       };
+      confirm_fee_transfer: { Args: { p_by: string; p_id: string; p_via: string }; Returns: undefined };
       confirm_whatsapp_login: { Args: { p_phone: string; p_text: string }; Returns: boolean };
       courier_board: {
         Args: Record<PropertyKey, never>;
@@ -2127,6 +2317,20 @@ export type Database = {
           ratings: number;
         }[];
       };
+      courier_fee: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          amount_found: number;
+          fee_egp: number;
+          paid: boolean;
+          pay_link: string;
+          pay_number: string;
+          sent_at: string;
+          state: string;
+          transfer_id: string;
+        }[];
+      };
       courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
       courier_payments: {
         Args: Record<PropertyKey, never>;
@@ -2137,6 +2341,7 @@ export type Database = {
           transfer_state: string;
         }[];
       };
+      courier_send_fee: { Args: { p_id: string }; Returns: undefined };
       courier_serves_my_shop: { Args: { p_courier: string }; Returns: boolean };
       create_order: {
         Args: {
@@ -2189,9 +2394,11 @@ export type Database = {
       eta_pace: { Args: { p_source: string }; Returns: number };
       finish_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
       first_time: { Args: { p_key: string }; Returns: boolean };
+      has_fee_file: { Args: { p_id: string }; Returns: boolean };
       i_own_shop: { Args: { p_shop: string }; Returns: boolean };
       import_shop_customers: { Args: { p_rows: Json }; Returns: number };
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_admin_relay: { Args: { p_key: string }; Returns: boolean };
       is_receipt_reader: { Args: { p_key: string }; Returns: boolean };
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       latest_apps: {
@@ -2206,8 +2413,6 @@ export type Database = {
         }[];
       };
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
-      make_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
-      minutes_ar: { Args: { p_minutes: number }; Returns: string };
       mail_sender: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2216,6 +2421,9 @@ export type Database = {
           sender_name: string;
         }[];
       };
+      make_admin_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
+      make_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
+      minutes_ar: { Args: { p_minutes: number }; Returns: string };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2318,6 +2526,7 @@ export type Database = {
         Returns: boolean;
       };
       order_receipt_file: { Args: { p_token: string }; Returns: string };
+      own_fee_file: { Args: { p_name: string }; Returns: boolean };
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
       phone_digits: { Args: { p_phone: string }; Returns: string };
       phone_is_taken: { Args: { p_except?: string; p_phone: string }; Returns: boolean };
@@ -2483,6 +2692,10 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      relay_fee_result: {
+        Args: { p_amount: number; p_id: string; p_sent_at: string; p_state: string };
+        Returns: string;
+      };
       relay_link: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2516,8 +2729,9 @@ export type Database = {
         };
         Returns: undefined;
       };
-      remind_unpaid_starts: { Args: Record<PropertyKey, never>; Returns: number };
       remind_subscriptions: { Args: { p_today: string }; Returns: number };
+      remind_unpaid_starts: { Args: Record<PropertyKey, never>; Returns: number };
+      remove_admin_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       request_courier: {
@@ -2697,6 +2911,21 @@ export type Database = {
           ratings: number;
         }[];
       };
+      shop_fee: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          amount_found: number;
+          ends_on: string;
+          fee_egp: number;
+          pay_link: string;
+          pay_number: string;
+          sent_at: string;
+          state: string;
+          transfer_id: string;
+          with_relay: boolean;
+        }[];
+      };
       shop_has_active_subscription: { Args: { p_shop: string }; Returns: boolean };
       shop_has_relay_plan: { Args: { p_shop: string }; Returns: boolean };
       shop_month_summary: {
@@ -2756,7 +2985,24 @@ export type Database = {
       shop_push_tokens: { Args: { p_shop: string }; Returns: string[] };
       shop_receive_cash: { Args: { p_orders: string[] }; Returns: number };
       shop_refuse_transfer: { Args: { p_order: string }; Returns: undefined };
+      shop_send_fee: { Args: { p_id: string }; Returns: undefined };
       shop_tracks_courier: { Args: { p_courier: string }; Returns: boolean };
+      shop_transfers: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          amount_found: number;
+          courier_name: string;
+          delivered: boolean;
+          dropoff_address: string;
+          order_id: string;
+          received_at: string;
+          received_via: string;
+          sent_at: string;
+          state: string;
+        }[];
+      };
+      shop_transfers_on: { Args: Record<PropertyKey, never>; Returns: boolean };
       shown_delivery_code: {
         Args: { p_order: string; p_status: Database['public']['Enums']['order_status'] };
         Returns: string;
@@ -2778,7 +3024,12 @@ export type Database = {
       };
       transfer_order: { Args: { p_name: string }; Returns: string };
       unregister_push_token: { Args: { p_token: string }; Returns: undefined };
-      unserved_orders: { Args: Record<PropertyKey, never>; Returns: { order_id: string }[] };
+      unserved_orders: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          order_id: string;
+        }[];
+      };
       update_my_location: { Args: { p_lat: number; p_lng: number }; Returns: undefined };
       update_shop_customer: {
         Args: { p_address: string; p_customer: string; p_lat?: number; p_lng?: number; p_name: string };

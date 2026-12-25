@@ -1,25 +1,4 @@
-import {
-  Body,
-  Icon,
-  Menu,
-  MenuRow,
-  SectionTitle,
-  Screen,
-  Stat,
-  Stats,
-  StatusNote,
-  shadow,
-  Title,
-  ZoneSign,
-  colors,
-  daysAr,
-  font,
-  fontSize,
-  radius,
-  space,
-  logged,
-  type ScreenScroll,
-} from '@mashaweer/mobile';
+import { Button, Body, Icon, Menu, MenuRow, SectionTitle, Screen, Stat, Stats, StatusNote, shadow, Title, ZoneSign, colors, daysAr, font, fontSize, radius, space, logged, type ScreenScroll } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -48,6 +27,9 @@ type Props = {
   /** The shop's money that did not reach it yet; left out while there is nothing to follow. */
   cash?: { withCouriers: number; transfers: number };
   onCash?: () => void;
+  /** The month's amount, when the shop can pay it from the app. */
+  renew?: { amount: number; checking: boolean };
+  onRenew?: () => void;
   onRequest?: () => void;
   onSubscription?: () => void;
   onAllOrders?: () => void;
@@ -60,7 +42,7 @@ type Props = {
 };
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
-export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onRequest, onSubscription, onAllOrders, onToday, orders, refreshing, onRefresh }: Props) {
+export function ShopHome({ shop, subscription, today, numbers, cash, onCash, renew, onRenew, onRequest, onSubscription, onAllOrders, onToday, orders, refreshing, onRefresh }: Props) {
   const scroll = useRef<ScreenScroll>(null);
   const listTop = useRef(0);
   const showList = () => scroll.current?.scrollTo({ y: listTop.current, animated: true });
@@ -98,9 +80,20 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onR
             tone={sub.kind === 'expired' ? 'danger' : 'warning'}
             title={sub.kind === 'expired' ? 'الاشتراك خلص' : sub.daysLeft === 1 ? 'الاشتراك آخر يوم النهارده' : `الاشتراك فاضل فيه ${daysAr(sub.daysLeft)}`}
           >
-            كلّم الإدارة عشان {sub.kind === 'expired' ? 'تجدّده وترجع تطلب طيارين.' : 'تجدّد قبل ما يخلص.'}
+            {renew
+              ? sub.kind === 'expired'
+                ? 'مش هتقدر تطلب طيار لحد ما تدفع.'
+                : 'ادفع قبل ما يخلص.'
+              : `كلّم الإدارة عشان ${sub.kind === 'expired' ? 'تجدّده وترجع تطلب طيارين.' : 'تجدّد قبل ما يخلص.'}`}
           </StatusNote>
         </Pressable>
+      ) : null}
+      {shop.status === 'active' && sub.kind !== 'active' && renew && onRenew ? (
+        renew.checking ? (
+          <Button testID="renew-checking" variant="secondary" icon="timer-sand" title="بنتأكد من تحويلك" onPress={onRenew} />
+        ) : (
+          <Button testID="renew" title={`ادفع ${formatEgp(renew.amount)} وجدّد`} onPress={onRenew} />
+        )
       ) : null}
 
       {shop.status === 'active' ? (

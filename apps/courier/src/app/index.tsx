@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
 import { type OrderPayment, useCourierCash, useOrderPayments } from '../lib/cash';
 import { noteUnpaidStart, useDayPass, useDaySummary, useMyRating } from '../lib/day';
+import { useCourierFee } from '../lib/fee';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
@@ -53,6 +54,11 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const day = useDaySummary(approved, board);
   const rating = useMyRating();
   const paid = useDayPass();
+  const { fee, reload: reloadFee } = useCourierFee(approved);
+  // A fee confirmed by Relay or the admin starts the shift from the server: read it as soon as we hear.
+  useEffect(() => {
+    if (fee?.paid) refresh();
+  }, [fee?.paid, refresh]);
   const { items: cash, reload: reloadCash } = useCourierCash(approved);
   const { items: payments, reload: reloadPayments } = useOrderPayments(approved);
   const [choosing, setChoosing] = useState<{ id: string; method: PayMethod } | null>(null);
@@ -215,6 +221,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       onRefresh={() => {
         refresh();
         reloadCash();
+        reloadFee();
         return reload();
       }}
       onSignOut={leave}
@@ -255,6 +262,11 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
           onTransfer={sendTransfer}
           rating={rating}
           unpaid={paid === false}
+          fee={fee}
+          onPayFee={() => {
+            void noteUnpaidStart();
+            router.push('/pay');
+          }}
           onCall={callPhone}
           onDirections={openDirections}
         />
