@@ -1,5 +1,5 @@
 import { colors, formatDate, glass } from '@mashaweer/mobile';
-import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus } from '@mashaweer/shared';
+import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Network, Order } from '../lib/data';
@@ -42,6 +42,7 @@ const MATCH: Record<Filter, (o: Order, now: number) => boolean> = {
 
 export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: () => void }) {
   const courier = o.couriers ? courierName(o.couriers) : null;
+  const took = deliveryMinutes(o);
   return (
     <Row
       title={o.shops?.name ?? 'محل'}
@@ -50,6 +51,7 @@ export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: 
       figures={[
         { label: 'الطيار', value: courier ?? 'لسه', wide: true },
         ...(o.delivery_fee_egp != null ? [{ label: 'التوصيل', value: formatEgp(o.delivery_fee_egp) }] : []),
+        ...(took != null ? [{ label: 'خد وقت', value: durationAr(took), wide: true }] : []),
       ]}
       onPress={onPress}
     />

@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, cairoTimeAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, cairoTimeAr, deliveryMinutes, durationAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
 import type { ShopMonth } from '../lib/history';
@@ -89,6 +89,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
                   <Text style={styles.courierName}>{o.courier_name}</Text>
                 </View>
               ) : null}
+              <Took order={o} />
               <CourierStars rating={o.courier_rating} />
               {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
               {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
@@ -106,6 +107,20 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
       ))}
       {!only && orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
     </Screen>
+  );
+}
+
+/** How long a delivered order took. */
+function Took({ order }: { order: ShopOrder }) {
+  const minutes = deliveryMinutes(order);
+  if (minutes === null) return null;
+  return (
+    <View style={styles.took}>
+      <Icon name="clock-outline" size={20} color={colors.heading} />
+      <Text testID={`took-${order.id}`} style={styles.tookText}>
+        التوصيل خد {durationAr(minutes)}
+      </Text>
+    </View>
   );
 }
 
@@ -175,6 +190,8 @@ const styles = StyleSheet.create({
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 25, color: colors.ink },
   courier: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   courierName: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
+  took: { flexDirection: 'row', alignItems: 'center', gap: space[2], borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[2], backgroundColor: colors.signTint },
+  tookText: { flexShrink: 1, fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.heading },
   after: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stars: { flexDirection: 'row' },
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },

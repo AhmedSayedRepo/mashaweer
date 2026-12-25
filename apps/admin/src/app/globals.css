@@ -490,6 +490,19 @@ td,
   gap: var(--space-1);
 }
 
+/* How long a delivered order took, at the far end of its row. */
+.took {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+  padding: 4px 10px;
+  border-radius: var(--radius-md);
+  background: var(--color-sign-tint);
+  color: var(--color-heading);
+  font-weight: 600;
+}
+
 .item-action {
   justify-self: end;
 }
