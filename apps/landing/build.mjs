@@ -1,5 +1,6 @@
 // Builds the pages in public/ from src/: injects the shared design tokens, the public address of the database and the QR codes.
 // Run: node apps/landing/build.mjs   (Node 22.18+ strips the TypeScript types of tokens.ts on import)
+// Vercel builds these pages from main.
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
