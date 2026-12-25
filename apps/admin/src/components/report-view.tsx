@@ -48,6 +48,16 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
             </dt>
           </div>
           <div className="tap">
+            <dd>
+              <span className="num-plate">{t.open}</span>
+            </dd>
+            <dt>
+              <Link className="tap-link" href={orders('open')}>
+                لسه شغالة
+              </Link>
+            </dt>
+          </div>
+          <div className="tap">
             <dd className="summary-text">{minutesAr(t.avg_accept_min)}</dd>
             <dt>
               <Link className="tap-link" href={orders('everything')}>
@@ -105,45 +115,47 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
           {days.length > 1 && (
             <section className="panel" aria-labelledby="days-h">
               <h2 id="days-h">الأوردرات كل يوم</h2>
-              <table className="bars">
-                <caption className="sr-only">عدد الأوردرات واللي اتسلّم منها في كل يوم</caption>
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">اليوم</th>
-                    <th scope="col">الأوردرات</th>
-                    <th scope="col">اتسلّم</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {days.map((d) => (
-                    <tr key={d.day}>
-                      <th scope="row">
-                        {d.orders > 0 ? (
-                          <Link href={orders('everything', d.day, d.day)}>{dayFmt.format(new Date(`${d.day}T00:00:00Z`))}</Link>
-                        ) : (
-                          dayFmt.format(new Date(`${d.day}T00:00:00Z`))
-                        )}
-                      </th>
-                      <td className="bar-cell">
-                        <span className="bar" style={{ inlineSize: `${(d.orders / peak) * 100}%` }}>
-                          <span className="bar-done" style={{ inlineSize: d.orders ? `${(d.delivered / d.orders) * 100}%` : 0 }} />
-                        </span>
-                      </td>
-                      <td className="num bar-num">
-                        {d.orders}
-                        {d.orders > 0 && <span className="muted"> ({d.delivered} اتسلّم)</span>}
-                      </td>
+              <div className="bars-scroll">
+                <table className="bars">
+                  <caption className="sr-only">عدد الأوردرات واللي اتسلّم منها في كل يوم</caption>
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">اليوم</th>
+                      <th scope="col">الأوردرات</th>
+                      <th scope="col">اتسلّم</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {days.map((d) => (
+                      <tr key={d.day}>
+                        <th scope="row">
+                          {d.orders > 0 ? (
+                            <Link href={orders('everything', d.day, d.day)}>{dayFmt.format(new Date(`${d.day}T00:00:00Z`))}</Link>
+                          ) : (
+                            dayFmt.format(new Date(`${d.day}T00:00:00Z`))
+                          )}
+                        </th>
+                        <td className="bar-cell">
+                          <span className="bar" style={{ inlineSize: `${(d.orders / peak) * 100}%` }}>
+                            <span className="bar-done" style={{ inlineSize: d.orders ? `${(d.delivered / d.orders) * 100}%` : 0 }} />
+                          </span>
+                        </td>
+                        <td className="num bar-num">
+                          {d.orders}
+                          {d.orders > 0 && <span className="muted"> ({d.delivered} اتسلّم)</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
         </div>
       )}
 
       {report && (
-        <div className="report-grid">
+        <>
           <section className="panel table-panel" aria-labelledby="shops-h">
             <h2 id="shops-h" className="table-title">المحلات</h2>
             {report.shops.length ? (
@@ -211,7 +223,7 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
             )}
             <p className="muted table-note">متوسط المشوار من استلام الأوردر من المحل لحد التسليم.</p>
           </section>
-        </div>
+        </>
       )}
     </>
   );

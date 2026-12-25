@@ -2,6 +2,7 @@ import { cairoToday } from '@mashaweer/shared';
 import { ReportView } from '@/components/report-view';
 import { LoadError, PageHeader } from '@/components/ui';
 import { RangePicker, resolveRange, type RangeParams } from '@/components/range-picker';
+import { Download } from 'lucide-react';
 import { loadReport } from '@/lib/data';
 import { formatDate } from '@/lib/format';
 
@@ -13,7 +14,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="التقارير" meta={period} />
+      <PageHeader title="التقارير" meta={period}>
+        {report && (
+          // A plain link: the file is downloaded, not shown.
+          <a className="btn btn-primary" href={`/reports/export?from=${range.from}&to=${range.to}`} download>
+            <Download size={18} aria-hidden />
+            تصدير إكسل
+          </a>
+        )}
+      </PageHeader>
       <RangePicker base="/reports" current={range} today={today} />
       <LoadError show={!!error} />
       <ReportView report={report} range={range} />
