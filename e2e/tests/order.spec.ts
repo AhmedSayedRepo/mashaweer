@@ -652,8 +652,10 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await customer.reload();
   await expect(customer.locator('#title')).toHaveText('وصل، شكرًا!');
 
-  // It reached the order, and next time the form knows it.
-  await shop.getByRole('button', { name: 'الخريطة' }).first().click();
+  // It reached the order, and next time the form knows it. The orders on the road are sorted by
+  // their delivery time, so this one is found by its address and not by its place in the list.
+  const [sent] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent('شارع جاردينيا، عمارة 7')}&select=id`);
+  await shop.getByTestId(`track-${sent.id}`).click();
   await expect(shop.getByTestId('track-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
   await shop.goto(SHOP);
   await shop.getByTestId('request-courier').click();
@@ -691,10 +693,11 @@ test('the address writes itself: suggestions, a saved customer, and the customer
   await expect(shop.getByTestId('request-submit')).toHaveCount(0);
   await expect(shop.getByText(/قريب من|المكان متحدد على الخريطة/).first()).toBeVisible();
   await shot(shop, 'address-from-pin');
-  // These two orders; one from before stays.
+  // Two of the three on the road; one stays.
   for (const left of [2, 1]) {
     await shop.goto(SHOP);
-    await shop.getByRole('button', { name: 'إلغاء' }).first().click();
+    // The newest are at the bottom: they have the most time left.
+    await shop.getByRole('button', { name: 'إلغاء' }).last().click();
     await expect(shop.getByRole('button', { name: 'إلغاء' })).toHaveCount(left);
   }
 });

@@ -1476,6 +1476,7 @@ export type Database = {
           name: string;
           owner_id: string;
           phone: string | null;
+          sla_minutes: number | null;
           status: Database['public']['Enums']['shop_status'];
           zone_id: string;
         };
@@ -1490,6 +1491,7 @@ export type Database = {
           name: string;
           owner_id: string;
           phone?: string | null;
+          sla_minutes?: number | null;
           status?: Database['public']['Enums']['shop_status'];
           zone_id: string;
         };
@@ -1503,6 +1505,7 @@ export type Database = {
           name?: string;
           owner_id?: string;
           phone?: string | null;
+          sla_minutes?: number | null;
           status?: Database['public']['Enums']['shop_status'];
           zone_id?: string;
         };
@@ -2063,6 +2066,10 @@ export type Database = {
       };
       admin_remove: { Args: { p_user: string }; Returns: undefined };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_save_delivery_sla: {
+        Args: { p_minutes: number };
+        Returns: undefined;
+      };
       admin_save_automations: {
         Args: {
           p_auto_dispatch: boolean;
@@ -2142,6 +2149,10 @@ export type Database = {
         Args: { p_amount: number; p_shop: string; p_with_relay?: boolean };
         Returns: undefined;
       };
+      admin_set_shop_sla: {
+        Args: { p_minutes: number; p_shop: string };
+        Returns: undefined;
+      };
       admin_set_shop_status: {
         Args: { p_shop: string; p_status: Database['public']['Enums']['shop_status'] };
         Returns: {
@@ -2154,6 +2165,7 @@ export type Database = {
           name: string;
           owner_id: string;
           phone: string | null;
+          sla_minutes: number | null;
           status: Database['public']['Enums']['shop_status'];
           zone_id: string;
         };
@@ -2499,6 +2511,7 @@ export type Database = {
           name: string;
           owner_id: string;
           phone: string | null;
+          sla_minutes: number | null;
           status: Database['public']['Enums']['shop_status'];
           zone_id: string;
         };
@@ -2720,6 +2733,7 @@ export type Database = {
           name: string;
           owner_id: string;
           phone: string | null;
+          sla_minutes: number | null;
           status: Database['public']['Enums']['shop_status'];
           zone_id: string;
         };

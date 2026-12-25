@@ -1,18 +1,18 @@
-import { Action, Actions, Icon, Label, Money, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { Action, Actions, Icon, Label, Money, SlaBar, slaTint, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
+import { ORDER_STATUS_AR, SLA_COLORS, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { ShopOrder } from '../lib/orders';
 import { CourierStars } from './CourierStars';
 import { ReceiptLink } from './ReceiptLink';
 
-/** The heading band's lettering and ground, by state. */
+/** The status lettering, by state. The card itself is coloured by the time left. */
 const BAND = {
-  requested: [colors.warning, colors.warningBg],
-  accepted: [colors.signDeep, colors.signTint],
-  picked_up: [colors.signDeep, colors.signTint],
-  delivered: [colors.success, colors.successBg],
-  cancelled: [colors.muted, colors.ground],
+  requested: colors.warning,
+  accepted: colors.signDeep,
+  picked_up: colors.signDeep,
+  delivered: colors.success,
+  cancelled: colors.muted,
 } as const;
 
 type Props = {
@@ -23,27 +23,36 @@ type Props = {
   onTrack: () => void;
   onShare: () => void;
   sharing?: boolean;
+  /** Where the order stands against the shop's delivery time. */
+  sla: Sla;
 };
 
 /** One live order: where it goes, who carries it, and the few things the shop can do about it. */
-export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, onShare, sharing }: Props) {
+export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, onShare, sharing, sla }: Props) {
   const live = order.status === 'accepted' || order.status === 'picked_up';
   const customer = [order.customer_name, order.customer_phone && toLocalEgyptPhone(order.customer_phone)].filter(Boolean).join(' · ');
   const unserved = order.status === 'requested' && !!order.unserved;
   const cancellable = order.status === 'requested' || order.status === 'accepted';
-  const [fg, bg] = BAND[order.status];
+  const fg = BAND[order.status];
   return (
-    <View style={styles.card}>
-      <Pressable onPress={onTrack} style={[styles.head, { backgroundColor: bg }]}>
+    <View style={[styles.card, slaTint(sla)]}>
+      <Pressable onPress={onTrack} style={styles.head}>
         <View style={{ flex: 1 }}>
           <Label testID={`order-status-${order.id}`} style={[styles.status, { color: fg }]}>
             {unserved ? 'مفيش طيار متاح دلوقتي' : ORDER_STATUS_AR[order.status]}
           </Label>
-          <Text style={styles.meta}>{minutesAgoAr(order.requested_at)}</Text>
+          <Text style={styles.meta}>اتطلب {minutesAgoAr(order.requested_at)}</Text>
         </View>
         <Money>{formatEgp(order.delivery_fee_egp)}</Money>
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.ground }]}>
+      <View testID={`sla-${order.id}`} style={styles.sla}>
+        <SlaBar sla={sla} />
+        <View style={styles.slaLine}>
+          <Text style={[styles.slaTime, { color: SLA_COLORS[sla.state].ink }]}>{sla.text}</Text>
+          <Text style={styles.meta}>{sla.of}</Text>
+        </View>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: 'rgba(16, 35, 43, 0.05)' }]}>
         <Text style={styles.address} numberOfLines={2}>
           {order.dropoff_address}
         </Text>
@@ -109,6 +118,9 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   body: { padding: space[4], gap: space[2] },
+  sla: { paddingHorizontal: space[4], gap: space[1] },
+  slaLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
+  slaTime: { fontFamily: font.bold, fontSize: fontSize.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   status: { alignSelf: 'flex-start', fontFamily: font.bold, fontSize: fontSize.lg, lineHeight: 26 },
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink, lineHeight: 26 },
