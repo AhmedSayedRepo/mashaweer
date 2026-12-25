@@ -107,7 +107,7 @@ export default async function Dashboard() {
           Icon={Bike}
         />
         <KpiCard
-          href="/shops"
+          href="/shops?status=active"
           label="محلات مفعّلة"
           value={activeShops}
           sub={
@@ -119,7 +119,7 @@ export default async function Dashboard() {
           Icon={Store}
         />
         <KpiCard
-          href="/payments"
+          href="/payments?range=today&kind=day_pass"
           label="دفعوا رسوم اليوم"
           value={`${approved.length - unpaid.length} من ${approved.length}`}
           sub={unpaid.length ? `${unpaid.length} طيار لسه ما دفعش` : 'كل الطيارين دفعوا'}

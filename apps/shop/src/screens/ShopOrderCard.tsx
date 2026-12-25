@@ -34,7 +34,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
   const [fg, bg] = BAND[order.status];
   return (
     <View style={styles.card}>
-      <View style={[styles.head, { backgroundColor: bg }]}>
+      <Pressable onPress={onTrack} style={[styles.head, { backgroundColor: bg }]}>
         <View style={{ flex: 1 }}>
           <Label testID={`order-status-${order.id}`} style={[styles.status, { color: fg }]}>
             {unserved ? 'مفيش طيار متاح دلوقتي' : ORDER_STATUS_AR[order.status]}
@@ -42,7 +42,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           <Text style={styles.meta}>{minutesAgoAr(order.requested_at)}</Text>
         </View>
         <Money>{formatEgp(order.delivery_fee_egp)}</Money>
-      </View>
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.ground }]}>
         <Text style={styles.address} numberOfLines={2}>
           {order.dropoff_address}

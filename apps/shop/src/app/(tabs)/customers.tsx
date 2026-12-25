@@ -2,7 +2,7 @@ import { getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
 import { type ImportedCustomer, errorMessageAr, normalizeEgyptPhone, parseCustomersCsv } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { useCustomers } from '../../lib/customers';
 import { CustomerBook, type CustomerForm } from '../../screens/CustomerBook';
@@ -102,6 +102,7 @@ export default function Customers() {
       importing={importing}
       imported={imported}
       onDelete={(c) => remove(c.id)}
+      onOrders={(c) => router.navigate({ pathname: '/orders', params: { phone: c.phone, day: '', at: String(Date.now()) } })}
       deleting={deleting}
       error={error}
     />

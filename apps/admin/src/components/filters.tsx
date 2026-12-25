@@ -10,15 +10,18 @@ export function ListFilters({
   status,
   q,
   searchLabel,
+  keep,
 }: {
   base: string;
   tabs: FilterTab[];
   status: string;
   q: string;
   searchLabel: string;
+  /** What else the address holds and every tab and search keeps, e.g. the days shown. */
+  keep?: Record<string, string>;
 }) {
   const href = (s: string) => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams(keep);
     if (s !== 'all') p.set('status', s);
     if (q) p.set('q', q);
     const qs = p.toString();
@@ -36,6 +39,9 @@ export function ListFilters({
       </nav>
       <form role="search" className="search" action={base}>
         {status !== 'all' && <input type="hidden" name="status" value={status} />}
+        {Object.entries(keep ?? {}).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
         <Search aria-hidden="true" size={16} />
         <input type="search" name="q" defaultValue={q} placeholder={searchLabel} aria-label={searchLabel} />
       </form>

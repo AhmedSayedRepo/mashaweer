@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -109,7 +109,10 @@ export function Screen({
   tabbed,
   refreshing,
   onRefresh,
+  scrollRef,
 }: {
+  /** For a figure that brings its list into view. */
+  scrollRef?: RefObject<ScrollView | null>;
   children: ReactNode;
   sign?: SignProps;
   /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
@@ -132,6 +135,7 @@ export function Screen({
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
             refreshControl={
@@ -520,16 +524,27 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
   );
 }
 
-/** One number on the dashboard. */
-export function Stat({ label, value, tone = 'ink' }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning' }) {
+/** One number on the dashboard. With `onPress` it opens what the number counts, and shows a chevron. */
+export function Stat({ label, value, tone = 'ink', onPress, testID }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning'; onPress?: () => void; testID?: string }) {
   const fg = tone === 'sign' ? colors.sign : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
   return (
-    <View style={styles.stat}>
+    <Pressable
+      testID={testID}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      onPress={onPress ? logged(label, onPress) : undefined}
+      style={({ pressed }) => [styles.stat, pressed && { backgroundColor: colors.signTint }]}
+    >
+      {onPress ? (
+        <View style={styles.statOpen}>
+          <Icon name={FORWARD_ICON} color={colors.lineStrong} size={18} />
+        </View>
+      ) : null}
       <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
       <Text numberOfLines={1} style={styles.statLabel}>
         {label}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 
@@ -744,6 +759,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[3],
     gap: 2,
   },
+  statOpen: { position: 'absolute', top: space[2], end: space[1] },
   statValue: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, fontVariant: ['tabular-nums'] },
   statLabel: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
 

@@ -19,6 +19,7 @@ export function PaymentsScreen({
   onRefresh,
   onOpenShop,
   onOpenCourier,
+  initialKind = 'all',
 }: {
   today: string;
   range: ReportRange;
@@ -29,8 +30,9 @@ export function PaymentsScreen({
   onRefresh?: () => void;
   onOpenShop: (id: string) => void;
   onOpenCourier: (id: string) => void;
+  initialKind?: Kind;
 }) {
-  const [kind, setKind] = useState<Kind>('all');
+  const [kind, setKind] = useState<Kind>(initialKind);
   const all = rows ?? [];
   const shown = kind === 'all' ? all : all.filter((r) => r.kind === kind);
   const sum = (k?: Kind) => all.filter((r) => !k || r.kind === k).reduce((a, r) => a + r.amount, 0);
@@ -47,9 +49,9 @@ export function PaymentsScreen({
           <>
             <Stats
               items={[
-                { label: 'إجمالي اللي اتحصّل', value: formatEgp(sum()) },
-                { label: 'اشتراكات المحلات', value: formatEgp(sum('subscription')) },
-                { label: 'رسوم الطيارين', value: formatEgp(sum('day_pass')) },
+                { label: 'إجمالي اللي اتحصّل', value: formatEgp(sum()), onPress: () => setKind('all') },
+                { label: 'اشتراكات المحلات', value: formatEgp(sum('subscription')), onPress: () => setKind('subscription') },
+                { label: 'رسوم الطيارين', value: formatEgp(sum('day_pass')), onPress: () => setKind('day_pass') },
               ]}
             />
             <Segmented

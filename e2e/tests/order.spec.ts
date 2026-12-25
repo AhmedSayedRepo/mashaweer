@@ -406,6 +406,15 @@ test('the admin sees a courier on shift without an order, and hears when the pos
 test('the shop sees the month, rates the courier and complains, and the admin answers', async () => {
   await shop.getByRole('tab', { name: /الأوردرات/ }).click();
   await expect(shop.getByTestId(/^month-/)).toContainText('30');
+  // A figure opens what it counted: a month, and today's count on the home tab.
+  await shop.getByTestId(/^month-/).click();
+  await expect(shop.getByTestId('history-all')).toBeVisible();
+  await expect(shop.getByTestId(/^month-/)).toHaveCount(0);
+  await shop.getByTestId('history-all').click();
+  await shop.getByRole('tab', { name: /الرئيسية/ }).click();
+  await shop.getByTestId('stat-delivered').click();
+  await expect(shop.getByTestId('history-all')).toBeVisible();
+  await shop.getByTestId('history-all').click();
   await shop.getByTestId(/^star-4-/).click();
   await expect(shop.getByTestId(/^star-4-/)).toHaveAttribute('aria-selected', 'true');
   await expect(shop.getByTestId(/^receipt-/)).toBeVisible();
@@ -438,6 +447,12 @@ test('the shop sees the month, rates the courier and complains, and the admin an
 
   await admin.goto(`${ADMIN}/couriers`);
   await expect(admin.getByText(/4 من 5/)).toBeVisible();
+
+  // A figure of the report opens the orders it counted.
+  await admin.goto(`${ADMIN}/reports`);
+  await admin.getByRole('link', { name: 'اتسلّم', exact: true }).click();
+  await expect(admin).toHaveURL(/\/orders\?status=delivered&from=/);
+  await expect(admin.getByRole('listitem').filter({ hasText: 'صيدلية الاختبار' }).first()).toBeVisible();
 
   // On a phone there is no side rail.
   await admin.setViewportSize({ width: 390, height: 844 });
@@ -1005,6 +1020,12 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await open('الأوردرات');
   await open('التقارير');
   await open('النهارده');
+  // A figure opens what it counted, and the list goes back to the latest orders.
+  await app.getByRole('button', { name: /اتسلّموا النهارده/ }).click();
+  const all = app.getByRole('button', { name: 'اعرض آخر الأوردرات' });
+  await expect(all).toBeVisible();
+  await all.click();
+  await expect(all).toHaveCount(0);
   await context.close();
 
   // Turning two-step sign-in on ends the other sessions that never gave a code: the dashboard signs in again.
