@@ -1,4 +1,4 @@
-import { colors } from '@mashaweer/mobile';
+import { colors, glass } from '@mashaweer/mobile';
 import { LOG_APP_AR, LOG_RANGES, logEventAr, logMessageAr, minutesAgoAr, type LogApp, type LogRange } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -40,7 +40,7 @@ export function LogsScreen({
   const rows = (problems ?? []).filter((p) => filter.app === 'all' || p.app === filter.app);
   const loaded = filter.view === 'problems' ? problems : events;
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="السجل" meta="كل اللي بيحصل في التطبيقات، وأسباب أي مشكلة" />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <Segmented

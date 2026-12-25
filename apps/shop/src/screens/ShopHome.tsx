@@ -1,4 +1,4 @@
-import { Button, Body, Icon, Menu, MenuRow, SectionTitle, Screen, Stat, Stats, StatusNote, shadow, Title, ZoneSign, colors, daysAr, font, fontSize, radius, space, logged, type ScreenScroll } from '@mashaweer/mobile';
+import { Button, Body, Icon, Menu, MenuRow, SectionTitle, Screen, Stat, Stats, StatusNote, shadow, Title, ZoneSign, colors, daysAr, font, fontSize, radius, space, logged, type ScreenScroll, glass } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -57,7 +57,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
       </View>
 
       {canRequest ? (
-        <Pressable testID="request-courier" accessibilityRole="button" onPress={logged('اطلب طيار', onRequest)} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep }]}>
+        <Pressable testID="request-courier" accessibilityRole="button" onPress={logged('اطلب طيار', onRequest)} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep, backgroundImage: undefined }]}>
           <View style={styles.ctaIcon}>
             <Icon name="moped" color={colors.sign} size={30} />
           </View>
@@ -138,13 +138,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[3],
-    backgroundColor: colors.sign,
+    ...glass.button,
     borderRadius: radius.lg,
     paddingHorizontal: space[4],
     paddingVertical: space[4],
-    boxShadow: shadow.button,
   },
-  ctaIcon: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: colors.onSign, alignItems: 'center', justifyContent: 'center' },
+  ctaIcon: { width: 52, height: 52, borderRadius: radius.pill, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   ctaTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign },
   ctaSub: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.onSignMuted },
 });

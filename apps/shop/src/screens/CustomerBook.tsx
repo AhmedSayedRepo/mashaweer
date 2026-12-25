@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space, shadow } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -80,7 +80,7 @@ export function CustomerBook(p: Props) {
             {c.orders_count && p.onOrders ? (
               <Pressable testID={`customer-orders-${c.phone}`} accessibilityRole="button" onPress={logged('أوردرات العميل', () => p.onOrders!(c))} hitSlop={10} style={styles.count}>
                 <Pill label={ordersCountAr(c.orders_count)} tone="info" />
-                <Icon name="chevron-left" size={20} color={colors.sign} />
+                <Icon name="chevron-left" size={20} color={colors.accent} />
               </Pressable>
             ) : (
               <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : 'مستورد'} tone={c.orders_count ? 'info' : 'neutral'} />
@@ -149,12 +149,12 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], backgroundColor: colors.signTint },
-  name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.signDeep },
+  card: { ...glass.card, overflow: 'hidden' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], ...glass.band.info },
+  name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading },
   count: { flexDirection: 'row', alignItems: 'center' },
   cardBody: { gap: space[1], paddingHorizontal: space[4], paddingVertical: space[3] },
-  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign, fontVariant: ['tabular-nums'] },
+  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.accent, fontVariant: ['tabular-nums'] },
   address: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 22, color: colors.inkSoft },
   saved: { flexDirection: 'row', alignItems: 'center', gap: space[1], flexShrink: 1 },
   links: { flexDirection: 'row', gap: space[2] },
@@ -162,6 +162,6 @@ const styles = StyleSheet.create({
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3] },
   act: { minWidth: 76, minHeight: 44, paddingHorizontal: space[3], alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.signTint },
   actDanger: { backgroundColor: colors.dangerBg },
-  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent },
   danger: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
 });

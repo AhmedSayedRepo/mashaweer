@@ -1,4 +1,4 @@
-import { colors, formatDate, InfoRow } from '@mashaweer/mobile';
+import { colors, formatDate, InfoRow, glass } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -51,7 +51,7 @@ export function ShopDetailScreen({
 
   if (!data) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="محل" onBack={onBack} />
         {error ? <Note tone="bad">مقدرناش نجيب بيانات المحل.</Note> : <Spinner />}
       </View>
@@ -59,7 +59,7 @@ export function ShopDetailScreen({
   }
   if (!shop) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="محل" onBack={onBack} />
         <Page>
           <Note tone="warn">المحل ده مش موجود.</Note>
@@ -81,7 +81,7 @@ export function ShopDetailScreen({
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={shop.name} meta={shop.category} onBack={onBack} action={shop.profiles?.phone ? { icon: 'create-outline', label: 'عدّل', onPress: () => setEditing(true) } : undefined} />
       <Page>
         <View style={kit.inline}>

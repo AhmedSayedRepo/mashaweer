@@ -89,7 +89,7 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', gap: space[3], justifyContent: 'space-between' },
   shop: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[3], gap: space[2] },
-  order: { gap: space[2], backgroundColor: colors.ground, borderRadius: 8, padding: space[3] },
+  order: { gap: space[2], backgroundColor: colors.well, borderRadius: 8, padding: space[3] },
   name: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   total: { fontFamily: font.heavy, fontSize: fontSize.xl, color: colors.warning, fontVariant: ['tabular-nums'] },
   amount: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.ink, fontVariant: ['tabular-nums'] },

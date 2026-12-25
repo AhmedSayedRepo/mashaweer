@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     color: colors.ink,
     textAlign: 'center',
     writingDirection: 'ltr',
-    backgroundColor: colors.ground,
+    backgroundColor: colors.well,
     borderRadius: radius.md,
     padding: space[3],
     boxShadow: shadow.card,

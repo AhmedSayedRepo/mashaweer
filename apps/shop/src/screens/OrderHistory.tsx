@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   stars: { flexDirection: 'row' },
   star: { width: 36, height: 44, alignItems: 'center', justifyContent: 'center' },
   complain: { minHeight: 44, justifyContent: 'center' },
-  complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  complainText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
   cash: { flexDirection: 'row', alignItems: 'center', gap: space[2], borderRadius: radius.md, paddingHorizontal: space[3], paddingVertical: space[1] },
   cashOut: { minHeight: 44, backgroundColor: colors.warningBg },
   cashIn: { backgroundColor: colors.successBg },

@@ -218,7 +218,7 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
 const styles = StyleSheet.create({
   shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
-  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign, fontVariant: ['tabular-nums'] },
+  phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.accent, fontVariant: ['tabular-nums'] },
   address: { fontFamily: font.semibold, fontSize: fontSize.xl, lineHeight: 30, color: colors.ink },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },

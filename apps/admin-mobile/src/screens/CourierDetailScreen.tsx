@@ -1,4 +1,4 @@
-import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
+import { colors, formatDate, InfoRow, Plate, glass } from '@mashaweer/mobile';
 import { PAYMENT_METHOD_AR, cashLineAr, formatEgp, groupCash, minutesAgoAr, ratingAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
@@ -55,7 +55,7 @@ export function CourierDetailScreen({
 
   if (!data || !c) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="طيار" onBack={onBack} />
         {!data && !error ? (
           <Spinner />
@@ -85,7 +85,7 @@ export function CourierDetailScreen({
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={name} meta={c.zones?.name ?? undefined} onBack={onBack} action={c.profiles?.phone ? { icon: 'create-outline', label: 'عدّل', onPress: () => setEditing(true) } : undefined} />
       <Page>
         <View style={kit.inline}>

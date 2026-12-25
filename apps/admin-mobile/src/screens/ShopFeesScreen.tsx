@@ -1,4 +1,4 @@
-import { colors, space } from '@mashaweer/mobile';
+import { colors, space, glass } from '@mashaweer/mobile';
 import { formatEgp, subscriptionPlanAr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -23,7 +23,7 @@ export function ShopFeesScreen({
 }) {
   const [editing, setEditing] = useState<ShopWithFee | null>(null);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="اشتراكات المحلات" meta="المبلغ الشهري لكل محل" onBack={onBack} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

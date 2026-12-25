@@ -1,4 +1,4 @@
-import { Icon, colors, font, fontSize, radius, space, shadow } from '@mashaweer/mobile';
+import { Icon, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
 
@@ -56,7 +56,7 @@ function Step({ label, state }: { label: string; state: 'done' | 'now' | 'next' 
       <Icon
         name={state === 'done' ? 'check-circle' : state === 'now' ? 'magnify' : 'circle-outline'}
         size={18}
-        color={state === 'done' ? colors.success : state === 'now' ? colors.sign : colors.muted}
+        color={state === 'done' ? colors.success : state === 'now' ? colors.accent : colors.muted}
       />
       <Text style={[styles.stepText, state === 'now' && styles.stepNow, state === 'done' && { color: colors.success }]}>{label}</Text>
     </View>
@@ -81,10 +81,10 @@ export function ReceiptReading({ early }: { early: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.signTint, borderRadius: radius.lg, padding: space[4], gap: space[3], boxShadow: shadow.card },
+  card: { ...glass.card, padding: space[4], gap: space[3] },
   top: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   words: { flex: 1, gap: space[2] },
-  title: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign },
+  title: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.accent },
   note: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.inkSoft },
   step: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   stepText: { fontFamily: font.regular, fontSize: fontSize.md, color: colors.muted },
@@ -99,6 +99,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   // Printed from the right, as Arabic is.
-  print: { position: 'absolute', right: 8, height: 4, borderRadius: 2, backgroundColor: colors.sign },
-  light: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: colors.sign, opacity: 0.55 },
+  print: { position: 'absolute', right: 8, height: 4, borderRadius: 2, backgroundColor: colors.accent },
+  light: { position: 'absolute', top: 0, left: 0, right: 0, height: 3, backgroundColor: colors.accent, opacity: 0.55 },
 });

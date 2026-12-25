@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { colors, space } from '@mashaweer/mobile';
+import { colors, space, glass } from '@mashaweer/mobile';
 import { addAdmin, removeAdmin, type AdminRow } from '../lib/data';
 import { formatLogTime } from '../lib/logFormat';
 import { DeleteSheet } from '../ui/account';
@@ -12,7 +12,7 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
   const [removing, setRemoving] = useState<AdminRow | null>(null);
   const [done, setDone] = useState('');
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الأدمنز" meta="مين يقدر يدخل الإدارة" />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

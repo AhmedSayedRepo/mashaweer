@@ -1,4 +1,4 @@
-import { colors, InfoRow } from '@mashaweer/mobile';
+import { colors, InfoRow, glass } from '@mashaweer/mobile';
 import { LOG_RANGES, logEventAr, supportCode, whoIs, type LogRange } from '@mashaweer/shared';
 import { View } from 'react-native';
 import type { LogRow } from '../lib/data';
@@ -9,7 +9,7 @@ import { AppHeader, Empty, LoadError, Page, PhoneLink, Section, Spinner } from '
 export function ProblemScreen({ events, range, error, onBack, onOpenSession }: { events: LogRow[] | null; range: LogRange; error?: boolean; onBack: () => void; onOpenSession: (id: string) => void }) {
   const last = events?.[0];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={last ? logEventAr(last.event) : 'مشكلة'} meta={last ? `${appName(last.app)} · ${LOG_RANGES[range].label}` : undefined} onBack={onBack} />
       <Page>
         <LoadError show={!!error} />
@@ -34,7 +34,7 @@ export function SessionScreen({ id, events, error, onBack }: { id: string; event
   const known = events?.find((e) => e.profiles) ?? events?.[0];
   const device = events?.find((e) => e.device);
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={known ? whoIs(known) : 'جلسة'} meta={known ? appName(known.app) : undefined} onBack={onBack} />
       <Page>
         <LoadError show={!!error} />

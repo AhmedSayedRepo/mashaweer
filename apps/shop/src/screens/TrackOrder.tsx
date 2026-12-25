@@ -91,7 +91,7 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
 }
 
 const styles = StyleSheet.create({
-  eta: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.sign },
+  eta: { fontFamily: font.bold, fontSize: fontSize.lg, color: colors.accent },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   address: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 26, color: colors.ink },
 });

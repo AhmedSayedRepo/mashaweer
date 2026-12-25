@@ -4,8 +4,8 @@ import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AskSheetHost } from './AskSheet';
 import { logged } from './log';
-import { colors, font, fontSize, radius, space, touch } from './theme';
-import { cameBack, lookForUpdate, markOpened, startUpdate, startUpdateIfFree } from './updates';
+import { colors, font, fontSize, glass, radius, scheme, schemeNow, space, touch } from './theme';
+import { cameBack, lookForUpdate, markOpened, restartIfFree, startUpdate, startUpdateIfFree } from './updates';
 import { Label } from './ui';
 import { WhatsNew } from './WhatsNew';
 
@@ -24,7 +24,11 @@ export function UpdateBar({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') leftAt = Date.now();
       if (state !== 'active') return;
-      if (cameBack(Date.now() - leftAt)) markOpened();
+      if (cameBack(Date.now() - leftAt)) {
+        markOpened();
+        // Evening or morning came while the app was away, or the phone changed its dark mode.
+        if (schemeNow() !== scheme) void restartIfFree();
+      }
       leftAt = Date.now();
       void lookForUpdate();
     });
@@ -67,7 +71,7 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
           onPress={logged('حدّث دلوقتي', start)}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
         >
-          {state === 'starting' ? <ActivityIndicator color={colors.sign} /> : <Label style={styles.buttonText}>حدّث دلوقتي</Label>}
+          {state === 'starting' ? <ActivityIndicator color={colors.accent} /> : <Label style={styles.buttonText}>حدّث دلوقتي</Label>}
         </Pressable>
       </View>
     </SafeAreaView>
@@ -76,7 +80,7 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  bar: { backgroundColor: colors.signDeep },
+  bar: { ...glass.notice },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },
   text: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, lineHeight: 22, color: colors.onSign },
   button: {
@@ -86,7 +90,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSolid,
   },
-  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.sign },
+  buttonText: { alignSelf: 'stretch', textAlign: 'center', fontFamily: font.bold, fontSize: fontSize.md, color: colors.accent },
 });

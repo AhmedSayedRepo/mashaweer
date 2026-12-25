@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { I18nManager, Image, Keyboard, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, font, fontSize, radius, space } from './theme';
+import { colors, font, fontSize, glass, radius, space } from './theme';
 import { Label } from './ui';
 
 export type SignInRole = 'shop' | 'courier' | 'admin';
@@ -100,7 +100,7 @@ export function CodeBoxes({ value, label, ...props }: TextInputProps & { value: 
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.sign, overflow: 'hidden' },
+  hero: { ...glass.header, overflow: 'hidden' },
   streets: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, width: '100%', height: '100%' },
   sign: {
     alignItems: 'center',
@@ -119,8 +119,8 @@ const styles = StyleSheet.create({
   word: { fontFamily: font.heavy, fontSize: 44, lineHeight: 62, color: colors.onSign },
   wordSmall: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 34, color: colors.onSign },
   subSmall: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted },
-  plate: { backgroundColor: colors.surface, borderRadius: radius.xs, paddingHorizontal: space[5], paddingVertical: 2 },
-  plateText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.sign },
+  plate: { backgroundColor: '#FFFFFF', borderRadius: radius.xs, paddingHorizontal: space[5], paddingVertical: 2 },
+  plateText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: '#0A5677' },
   tagline: { marginTop: space[2], textAlign: 'center', fontFamily: font.regular, fontSize: fontSize.lg, color: colors.onSignMuted },
 
   codeRow: { flexDirection: 'row', justifyContent: 'center', gap: space[2] },
@@ -136,7 +136,7 @@ const styles = StyleSheet.create({
     borderColor: colors.lineStrong,
     borderRadius: radius.md,
   },
-  boxNext: { borderColor: colors.sign, borderWidth: 2 },
+  boxNext: { borderColor: colors.accent, borderWidth: 2 },
   digit: { fontFamily: font.heavy, fontSize: 26, color: colors.ink, fontVariant: ['tabular-nums'] },
   codeInput: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, opacity: 0.01, color: 'transparent' },
 });

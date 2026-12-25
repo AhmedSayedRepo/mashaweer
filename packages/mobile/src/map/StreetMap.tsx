@@ -155,7 +155,7 @@ function Tool({ icon, label, onPress, testID }: { icon: IconName; label: string;
 
 const styles = StyleSheet.create({
   frame: { borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: colors.line, backgroundColor: '#EEF2F3' },
-  page: { flex: 1, backgroundColor: colors.surface },
+  page: { flex: 1, backgroundColor: colors.surfaceSolid },
   fill: { flex: 1 },
   foot: { padding: space[4], gap: space[3] },
   tools: { position: 'absolute', top: 10, start: 10, gap: space[2] },
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSolid,
     elevation: 3,
     shadowColor: '#000',
     shadowOpacity: 0.2,

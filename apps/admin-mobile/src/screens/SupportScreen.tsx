@@ -1,4 +1,4 @@
-import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, glass } from '@mashaweer/mobile';
 import { minutesAgoAr, TICKET_KIND_AR, type TicketKind } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -65,7 +65,7 @@ export function SupportScreen({
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الشكاوى والدعم" meta={!tickets ? undefined : open.length ? `${open.length} مستنيين رد` : 'مفيش حاجة مستنية رد'} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />

@@ -1,4 +1,4 @@
-import { colors, InfoRow, Receipt } from '@mashaweer/mobile';
+import { colors, InfoRow, Receipt, glass } from '@mashaweer/mobile';
 import {
   distanceMeters,
   formatDistanceAr,
@@ -42,7 +42,7 @@ export function OrderDetailScreen({
 
   if (!order) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.ground }}>
+      <View style={{ flex: 1, ...glass.page }}>
         <AppHeader title="أوردر" onBack={onBack} />
         <Page>
           <Note tone="warn">الأوردر ده اتمسح، أو مقدرناش نجيبه.</Note>
@@ -90,7 +90,7 @@ export function OrderDetailScreen({
   if (order.cancelled_at) steps.push(['اتلغى', order.cancelled_at]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={order.shops?.name ?? 'أوردر'} meta={ORDER_STATUS_AR[order.status]} onBack={onBack} />
       <Page>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

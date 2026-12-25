@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   kinds: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   kind: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: colors.signTint },
   kindOn: { backgroundColor: colors.sign },
-  kindText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign },
+  kindText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent },
   message: { minHeight: 110, textAlignVertical: 'top' },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },

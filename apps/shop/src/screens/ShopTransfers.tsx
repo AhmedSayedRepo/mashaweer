@@ -98,5 +98,5 @@ const styles = StyleSheet.create({
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
   reason: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.warning, marginTop: space[1] },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44, alignSelf: 'flex-start' },
-  linkText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.sign },
+  linkText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
 });

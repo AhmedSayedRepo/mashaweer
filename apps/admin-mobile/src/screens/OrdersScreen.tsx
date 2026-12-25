@@ -1,4 +1,4 @@
-import { colors, formatDate } from '@mashaweer/mobile';
+import { colors, formatDate, glass } from '@mashaweer/mobile';
 import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -84,7 +84,7 @@ export function OrdersScreen({
     (o) => MATCH[filter](o, now) && (!needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle))),
   );
   return (
-    <View style={{ flex: 1, backgroundColor: colors.ground }}>
+    <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title="الأوردرات" meta={period ? 'من رقم دوست عليه' : 'آخر 200 أوردر، بتتحدّث لوحدها'} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error || !!period?.error} />

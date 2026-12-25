@@ -241,5 +241,5 @@ const styles = StyleSheet.create({
   sentTo: { alignItems: 'flex-start', gap: space[1] },
   sentToText: { fontFamily: font.regular, fontSize: fontSize.lg, color: colors.muted },
   number: { fontFamily: font.semibold, color: colors.ink },
-  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.sign, textDecorationLine: 'underline' },
+  link: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent, textDecorationLine: 'underline' },
 });
