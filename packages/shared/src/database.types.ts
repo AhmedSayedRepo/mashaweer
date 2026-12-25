@@ -609,6 +609,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      mail_settings: {
+        Row: {
+          only_row: boolean;
+          password_secret: string;
+          sender_email: string;
+          sender_name: string;
+          updated_at: string;
+        };
+        Insert: {
+          only_row?: boolean;
+          password_secret: string;
+          sender_email: string;
+          sender_name: string;
+          updated_at?: string;
+        };
+        Update: {
+          only_row?: boolean;
+          password_secret?: string;
+          sender_email?: string;
+          sender_name?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       order_cash: {
         Row: {
           amount_egp: number;
@@ -1665,6 +1689,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_clear_mail_settings: { Args: Record<PropertyKey, never>; Returns: undefined };
       admin_complete_order: {
         Args: { p_order: string };
         Returns: {
@@ -1773,6 +1798,13 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
         }[];
       };
+      admin_mail_settings: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          sender_email: string;
+          sender_name: string;
+        }[];
+      };
       admin_map_couriers: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1854,6 +1886,10 @@ export type Database = {
       };
       admin_save_courier: {
         Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
+        Returns: undefined;
+      };
+      admin_save_mail_settings: {
+        Args: { p_password?: string; p_sender_email: string; p_sender_name: string };
         Returns: undefined;
       };
       admin_save_settings: {
@@ -2172,6 +2208,14 @@ export type Database = {
       log_events: { Args: { p_context: Json; p_events: Json }; Returns: number };
       make_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
       minutes_ar: { Args: { p_minutes: number }; Returns: string };
+      mail_sender: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          password: string;
+          sender_email: string;
+          sender_name: string;
+        }[];
+      };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
         Returns: {

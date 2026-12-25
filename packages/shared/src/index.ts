@@ -14,6 +14,7 @@ export * from './report';
 export * from './logging';
 export * from './log-view';
 export * from './admin-actions';
+export * from './admin-mail';
 export * from './support';
 export * from './zones';
 export * from './releases';

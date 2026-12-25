@@ -22,6 +22,7 @@ export function describeAction(action: string, details: Json): string {
   const after = (c: string) => d[c]?.[1];
   if (table === 'account_invites') return `${op === 'insert' ? 'ضاف' : 'شال'} ${(op === 'insert' ? after('role') : d.role?.[0]) === 'courier' ? 'طيار' : 'محل'} بالرقم قبل ما يدخل`;
   if (table === 'signup_requests') return 'قفل طلب انضمام من صفحة الموقع';
+  if (table === 'mail_settings') return op === 'delete' ? 'شال ميل الإرسال' : 'غيّر ميل الإرسال';
   if (op === 'delete') return DELETED[table]?.(d) ?? `مسح سطر من ${table}`;
   if (table === 'orders' && d.courier_id && after('status') !== 'cancelled') return d.courier_id[0] ? 'حوّل أوردر لطيار تاني' : 'ادى أوردر لطيار';
   if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${after('with_relay') ? 'مع Relay ' : ''}${formatEgp(Number(after('amount_egp')))}`;

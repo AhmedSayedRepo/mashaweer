@@ -19,6 +19,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { NetworkProvider } from '../lib/network';
 import { CodeScreen } from '../screens/CodeScreen';
+import { BiometricLock } from '../ui/BiometricLock';
 
 startAppLog('admin_mobile');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
@@ -83,7 +84,9 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <UpdateBar>{fontsReady ? (
         <>
-          <RootStack />
+          <BiometricLock>
+            <RootStack />
+          </BiometricLock>
           <ExitGuard />
         </>
       ) : <Loading />}</UpdateBar>
