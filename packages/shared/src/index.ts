@@ -20,3 +20,5 @@ export * from './releases';
 export * from './map';
 export * from './places';
 export * from './receipt-text';
+export * from './xlsx';
+export * from './report-xlsx';

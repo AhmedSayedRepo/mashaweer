@@ -1004,6 +1004,9 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await expect(app.getByRole('button', { name: 'ضيف محل' })).toBeVisible();
   await open('الأوردرات');
   await open('التقارير');
+  // The report leaves as an Excel file, from the app and from the dashboard.
+  const [fromApp] = await Promise.all([app.waitForEvent('download'), app.getByRole('button', { name: 'تصدير إكسل' }).click()]);
+  expect(fromApp.suggestedFilename()).toContain('.xlsx');
   await open('النهارده');
   await context.close();
 
@@ -1013,6 +1016,10 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await admin.locator('input[name=password]').fill(password);
   await admin.getByRole('button', { name: 'دخول' }).click();
   await expect(admin.getByRole('heading', { name: 'الرئيسية' })).toBeVisible();
+  await admin.goto(`${ADMIN}/reports`);
+  const [fromDashboard] = await Promise.all([admin.waitForEvent('download'), admin.getByRole('link', { name: 'تصدير إكسل' }).click()]);
+  expect(fromDashboard.suggestedFilename()).toContain('.xlsx');
+  expect(readFileSync(await fromDashboard.path()).subarray(0, 2).toString()).toBe('PK');
 });
 
 test('someone asks to join on the landing page and the admin accepts', async ({ browser }) => {
