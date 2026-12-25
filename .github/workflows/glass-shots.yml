@@ -1,0 +1,53 @@
+name: Glass screenshots (temporary)
+on:
+  push:
+    branches: [claude/glass-shots]
+permissions:
+  contents: write
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm typecheck
+      - run: pnpm lint
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - name: Tell the browser builds which look to wear
+        run: |
+          node -e '
+            const fs=require("fs"); const p="e2e/playwright.config.ts";
+            const origins=[4601,4602,4603,4604,4605].map(n=>({origin:"http://127.0.0.1:"+n,localStorage:[{name:"mashaweer-scheme",value:"${{ matrix.scheme }}"}]}));
+            fs.writeFileSync(p, fs.readFileSync(p,"utf8").replace("use: { ", "use: { storageState: { cookies: [], origins: "+JSON.stringify(origins)+" }, "));
+          '
+      - name: Take the pictures
+        run: SHOTS=1 pnpm --filter e2e e2e
+      - name: Put the pictures on a branch
+        if: always()
+        run: |
+          mkdir -p /tmp/out/${{ matrix.scheme }}
+          cp e2e/.work/shots/*.png /tmp/out/${{ matrix.scheme }}/ || true
+          cp -r e2e/.work/results /tmp/out/${{ matrix.scheme }}/failures || true
+          git config user.name ci && git config user.email ci@example.invalid
+          git fetch origin claude/glass-shots-out || true
+          if git rev-parse --verify -q origin/claude/glass-shots-out; then git checkout -f claude/glass-shots-out 2>/dev/null || git checkout -f -b claude/glass-shots-out origin/claude/glass-shots-out; else git checkout -f --orphan claude/glass-shots-out; git rm -rfq . ; fi
+          rm -rf ${{ matrix.scheme }} && cp -r /tmp/out/${{ matrix.scheme }} .
+          git add -f ${{ matrix.scheme }} && git commit -qm "Screenshots (${{ matrix.scheme }})"
+          for i in 1 2 3; do git push origin HEAD:claude/glass-shots-out && break; sleep 10; git pull --rebase origin claude/glass-shots-out; done
