@@ -373,8 +373,9 @@ export function Stats({
         >
           {/* RTL: "open" points to the left. */}
           {it.onPress ? <Ionicons name="chevron-back" size={16} color={colors.lineStrong} style={s.statOpen} /> : null}
-          <View style={s.statValue}>
-            <NumPlate value={it.value} />
+          <View style={[s.statValue, it.onPress && s.statValueBesideOpen]}>
+            {/* A plate is for a count. A time or a sum in words is too long for one. */}
+            {typeof it.value === 'number' ? <NumPlate value={it.value} /> : <Text style={s.statText}>{it.value}</Text>}
             {it.of ? <Text style={s.statOf}>{it.of}</Text> : null}
           </View>
           <Text style={s.statLabel}>{it.label}</Text>
@@ -886,7 +887,10 @@ const s = StyleSheet.create({
   foldHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 54, paddingHorizontal: space[4] },
   foldTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   foldHint: { paddingTop: 0, paddingBottom: space[3] },
-  statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  statValue: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 32 },
+  // Clear of the arrow in the corner.
+  statValueBesideOpen: { paddingEnd: space[4] },
+  statText: { flexShrink: 1, fontFamily: font.heavy, fontSize: fontSize.lg, lineHeight: 24, color: colors.ink, fontVariant: ['tabular-nums'] },
   statOf: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.muted },
   statLabel: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.inkSoft },
 

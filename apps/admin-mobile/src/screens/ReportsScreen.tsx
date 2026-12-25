@@ -1,16 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, formatDate, radius, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, formatDate, logError, radius, space } from '@mashaweer/mobile';
 import {
   deliveredRate,
   fillReportDays,
   formatEgp,
   minutesAr,
+  cairoToday,
+  reportFileName,
+  reportXlsx,
   type AdminReport,
   type ReportRange,
 } from '@mashaweer/shared';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { saveXlsx } from '../lib/save-file';
 import { RangePicker, rangeLabel } from '../ui/RangePicker';
-import { AppHeader, Empty, Page, Row, Section, Spinner, Stats, Note } from '../ui/kit';
+import { AppHeader, Btn, Empty, Page, Row, Section, Spinner, Stats, Note } from '../ui/kit';
 
 /** Where each figure of the report leads. */
 export type ReportLinks = {
@@ -48,9 +53,38 @@ export function ReportsScreen({
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <RangePicker today={today} value={r} onChange={onRange} />
         {error ? <Note tone="bad">مقدرناش نجيب التقرير. اسحب لتحت عشان تحاول تاني.</Note> : null}
-        {!ready ? <Spinner /> : <ReportBody report={report} from={r.from} to={r.to} open={open} />}
+        {!ready ? (
+          <Spinner />
+        ) : (
+          <>
+            <ExportButton key={`${r.from}:${r.to}`} report={report} />
+            <ReportBody report={report} from={r.from} to={r.to} open={open} />
+          </>
+        )}
       </Page>
     </View>
+  );
+}
+
+/** The whole report as an Excel file, saved to a folder the admin picks. */
+function ExportButton({ report }: { report: AdminReport }) {
+  const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle');
+  async function save() {
+    setState('busy');
+    try {
+      const saved = await saveXlsx(reportFileName(report.from, report.to), reportXlsx(report, cairoToday()));
+      setState(saved ? 'saved' : 'idle');
+    } catch (e) {
+      logError('report_export', e);
+      setState('failed');
+    }
+  }
+  return (
+    <>
+      <Btn title="تصدير إكسل" icon="download-outline" variant="quiet" busy={state === 'busy'} onPress={save} />
+      {state === 'saved' ? <Note tone="ok">اتحفظ ملف الإكسل.</Note> : null}
+      {state === 'failed' ? <Note tone="bad">مقدرناش نحفظ الملف. جرّب تاني واختار فولدر تاني.</Note> : null}
+    </>
   );
 }
 
@@ -59,7 +93,8 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
   const rate = deliveredRate(t);
   const days = fillReportDays(report.days, from, to);
   const max = Math.max(1, ...days.map((d) => d.orders));
-  const income = report.income.subscriptions + report.income.day_passes;
+  const busiest = days.reduce<(typeof days)[number] | undefined>((a, d) => (d.orders > (a?.orders ?? 0) ? d : a), undefined);
+  const income = Number(report.income.subscriptions) + Number(report.income.day_passes);
   const orders = (filter: Parameters<ReportLinks['orders']>[0]) => () => open.orders(filter, from, to);
   return (
     <>
@@ -70,7 +105,7 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
           { label: 'اتلغت', value: t.cancelled, onPress: orders('cancelled') },
           { label: 'لسه شغالة', value: t.open, onPress: orders('open') },
           { label: 'متوسط لحد ما طيار يقبل', value: minutesAr(t.avg_accept_min), onPress: orders('all') },
-          { label: 'متوسط التوصيل كله', value: minutesAr(t.avg_delivery_min), onPress: orders('delivered') },
+          { label: 'متوسط من الطلب للتسليم', value: minutesAr(t.avg_delivery_min), onPress: orders('delivered') },
         ]}
       />
 
@@ -132,10 +167,13 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
             />
             <Text style={s.hint}>الباقي</Text>
           </View>
+          {busiest ? (
+            <Text style={[s.hint, s.chartNote]}>{`أكتر يوم: ${formatDate(busiest.day)} (${busiest.orders} أوردر)`}</Text>
+          ) : null}
         </Section>
       ) : null}
 
-      <Section title="المحلات" count={report.shops.length}>
+      <Section title="المحلات" count={report.shops.length} hint={topTen(report.shops.length)}>
         {report.shops.length === 0 ? (
           <Empty icon="storefront-outline" title="مفيش أوردرات في المدة دي" />
         ) : null}
@@ -154,7 +192,7 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
         ))}
       </Section>
 
-      <Section title="الطيارين" count={report.couriers.length}>
+      <Section title="الطيارين" count={report.couriers.length} hint={topTen(report.couriers.length)}>
         {report.couriers.length === 0 ? <Empty icon="bicycle" title="مفيش توصيلات في المدة دي" /> : null}
         {report.couriers.slice(0, 10).map((x) => (
           <Row
@@ -172,6 +210,9 @@ function ReportBody({ report, from, to, open }: { report: AdminReport; from: str
     </>
   );
 }
+
+/** The screen lists ten; say so when there are more. */
+const topTen = (n: number) => (n > 10 ? `أول 10 من ${n}. الباقي في ملف الإكسل.` : undefined);
 
 function Money({ label, value, n, unit, onPress }: { label: string; value: number; n: number; unit: string; onPress: () => void }) {
   return (
@@ -238,4 +279,5 @@ const s = StyleSheet.create({
   },
   legend: { flexDirection: 'row', alignItems: 'center', gap: space[2], padding: space[4] },
   dot: { width: 10, height: 10, borderRadius: 3 },
+  chartNote: { paddingHorizontal: space[4], paddingBottom: space[4] },
 });
