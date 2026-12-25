@@ -10,6 +10,8 @@ import { AUDIENCE, ISSUER, isOurBuild, parseBuild } from './claims.ts';
 
 const KEYS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks`));
 const KEEP = 2;
+// The file saved on the phone carries the app's own name, as in apps/*/app.json.
+const FILE_NAMES: Record<string, string> = { shop: 'مشاوير للمحلات', courier: 'مشاوير طيار', 'admin-mobile': 'مشاوير أدمن' };
 
 const answer = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -40,7 +42,7 @@ Deno.serve(async (req) => {
   if (listError) return answer(500, { error: listError.message });
   const file = list.find((f) => f.name === `${b.id}.apk`);
   if (body.stored && !file) return answer(409, { error: 'the file is not there' });
-  const url = body.stored ? files.getPublicUrl(path, { download: `mashaweer-${b.app}.apk` }).data.publicUrl : b.expoUrl;
+  const url = body.stored ? files.getPublicUrl(path, { download: `${FILE_NAMES[b.app]}.apk` }).data.publicUrl : b.expoUrl;
   const { error } = await db.from('app_releases').insert({
     app: b.app,
     version: b.version,
