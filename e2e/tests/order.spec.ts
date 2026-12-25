@@ -1302,7 +1302,7 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   // Mashaweer alone has no Relay. The admin records the other subscription, from today.
   await shop.goto(`${SHOP}/relay`);
   await expect(shop.getByTestId('relay-unpaid')).toBeVisible();
-  await expect(shop.getByTestId('relay-make')).toHaveCount(0);
+  await expect(shop.getByTestId('relay-open')).toHaveCount(0);
   await shot(shop, 'relay-unpaid');
   await admin.goto(`${ADMIN}/shops`);
   await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
@@ -1324,15 +1324,25 @@ test('the shop follows the money of its orders until it has it, and Relay confir
 
   // Relay is linked: from here on the photo is enough. The test answers in its place.
   await shop.goto(`${SHOP}/relay`);
-  await shop.getByTestId('relay-make').click();
-  const [url, publishable, key] = (await shop.getByTestId('relay-code').innerText()).trim().split('|') as [string, string, string];
-  await expect(shop.getByTestId('relay-waiting')).toBeVisible();
-  await shot(shop, 'relay-code');
-  const asRelay = async (name: string, body: object) => {
-    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: publishable, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: key, ...body }) });
+  const made = shop.waitForResponse((r) => r.url().endsWith('/rpc/make_relay_pairing') && r.request().method() === 'POST');
+  await shop.getByTestId('relay-show-qr').click();
+  const response = await made;
+  const ticket = (await response.json()) as string;
+  const url = new URL(response.url()).origin;
+  const publishable = (await response.request().allHeaders()).apikey!;
+  await expect(shop.getByTestId('relay-qr')).toBeVisible();
+  await shot(shop, 'relay-qr');
+  const ask = async (name: string, body: object) => {
+    const res = await fetch(`${url}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: publishable, 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
     return res.json();
   };
+  // What Relay's page does: ask whose ticket it is, and on the person's yes trade it for the key.
+  expect(await ask('relay_pairing_info', { p_token: ticket })).toEqual([{ admin: false, shop_name: expect.stringContaining('صيدلية الاختبار') }]);
+  const key = (await ask('relay_claim_pairing', { p_token: ticket })) as string;
+  await expect(shop.getByTestId('relay-waiting')).toBeVisible();
+  await expect(shop.getByTestId('relay-qr')).toHaveCount(0);
+  const asRelay = (name: string, body: object) => ask(name, { p_key: key, ...body });
   expect(await asRelay('relay_transfers', {})).toEqual([]);
   const third = await carryOrder('شارع 17، عمارة 6', '200');
   await courier.getByTestId('pay-instapay').click();

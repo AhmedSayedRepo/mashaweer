@@ -1,6 +1,6 @@
 // Transfers that pay Mashaweer, customers' transfers to shops, and what each shop pays a month.
 import { getSupabase } from '@mashaweer/mobile';
-import { type Database, errorMessageAr, relayLinkCode, toWesternDigits } from '@mashaweer/shared';
+import { type Database, errorMessageAr, toWesternDigits } from '@mashaweer/shared';
 
 export type FeeTransfer = Database['public']['Functions']['admin_fee_transfers']['Returns'][number];
 export type CustomerTransfer = Database['public']['Functions']['admin_shop_transfers']['Returns'][number];
@@ -71,11 +71,10 @@ export async function saveCourierPayTo(fee: number, number: string, link: string
   return fail(error);
 }
 
-/** The code to paste in Relay, shown once. */
-export async function makeAdminRelayCode(): Promise<{ code: string } | { error: string }> {
-  const { data, error } = await getSupabase().rpc('make_admin_relay_key');
-  if (error) return { error: errorMessageAr(error) };
-  return { code: relayLinkCode(process.env.EXPO_PUBLIC_SUPABASE_URL!, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!, data) };
+/** A ticket for Relay's page, which trades it for the admin's key once the person agrees there. */
+export async function makeAdminRelayTicket(): Promise<{ ticket: string } | { error: string }> {
+  const { data, error } = await getSupabase().rpc('make_admin_relay_pairing');
+  return error ? { error: errorMessageAr(error) } : { ticket: data };
 }
 
 export async function removeAdminRelay(): Result {

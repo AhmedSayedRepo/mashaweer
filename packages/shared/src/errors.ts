@@ -73,6 +73,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   not_a_reader: 'البرنامج ده مش مسموح له يقرا الريسيتات.',
   not_a_relay: 'كود ربط Relay غلط أو اتغيّر.',
   relay_not_in_plan: 'اشتراكك من غير Relay. كلّم الإدارة عشان تشترك في مشاوير مع Relay.',
+  pairing_expired: 'وقت الربط خلص. ابدأه تاني من تطبيق مشاوير.',
   invalid_payment_methods: 'اختار طرق الدفع من الاختيارات اللي قدامك.',
   payment_method_off: 'المحل مش بيقبل طريقة الدفع دي. اختار غيرها.',
   transfer_confirmed: 'التحويل اتأكد ووصل المحل، فمينفعش يبقى كاش.',

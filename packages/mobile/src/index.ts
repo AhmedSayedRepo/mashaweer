@@ -31,3 +31,4 @@ export * from './Receipt';
 export * from './ExitGuard';
 export * from './useNotificationTap';
 export * from './PayByTransfer';
+export * from './RelayPair';

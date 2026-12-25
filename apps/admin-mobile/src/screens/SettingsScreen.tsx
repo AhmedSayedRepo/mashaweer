@@ -1,8 +1,8 @@
-import { colors, formatDate, radius, space } from '@mashaweer/mobile';
+import { colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing } from '@mashaweer/mobile';
 import { cairoToday, minutesAgoAr, toWesternDigits } from '@mashaweer/shared';
 import { useState } from 'react';
-import { Linking, Share, Text, View } from 'react-native';
-import { amountOf, makeAdminRelayCode, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
+import { Linking, View } from 'react-native';
+import { amountOf, makeAdminRelayTicket, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
 import { clearMail, deleteZone, saveAutomations, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
@@ -41,6 +41,7 @@ export function SettingsScreen({
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
             {data.transfer ? <FeeTransferSettings key={`${data.transfer.fee}|${data.transfer.number}|${data.transfer.link}`} saved={data.transfer} onSaved={onChanged} /> : null}
+            {data.transfer ? <AdminRelay link={data.transfer.relay} onChanged={onChanged} /> : null}
             {data.mail ? <Mail key={JSON.stringify(data.mail)} saved={data.mail} onSaved={onChanged} /> : null}
             <Section title="المناطق" count={data.zones.length}>
               {data.zones.map((z) => (
@@ -135,32 +136,12 @@ function Dispatch({ saved, onSaved }: { saved: SettingsData['settings']; onSaved
   );
 }
 
-/** The courier's fee paid by transfer: how much, where to, and the Relay that confirms it. */
+/** The courier's fee paid by transfer: how much and where to. */
 function FeeTransferSettings({ saved, onSaved }: { saved: NonNullable<SettingsData['transfer']>; onSaved: () => void }) {
   const [fee, setFee] = useState(String(saved.fee));
   const [number, setNumber] = useState(saved.number);
   const [link, setLink] = useState(saved.link);
-  const [code, setCode] = useState<string | null>(null);
-  const [linking, setLinking] = useState(false);
   const form = useSave(onSaved);
-
-  async function makeCode() {
-    setLinking(true);
-    const made = await makeAdminRelayCode();
-    setLinking(false);
-    if ('error' in made) return form.fail(made.error);
-    setCode(made.code);
-    onSaved();
-  }
-
-  async function unlink() {
-    setLinking(true);
-    const err = await removeAdminRelay();
-    setLinking(false);
-    if (err) return form.fail(err);
-    setCode(null);
-    onSaved();
-  }
 
   return (
     <Section title="دفع الوردية بالتحويل" hint="من غير رقم، الطيار بيدفع للإدارة زي الأول. رسايل البنك بتاعة الحساب لازم توصل لموبايل Relay.">
@@ -170,23 +151,55 @@ function FeeTransferSettings({ saved, onSaved }: { saved: NonNullable<SettingsDa
         <Input label="لينك الدفع من إنستا باي (لو عندك)" value={link} onChange={setLink} max={300} placeholder="https://" />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn testID="save-fee-settings" title="احفظ الدفع" busy={form.busy} onPress={() => form.save(() => saveCourierPayTo(amountOf(fee), number, link))} />
-        {saved.relay ? (
-          <Note tone={saved.relay.seen_at ? 'ok' : 'warn'}>
-            {saved.relay.seen_at ? `Relay مربوط · آخر اتصال ${minutesAgoAr(saved.relay.seen_at)}` : 'مستنيين أول اتصال من Relay.'}
+      </View>
+    </Section>
+  );
+}
+
+/** The admin's Relay, which confirms the fees. Linked with one press: no code to copy. */
+function AdminRelay({ link, onChanged }: { link: NonNullable<SettingsData['transfer']>['relay']; onChanged: () => void }) {
+  const pairing = useRelayPairing(makeAdminRelayTicket, link?.created_at, onChanged);
+  // Coming back from Relay's page shows the new state.
+  useAutoRefresh(onChanged);
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState('');
+
+  async function unlink() {
+    setRemoving(true);
+    setError('');
+    const err = await removeAdminRelay();
+    setRemoving(false);
+    if (err) return setError(err);
+    pairing.hide();
+    onChanged();
+  }
+
+  return (
+    <Section title="تأكيد التحويلات لوحدها" hint="رسوم الطيارين واشتراكات المحلات بتوصلك إنت. اربط Relay بتاعك عشان يطابق كل تحويل برسالة البنك.">
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <Muted>مين بيربط: إنت للرسوم والاشتراكات. صاحب المحل، لو عايز، لتحويلات عملائه من تطبيق المحل. الطيار ما بيربطش حاجة.</Muted>
+        {link ? (
+          <Note tone={link.seen_at ? 'ok' : 'warn'}>
+            {link.seen_at ? `Relay مربوط · آخر مراجعة ${minutesAgoAr(link.seen_at)}` : 'مستنيين أول مراجعة من Relay.'}
           </Note>
-        ) : null}
-        {code ? (
+        ) : (
+          <Note tone="warn">لسه مش مربوط: إنت بتأكد بإيدك.</Note>
+        )}
+        {error || pairing.error ? <Note tone="bad">{error || pairing.error}</Note> : null}
+        {link?.seen_at ? null : pairing.qr ? (
           <>
-            <Text selectable testID="relay-code" style={{ writingDirection: 'ltr', color: colors.ink, backgroundColor: colors.ground, borderRadius: radius.md, padding: space[3] }}>
-              {code}
-            </Text>
-            <Muted>الكود بيظهر مرة واحدة. حطّه في Relay في «رسوم مشاوير»، ومتديهوش لحد.</Muted>
-            <Btn variant="quiet" icon="share-outline" title="ابعته لنفسك" onPress={() => void Share.share({ message: code }).catch(() => {})} />
+            <Muted>افتح كاميرا الموبايل اللي داخل عليه Relay، ووجّهها على الكود.</Muted>
+            <QrCode value={pairing.qr} label="كود QR لربط Relay" />
+            <Muted>مرة واحدة، ولمدة 10 دقايق. هتظهر هناك صفحة «تربط مشاوير بحسابك؟».</Muted>
+            <Btn testID="relay-hide-qr" variant="quiet" title="اخفي الكود" onPress={pairing.hide} />
           </>
         ) : (
-          <Btn variant="quiet" icon="link-outline" title={saved.relay ? 'اعمل كود ربط جديد' : 'اعمل كود ربط Relay'} busy={linking} onPress={() => void makeCode()} />
+          <>
+            <Btn testID="relay-open" icon="link-outline" title="اربط Relay" busy={pairing.busy} onPress={() => void pairing.open()} />
+            <Btn testID="relay-show-qr" variant="quiet" icon="qr-code-outline" title="Relay على جهاز تاني؟ اعرض QR" disabled={pairing.busy} onPress={() => void pairing.show()} />
+          </>
         )}
-        {saved.relay ? <Btn variant="danger" title="افصل Relay" disabled={linking} onPress={() => void unlink()} /> : null}
+        {link ? <Btn testID="relay-remove" variant="danger" title="افصل Relay" disabled={removing} onPress={() => void unlink()} /> : null}
       </View>
     </Section>
   );
