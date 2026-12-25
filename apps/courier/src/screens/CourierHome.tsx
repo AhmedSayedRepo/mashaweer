@@ -1,4 +1,4 @@
-import { Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
+import { LookChoice, Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
@@ -54,6 +54,7 @@ export function CourierHome({ courier, onRefresh, onSignOut, onSupport, nameProm
       <Menu>
         <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
       </Menu>
+      <LookChoice />
       <VersionLine />
     </Screen>
   );
