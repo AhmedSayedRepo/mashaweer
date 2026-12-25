@@ -236,7 +236,11 @@ export async function loadZones() {
 /** The numbers on the settings page, and the zones with their borders. */
 export async function loadSettings() {
   const { supabase } = await requireAdmin();
-  const [rows, zones] = await Promise.all([supabase.from('app_settings').select('key, value'), supabase.rpc('admin_zones')]);
+  const [rows, zones, mail] = await Promise.all([
+    supabase.from('app_settings').select('key, value'),
+    supabase.rpc('admin_zones'),
+    supabase.rpc('admin_mail_settings'),
+  ]);
   const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
   return {
     settings: {
@@ -254,6 +258,8 @@ export async function loadSettings() {
       summary: number('day_summary') === 1,
     },
     zones: zones.data ?? [],
+    // Null for anyone but the super admin, whom alone the database answers.
+    mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },
     error: rows.error ?? zones.error,
   };
 }

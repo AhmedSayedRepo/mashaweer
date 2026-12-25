@@ -37,6 +37,8 @@ test('the super admin adds another admin, and removes them', async ({ browser })
   await boss.getByLabel(/كلمة سر مؤقتة/).fill(password);
   await boss.getByRole('button', { name: 'ضيف الأدمن' }).click();
   await expect(boss.getByRole('status')).toContainText('اتضاف');
+  // No sender is saved yet, so the super admin is told to pass the sign-in on by hand.
+  await expect(boss.getByRole('status')).toContainText('ميل الإرسال لسه مش متظبط');
   await expect(boss.getByText('sara@example.test')).toBeVisible();
 
   const second = await browser.newContext({ locale: 'ar-EG', viewport: { width: 1280, height: 900 } });
@@ -56,6 +58,16 @@ test('the super admin adds another admin, and removes them', async ({ browser })
   await expect(sara.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
   await signIn(sara, 'sara@example.test');
   await expect(sara.getByRole('heading', { name: 'الحساب ده مش أدمن' })).toBeVisible();
+
+  // The sender of the sign-in mail: saved in the real Vault, and removed. Nothing is sent from here.
+  await boss.goto(`${ADMIN}/settings`);
+  const mail = boss.locator('#mail');
+  await mail.getByLabel('إيميل Gmail').fill('sender@example.test');
+  await mail.getByLabel(/App Password/).fill('abcd efgh ijkl mnop');
+  await mail.getByRole('button', { name: 'احفظ ميل الإرسال' }).click();
+  await expect(mail.getByRole('status')).toContainText('اتحفظ');
+  await mail.getByRole('button', { name: 'شيل ميل الإرسال' }).click();
+  await expect(mail.getByRole('button', { name: 'ابعت ميل تجربة' })).toHaveCount(0);
 
   // The same from the admin app, and adding them again brings the account back.
   const third = await browser.newContext({ locale: 'ar-EG', viewport: { width: 390, height: 844 } });
