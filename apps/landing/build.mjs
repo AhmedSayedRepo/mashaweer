@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
 import { MAP_TILES, RIDER_SVG, turnTo } from '../../packages/shared/src/map.ts';
 import { ratingAr } from '../../packages/shared/src/rating.ts';
-import { flatCssVariables } from '../../packages/shared/src/tokens.ts';
+import { cssVariables } from '../../packages/shared/src/tokens.ts';
 
 const here = new URL('.', import.meta.url);
 const SITE = 'https://mashaweer-landing.vercel.app';
@@ -13,8 +13,15 @@ const qr = async (path) => (await QRCode.toString(SITE + path, { type: 'svg', ma
 
 // Where someone without the app asks for their data to be erased; Play wants one before the apps go public.
 const CONTACT = '';
+// Night glass by the computer's or phone's dark mode, and by itself from 7 in the evening to 6 in the morning
+// (the same rule as the apps: schemeFor). Set before the first paint.
+const THEME = `(function(){var d=document.documentElement,q=matchMedia('(prefers-color-scheme: dark)');function set(){var s=localStorage.getItem('mashaweer-scheme'),h=new Date().getHours();d.dataset.theme=s==='light'||s==='dark'?s:q.matches||h>=19||h<6?'dark':'light'}set();q.addEventListener('change',set);document.addEventListener('visibilitychange',set)})()`;
+// The ground behind every public page. Fixed by itself rather than by background-attachment, which iPhones ignore.
+const GROUND = 'body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--glass-page)}:root[data-theme=dark]{color-scheme:dark}';
+
 const values = {
-  TOKENS: flatCssVariables(),
+  THEME: `<script>${THEME}</script>`,
+  TOKENS: `${cssVariables()}\n${GROUND}`,
   // Meant to be public: without an account it opens public_order_track, the customer's rating and location link, latest_apps and request_signup only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',

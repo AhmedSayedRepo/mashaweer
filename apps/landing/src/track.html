@@ -20,6 +20,7 @@
 <meta name="theme-color" content="#0A5677">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+{{THEME}}
 <style>
 {{TOKENS}}
 @font-face{font-family:'Readex Pro Variable';font-style:normal;font-display:swap;font-weight:160 700;
@@ -33,7 +34,7 @@ html,body{height:100%}
 /* The cards set their own display, which would win over the attribute. */
 [hidden]{display:none!important}
 body{margin:0;background:var(--color-ground);color:var(--color-ink);font-family:'Readex Pro Variable',system-ui,Tahoma,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
-header{background:var(--color-sign);color:var(--color-on-sign);padding:12px 20px;display:flex;align-items:baseline;gap:8px}
+header{background:var(--glass-header);color:var(--color-on-sign);padding:12px 20px;display:flex;align-items:baseline;gap:8px}
 header b{font-size:1.25rem;font-weight:700}
 header span{color:var(--color-on-sign-muted);font-size:.875rem}
 .wrap{max-width:640px;margin:0 auto}
@@ -48,26 +49,26 @@ header span{color:var(--color-on-sign-muted);font-size:.875rem}
 .mapbox.full{position:fixed;inset:0;height:auto;max-height:none;z-index:2000}
 .mapbox.full .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
 .mapbox.full .tools{top:calc(12px + env(safe-area-inset-top))}
-.sheet{position:relative;z-index:600;background:var(--color-ground);display:grid;gap:12px;padding:16px 16px 8px}
-.mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08)}
-.card{background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
+.sheet{position:relative;z-index:600;display:grid;gap:12px;padding:16px 16px 8px}
+.mapbox[style*="block"]+.sheet{margin-top:-18px;border-radius:18px 18px 0 0;box-shadow:0 -4px 14px rgba(16,35,43,.08);background:linear-gradient(to bottom,var(--color-ground) 18px,transparent 140px)}
+.card{background:var(--glass-sheen),var(--color-surface);border:1px solid var(--glass-rim);border-radius:var(--radius-lg);padding:16px;display:grid;gap:10px}
 h1{margin:0;font-size:1.5rem;line-height:1.3}
 /* The apps' card: a tinted band says what it is, then the facts. */
-.card>.band{margin:-16px -16px 0;padding:10px 16px;background:var(--color-sign-tint);color:var(--color-sign-deep);border-radius:calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;font-size:1rem}
+.card>.band{margin:-16px -16px 0;padding:10px 16px;background:var(--glass-band-info);color:var(--color-heading);border-radius:calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;font-size:1rem}
 .muted{color:var(--color-muted);margin:0}
 .progress{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
 .progress i{height:6px;border-radius:3px;background:var(--color-line)}
-.progress i.done{background:var(--color-sign)}
-.progress i.now{background:linear-gradient(90deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-size:200% 100%;animation:run 1.6s linear infinite}
+.progress i.done{background:var(--color-accent)}
+.progress i.now{background:linear-gradient(90deg,var(--color-accent) 0 50%,var(--color-sign-tint) 50% 100%);background-size:200% 100%;animation:run 1.6s linear infinite}
 @keyframes run{from{background-position:100% 0}to{background-position:0 0}}
 /* The fill moves the way the text reads: right to left in Arabic, left to right in English. */
-[dir=rtl] .progress i.now{background-image:linear-gradient(270deg,var(--color-sign) 0 50%,var(--color-sign-tint) 50% 100%);background-position:100% 0;animation-direction:reverse}
+[dir=rtl] .progress i.now{background-image:linear-gradient(270deg,var(--color-accent) 0 50%,var(--color-sign-tint) 50% 100%);background-position:100% 0;animation-direction:reverse}
 .eta{background:var(--color-sign-tint);border-radius:var(--radius-md);padding:10px 14px;display:grid}
-.eta b{color:var(--color-sign);font-size:1.25rem;line-height:1.5}
+.eta b{color:var(--color-accent);font-size:1.25rem;line-height:1.5}
 .eta small{color:var(--color-ink-soft);font-size:.8125rem}
 .steplabel{display:flex;justify-content:space-between;font-size:.75rem;color:var(--color-muted)}
 .who{display:flex;align-items:center;gap:12px}
-.avatar{width:48px;height:48px;border-radius:50%;background:var(--color-sign);display:grid;place-items:center;flex:none}
+.avatar{width:48px;height:48px;border-radius:50%;background:var(--glass-button);display:grid;place-items:center;flex:none}
 .avatar svg{width:26px;height:26px;fill:#fff}
 .who b{display:block;font-size:1rem}
 .who small{color:var(--color-muted);font-size:.8125rem}
@@ -76,18 +77,18 @@ h1{margin:0;font-size:1.5rem;line-height:1.3}
 h2{margin:0;font-size:1.125rem;line-height:1.4}
 .stars{display:flex;gap:4px}
 .stars button{width:48px;height:48px;border:0;padding:0;background:none;border-radius:var(--radius-md);display:grid;place-items:center;cursor:pointer}
-.stars button:focus-visible{outline:3px solid var(--color-sign);outline-offset:-3px}
+.stars button:focus-visible{outline:3px solid var(--color-accent);outline-offset:-3px}
 .stars svg{width:36px;height:36px;fill:var(--color-line-strong)}
 .stars .on svg{fill:var(--color-warning)}
 .stars[aria-busy=true]{opacity:.6}
 .code{font-size:2rem;letter-spacing:.3em;line-height:1.2}
 .receipt{display:block;border-radius:var(--radius-md);overflow:hidden;background:var(--color-sign-tint)}
 .receipt img{display:block;width:100%;max-height:360px;object-fit:cover;object-position:top}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign-tint);color:var(--color-sign)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--radius-md);font:inherit;font-weight:600;text-decoration:none;background:var(--color-sign-tint);color:var(--color-accent);border:1px solid var(--glass-rim)}
 .btn svg{width:20px;height:20px;fill:currentColor}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:.8125rem;color:var(--color-ink-soft);margin:0}
 .key span{display:inline-flex;align-items:center;gap:6px}
-.key i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
+.key i{box-shadow:0 0 0 1.5px var(--glass-rim);width:18px;height:18px;border-radius:50%;display:grid;place-items:center}
 .key i svg{width:11px;height:11px;fill:#fff}
 /* Map marks */
 .mk{position:relative;width:36px;height:44px}
