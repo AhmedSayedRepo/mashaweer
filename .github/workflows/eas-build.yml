@@ -153,9 +153,12 @@ jobs:
           badging=$("$tools/aapt2" dump badging app.apk)
           version=$(printf '%s\n' "$badging" | sed -n "s/^package:.* versionName='\([^']*\)'.*/\1/p")
           code=$(printf '%s\n' "$badging" | sed -n "s/^package:.* versionCode='\([^']*\)'.*/\1/p")
+          if [ -z "$version" ] || [ -z "$code" ]; then
+            echo "::error::could not read the version of $APP from the APK"; exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "### $APP $version (build $code)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### $APP $version (build $code)" | tee -a "$GITHUB_STEP_SUMMARY"
       # The landing page and the dashboard offer the newest APK of each app; only main decides which.
       - name: Put ${{ matrix.app }} on the landing page
         if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
