@@ -97,6 +97,14 @@ export async function startUpdateIfFree(updateId: string): Promise<void> {
   }
 }
 
+/**
+ * Restarts because the person asked for something that needs it, like another look. It does not wait
+ * for a shift to end: they are the one pressing, as on the update bar. False when it could not.
+ */
+export async function restartOnRequest(): Promise<boolean> {
+  return canUpdate() ? startUpdate() : false;
+}
+
 /** Restarts to put on the day or night look, only when nothing on screen would be lost. False when it did not. */
 export async function restartIfFree(): Promise<boolean> {
   return holds === 0 && !starting && canUpdate() ? startUpdate() : false;

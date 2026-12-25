@@ -4,7 +4,7 @@ import { logged } from './log';
 import { saveLook, savedLook, type Look } from './look';
 import { colors, font, fontSize, glass, radius, scheme, schemeNow, shadow, space, touch } from './theme';
 import { Body, Label, Panel } from './ui';
-import { restartIfFree } from './updates';
+import { restartOnRequest } from './updates';
 
 const OPTIONS: { value: Look; label: string }[] = [
   { value: 'auto', label: 'تلقائي' },
@@ -17,22 +17,27 @@ const APPLY_MS = 500;
 /** Light, dark or automatic, kept on this phone. */
 export function LookChoice() {
   const [picked, setPicked] = useState(savedLook);
-  const [note, setNote] = useState<'later' | 'failed' | null>(null);
+  const [note, setNote] = useState<'applying' | 'later' | 'failed' | null>(null);
+
+  // What was picked isn't what the app is wearing: it couldn't be started again yet.
+  const waiting = schemeNow() !== scheme;
 
   async function pick(look: Look) {
-    if (look === picked) return;
+    // Pressing the one already picked tries again while the app still wears the other look.
+    if (look === picked && schemeNow() === scheme) return;
     if (!saveLook(look)) return setNote('failed');
     setPicked(look);
-    setNote(null);
+    setNote('applying');
     if (Platform.OS !== 'web') {
       Appearance.setColorScheme?.(look === 'auto' ? 'unspecified' : look);
       await new Promise((done) => setTimeout(done, APPLY_MS));
     }
     // After a fixed pick, what automatic comes to is only known once the app is started again.
-    if (look !== 'auto' && schemeNow() === scheme) return;
+    if (look !== 'auto' && schemeNow() === scheme) return setNote(null);
     if (Platform.OS === 'web') return (globalThis as unknown as { location: { reload(): void } }).location.reload();
-    // Not in the middle of a delivery or a form: then it goes on the next time the app is opened.
-    if (!(await restartIfFree())) setNote('later');
+    // At once, also in the middle of a shift: closing the app does not restart it while the location is
+    // being sent, so waiting for that would leave the old look on all shift.
+    if (!(await restartOnRequest())) setNote('later');
   }
 
   return (
@@ -52,10 +57,10 @@ export function LookChoice() {
         ))}
       </View>
       <Body muted testID="look-note">
-        {note === 'later'
-          ? 'اتحفظ. هيتغيّر لما تقفل التطبيق خالص وتفتحه تاني.'
-          : note === 'failed'
-            ? 'ما اتحفظش. جرّب تاني.'
+        {note === 'failed'
+          ? 'ما اتحفظش. جرّب تاني.'
+          : note === 'later' || (waiting && note !== 'applying')
+            ? 'لسه ما اتغيّرش. دوس على اختيارك تاني.'
             : picked === 'auto'
               ? 'غامق من 7 بالليل لـ 6 الصبح، أو لما الموبايل يبقى على الوضع الغامق.'
               : 'التطبيق بيفتح تاني لوحده عشان يغيّر شكله.'}
