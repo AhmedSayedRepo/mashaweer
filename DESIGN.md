@@ -169,7 +169,7 @@ The screens wear a glass look, approved by Ahmed from `sla-mockups/5-glass.png`.
 
 - **Ground:** a pale gradient with soft pools of coral, sky, amber and mint. Night: deep petrol with teal, red and blue pools.
 - **Cards:** see-through, a white rim, a light across the top, a soft shadow, 20px corners. Heading bands fade from the state colour.
-- **Night:** follows the phone's (or computer's) dark mode, and by itself from 7pm to 6am (`schemeFor`). The apps restart into the other look when they come back from the background and nothing is held.
+- **Night:** follows the phone's (or computer's) dark mode, and by itself from 7pm to 6am (`schemeFor`). The apps restart into the other look when they come back from the background and nothing is held. Each app has a light / dark / automatic choice (`LookChoice`, kept on the phone by `look.ts`); phone notifications follow the phone, not the pick.
 - **Lettering:** `accent` for petrol words and icons, `heading` for card headings, `sign` only as a fill. `surfaceSolid` where nothing may show through.
 - **No native blur:** gradients are `backgroundImage`, which React Native and the browser both draw.
 - The public pages (landing, tracking, location, download, privacy) wear it too: `apps/landing/build.mjs` injects `cssVariables()` and the same night rule.

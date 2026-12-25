@@ -1,23 +1,22 @@
 import { fontSize, radius, schemeFor, space, themes, type Scheme } from '@mashaweer/shared';
 import { Appearance, Platform, type ViewStyle } from 'react-native';
+import { savedLook } from './look';
 
 /**
  * The glass design system for the Expo apps. Values come from @mashaweer/shared/tokens,
  * the same source as the admin's CSS variables; see DESIGN.md.
  */
 
-/** A browser build (the tests) can be told which look to wear. */
-function chosen(): Scheme | null {
-  if (Platform.OS !== 'web') return null;
-  const saved = (globalThis as { localStorage?: { getItem(k: string): string | null } }).localStorage?.getItem('mashaweer-scheme');
-  return saved === 'light' || saved === 'dark' ? saved : null;
+// The phone's own parts (keyboard, system dialogs) follow the pick in settings. Without one the choice
+// goes back to the phone: older installed builds were made for the light look only.
+if (Platform.OS !== 'web') {
+  const look = savedLook();
+  Appearance.setColorScheme?.(look === 'auto' ? 'unspecified' : look);
 }
 
-// Installed builds were made for the light look only; this hands the choice back to the phone.
-if (Platform.OS !== 'web') Appearance.setColorScheme?.('unspecified');
-
 export function schemeNow(): Scheme {
-  return chosen() ?? schemeFor(Appearance.getColorScheme?.(), new Date().getHours());
+  const look = savedLook();
+  return look === 'auto' ? schemeFor(Appearance.getColorScheme?.(), new Date().getHours()) : look;
 }
 
 /** Decided once, when the app starts: every stylesheet is built from it. UpdateBar restarts into the other. */
