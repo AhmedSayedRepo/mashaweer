@@ -17,10 +17,11 @@ import {
   radius,
   space,
   logged,
+  type ScreenScroll,
 } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState } from '@mashaweer/shared';
 import { useRef, type ReactNode } from 'react';
-import { Pressable, type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
 const STATUS = {
@@ -59,7 +60,7 @@ type Props = {
 
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
 export function ShopHome({ shop, subscription, today, numbers, cash, onCash, onRequest, onSubscription, onAllOrders, onToday, orders, refreshing, onRefresh }: Props) {
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScreenScroll>(null);
   const listTop = useRef(0);
   const showList = () => scroll.current?.scrollTo({ y: listTop.current, animated: true });
   const sub = subscriptionState(subscription?.ends_on ?? null, today);

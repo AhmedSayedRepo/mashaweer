@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -103,6 +103,9 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
   );
 }
 
+/** What `scrollRef` hands back: the screen's scroll view. */
+export type ScreenScroll = ComponentRef<typeof ScrollView>;
+
 export function Screen({
   children,
   sign,
@@ -112,7 +115,7 @@ export function Screen({
   scrollRef,
 }: {
   /** For a figure that brings its list into view. */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
   sign?: SignProps;
   /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
