@@ -1,12 +1,18 @@
-import { errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { codeFromText, errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { logError, logEvent, logged } from './log';
 import { getSupabase } from './supabase';
 import { CodeBoxes, SignInHero } from './SignInParts';
 import { colors, font, fontSize, space } from './theme';
 import { Button, ErrorText, Field, Screen, Title, ZoneSign } from './ui';
 import { useHoldUpdate } from './updates';
+
+// An app installed before the clipboard was added gets this file in an update but not the module: there
+// the paste button is left out. Importing it at the top would stop such an app from opening.
+const Clipboard =
+  Platform.OS === 'web' || requireOptionalNativeModule('ExpoClipboard') ? (require('expo-clipboard') as typeof import('expo-clipboard')) : null;
 
 type Role = 'shop' | 'courier';
 type Props = { role: Role };
@@ -182,6 +188,21 @@ export function CodeStep({
   onWhatsApp,
   waiting,
 }: StepProps & { phone: string; onChangeNumber: () => void; onWhatsApp?: () => void; waiting?: boolean }) {
+  const [pasteError, setPasteError] = useState('');
+
+  function type(next: string) {
+    setPasteError('');
+    onChange(next);
+  }
+
+  async function paste() {
+    // Reading can be refused (a browser asks first): the same advice serves.
+    const copied = await Clipboard!.getStringAsync().catch(() => '');
+    const found = codeFromText(copied);
+    if (found) type(found);
+    else setPasteError('مفيش كود منسوخ. انسخ الكود من الميل الأول، أو اكتبه.');
+  }
+
   return (
     <Screen header={<SignInHero role={role} compact />}>
       <Title>اكتب الكود</Title>
@@ -203,8 +224,9 @@ export function CodeStep({
           <Text style={styles.under}>أو اكتب الكود</Text>
         </>
       ) : null}
-      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={onChange} />
-      <ErrorText>{error}</ErrorText>
+      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={type} />
+      {Clipboard ? <Button testID="paste-code" variant="secondary" icon="content-paste" title="لصق الكود" onPress={paste} /> : null}
+      <ErrorText>{pasteError || error}</ErrorText>
       <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
       <Text style={styles.under}>الكود ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.</Text>
     </Screen>
