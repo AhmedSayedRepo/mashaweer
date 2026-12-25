@@ -9,6 +9,7 @@ export * from './rating';
 export * from './history';
 export * from './cash';
 export * from './fee';
+export * from './relay-pair';
 export * from './payment';
 export * from './customers';
 export * from './report';

@@ -1243,6 +1243,33 @@ export type Database = {
           },
         ];
       };
+      relay_pairings: {
+        Row: {
+          expires_at: string;
+          shop_id: string | null;
+          token_hash: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          expires_at?: string;
+          shop_id?: string | null;
+          token_hash: string;
+        };
+        Update: {
+          expires_at?: string;
+          shop_id?: string | null;
+          token_hash?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'relay_pairings_shop_id_fkey';
+            columns: ['shop_id'];
+            isOneToOne: false;
+            referencedRelation: 'shops';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       route_usage: {
         Row: {
           day: string;
@@ -2422,7 +2449,9 @@ export type Database = {
         }[];
       };
       make_admin_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
+      make_admin_relay_pairing: { Args: Record<PropertyKey, never>; Returns: string };
       make_relay_key: { Args: Record<PropertyKey, never>; Returns: string };
+      make_relay_pairing: { Args: Record<PropertyKey, never>; Returns: string };
       minutes_ar: { Args: { p_minutes: number }; Returns: string };
       my_account_invite: {
         Args: Record<PropertyKey, never>;
@@ -2502,6 +2531,7 @@ export type Database = {
         }[];
       };
       nearest_free_courier: { Args: { p_shop: string; p_tried: string[]; p_zone: string }; Returns: string };
+      new_relay_pairing: { Args: { p_shop: string }; Returns: string };
       note_receipt: { Args: { p_id: string; p_key: string; p_words: string }; Returns: undefined };
       note_unpaid_start: { Args: Record<PropertyKey, never>; Returns: undefined };
       open_ticket: { Args: { p_body: string; p_kind: string; p_order?: string }; Returns: string };
@@ -2692,6 +2722,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      relay_claim_pairing: { Args: { p_token: string }; Returns: string };
       relay_fee_result: {
         Args: { p_amount: number; p_id: string; p_sent_at: string; p_state: string };
         Returns: string;
@@ -2701,6 +2732,13 @@ export type Database = {
         Returns: {
           created_at: string;
           seen_at: string;
+        }[];
+      };
+      relay_pairing_info: {
+        Args: { p_token: string };
+        Returns: {
+          admin: boolean;
+          shop_name: string;
         }[];
       };
       relay_shop: { Args: { p_key: string }; Returns: string };

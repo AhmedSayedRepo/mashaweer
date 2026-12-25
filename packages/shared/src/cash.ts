@@ -64,8 +64,3 @@ const TRANSFER_STATE_AR: Record<string, string> = {
 export function transferStateAr(state: string): string {
   return TRANSFER_STATE_AR[state] ?? TRANSFER_STATE_AR.waiting!;
 }
-
-/** What the shop's owner pastes in Relay: where to ask, and the key that lets it in. */
-export function relayLinkCode(url: string, publishableKey: string, key: string): string {
-  return [url.replace(/\/+$/, ''), publishableKey, key].join('|');
-}

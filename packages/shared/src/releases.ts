@@ -12,6 +12,12 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 36,
+    date: '2026-12-25',
+    shop: ['ربط Relay بقى بزرار واحد أو كود QR، من غير ما تنسخ أي كود.'],
+    admin_mobile: ['ربط Relay بقى بزرار واحد أو كود QR من «الإعدادات»، وظاهر مين بيربط إيه.'],
+  },
+  {
     n: 35,
     date: '2026-12-25',
     admin_mobile: ['«وريني على الخريطة» بقى يطلّعك فوق على الخريطة ويقف على المكان.', 'الشباك اللي بيطلع من تحت (زي رسوم النهارده) بقى واصل لآخر الشاشة.'],
