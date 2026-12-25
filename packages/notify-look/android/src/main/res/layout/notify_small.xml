@@ -8,8 +8,8 @@
   android:orientation="horizontal"
   android:paddingStart="8dp"
   android:paddingEnd="8dp"
-  android:paddingTop="4dp"
-  android:paddingBottom="4dp">
+  android:paddingTop="3dp"
+  android:paddingBottom="6dp">
 
   <ImageView
     android:id="@+id/notify_icon"
@@ -17,7 +17,10 @@
     android:layout_height="32dp"
     android:background="@drawable/notify_glass"
     android:importantForAccessibility="no"
-    android:padding="6dp" />
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="5dp"
+    android:paddingBottom="7dp" />
 
   <LinearLayout
     android:layout_width="0dp"
@@ -34,6 +37,7 @@
       android:includeFontPadding="false"
       android:maxLines="1"
       android:textAlignment="viewStart"
+      android:textDirection="rtl"
       android:textColor="#D0E7EE"
       android:textSize="12sp" />
 
@@ -45,6 +49,7 @@
       android:includeFontPadding="false"
       android:maxLines="1"
       android:textAlignment="viewStart"
+      android:textDirection="rtl"
       android:textColor="#FFFFFF"
       android:textSize="14sp"
       android:textStyle="bold" />

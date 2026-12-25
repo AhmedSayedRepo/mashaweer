@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.Keep
 
 /**
  * The inside of a notification: petrol with a soft light, the event small and what happened big,
@@ -59,6 +60,41 @@ object NotifyLook {
         .setCustomContentView(view(R.layout.notify_small))
         .setCustomBigContentView(big)
         .apply { if (built.group == null) setGroup(key) }
+        .build()
+    } catch (_: Exception) {
+      built
+    }
+  }
+
+  /**
+   * The courier's "on shift" notification, which the location library builds itself. Its patch
+   * (patches/) finds this by name, so the name and the signature stay.
+   */
+  @JvmStatic
+  @Keep
+  fun shift(context: Context, built: Notification): Notification {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return built
+    val title = built.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+    val text = built.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+    if (title.isEmpty() || text.isEmpty()) return built
+    return try {
+      fun view(layout: Int) = RemoteViews(context.packageName, layout).apply {
+        setImageViewResource(R.id.notify_icon, R.drawable.notify_pin)
+        // The frame already names the app.
+        setTextViewText(R.id.notify_event, "\u200F${title.removePrefix("مشاوير: ")}")
+        setTextViewText(R.id.notify_main, "\u200F$text")
+        setViewVisibility(R.id.notify_plate, View.GONE)
+      }
+
+      val big = view(R.layout.notify_big).apply { setTextViewText(R.id.notify_hint, "افتح التطبيق") }
+      Notification.Builder.recoverBuilder(context, built)
+        .setStyle(Notification.DecoratedCustomViewStyle())
+        .setCustomContentView(view(R.layout.notify_small))
+        .setCustomBigContentView(big)
+        // The library fills the whole card with the colour; ours draws its own panel on the usual one.
+        .setColorized(false)
+        // Out of Android's bundle of the app's notifications, which shows plain lines.
+        .setGroup("shift")
         .build()
     } catch (_: Exception) {
       built
