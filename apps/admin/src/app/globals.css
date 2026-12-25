@@ -2777,3 +2777,9 @@ body {
 .map-frame-full {
   background: var(--color-surface-solid);
 }
+
+/* On the petrol rail these two must be solid to be read. */
+.rail-nav a[aria-current='page'],
+.rail .nav-count {
+  background-color: var(--color-surface-solid);
+}

@@ -424,7 +424,7 @@ export function Button({
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
         (variant === 'quiet' || variant === 'danger') && styles.buttonQuiet,
-        pressed && (primary ? { backgroundColor: colors.signDeep, backgroundImage: undefined } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
+        pressed && (primary ? { backgroundColor: colors.signDeep, backgroundImage: 'none' } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
         inactive && { opacity: 0.55 },
       ]}
     >
@@ -752,8 +752,8 @@ const styles = StyleSheet.create({
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   buttonInnerWide: { alignSelf: 'stretch' },
-  buttonSecondary: { backgroundColor: colors.signTint, backgroundImage: undefined, borderWidth: 1, borderColor: glass.rim, boxShadow: shadow.card },
-  buttonQuiet: { backgroundColor: 'transparent', backgroundImage: undefined, minHeight: touch, boxShadow: 'none' },
+  buttonSecondary: { backgroundColor: colors.signTint, backgroundImage: 'none', borderWidth: 1, borderColor: glass.rim, boxShadow: shadow.card },
+  buttonQuiet: { backgroundColor: 'transparent', backgroundImage: 'none', minHeight: touch, boxShadow: 'none' },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 

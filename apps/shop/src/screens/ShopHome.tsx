@@ -57,7 +57,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
       </View>
 
       {canRequest ? (
-        <Pressable testID="request-courier" accessibilityRole="button" onPress={logged('اطلب طيار', onRequest)} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep, backgroundImage: undefined }]}>
+        <Pressable testID="request-courier" accessibilityRole="button" onPress={logged('اطلب طيار', onRequest)} style={({ pressed }) => [styles.cta, pressed && { backgroundColor: colors.signDeep, backgroundImage: 'none' }]}>
           <View style={styles.ctaIcon}>
             <Icon name="moped" color={colors.sign} size={30} />
           </View>

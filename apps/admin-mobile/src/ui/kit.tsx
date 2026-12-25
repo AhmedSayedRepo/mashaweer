@@ -561,7 +561,7 @@ export function Btn({
         variant === 'quiet' && s.btnQuiet,
         variant === 'danger' && s.btnDanger,
         pressed && {
-          backgroundImage: undefined,
+          backgroundImage: 'none',
           backgroundColor:
             variant === 'primary'
               ? colors.signDeep
@@ -958,8 +958,8 @@ const s = StyleSheet.create({
     justifyContent: 'center',
   },
   btnSmall: { minHeight: 38, paddingHorizontal: space[3] },
-  btnQuiet: { backgroundColor: colors.surface, backgroundImage: undefined, borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
-  btnDanger: { backgroundColor: colors.surface, backgroundImage: undefined, borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
+  btnQuiet: { backgroundColor: colors.surface, backgroundImage: 'none', borderWidth: 1, borderColor: colors.lineStrong, boxShadow: shadow.card },
+  btnDanger: { backgroundColor: colors.surface, backgroundImage: 'none', borderWidth: 1, borderColor: colors.danger, boxShadow: shadow.card },
   btnText: { fontFamily: font.bold, fontSize: fontSize.lg },
 
   sheetRoot: { flex: 1 },
