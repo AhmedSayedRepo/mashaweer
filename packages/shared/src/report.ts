@@ -1,4 +1,5 @@
 import { durationAr } from './eta';
+import { cairoToday } from './subscription';
 
 /** Shape of admin_report(p_from, p_to). Postgres numerics arrive as numbers, averages may be null. */
 export type ReportDay = { day: string; orders: number; delivered: number; cancelled: number };
@@ -66,4 +67,19 @@ export function minutesAr(value: number | null | undefined): string {
 /** Share of delivered orders, as a whole percent; null when there were no orders. */
 export function deliveredRate(t: { orders: number; delivered: number }): number | null {
   return t.orders ? Math.round((t.delivered / t.orders) * 100) : null;
+}
+
+/** A YYYY-MM-DD date, as it comes from an address bar or a route. */
+export const isDay = (v: string | null | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** Whether a moment falls in these Cairo days, both ends included: how the report counts an order. */
+export function inCairoDays(at: string | null | undefined, from: string, to: string): boolean {
+  if (!at) return false;
+  const day = cairoToday(new Date(at));
+  return day >= from && day <= to;
+}
+
+/** UTC bounds wide enough to hold every moment of these Cairo days, summer time or not. Filter with inCairoDays after. */
+export function queryBounds(from: string, to: string): { since: string; until: string } {
+  return { since: `${addDays(from, -1)}T00:00:00Z`, until: `${addDays(to, 2)}T00:00:00Z` };
 }

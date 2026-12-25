@@ -1,7 +1,7 @@
 import { colors, formatDate, InfoRow, Plate } from '@mashaweer/mobile';
 import { PAYMENT_METHOD_AR, cashLineAr, formatEgp, groupCash, minutesAgoAr, ratingAr } from '@mashaweer/shared';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { deletePayment, endShift, setCourierStatus, type CourierDetail } from '../lib/data';
 import { courierName } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
@@ -33,6 +33,7 @@ export function CourierDetailScreen({
   onBack,
   onChanged,
   onOpenOrder,
+  onOpenShop,
 }: {
   data: CourierDetail | null;
   today: string;
@@ -41,6 +42,7 @@ export function CourierDetailScreen({
   onBack: () => void;
   onChanged: () => void;
   onOpenOrder: (id: string) => void;
+  onOpenShop: (id: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -146,7 +148,9 @@ export function CourierDetailScreen({
           <Section title="فلوس معاه لسه ما اتسلمتش" tone="warn">
             <View style={{ padding: 16, gap: 10 }}>
               {groupCash(data.cash, (r) => r.shop_id).map((g) => (
-                <Note key={g.key} tone="warn">{cashLineAr(g, now)}</Note>
+                <Pressable key={g.key} accessibilityRole="button" onPress={() => onOpenShop(g.key)} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+                  <Note tone="warn">{cashLineAr(g, now)}</Note>
+                </Pressable>
               ))}
             </View>
           </Section>

@@ -1,11 +1,11 @@
-import { colors } from '@mashaweer/mobile';
+import { colors, formatDate } from '@mashaweer/mobile';
 import { formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Network, Order } from '../lib/data';
 import { courierName, formatTime, type Tone } from '../lib/format';
 import { hasLostCourier, isOpen } from '../lib/today';
-import { AppHeader, Badge, Chips, Empty, Input, LoadError, Page, Row, Section } from '../ui/kit';
+import { AppHeader, Badge, Btn, Chips, Empty, Input, LoadError, Note, Page, Row, Section, Spinner } from '../ui/kit';
 
 export const STATUS_TONE: Record<OrderStatus, Tone> = {
   requested: 'warn',
@@ -15,7 +15,18 @@ export const STATUS_TONE: Record<OrderStatus, Tone> = {
   cancelled: 'bad',
 };
 
-type Filter = 'open' | 'requested' | 'stale' | 'moving' | 'lost' | 'delivered' | 'cancelled' | 'all';
+export type Filter = 'open' | 'requested' | 'stale' | 'moving' | 'lost' | 'delivered' | 'cancelled' | 'all';
+
+/** The list a figure was counted from, when it is not the latest orders. */
+export type Period = {
+  title: string;
+  /** Null while they load. */
+  orders: Order[] | null;
+  error?: boolean;
+  /** More than the list holds. */
+  cut?: boolean;
+  onClear: () => void;
+};
 
 const MATCH: Record<Filter, (o: Order, now: number) => boolean> = {
   open: (o) => isOpen(o.status),
@@ -53,6 +64,7 @@ export function OrdersScreen({
   onRefresh,
   onOpen,
   initial = 'open',
+  period,
 }: {
   net: Network;
   now: number;
@@ -61,19 +73,27 @@ export function OrdersScreen({
   onRefresh?: () => void;
   onOpen: (id: string) => void;
   initial?: Filter;
+  period?: Period;
 }) {
   const [filter, setFilter] = useState<Filter>(initial);
   const [search, setSearch] = useState('');
-  const count = (f: Filter) => net.orders.filter((o) => MATCH[f](o, now)).length;
+  const orders = period ? (period.orders ?? []) : net.orders;
+  const count = (f: Filter) => orders.filter((o) => MATCH[f](o, now)).length;
   const needle = search.trim();
-  const list = net.orders.filter(
+  const list = orders.filter(
     (o) => MATCH[filter](o, now) && (!needle || [o.shops?.name, o.dropoff_address, o.couriers?.profiles?.full_name].some((v) => v?.includes(needle))),
   );
   return (
     <View style={{ flex: 1, backgroundColor: colors.ground }}>
-      <AppHeader title="الأوردرات" meta="آخر 200 أوردر، بتتحدّث لوحدها" />
+      <AppHeader title="الأوردرات" meta={period ? 'من رقم دوست عليه' : 'آخر 200 أوردر، بتتحدّث لوحدها'} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
-        <LoadError show={!!error} />
+        <LoadError show={!!error || !!period?.error} />
+        {period ? (
+          <>
+            <Note tone="info">{`${period.title}${period.cut ? '، أحدث 1000 بس' : ''}`}</Note>
+            <Btn variant="quiet" icon="close" title="اعرض آخر الأوردرات" onPress={period.onClear} />
+          </>
+        ) : null}
         <Input label="دوّر في الأوردرات" value={search} onChange={setSearch} placeholder="بالمحل أو العنوان أو الطيار" />
         <Chips
           value={filter}
@@ -86,11 +106,13 @@ export function OrdersScreen({
             { value: 'lost', label: 'طيارها مختفي', count: count('lost') },
             { value: 'delivered', label: 'اتسلّمت', count: count('delivered') },
             { value: 'cancelled', label: 'اتلغت', count: count('cancelled') },
-            { value: 'all', label: 'الكل', count: net.orders.length },
+            { value: 'all', label: 'الكل', count: orders.length },
           ]}
         />
         <Section title={filter === 'open' ? 'الأوردرات الشغالة' : 'الأوردرات'} count={list.length}>
-          {list.length === 0 ? (
+          {period && !period.orders ? (
+            period.error ? null : <Spinner />
+          ) : list.length === 0 ? (
             <Empty icon="file-tray-outline" title="مفيش أوردرات هنا" />
           ) : (
             list.map((o) => <OrderRow key={o.id} o={o} now={now} onPress={() => onOpen(o.id)} />)
@@ -99,4 +121,9 @@ export function OrdersScreen({
       </Page>
     </View>
   );
+}
+
+/** "يوم 24 ديسمبر" or "من … لحد …", for the line over a period's list. */
+export function periodTitle(what: string, from: string, to: string) {
+  return from === to ? `${what} ${formatDate(from)}` : `${what} من ${formatDate(from)} لحد ${formatDate(to)}`;
 }

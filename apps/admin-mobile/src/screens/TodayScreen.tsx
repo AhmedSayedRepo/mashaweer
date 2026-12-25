@@ -43,8 +43,13 @@ export type TodayProps = {
     shop: (id: string) => void;
     courier: (id: string) => void;
     order: (id: string) => void;
-    accounts: (kind: 'shops' | 'couriers') => void;
-    tab: (name: 'orders' | 'accounts' | 'map') => void;
+    /** `status`: the chip the list opens on. */
+    accounts: (kind: 'shops' | 'couriers', status?: 'pending' | 'on') => void;
+    /** The working orders, or the ones delivered on a day. */
+    orders: (filter: 'open' | 'delivered', deliveredOn?: string) => void;
+    /** The fees recorded today. */
+    dayPasses: () => void;
+    tab: (name: 'map') => void;
   };
 };
 
@@ -89,8 +94,8 @@ export function TodayScreen({
         </View>
         <Stats
           items={[
-            { label: 'أوردرات شغالة', value: v.openOrders.length, onPress: () => open.tab('orders') },
-            { label: 'اتسلّموا النهارده', value: v.deliveredToday },
+            { label: 'أوردرات شغالة', value: v.openOrders.length, onPress: () => open.orders('open') },
+            { label: 'اتسلّموا النهارده', value: v.deliveredToday, onPress: () => open.orders('delivered', net.today) },
             {
               label: 'طيارين متاحين',
               value: v.available,
@@ -101,12 +106,13 @@ export function TodayScreen({
               label: 'دفعوا رسوم النهارده',
               value: v.approved.length - v.unpaid.length,
               of: `من ${v.approved.length}`,
+              onPress: open.dayPasses,
             },
-            { label: 'محلات مفعّلة', value: v.activeShops, onPress: () => open.tab('accounts') },
+            { label: 'محلات مفعّلة', value: v.activeShops, onPress: () => open.accounts('shops', 'on') },
             {
               label: 'مستنيين موافقة',
               value: v.pendingShops.length + v.pendingCouriers.length,
-              onPress: () => open.tab('accounts'),
+              onPress: () => open.accounts(v.pendingShops.length ? 'shops' : 'couriers', 'pending'),
             },
           ]}
         />
