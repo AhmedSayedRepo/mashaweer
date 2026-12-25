@@ -4,7 +4,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { Badge, LoadError, PageHeader } from '@/components/ui';
 import { loadApps, loadSettings } from '@/lib/data';
 import { formatDate } from '@/lib/format';
-import { AutomationsForm, SettingsForm } from './forms';
+import { AutomationsForm, MailForm, SettingsForm } from './forms';
 import { ZoneEditor } from './zone-editor';
 
 const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار', 'admin-mobile': 'تطبيق الأدمن' };
@@ -12,7 +12,7 @@ const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courie
 /** The numbers dispatch works with, the delivery code, and the zones. */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ zone?: string }> }) {
   const { zone } = await searchParams;
-  const [{ settings, automations, zones, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
+  const [{ settings, automations, zones, mail, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
   const editing = zone === 'new' ? null : zones.find((z) => z.id === zone);
   return (
     <>
@@ -39,6 +39,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               الأوردر المتأخر بيوصل بيه إشعار للمحل وللأدمن. وصاحب المحل بيوصله تذكير قبل ما اشتراكه يخلص بـ 5 أيام، وفي آخر يوم.
             </p>
             <AutomationsForm automations={automations} />
+          </div>
+        </section>
+      )}
+
+      {!error && mail && (
+        <section className="panel" id="mail" aria-labelledby="mail-h">
+          <h2 id="mail-h">ميل الإرسال</h2>
+          <div className="security-body">
+            <p className="muted">
+              الأدمن الجديد بيوصله إيميله وكلمة سره المؤقتة من العنوان ده. محتاج حساب Gmail عليه التحقق بخطوتين، وتعمل منه App Password من حساب جوجل ← الأمان.
+            </p>
+            <MailForm mail={mail} />
           </div>
         </section>
       )}
