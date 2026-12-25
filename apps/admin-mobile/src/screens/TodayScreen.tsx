@@ -50,6 +50,8 @@ export type TodayProps = {
     /** The fees recorded today. */
     dayPasses: () => void;
     tab: (name: 'map') => void;
+    /** Fee screenshots to decide. */
+    transfers?: () => void;
   };
 };
 
@@ -118,6 +120,10 @@ export function TodayScreen({
         />
 
         {actionError ? <Note tone="bad">{actionError}</Note> : null}
+
+        {net.feeTransfers > 0 && open.transfers ? (
+          <Btn testID="open-fee-transfers" icon="swap-horizontal" title={`تحويلات رسوم مستنياك (${net.feeTransfers})`} onPress={open.transfers} />
+        ) : null}
 
         {held.length > 0 ? (
           <Section

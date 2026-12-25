@@ -31,7 +31,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved, fees] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -53,6 +53,8 @@ export async function loadNetwork() {
     supabase.rpc('admin_courier_cash'),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.rpc('unserved_orders'),
+    // Fee screenshots that wait for someone. A database without them yet counts none.
+    supabase.from('fee_transfers').select('id', { count: 'exact', head: true }).not('state', 'in', '(confirmed,refused)').gt('sent_at', new Date(Date.now() - 7 * 86_400_000).toISOString()),
   ]);
   const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
   if (error) throw error;
@@ -98,6 +100,7 @@ export async function loadNetwork() {
     /** Which shop each employee works in. */
     employees,
     openTickets: tickets.count ?? 0,
+    feeTransfers: fees.count ?? 0,
   };
 }
 
@@ -402,6 +405,14 @@ export async function eraseAccount(userId: string): Result {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
   }
+  // The screenshots of fees they paid by transfer.
+  const fees = supabase.storage.from('order-receipts');
+  const { data: shots, error: shotsError } = await fees.list(`fee/${userId}`, { limit: 1000 });
+  if (shotsError) return errorMessageAr(shotsError);
+  if (shots.length) {
+    const { error } = await fees.remove(shots.map((f) => `fee/${userId}/${f.name}`));
+    if (error) return 'صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+  }
   // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
     const { data: orders, error: ordersError } = await supabase
@@ -586,11 +597,13 @@ export async function removeAdmin(userId: string): Result {
 /** The numbers on the settings screen, the zones with their borders, and the newest APKs. */
 export async function loadSettings() {
   const supabase = getSupabase();
-  const [rows, zones, apps, mail] = await Promise.all([
+  const [rows, zones, apps, mail, relay, superAdmin] = await Promise.all([
     supabase.from('app_settings').select('key, value'),
     supabase.rpc('admin_zones'),
     supabase.rpc('latest_apps'),
     supabase.rpc('admin_mail_settings'),
+    supabase.rpc('admin_relay_link'),
+    supabase.rpc('is_super_admin'),
   ]);
   if (rows.error ?? zones.error) throw rows.error ?? zones.error;
   const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
@@ -610,6 +623,16 @@ export async function loadSettings() {
       summary: number('day_summary') === 1,
     },
     zones: zones.data ?? [],
+    // Where couriers' fees are paid to, and the Relay that confirms them: the super admin's alone.
+    transfer:
+      superAdmin.data && !relay.error
+        ? {
+            fee: number('day_pass_fee_egp'),
+            number: String(rows.data?.find((r) => r.key === 'transfer_number')?.value ?? ''),
+            link: String(rows.data?.find((r) => r.key === 'transfer_link')?.value ?? ''),
+            relay: relay.data?.[0] ?? null,
+          }
+        : null,
     apps: apps.data ?? [],
     // Null for anyone but the super admin, whom alone the database answers.
     mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },

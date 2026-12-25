@@ -333,6 +333,14 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
     if (error || removed.length !== files.length) return { error: 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
   }
+  // The screenshots of fees they paid by transfer.
+  const fees = supabase.storage.from('order-receipts');
+  const { data: shots, error: shotsError } = await fees.list(`fee/${userId}`, { limit: 1000 });
+  if (shotsError) return { error: errorMessageAr(shotsError) };
+  if (shots.length) {
+    const { error } = await fees.remove(shots.map((f) => `fee/${userId}/${f.name}`));
+    if (error) return { error: 'صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
+  }
   // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
     const { data: orders, error: ordersError } = await supabase
