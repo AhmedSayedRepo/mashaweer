@@ -8,6 +8,7 @@
       "channel": "preview",
       "distribution": "internal",
       "environment": "preview",
+      "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://xsruopliktoktcixeeqe.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ"
