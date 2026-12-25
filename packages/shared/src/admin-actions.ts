@@ -13,6 +13,7 @@ const DELETED: Record<string, (d: Record<string, Change | undefined>) => string>
   subscriptions: (d) => `مسح اشتراك ${formatEgp(Number(d.amount_egp?.[0]))}`,
   courier_day_passes: (d) => `مسح رسوم يوم ${formatEgp(Number(d.amount_egp?.[0]))}`,
   zones: (d) => `مسح منطقة ${String(d.name?.[0] ?? '')}`,
+  shop_fees: () => 'شال المبلغ الشهري لمحل',
 };
 
 /** What an admin did, in words. `details` is {"column": [before, after]} (see log_admin_action). */
@@ -27,6 +28,7 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'orders' && d.courier_id && after('status') !== 'cancelled') return d.courier_id[0] ? 'حوّل أوردر لطيار تاني' : 'ادى أوردر لطيار';
   if (table === 'subscriptions' && op === 'insert') return `سجّل اشتراك ${after('with_relay') ? 'مع Relay ' : ''}${formatEgp(Number(after('amount_egp')))}`;
   if (table === 'courier_day_passes' && op === 'insert') return `سجّل رسوم يوم ${formatEgp(Number(after('amount_egp')))}`;
+  if (table === 'shop_fees') return d.amount_egp ? `حدد المبلغ الشهري لمحل: ${formatEgp(Number(after('amount_egp')))}` : 'غيّر اشتراك محل';
   if (table === 'profiles' && !d.role) return d.phone ? 'غيّر رقم موبايل حساب' : 'غيّر اسم حساب';
   if (table === 'profiles' && after('role') === 'admin') return 'ضاف أدمن';
   if (table === 'profiles' && d.role?.[0] === 'admin') return 'شال أدمن';

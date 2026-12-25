@@ -3,11 +3,13 @@ import { errorMessageAr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useShop } from '../../lib/shop';
+import { useTransfersOn } from '../../lib/transfers';
 import { ShopAccount } from '../../screens/ShopAccount';
 
 export default function Account() {
   const { shop, subscription, owner, profile, refresh } = useShop();
   const [error, setError] = useState('');
+  const transfers = useTransfersOn();
   if (!shop) return null;
 
   async function leave() {
@@ -27,6 +29,7 @@ export default function Account() {
       onTeam={owner ? () => router.push('/team') : undefined}
       onPayments={owner ? () => router.push('/payments') : undefined}
       onRelay={owner ? () => router.push('/relay') : undefined}
+      onTransfers={transfers ? () => router.push('/transfers') : undefined}
       onLeave={owner ? undefined : leave}
       error={error}
       onSupport={() => router.push('/support')}

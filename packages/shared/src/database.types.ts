@@ -1335,6 +1335,7 @@ export type Database = {
       shop_fees: {
         Row: {
           amount_egp: number;
+          id: string | null;
           shop_id: string;
           updated_at: string;
           with_relay: boolean;
@@ -1342,12 +1343,14 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_egp: number;
+          id?: never;
           shop_id: string;
           updated_at?: string;
           with_relay?: boolean;
         };
         Update: {
           amount_egp?: number;
+          id?: never;
           shop_id?: string;
           updated_at?: string;
           with_relay?: boolean;

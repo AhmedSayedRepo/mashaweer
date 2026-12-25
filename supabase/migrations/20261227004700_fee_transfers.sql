@@ -17,7 +17,7 @@ language plpgsql immutable set search_path = '' as $$
 begin
   if (p_number <> '' and p_number !~ '^[0-9A-Za-z@._+ -]{5,60}$')
      or (p_link <> '' and (length(p_link) > 300 or p_link !~ '^https://[^[:space:]<>"]+$')) then
-    raise exception 'invalid_setting' using errcode = 'P0001';
+    raise exception 'invalid_transfer_setting' using errcode = 'P0001';
   end if;
 end $$;
 
@@ -28,7 +28,7 @@ declare v_number text := trim(coalesce(p_number, '')); v_link text := trim(coale
 begin
   if not public.is_super_admin() then raise exception 'super_admin_only' using errcode = '42501'; end if;
   if (p_fee between 0 and 100000 and p_fee = round(p_fee, 2)) is not true then
-    raise exception 'invalid_setting' using errcode = 'P0001';
+    raise exception 'invalid_transfer_setting' using errcode = 'P0001';
   end if;
   perform public.check_pay_to(v_number, v_link);
   update public.app_settings a set value = v.value, updated_at = now()
@@ -53,6 +53,8 @@ end $$;
 -- Every shop has its own monthly amount and plan, set by an admin. A shop without one can't pay from the app.
 create table public.shop_fees (
   shop_id uuid primary key references public.shops (id) on delete cascade,
+  -- The same, under the name that the admin log reads.
+  id uuid generated always as (shop_id) stored,
   amount_egp numeric(10,2) not null check (amount_egp > 0),
   with_relay boolean not null default false,
   updated_at timestamptz not null default now()
@@ -76,7 +78,7 @@ begin
     return;
   end if;
   if (p_amount > 0 and p_amount <= 1000000 and p_amount = round(p_amount, 2)) is not true or p_with_relay is null then
-    raise exception 'invalid_setting' using errcode = 'P0001';
+    raise exception 'invalid_transfer_setting' using errcode = 'P0001';
   end if;
   insert into public.shop_fees (shop_id, amount_egp, with_relay) values (p_shop, p_amount, p_with_relay)
   on conflict (shop_id) do update set amount_egp = excluded.amount_egp, with_relay = excluded.with_relay, updated_at = now();
@@ -489,6 +491,18 @@ begin
   execute v_new;
 end $$;
 
+-- ------------------------------------------------------ the admin log
+do $$
+declare v_old text; v_new text;
+begin
+  select pg_get_functiondef('public.admin_action_log(integer)'::regprocedure) into v_old;
+  v_new := replace(v_old, 'when ''courier_day_passes'' then',
+    'when ''shop_fees'' then (select s.name from public.shops s where s.id::text = a.target_id)
+               when ''courier_day_passes'' then');
+  if v_new = v_old then raise exception 'nothing to change in admin_action_log'; end if;
+  execute v_new;
+end $$;
+
 -- ------------------------------------------------------ erasing an account
 -- The dashboard deletes the screenshots first.
 do $$
@@ -521,3 +535,11 @@ grant execute on function
   public.courier_fee(), public.shop_fee(), public.admin_confirm_fee_transfer(uuid), public.admin_refuse_fee_transfer(uuid),
   public.admin_fee_transfers(), public.admin_shop_transfers(), public.shop_transfers_on(), public.shop_transfers()
 to authenticated;
+
+-- The apps follow their payments live.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.fee_transfers;
+  end if;
+end $$;

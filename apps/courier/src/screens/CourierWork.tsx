@@ -6,6 +6,7 @@ import type { BoardOrder } from '../lib/board';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
 import type { CourierCashRow, OrderPayment } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
+import { type CourierFee, feeByTransfer, feeChecking } from '../lib/fee';
 import { BatteryHelp } from './BatteryHelp';
 import { CourierCash } from './CourierCash';
 import { LocationHelp } from './LocationHelp';
@@ -42,6 +43,9 @@ type Props = {
   rating: MyRating | null;
   /** Today's fees are not recorded, so orders can't be accepted. */
   unpaid: boolean;
+  /** Today's fee when it can be paid from the app. */
+  fee?: CourierFee | null;
+  onPayFee?: () => void;
   onCall: (phone: string) => void;
   onDirections: (lat: number, lng: number) => void;
 };
@@ -52,6 +56,8 @@ export function CourierWork(p: Props) {
   const push = usePushState();
   const open = (p.board ?? []).filter((o) => !o.mine);
   const hold = p.onShift ? shiftHoldAr(mine.length, p.cash) : '';
+  // Unpaid, and paying from the app is on: the button to pay takes the place of starting the shift.
+  const payable = !!p.onPayFee && p.unpaid && !p.fee?.paid && feeByTransfer(p.fee ?? null) ? p.fee! : null;
   return (
     <View style={{ gap: space[4] }}>
       <Panel title="ورديتك">
@@ -82,16 +88,34 @@ export function CourierWork(p: Props) {
             {hold}
           </Text>
         ) : null}
-        <Button
-          testID="toggle-shift"
-          variant={p.onShift ? 'secondary' : 'primary'}
-          title={p.onShift ? 'إنهاء الوردية' : 'ابدأ الوردية'}
-          onPress={p.onToggleShift}
-          loading={p.shiftBusy}
-        />
+        {payable && feeChecking(payable) ? (
+          <>
+            <StatusNote testID="fee-checking" tone="info" title="بنتأكد من التحويل">
+              أول ما يتأكد، ورديتك هتبدأ لوحدها.
+            </StatusNote>
+            <Button testID="fee-open" variant="secondary" title="تفاصيل الدفع" onPress={p.onPayFee!} />
+          </>
+        ) : null}
+        {payable && !feeChecking(payable) ? (
+          <>
+            <StatusNote testID="fee-unpaid" tone="danger" title="رسوم النهارده لسه ما اتدفعتش">
+              ادفعها من هنا، وورديتك تبدأ أول ما التحويل يتأكد.
+            </StatusNote>
+            <Button testID="fee-pay" title={`ادفع ${formatEgp(Number(payable.fee_egp))} وابدأ الوردية`} onPress={p.onPayFee!} />
+          </>
+        ) : null}
+        {!payable || p.onShift ? (
+          <Button
+            testID="toggle-shift"
+            variant={p.onShift ? 'secondary' : 'primary'}
+            title={p.onShift ? 'إنهاء الوردية' : 'ابدأ الوردية'}
+            onPress={p.onToggleShift}
+            loading={p.shiftBusy}
+          />
+        ) : null}
       </Panel>
 
-      {p.onShift && p.unpaid ? (
+      {p.onShift && p.unpaid && !payable ? (
         <StatusNote testID="unpaid-today" tone="danger" title="رسوم النهارده لسه ما اتسجّلتش">
           ادفع الرسوم للإدارة عشان تقبل أوردرات ويوصلك إشعارها.
         </StatusNote>

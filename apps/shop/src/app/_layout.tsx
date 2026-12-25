@@ -21,6 +21,8 @@ function RootStack() {
         <Stack.Screen name="cash" />
         <Stack.Screen name="relay" />
         <Stack.Screen name="payments" />
+        <Stack.Screen name="renew" />
+        <Stack.Screen name="transfers" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

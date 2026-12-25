@@ -26,8 +26,8 @@ grant execute on all functions in schema tests to public;
 select tests.login_as(tests.id('admin2'));
 select throws_ok($$ select public.admin_save_transfer_settings(60, '01000000000') $$, '42501', 'super_admin_only', 'only the super admin says where the money goes');
 select tests.login_as(tests.id('admin'));
-select throws_ok($$ select public.admin_save_transfer_settings(-1, '01000000000') $$, 'P0001', 'invalid_setting', 'no negative fee');
-select throws_ok($$ select public.admin_save_transfer_settings(60, '01000000000', 'javascript:x') $$, 'P0001', 'invalid_setting', 'the link is an https one');
+select throws_ok($$ select public.admin_save_transfer_settings(-1, '01000000000') $$, 'P0001', 'invalid_transfer_setting', 'no negative fee');
+select throws_ok($$ select public.admin_save_transfer_settings(60, '01000000000', 'javascript:x') $$, 'P0001', 'invalid_transfer_setting', 'the link is an https one');
 select lives_ok($$ select public.admin_save_transfer_settings(60, ' 01000000000 ') $$, 'the fee and the number are saved');
 
 -- ------------------------------------------------ the courier sends the screenshot
@@ -105,7 +105,7 @@ select results_eq('select fee_egp from public.shop_fee()', $$ values (null::nume
 select throws_ok($$ select public.admin_set_shop_fee(tests.id('shop2'), 1) $$, '42501', 'admin_only', 'the shop does not set it');
 select tests.login_as(tests.id('admin'));
 select lives_ok($$ select public.admin_set_shop_fee(tests.id('shop2'), 3000, true) $$, 'each shop has its own');
-select throws_ok($$ select public.admin_set_shop_fee(tests.id('shop2'), -5) $$, 'P0001', 'invalid_setting', 'a real amount');
+select throws_ok($$ select public.admin_set_shop_fee(tests.id('shop2'), -5) $$, 'P0001', 'invalid_transfer_setting', 'a real amount');
 select lives_ok($$ select public.admin_save_shop_transfer_settings('01000000001') $$, 'and the number for shops');
 select tests.logout();
 update public.subscriptions set ends_on = public.cairo_today() - 1, starts_on = public.cairo_today() - 31 where shop_id = tests.id('shop2');
