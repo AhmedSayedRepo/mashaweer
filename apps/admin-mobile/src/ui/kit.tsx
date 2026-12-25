@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow } from '@mashaweer/mobile';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow, type ScreenScroll } from '@mashaweer/mobile';
 import { toLocalEgyptPhone } from '@mashaweer/shared';
 import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
@@ -97,7 +97,7 @@ export function Page({
   onRefresh?: () => void;
   padded?: boolean;
   /** For a screen that moves its own page. */
-  scroller?: Ref<ScrollView>;
+  scroller?: Ref<ScreenScroll>;
 }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>

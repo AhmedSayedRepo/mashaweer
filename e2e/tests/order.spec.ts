@@ -827,10 +827,24 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   // «وريني على الخريطة» is pressed from the list under the map, and brings the map back into view.
   await app.goto(`${ADMIN_APP}/map`);
   await app.setViewportSize({ width: 390, height: 640 });
-  const show = app.getByRole('button', { name: 'وريني على الخريطة' }).first();
-  await show.scrollIntoViewIfNeeded();
+  const show = app.getByRole('button', { name: 'وريني على الخريطة' }).last();
+  await expect(show).toBeVisible();
+  // Scrolled as a person does it, beside the map: scrollIntoView would also move boxes that no one can.
+  await app.mouse.move(6, 300);
+  await app.mouse.wheel(0, 3000);
   await expect(app.getByTestId('live-map')).not.toBeInViewport({ ratio: 0.9 });
+  // Which boxes are scrolled, for when this fails: the pictures don't say.
+  const scrolled = () =>
+    app.getByTestId('live-map').evaluate((el) => {
+      const boxes = [];
+      for (let n: Element | null = el; n; n = n.parentElement)
+        if (n.scrollTop || n.scrollHeight > n.clientHeight + 1) boxes.push([n.tagName, n.scrollTop, n.clientHeight, n.scrollHeight, getComputedStyle(n).overflowY]);
+      return JSON.stringify({ top: el.getBoundingClientRect().top, boxes });
+    });
+  console.log('map before the press', await scrolled());
   await show.click();
+  await app.waitForTimeout(2000);
+  console.log('map after the press', await scrolled());
   await expect(app.getByTestId('live-map')).toBeInViewport({ ratio: 0.9 });
   await app.setViewportSize(phone.viewport);
 

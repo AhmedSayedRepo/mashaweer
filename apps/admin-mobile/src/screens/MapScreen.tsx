@@ -1,7 +1,7 @@
-import { colors, font, fontSize, space } from '@mashaweer/mobile';
+import { colors, font, fontSize, space, type ScreenScroll } from '@mashaweer/mobile';
 import { minutesAgoAr } from '@mashaweer/shared';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View, type ScrollView } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { MapData } from '../lib/data';
 import {
   AppHeader,
@@ -41,7 +41,7 @@ export function MapScreen({
   onOpenOrder: (id: string) => void;
 }) {
   const [focus, setFocus] = useState<MapFocus>(null);
-  const page = useRef<ScrollView>(null);
+  const page = useRef<ScreenScroll>(null);
   // The buttons are in the lists under the map, where the map is scrolled off the screen: back up to it.
   const show = (lat: number, lng: number) => {
     setFocus({ lat, lng, at: Date.now() });
