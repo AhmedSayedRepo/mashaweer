@@ -1,4 +1,4 @@
-import { Button, ErrorText, Field, getSupabase, Panel, Screen, signOut, Title } from '@mashaweer/mobile';
+import { Body, Button, CodeBoxes, ErrorText, getSupabase, Screen, SignInHero, signOut, Title } from '@mashaweer/mobile';
 import { useState } from 'react';
 
 /** The second step of signing in, for admins who turned it on in the web dashboard. */
@@ -26,23 +26,12 @@ export function CodeScreen({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'الإدارة' }}>
+    <Screen header={<SignInHero role="admin" compact />}>
       <Title>كود الدخول</Title>
-      <Panel>
-        <Field
-          testID="code-input"
-          label="الكود"
-          hint="افتح تطبيق الأكواد على موبايلك واكتب الـ 6 أرقام اللي قدام Mashaweer."
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          ltr
-          value={code}
-          onChangeText={setCode}
-          onSubmitEditing={verify}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button testID="verify-code" title="دخول" onPress={verify} loading={busy} />
-      </Panel>
+      <Body muted>افتح تطبيق الأكواد على موبايلك واكتب الـ 6 أرقام اللي قدام Mashaweer.</Body>
+      <CodeBoxes testID="code-input" label="الكود" value={code} onChangeText={setCode} onSubmitEditing={verify} />
+      <ErrorText>{error}</ErrorText>
+      <Button testID="verify-code" title="دخول" onPress={verify} loading={busy} />
       <Button variant="quiet" title="خروج" onPress={signOut} />
     </Screen>
   );

@@ -9,6 +9,7 @@ export * from './back-to-sign-in';
 export * from './ui';
 export * from './tabs';
 export * from './PhoneLogin';
+export * from './SignInParts';
 export * from './ZonePicker';
 export * from './useMyProfile';
 export * from './useLoad';

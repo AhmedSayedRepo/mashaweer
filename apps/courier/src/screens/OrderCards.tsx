@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
   methods: { flexDirection: 'row', gap: space[2] },
-  method: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, backgroundColor: colors.surface },
+  method: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, backgroundColor: colors.surface, boxShadow: shadow.card },
   methodOn: { backgroundColor: colors.sign, borderColor: colors.sign },
   methodText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
 });

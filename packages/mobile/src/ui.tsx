@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent, logged } from './log';
-import { colors, font, fontSize, radius, space, touch } from './theme';
+import { colors, font, fontSize, radius, space, touch, shadow } from './theme';
 import { useHoldUpdate } from './updates';
 
 /**
@@ -109,6 +109,7 @@ export type ScreenScroll = ComponentRef<typeof ScrollView>;
 export function Screen({
   children,
   sign,
+  header,
   tabbed,
   refreshing,
   onRefresh,
@@ -118,6 +119,8 @@ export function Screen({
   scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
   sign?: SignProps;
+  /** Something of the screen's own in place of the sign bar, such as the big sign on the way in. */
+  header?: ReactNode;
   /** Inside the bottom tab bar, which already keeps clear of the home indicator. */
   tabbed?: boolean;
   /** Pull down to reload. */
@@ -131,10 +134,10 @@ export function Screen({
     await Promise.all([onRefresh?.(), new Promise((r) => setTimeout(r, 700))]);
     setPulled(false);
   }
-  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
+  const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {sign ? <SignHeader {...sign} /> : null}
+      {header ?? (sign ? <SignHeader {...sign} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
@@ -656,6 +659,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     overflow: 'hidden',
+    boxShadow: shadow.card,
   },
   panelHead: {
     flexDirection: 'row',
@@ -752,20 +756,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: shadow.button,
   },
   buttonInner: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   buttonInnerWide: { alignSelf: 'stretch' },
-  buttonSecondary: { backgroundColor: colors.signTint },
-  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch },
+  buttonSecondary: { backgroundColor: colors.signTint, boxShadow: shadow.card },
+  buttonQuiet: { backgroundColor: 'transparent', minHeight: touch, boxShadow: 'none' },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 
   actions: { flexDirection: 'row', gap: space[2] },
   action: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
-  actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  actionIcon: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', boxShadow: shadow.card },
   actionLabel: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
 
-  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  menu: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: shadow.card },
   menuDivider: { borderTopWidth: 1, borderTopColor: colors.line },
   menuRow: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 60, paddingHorizontal: space[4], paddingVertical: space[2] },
   menuIcon: { width: 38, height: 38, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
@@ -786,6 +791,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[3],
     paddingHorizontal: space[3],
     gap: 2,
+    boxShadow: shadow.card,
   },
   statOpen: { position: 'absolute', top: space[2], end: space[1] },
   statValue: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, fontVariant: ['tabular-nums'] },

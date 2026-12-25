@@ -1,6 +1,6 @@
-import { Body, Button, ErrorText, Loading, Screen, signOutHere, Title, useAuth } from '@mashaweer/mobile';
+import { Button, colors, ErrorText, font, fontSize, Icon, Loading, radius, Screen, SignInHero, signOutHere, useAuth } from '@mashaweer/mobile';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Modal, View } from 'react-native';
+import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
 import { askBiometric, biometricOn, biometricState, setProven, useProven } from '../lib/biometric';
 
 /** A short trip (a phone call, copying an address) does not lock the app again. */
@@ -83,10 +83,15 @@ function LockScreen() {
   }, []);
 
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'الإدارة' }}>
-      <View style={{ gap: 8 }}>
-        <Title>التطبيق مقفول</Title>
-        <Body muted>افتحه ببصمتك أو بوشك.</Body>
+    <Screen header={<SignInHero role="admin" />}>
+      <View style={styles.middle}>
+        <View style={styles.finger}>
+          <Icon name="fingerprint" size={56} />
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>
+          التطبيق مقفول
+        </Text>
+        <Text style={styles.how}>افتحه ببصمتك أو بوشك.</Text>
       </View>
       <ErrorText>{problem}</ErrorText>
       <Button testID="unlock" icon="fingerprint" title="افتح بالبصمة" onPress={() => void unlock()} />
@@ -94,3 +99,10 @@ function LockScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  middle: { alignItems: 'center', gap: 8 },
+  finger: { width: 96, height: 96, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.signTint },
+  title: { fontFamily: font.heavy, fontSize: fontSize['2xl'], color: colors.ink },
+  how: { fontFamily: font.regular, fontSize: fontSize.lg, color: colors.muted },
+});

@@ -55,7 +55,7 @@ test('the super admin adds another admin, and removes them', async ({ browser })
 
   // Signed out, and the same password opens nothing of the dashboard.
   await sara.goto(ADMIN);
-  await expect(sara.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
+  await expect(sara.getByRole('heading', { name: 'دخول لوحة الإدارة' })).toBeVisible();
   await signIn(sara, 'sara@example.test');
   await expect(sara.getByRole('heading', { name: 'الحساب ده مش أدمن' })).toBeVisible();
 
