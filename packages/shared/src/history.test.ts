@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupOrdersByDay, isActiveOrder, relativeDayAr } from './history';
+import { deliveryMinutes, groupOrdersByDay, isActiveOrder, relativeDayAr, stepMinutes } from './history';
 
 const o = (status: string, at: string, fee = 25, value = 0) => ({
   status,
@@ -44,4 +44,22 @@ describe('relativeDayAr', () => {
 it('isActiveOrder', () => {
   expect(isActiveOrder('picked_up')).toBe(true);
   expect(isActiveOrder('delivered')).toBe(false);
+});
+
+describe('delivery time', () => {
+  const at = (time: string) => `2026-12-21T${time}Z`;
+
+  it('counts from the request to the delivery, and only for delivered orders', () => {
+    const order = { status: 'delivered', requested_at: at('16:55:00'), delivered_at: at('17:29:10') };
+    expect(deliveryMinutes(order)).toBe(34);
+    expect(deliveryMinutes({ ...order, delivered_at: at('16:55:10') })).toBe(1);
+    expect(deliveryMinutes({ ...order, status: 'picked_up', delivered_at: null })).toBeNull();
+    expect(deliveryMinutes({ ...order, status: 'cancelled' })).toBeNull();
+  });
+
+  it('splits it into steps that add up to the whole', () => {
+    expect(stepMinutes([at('16:55:00'), at('16:58:20'), at('17:11:40'), at('17:29:10')])).toEqual([null, 3, 14, 17]);
+    // A step that never happened is passed over.
+    expect(stepMinutes([at('16:55:00'), null, at('17:11:00')])).toEqual([null, null, 16]);
+  });
 });
