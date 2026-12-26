@@ -69,10 +69,10 @@ export function AutoLogout({ who, busy, children }: { who: AutoLogoutWho; busy?:
           const setting = await readSetting();
           out = !!setting && setting[who] && idleTooLong(setting, last, now) && !(await (work.current?.(userId!) ?? false));
         }
-        if (!current) return;
+        // Touched while the minute's look was asking: they are here.
+        if (!current || (!opened && touched.current > last)) return;
         if (out) {
           logEvent('info', 'auth.idle_signed_out');
-          await AsyncStorage.removeItem(seenKey(userId!));
           await signOutHere();
           return;
         }

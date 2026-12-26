@@ -31,7 +31,6 @@ export function AutoLogout({ setting, userId, signedInAt }: { setting: Setting |
       const last = Math.max(Number(localStorage.getItem(key)) || Date.now(), signedInAt);
       if (Date.now() - last < AUTO_LOGOUT_MIN_IDLE * 60_000 || !idleTooLong(s, last, Date.now())) return false;
       leaving = true;
-      localStorage.removeItem(key);
       void signOutIdle();
       return true;
     };
