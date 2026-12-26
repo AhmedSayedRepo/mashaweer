@@ -1,4 +1,4 @@
-import { cairoToday, inCairoDays, isMissingFunction, queryBounds, slaMinutes, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
+import { autoLogoutSetting, cairoToday, inCairoDays, isMissingFunction, queryBounds, slaMinutes, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -288,6 +288,7 @@ export async function loadSettings() {
       summary: number('day_summary') === 1,
     },
     sla: slaMinutes(null, rows.data?.find((r) => r.key === 'delivery_sla_min')?.value),
+    autoLogout: autoLogoutSetting(rows.data?.find((r) => r.key === 'auto_logout')?.value),
     zones: zones.data ?? [],
     // Null for anyone but the super admin, whom alone the database answers.
     mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },

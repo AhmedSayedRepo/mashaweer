@@ -52,6 +52,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   invalid_setting: tr('راجع الأرقام: الدايرة الكبيرة لازم تكون قد الصغيرة أو أكبر.'),
   invalid_automation: tr('راجع الأرقام: من 20 لـ 60 ثانية لكل طيار، ومن 5 لـ 240 دقيقة للتأخير.'),
   invalid_sla: tr('المهلة من 5 لـ 240 دقيقة.'),
+  invalid_auto_logout: tr('المدة من 5 لـ 720 دقيقة، والساعة من 0 لـ 23.'),
   shop_not_found: tr('المحل ده مش موجود.'),
   invalid_zone: tr('اكتب اسم المنطقة.'),
   invalid_boundary: tr('الحدود مش مظبوطة. الخطوط مينفعش تقطع بعض، ولازم 3 نقط على الأقل.'),

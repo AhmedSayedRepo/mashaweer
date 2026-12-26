@@ -1,8 +1,9 @@
 import { LogOut } from 'lucide-react';
 import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
-import { isStaleOrder, subscriptionState } from '@mashaweer/shared';
+import { autoLogoutSetting, isStaleOrder, subscriptionState } from '@mashaweer/shared';
 import { hasLostCourier } from '@/components/orders';
+import { AutoLogout } from '@/components/auto-logout';
 import { AutoRefresh } from '@/components/auto-refresh';
 import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
@@ -29,7 +30,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
     );
   }
 
-  const [net, superAdmin] = await Promise.all([getNetwork(), supabase.rpc('is_super_admin')]);
+  const [net, superAdmin, autoLogout] = await Promise.all([
+    getNetwork(),
+    supabase.rpc('is_super_admin'),
+    supabase.from('app_settings').select('value').eq('key', 'auto_logout').maybeSingle(),
+  ]);
   const isSuper = superAdmin.data === true;
   const pendingShops = net.shops.filter((s) => s.status === 'pending').length;
   const pendingCouriers = net.couriers.filter((c) => c.status === 'pending').length;
@@ -69,6 +74,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <div className="shell">
       <BrowserErrors />
       <AutoRefresh />
+      <AutoLogout setting={autoLogoutSetting(autoLogout.data?.value)} userId={user.id} signedInAt={Date.parse(user.last_sign_in_at ?? '') || 0} />
       <aside className="rail">
         <div className="rail-brand">
           <span className="rail-word">مشاوير</span>

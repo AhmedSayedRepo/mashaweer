@@ -1,5 +1,6 @@
 import {
   AuthProvider,
+  AutoLogout,
   ExitGuard,
   Button,
   Loading,
@@ -86,9 +87,11 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <UpdateBar>{fontsReady ? (
         <>
-          <BiometricLock>
-            <RootStack />
-          </BiometricLock>
+          <AutoLogout who="admin">
+            <BiometricLock>
+              <RootStack />
+            </BiometricLock>
+          </AutoLogout>
           <ExitGuard />
         </>
       ) : <Loading />}</UpdateBar>

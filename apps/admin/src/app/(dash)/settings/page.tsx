@@ -4,7 +4,7 @@ import { ConfirmDelete } from '@/components/confirm-delete';
 import { Badge, LoadError, PageHeader } from '@/components/ui';
 import { loadApps, loadSettings } from '@/lib/data';
 import { formatDate } from '@/lib/format';
-import { AutomationsForm, DeliverySlaForm, MailForm, SettingsForm } from './forms';
+import { AutoLogoutForm, AutomationsForm, DeliverySlaForm, MailForm, SettingsForm } from './forms';
 import { ZoneEditor } from './zone-editor';
 
 const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courier: 'تطبيق الطيار', 'admin-mobile': 'تطبيق الأدمن' };
@@ -12,7 +12,7 @@ const APP_NAME: Record<string, string> = { shop: 'تطبيق المحل', courie
 /** The numbers dispatch works with, the delivery code, and the zones. */
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ zone?: string }> }) {
   const { zone } = await searchParams;
-  const [{ settings, automations, sla, zones, mail, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
+  const [{ settings, automations, autoLogout, sla, zones, mail, error }, apps] = await Promise.all([loadSettings(), loadApps()]);
   const editing = zone === 'new' ? null : zones.find((z) => z.id === zone);
   return (
     <>
@@ -49,6 +49,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               الأوردر المتأخر بيوصل بيه إشعار للمحل وللأدمن. وصاحب المحل بيوصله تذكير قبل ما اشتراكه يخلص بـ 5 أيام، وفي آخر يوم.
             </p>
             <AutomationsForm automations={automations} />
+          </div>
+        </section>
+      )}
+
+      {!error && autoLogout && (
+        <section className="panel" aria-labelledby="logout-h">
+          <h2 id="logout-h">الخروج التلقائي</h2>
+          <div className="security-body">
+            <p className="muted">
+              اللي ما لمسش التطبيق المدة دي، في الساعات دي، بيخرج ويدخل تاني. الساعة 0 يعني 12 بالليل، ولو الساعتين زي بعض بيشتغل طول اليوم. الطيار في الوردية أو معاه أوردر، والمحل اللي عنده أوردر شغال، ما بيخرجوش.
+            </p>
+            <AutoLogoutForm saved={autoLogout} />
           </div>
         </section>
       )}

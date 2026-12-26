@@ -1,6 +1,7 @@
-import { colors, AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { colors, AuthProvider, AutoLogout, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { shopWorking } from '../lib/working';
 
 startAppLog('shop');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
@@ -40,7 +41,9 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <UpdateBar>{fontsReady ? (
         <>
-          <RootStack />
+          <AutoLogout who="shop" busy={shopWorking}>
+            <RootStack />
+          </AutoLogout>
           <ExitGuard />
         </>
       ) : <Loading />}</UpdateBar>
