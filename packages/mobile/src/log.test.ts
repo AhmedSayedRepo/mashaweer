@@ -3,6 +3,7 @@ import type { LogEvent } from '@mashaweer/shared';
 
 const store = new Map<string, string>();
 const native = { current: null as null | Record<string, unknown> };
+const installed = { version: null as null | string };
 const appState = { listeners: [] as ((s: string) => void)[] };
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
@@ -15,6 +16,9 @@ vi.mock('@mashaweer/crash-log', () => ({
   get crashLog() {
     return native.current;
   },
+}));
+vi.mock('expo', () => ({
+  requireOptionalNativeModule: () => (installed.version ? { nativeApplicationVersion: installed.version } : null),
 }));
 vi.mock('expo-constants', () => ({
   default: { expoConfig: { version: '1.0.0' }, executionEnvironment: 'bare' },
@@ -47,11 +51,18 @@ async function launch(online = true) {
 beforeEach(() => {
   store.clear();
   native.current = null;
+  installed.version = null;
   vi.useFakeTimers();
   vi.stubGlobal('__DEV__', false);
 });
 
 describe('sending', () => {
+  it('says the version of the installed file when the phone knows it', async () => {
+    installed.version = '1.0.15';
+    const { log } = await launch();
+    expect(log.appVersion()).toBe('1.0.15');
+  });
+
   it('sends events with who, where and which version', async () => {
     const { log, sent, contexts, wait } = await launch();
     log.setLogScreen('/request', '/request');

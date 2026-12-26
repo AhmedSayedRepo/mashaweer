@@ -4,8 +4,12 @@ if (process.env.EAS_BUILD_PROFILE === 'production' && /^$|xsruopliktoktcixeeqe/.
 }
 
 // GOOGLE_SERVICES_JSON (file, on expo.dev) is the Firebase config, needed for notifications on Android.
+// The APK workflow sets APK_BUILD to the number the file will get, so each APK has its own version
+// name (1.1.0 becomes 1.1.15). Updates over the air follow runtimeVersion in app.json instead: raise it
+// by hand when the native code changes, so an older APK never gets JavaScript it cannot run.
 module.exports = ({ config }) => ({
   ...config,
+  version: process.env.APK_BUILD ? config.version.replace(/\d+$/, process.env.APK_BUILD) : config.version,
   android: {
     ...config.android,
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),

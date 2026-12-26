@@ -141,6 +141,11 @@ jobs:
           export GOOGLE_SERVICES_JSON="$(realpath "$GOOGLE_SERVICES_JSON")"
           rm .env.eas
           test -s "$GOOGLE_SERVICES_JSON"
+          # The number this build will get, so that the version name can end with it (app.config.js).
+          APK_BUILD=$(npx -y eas-cli@28.5.0 build:version:get --platform android --profile preview --non-interactive --json |
+            node -p 'Number(JSON.parse(require("fs").readFileSync(0, "utf8")).versionCode) + 1')
+          test "$APK_BUILD" -gt 0
+          export APK_BUILD
           npx -y eas-cli@28.5.0 build --platform android --profile preview --local --non-interactive --output "$GITHUB_WORKSPACE/app.apk"
       - name: Check what was built
         id: apk
@@ -162,6 +167,10 @@ jobs:
           if [ -z "$version" ] || [ -z "$code" ]; then
             echo "::error::could not read the version of $APP from the APK"; exit 1
           fi
+          case "$version" in
+            *".$code") ;;
+            *) echo "::error::$APP is version $version but build $code, so two files could share a version name"; exit 1 ;;
+          esac
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "### $APP $version (build $code)" | tee -a "$GITHUB_STEP_SUMMARY"
