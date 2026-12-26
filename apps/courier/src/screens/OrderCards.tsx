@@ -1,5 +1,5 @@
 import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone, tr } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, areaText, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
@@ -7,7 +7,7 @@ import type { OrderPayment } from '../lib/cash';
 import { openPickupMap, wantsPickupMap } from '../lib/pickup';
 import { OrderMap } from './OrderMap';
 
-/** One open order in the zone: where to pick up, how far, what it pays. */
+/** One open order in the zone: where to pick up, how far, which area it goes to, what it pays. */
 export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; onAccept: () => void; busy: boolean }) {
   const distance = formatDistanceAr(order.distance_m);
   const { note } = splitOrderNote(order.note);
@@ -18,7 +18,7 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
       ) : null}
       <Route
         from={{ label: distance ? tr('استلم من · على بعد {0}', distance) : tr('استلم من'), place: order.shop_address || tr('المحل') }}
-        to={{ label: tr('وصّل لـ'), place: order.dropoff_address }}
+        to={{ label: tr('وصّل لـ'), place: areaText(order.dropoff_address) }}
       />
       {Number(order.order_value_egp) > 0 ? <InfoRow label={tr('هتحصّل')}>{formatEgp(order.order_value_egp)}</InfoRow> : null}
       {note ? <InfoRow label={tr('ملاحظة المحل')}>{note}</InfoRow> : null}

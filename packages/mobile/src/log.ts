@@ -21,9 +21,11 @@ import { AppState, Platform } from 'react-native';
  * the last few are attached to the next problem, so its cause can be followed.
  */
 type Step = { at: string; what: string };
+/** `user`: whose event it is. Left out when nobody was signed in, or it was not known yet. */
+type Queued = LogEvent & { user?: string | null };
 type Saved = {
-  queue: LogEvent[];
-  last: { session: string; screen: string; active: boolean; steps: Step[] };
+  queue: Queued[];
+  last: { session: string; screen: string; active: boolean; steps: Step[]; user?: string | null };
 };
 /** Sends a batch; true when it is dealt with (saved, or refused for good) and can be forgotten. */
 type Sender = (context: LogData, events: LogEvent[]) => Promise<boolean>;
@@ -39,14 +41,17 @@ const REPEAT_MS = 60_000;
 
 const newId = () => `${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
 // Random part first, so the short support code differs between sessions.
-const session = `${Math.random().toString(16).slice(2, 10).padEnd(8, '0')}-${Date.now().toString(16)}`;
+const newSession = () => `${Math.random().toString(16).slice(2, 10).padEnd(8, '0')}-${Date.now().toString(16)}`;
+let session = newSession();
+/** The signed-in account's id, null when signed out, undefined until the app knows. */
+let user: string | null | undefined;
 
 let app: LogApp | null = null;
 let install = '';
 let screen = '';
 let active = AppState.currentState === 'active';
 let steps: Step[] = [];
-let queue: LogEvent[] = [];
+let queue: Queued[] = [];
 /** False until the previous run's state has been read; saving before that would wipe it. */
 let restored = false;
 let sender: Sender | null = null;
@@ -56,7 +61,7 @@ let saveTimer: ReturnType<typeof setTimeout> | null = null;
 const recent = new Map<string, { at: number; repeated: number }>();
 
 function saveNow(): Promise<void> {
-  const state: Saved = { queue, last: { session, screen, active, steps } };
+  const state: Saved = { queue, last: { session, screen, active, steps, user } };
   return AsyncStorage.setItem(STATE_KEY, JSON.stringify(state)).catch(() => {});
 }
 
@@ -79,8 +84,8 @@ export function logStep(what: string) {
   save();
 }
 
-function push(event: LogEvent) {
-  queue.push(event);
+function push(event: Queued) {
+  queue.push('user' in event || !user ? event : { ...event, user });
   // Offline for long: drop the oldest ordinary events first and keep the problems.
   if (queue.length > MAX_QUEUE) {
     const i = queue.findIndex((e) => e.level === 'info');
@@ -155,13 +160,35 @@ function scheduleFlush(ms: number) {
   }, ms);
 }
 
+/**
+ * The server writes each event under the account that sends it. So one account's events wait while
+ * another is signed in, and go out when it is back, or under nobody's name when nobody is signed in.
+ */
+const canSend = (e: Queued) => !e.user || e.user === user || user === null;
+
+/** Someone signed in or out. Another account's run of the app is a session of its own in the log. */
+export function setLogUser(id: string | null) {
+  if (id === user) return;
+  if (user) {
+    for (const e of queue) e.session ??= session;
+    session = newSession();
+    steps = [];
+    recent.clear();
+  }
+  user = id;
+  save();
+  if (queue.some(canSend)) scheduleFlush(1000);
+}
+
 export async function flushLog() {
-  if (!app || !sender || !restored || sending || queue.length === 0) return;
+  if (!app || !sender || !restored || sending) return;
+  const batch = queue.filter(canSend).slice(0, BATCH);
+  if (batch.length === 0) return;
   sending = true;
-  const batch = queue.slice(0, BATCH);
+  const events = batch.map(({ user: owner, ...e }) => (owner && owner !== user ? { ...e, data: { ...e.data, account: owner } } : e));
   let ok = false;
   try {
-    ok = await sender({ app, session, install, version: appVersion(), device: device() }, batch);
+    ok = await sender({ app, session, install, version: appVersion(), device: device() }, events);
   } catch {
     ok = false;
   }
@@ -170,7 +197,7 @@ export async function flushLog() {
     queue = queue.filter((e) => !batch.includes(e));
     save();
   }
-  if (queue.length) scheduleFlush(ok ? 500 : FLUSH_MS);
+  if (queue.some(canSend)) scheduleFlush(ok ? 500 : FLUSH_MS);
 }
 
 /** "1.0.0 · 01a29d5a": the installed version and the update it is running. */
@@ -202,7 +229,7 @@ const BAD_EXITS: Record<number, { event: string; message: string; level: LogLeve
 
 /** Reports how the previous run ended, when it ended badly. */
 async function reportLastRun(last: Saved['last'] | undefined) {
-  const base = { level: 'fatal' as LogLevel, session: last?.session, screen: last?.screen };
+  const base = { level: 'fatal' as LogLevel, session: last?.session, screen: last?.screen, user: last?.user };
   let crash: string | null = null;
   let exit: NativeExit | null = null;
   if (crashLog) {

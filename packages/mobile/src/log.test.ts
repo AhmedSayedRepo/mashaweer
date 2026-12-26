@@ -55,7 +55,7 @@ describe('sending', () => {
   it('sends events with who, where and which version', async () => {
     const { log, sent, contexts, wait } = await launch();
     log.setLogScreen('/request', '/request');
-    log.logEvent('error', 'api.request_courier', 'boom for 01018185200');
+    log.logEvent('error', 'api.request_courier', 'boom for 01000000000');
     await wait(1500);
     expect(contexts[0]).toMatchObject({ app: 'shop', version: '1.0.0', device: 'samsung A15 · Android 15' });
     const e = sent.find((x) => x.level === 'error');
@@ -94,6 +94,52 @@ describe('sending', () => {
     await wait(60_000);
     expect(sent.some((e) => e.event === 'important')).toBe(true);
     expect(sent.length).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('more than one account on a phone', () => {
+  it('never sends the events of one account under another', async () => {
+    const { log, sent, contexts, net, wait } = await launch();
+    log.setLogUser('a');
+    const before = contexts.at(-1)?.session;
+    await wait(20_000);
+    net.online = false;
+    log.logEvent('info', 'tap', 'by a');
+    log.setLogUser(null);
+    log.setLogUser('b');
+    log.logEvent('info', 'tap', 'by b');
+    net.online = true;
+    await wait(60_000);
+    expect(sent.filter((e) => e.event === 'tap').map((e) => e.message)).toEqual(['by b']);
+    // Another account's run is another session.
+    expect(contexts.at(-1)?.session).not.toBe(before);
+
+    log.setLogUser(null);
+    log.setLogUser('a');
+    await wait(20_000);
+    const late = sent.filter((e) => e.event === 'tap')[1];
+    expect(late).toMatchObject({ message: 'by a', session: before });
+    expect(late).not.toHaveProperty('user');
+  });
+
+  it('says whose events they are when they go out with nobody signed in', async () => {
+    const { log, sent, wait } = await launch();
+    log.setLogUser('a');
+    log.logEvent('info', 'tap', 'by a');
+    log.setLogUser(null);
+    await wait(20_000);
+    expect(sent.find((e) => e.event === 'tap')?.data).toEqual({ account: 'a' });
+  });
+
+  it('keeps whose they are through a restart', async () => {
+    const first = await launch(false);
+    first.log.setLogUser('a');
+    first.log.logEvent('info', 'tap', 'by a');
+    await first.wait(500);
+    const second = await launch();
+    second.log.setLogUser('b');
+    await second.wait(60_000);
+    expect(second.sent.some((e) => e.event === 'tap')).toBe(false);
   });
 });
 

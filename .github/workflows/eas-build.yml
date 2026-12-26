@@ -31,6 +31,9 @@ on:
         default: apk
   push:
 
+permissions:
+  contents: read
+
 jobs:
   plan:
     # A skipped job is free; one that only finds nothing to build costs a minute.
@@ -99,14 +102,13 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJSON(needs.plan.outputs.apps) }}
-    env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    # EXPO_TOKEN is given only to the steps that talk to Expo.
     steps:
       - name: Check EXPO_TOKEN
-        if: env.EXPO_TOKEN == ''
         run: |
-          echo "::error::The EXPO_TOKEN repository secret is not set."
-          exit 1
+          test -n "$EXPO_TOKEN" || { echo "::error::The EXPO_TOKEN repository secret is not set."; exit 1; }
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -116,6 +118,8 @@ jobs:
       # Free, and stops here rather than after a build that nobody can install or that gets no notifications.
       - name: Check the signing key and Firebase on Expo
         run: node scripts/check-android-build.mjs ${{ matrix.app }} ${{ inputs.kind == 'store' && 'production' || 'preview' }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       - if: inputs.kind != 'check'
         run: pnpm install --frozen-lockfile
       - if: inputs.kind != 'check' && inputs.kind != 'store'
@@ -127,6 +131,8 @@ jobs:
       - name: Build ${{ matrix.app }} APK
         if: inputs.kind != 'check' && inputs.kind != 'store'
         working-directory: apps/${{ matrix.app }}
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           # A local build does not get Expo's variables by itself, Firebase's file among them.
@@ -163,13 +169,22 @@ jobs:
       - name: Put ${{ matrix.app }} on the landing page
         if: inputs.kind != 'check' && inputs.kind != 'store' && github.ref == 'refs/heads/main'
         run: node scripts/publish-apk.mjs ${{ matrix.app }} app.apk "${{ steps.apk.outputs.version }}" "${{ steps.apk.outputs.code }}"
-      # A page with a QR code on expo.dev too. The download above does not depend on it.
+      # A page with a QR code on expo.dev too. The download above does not depend on it. This log is public
+      # and the admin app is for admins only, so its page is found on expo.dev and is not written here.
       - name: Share it on Expo
         if: inputs.kind != 'check' && inputs.kind != 'store'
         continue-on-error: true
         working-directory: apps/${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx -y eas-cli@28.5.0 upload --platform android --build-path "$GITHUB_WORKSPACE/app.apk" --non-interactive --json > upload.json
+          upload() { npx -y eas-cli@28.5.0 upload --platform android --build-path "$GITHUB_WORKSPACE/app.apk" --non-interactive --json; }
+          if [ "$APP" = admin-mobile ]; then
+            upload > /dev/null 2>&1 && echo "On expo.dev, in the builds of this app." >> "$GITHUB_STEP_SUMMARY"
+            exit
+          fi
+          upload > upload.json
           echo "Install page: $(node -p 'require("./upload.json").url')" >> "$GITHUB_STEP_SUMMARY"
       # Google Play takes an AAB, built on Expo's servers.
       - name: Build ${{ matrix.app }} for Google Play
@@ -180,7 +195,6 @@ jobs:
           npx -y eas-cli@28.5.0 build --platform android --profile production \
             --non-interactive --wait --json \
             --message "$(git log -1 --pretty=%s | head -c 200)" > build.json
-          cat build.json
           node -e '
             const out = JSON.parse(require("fs").readFileSync("build.json", "utf8"));
             const b = Array.isArray(out) ? out[0] : out;
@@ -190,7 +204,7 @@ jobs:
             const lines = [
               `### ${process.env.APP} for Google Play: ${b.status}`,
               `Build page: ${page}`,
-              file ? `Direct download: ${file}` : "",
+              file && process.env.APP !== "admin-mobile" ? `Direct download: ${file}` : "",
               `Version ${b.appVersion} (build ${b.appBuildVersion}), runtime ${b.runtimeVersion}`,
             ];
             require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.filter(Boolean).join("\n\n") + "\n");
@@ -199,3 +213,4 @@ jobs:
           '
         env:
           APP: ${{ matrix.app }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

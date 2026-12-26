@@ -41,4 +41,5 @@ const put = await fetch(url, { method: 'PUT', headers: { 'content-type': 'applic
 // Storage on the free plan takes files up to 50 MB. The list keeps the version before.
 if (!put.ok) throw new Error(`${app} is ${mb} MB and our storage refused it (${put.status} ${(await put.text()).slice(0, 200)}).`);
 const done = await call({ step: 'publish', stored: true });
-console.log(`${app} ${build.version} (${build.build}), ${mb} MB: ${done.url}`);
+// The run's log is public, and the admin app is offered to admins only: its address is in the dashboard.
+console.log(`${app} ${build.version} (${build.build}), ${mb} MB${app === 'admin-mobile' ? '' : `: ${done.url}`}`);

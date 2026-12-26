@@ -27,6 +27,7 @@ export function useOrderAlert(board: BoardOrder[] | null, reload: () => Promise<
   const [alert, setAlert] = useState<{ id: string; checked: boolean } | null>(null);
   const seen = useRef<Set<string> | null>(null);
   const handled = useRef(new Set<string>());
+  const showing = useRef(false);
   useHoldUpdate(!!alert);
 
   useEffect(() => {
@@ -34,9 +35,26 @@ export function useOrderAlert(board: BoardOrder[] | null, reload: () => Promise<
     orderAlert?.setEnabled(enabled);
   }, [enabled]);
 
+  useEffect(() => {
+    showing.current = !!alert;
+  }, [alert]);
+
+  // A push about a new order, with the app open: the board on hand is older than it.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const sub = Notifications.addNotificationReceivedListener((n) => {
+      if (n.request.content.data?.status === 'requested') void reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
+
   const open = useCallback(
     (id: string) => {
-      if (handled.current.has(id)) return;
+      if (handled.current.has(id)) {
+        // Answered already, and no alert is up: the rest of the app stays behind the lock.
+        if (!showing.current) void orderAlert?.hideOverLockScreen();
+        return;
+      }
       handled.current.add(id);
       setAlert({ id, checked: false });
       // The board on hand may be older than the order.

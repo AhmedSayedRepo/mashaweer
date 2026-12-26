@@ -1,4 +1,4 @@
-import { Button, Loading, Screen, StatusNote, askSheet, callPhone, getSupabase, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, askSheet, callPhone, getSupabase, noteWorking, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
 import { type PayMethod, errorMessageAr, shiftHoldAr, tr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -89,6 +89,13 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
       live = false;
     };
   }, [shouldTrack, hasActive]);
+
+  // Known on the phone too, so that no network doesn't cover the order in hand (AutoLogout).
+  const userId = session?.user.id;
+  const boardLoaded = board !== null;
+  useEffect(() => {
+    if (userId && boardLoaded) void noteWorking(userId, shouldTrack);
+  }, [userId, boardLoaded, shouldTrack]);
 
   // Back from the phone's settings with more allowed: use it at once.
   useEffect(() => {

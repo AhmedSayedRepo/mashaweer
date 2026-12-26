@@ -5,7 +5,7 @@ const BASE = 'https://x.supabase.co';
 
 describe('redact', () => {
   it('removes phones, emails, tokens and coordinates', () => {
-    expect(redact('call +201018185200 or 01018185200, 201018185200')).toBe('call <phone> or <phone>, <phone>');
+    expect(redact('call +201000000000 or 01000000000, 201000000000')).toBe('call <phone> or <phone>, <phone>');
     expect(redact('a.b@example.com')).toBe('<email>');
     expect(redact('Bearer eyJhbGci.eyJzdWIi.sig-1')).toBe('Bearer <token>');
     expect(redact('at 29.97712,31.08501')).toBe('at <coord>,<coord>');
@@ -15,7 +15,7 @@ describe('redact', () => {
     expect(redact(text)).toBe(text);
   });
   it('goes inside objects', () => {
-    expect(redactData({ a: ['01018185200'], n: 5, x: null })).toEqual({ a: ['<phone>'], n: 5, x: null });
+    expect(redactData({ a: ['01000000000'], n: 5, x: null })).toEqual({ a: ['<phone>'], n: 5, x: null });
   });
 });
 
@@ -61,7 +61,7 @@ describe('loggedFetch', () => {
   };
   it('reports the error body and leaves it readable for the caller', async () => {
     const { logs, result } = await run(async () =>
-      Response.json({ code: 'P0001', message: 'order_already_taken', details: 'Key (phone)=(01018185200)' }, { status: 400 }),
+      Response.json({ code: 'P0001', message: 'order_already_taken', details: 'Key (phone)=(01000000000)' }, { status: 400 }),
     );
     expect(logs[0]).toMatchObject({ message: 'order_already_taken', data: { status: 400, code: 'P0001' } });
     expect(JSON.stringify(logs)).not.toContain('Key');

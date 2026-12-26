@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { logWebError } from '@/lib/log';
-import { getSupabase, requireAdmin } from '@/lib/supabase';
+import { cameByLink, getSupabase, requireAdmin, tryPassword } from '@/lib/supabase';
 
 export type ActionState = { error?: string; ok?: string; values?: Record<string, string> };
 
@@ -491,12 +491,18 @@ export async function sendPasswordLink(_prev: ActionState, form: FormData): Prom
   return { ok: 'لو الإيميل ده عليه حساب، هتوصلك رسالة فيها لينك. افتحه من نفس المتصفح ده.' };
 }
 
-/** A new password for whoever is signed in, by password or by the emailed link. Signs out everywhere else. */
+/** A new password for whoever is signed in: with the current one, or by the emailed link. Signs out everywhere else. */
 export async function setPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
   const password = String(form.get('password') ?? '');
   if (password.length < 8) return { error: 'كلمة السر لازم تكون 8 حروف أو أكتر.' };
   if (password !== form.get('again')) return { error: 'الكلمتين مش زي بعض.' };
   const supabase = await getSupabase();
+  if (!(await cameByLink(supabase))) {
+    const { data } = await supabase.auth.getUser();
+    const known = await tryPassword(data.user?.email ?? '', String(form.get('current') ?? ''));
+    if (known === 'too_many') return { error: TOO_MANY };
+    if (known === 'wrong') return { error: 'كلمة السر الحالية غلط.' };
+  }
   // The emailed link is one step only: with two-step sign-in, the code is still needed.
   if (form.has('code')) {
     const error = await checkCode(form);

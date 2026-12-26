@@ -252,6 +252,9 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await shot(courier, 'courier-offer');
   const id = (await accept.getAttribute('data-testid'))!.replace('accept-', '');
   await expect(courier.getByText('01234567890')).toHaveCount(0);
+  // Until it is accepted: the area and how far it is from the shop, and not the address.
+  await expect(courier.getByText(/ · حوالي [\d.]+ كم من المحل$/)).toBeVisible();
+  await expect(courier.getByText(/شارع 9، عمارة 12/)).toHaveCount(0);
   await accept.click();
   // The map comes up on the whole screen, with the road to the shop under it.
   const full = courier.getByTestId('map-full');
@@ -261,6 +264,7 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await courier.getByTestId('map-full-done').click();
   await expect(full).toHaveCount(0);
   await expect(courier.getByText('01234567890')).toBeVisible();
+  await expect(courier.getByText('شارع 9، عمارة 12')).toBeVisible();
   await expect(shop.getByText(/محمود الطيار/)).toBeVisible();
   // The courier sees the shop, the customer and themselves.
   const road = courier.getByTestId('order-map').frameLocator('iframe');
@@ -1237,6 +1241,8 @@ test('the shop adds a customer and edits them', async () => {
 });
 
 test('the shop follows the money of its orders until it has it, and Relay confirms a transfer', async ({ browser }) => {
+  // The courier's app asks for new orders every few seconds, and this one waits for three of them.
+  test.setTimeout(120_000);
   // The orders before this one collected nothing.
   await shop.goto(SHOP);
   await expect(shop.getByTestId('request-courier')).toBeVisible();
@@ -1486,6 +1492,7 @@ test('an admin who forgot the password sets a new one, and two-step sign-in stil
 
   const link = await openEmailedLink();
   await page.goto(link);
+  await expect(page.getByLabel('كلمة السر الحالية')).toHaveCount(0);
   await choose('short');
   await page.getByRole('button', { name: 'احفظ وادخل' }).click();
   await expect(home).toHaveCount(0);
@@ -1504,6 +1511,13 @@ test('an admin who forgot the password sets a new one, and two-step sign-in stil
   await page.getByLabel('كلمة السر', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'دخول' }).click();
   await expect(home).toBeVisible();
+
+  // Signed in with the password, changing it asks for it again.
+  await page.goto(`${ADMIN}/password`);
+  await page.getByLabel('كلمة السر الحالية').fill(randomUUID());
+  await choose(randomUUID());
+  await page.getByRole('button', { name: 'احفظ وادخل' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'كلمة السر الحالية غلط' })).toBeVisible();
 
   await page.goto(`${ADMIN}/security`);
   await page.getByRole('button', { name: 'شغّل الدخول بخطوتين' }).click();

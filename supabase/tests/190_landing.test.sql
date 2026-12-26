@@ -45,7 +45,7 @@ select lives_ok($$ select public.request_signup('shop', 'محل', '+2010000001' 
 select throws_ok($$ select public.request_signup('shop', 'محل', '+201000000199') $$, 'P0001', 'too_many_signups', 'then no more that day');
 select set_config('request.headers', '{"cf-connecting-ip": "10.0.0.2"}', true);
 select lives_ok($$ select public.request_signup('shop', 'محل', '+201000000199') $$, 'another address still can');
-insert into public.signup_attempts (ip) select 'x' || n from generate_series(1, 60) n;
+insert into public.signup_attempts (ip) select 'x' || n from generate_series(1, 200) n;
 select throws_ok($$ select public.request_signup('shop', 'محل', '+201000000198') $$, 'P0001', 'too_many_signups', 'until everyone together sends too many');
 update public.signup_attempts set at = now() - interval '2 days';
 select lives_ok($$ select public.request_signup('shop', 'محل', '+201000000198') $$, 'a day later it works again');

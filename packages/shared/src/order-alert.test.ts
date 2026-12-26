@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { ALERT_SECONDS, alertSeconds, pickAlert } from './order-alert';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setWords } from './i18n';
+import { ALERT_SECONDS, alertSeconds, areaText, pickAlert } from './order-alert';
 
 const order = (id: string, more: Partial<{ mine: boolean; offer_until: string | null; requested_at: string }> = {}) => ({
   id,
@@ -25,6 +26,21 @@ describe('pickAlert', () => {
     const offered = order('offered', { requested_at: '2026-12-24T10:00:00Z', offer_until: '2026-12-24T12:00:45Z' });
     expect(pickAlert(new Set(), [old, order('new'), offered])).toBe('offered');
     expect(pickAlert(new Set(), [old, order('new')])).toBe('new');
+  });
+});
+
+describe('areaText', () => {
+  afterEach(() => setWords(null));
+  const area = 'حدائق الأهرام · حوالي 1.5 كم من المحل';
+  it('says the area in the language of the app', () => {
+    expect(areaText(area)).toBe(area);
+    setWords({ '{0} · حوالي {1} كم من المحل': '{0} · about {1} km from the shop' });
+    expect(areaText(area)).toBe('حدائق الأهرام · about 1.5 km from the shop');
+  });
+  it('leaves any other text alone', () => {
+    setWords({ '{0} · حوالي {1} كم من المحل': '{0} · about {1} km from the shop' });
+    expect(areaText('شارع 9، عمارة 12')).toBe('شارع 9، عمارة 12');
+    expect(areaText('حدائق الأهرام')).toBe('حدائق الأهرام');
   });
 });
 

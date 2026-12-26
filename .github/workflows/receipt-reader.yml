@@ -22,12 +22,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      KEY: ${{ secrets.RELAY_SSH_KEY }}
       HOST: 84.235.254.121
       STOP: ${{ inputs.stop }}
     steps:
       - uses: actions/checkout@v4
       - name: Install on the server
+        env:
+          KEY: ${{ secrets.RELAY_SSH_KEY }}
         run: |
           test -n "$KEY" || { echo "Add the RELAY_SSH_KEY secret first."; exit 1; }
           mkdir -p ~/.ssh

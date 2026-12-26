@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoLogoutSetting, idleTooLong } from './auto-logout';
+import { autoLogoutSetting, cairoShift, idleTooLong } from './auto-logout';
 
 /** A time on the device's own clock. */
 const at = (day: number, hour: number, min = 0) => new Date(2026, 11, day, hour, min).getTime();
@@ -44,6 +44,26 @@ describe('idleTooLong', () => {
 
   it('keeps someone in when the clock was set back', () => {
     expect(idleTooLong(night, at(11, 3), at(11, 1))).toBe(false);
+  });
+});
+
+describe('cairoShift', () => {
+  it('reads the hours as Cairo does, on a machine in any time zone', () => {
+    for (const [utc, hour] of [['2026-12-10T22:30:05Z', 0], ['2026-12-10T10:00:00Z', 12], ['2026-07-10T21:15:00Z', 0]] as const) {
+      const now = Date.parse(utc);
+      expect(new Date(now + cairoShift(now)).getHours()).toBe(hour);
+    }
+  });
+
+  it('signs out by Cairo midnight', () => {
+    const last = Date.parse('2026-12-10T20:00:00Z');
+    const due = (utc: string) => {
+      const now = Date.parse(utc);
+      const shift = cairoShift(now);
+      return idleTooLong(night, last + shift, now + shift);
+    };
+    expect(due('2026-12-10T21:59:00Z')).toBe(false);
+    expect(due('2026-12-10T22:01:00Z')).toBe(true);
   });
 });
 

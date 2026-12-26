@@ -16,9 +16,9 @@ describe('readReceipt', () => {
   });
   it('reads English labels, and leaves out the empty ones', () => {
     const text =
-      '# ابو انيس السورى\nCall Center\nCash\n444\nDate : 20/10/2021 Time In : 03:22:41\nPhone : 01012345678 Time Out : 03:22:00\nGuestNo : 1\nName : منى\nAddress : ش ١٩ خلف البنك الاهلي القطري 716\nLocation : النافورة\nFlat : Floor :\nSign\n<table>\n<thead>\n<tr><th>Total</th><th>Price</th></tr>\n</thead></table>';
+      '# مطبخ الاختبار\nCall Center\nCash\n444\nDate : 20/10/2021 Time In : 03:22:41\nPhone : 01012345678 Time Out : 03:22:00\nGuestNo : 1\nName : منى\nAddress : ش ١٩ خلف الميدان الجديد 100\nLocation : النافورة\nFlat : Floor :\nSign\n<table>\n<thead>\n<tr><th>Total</th><th>Price</th></tr>\n</thead></table>';
     expect(readReceipt(text)).toEqual({
-      address: 'ش ١٩ خلف البنك الاهلي القطري 716، النافورة',
+      address: 'ش ١٩ خلف الميدان الجديد 100، النافورة',
       phone: '+201012345678',
       name: 'منى',
       amount: null,
@@ -37,7 +37,7 @@ describe('readReceipt', () => {
   it("doesn't take the shop's own address and number", () => {
     expect(
       readReceipt(
-        'محلات اولاد الحاج رجب\nعمارة 1 بجوار وزارة التعليم\n01091491426\nالعميل: نقدي\nكرنب 16.00\nت: 01012345678',
+        'محلات الاختبار\nعمارة 1 بجوار الميدان\n01000000000\nالعميل: نقدي\nكرنب 16.00\nت: 01012345678',
       ),
     ).toMatchObject({ address: '', name: '' });
     expect(readReceipt('')).toEqual({ address: '', phone: '', name: '', amount: null });

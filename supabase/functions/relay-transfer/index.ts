@@ -26,7 +26,12 @@ Deno.serve(async (req) => {
     if (found.status >= 500) throw new Error(`relay_transfer_file: ${found.status}`);
     if (!file) return answer(404, 'not found');
     const photo = await fetch(`${URL_}/storage/v1/object/order-receipts/${file}`, { headers: AS_SERVER });
-    if (!photo.ok) throw new Error(`photo: ${photo.status}`);
+    if (!photo.ok) {
+      // A photo that is not there is this transfer's alone: Relay goes on with the others. Storage says so with a 400.
+      const why = await photo.json().catch(() => null);
+      if (photo.status === 404 || String(why?.statusCode) === '404') return answer(404, 'not found');
+      throw new Error(`photo: ${photo.status}`);
+    }
     return answer(200, photo.body, { 'content-type': photo.headers.get('content-type') ?? 'application/octet-stream' });
   } catch (e) {
     console.error(e);

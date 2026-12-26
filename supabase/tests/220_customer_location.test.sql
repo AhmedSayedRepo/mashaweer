@@ -63,7 +63,7 @@ select is(tests.drop_point('+201111111111'), '29.9810,31.0910', 'the order gets 
 
 -- ---------------------------------------------- which courier sees the door
 select tests.login_as(tests.id('c1'));
-select is((select count(*)::int || '|' || count(dropoff_lat)::int from public.courier_board()), '1|0', 'offered: the address without the point');
+select is((select count(*)::int || '|' || count(dropoff_lat)::int from public.courier_board()), '1|0', 'offered: the order without the point');
 select throws_ok($$ select dropoff_location from public.orders $$, '42501', null, 'nor from the table');
 select lives_ok($$ select public.accept_order((select id from public.courier_board())) $$, 'the courier takes it');
 select is((select dropoff_lat || ',' || dropoff_lng from public.courier_board()), '29.981,31.091', 'and gets the point');

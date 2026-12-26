@@ -35,11 +35,11 @@ select is_empty('select tests.board_ids()', 'one 4 km away does not see it yet')
 select tests.logout();
 select is(public.dispatch_push_tokens((select id from o where name = 'near')), array['ExponentPushToken[c1]'],
   'and only the near one is notified');
-select is(public.widen_dispatch(), 0, 'nothing to widen in the first 3 minutes');
+select is(public.widen_dispatch(), 0, 'nothing to widen in the first 2 minutes');
 
-update public.orders set requested_at = now() - interval '4 minutes' where id = (select id from o where name = 'near');
+update public.orders set requested_at = now() - interval '2 minutes' where id = (select id from o where name = 'near');
 select tests.login_as(tests.id('c2'));
-select isnt_empty('select tests.board_ids()', 'after 3 minutes the 4 km courier sees it');
+select isnt_empty('select tests.board_ids()', 'after 2 minutes the 4 km courier sees it');
 select tests.login_as(tests.id('cfar'));
 select is_empty('select tests.board_ids()', 'the 8 km one still does not');
 select tests.logout();

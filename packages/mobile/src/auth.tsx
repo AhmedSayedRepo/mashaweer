@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { logEvent, logStep } from './log';
+import { clearNotifications, endSession } from './end-session';
+import { flushLog, logEvent, logStep, setLogUser } from './log';
 import { forgetPushToken } from './push-token';
 import { getSupabase } from './supabase';
 
@@ -12,10 +13,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const supabase = getSupabase();
-    supabase.auth.getSession().then(({ data }) => setState({ session: data.session, loading: false }));
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) setLogUser(data.session.user.id);
+      setState({ session: data.session, loading: false });
+    });
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') logEvent('info', 'auth.signed_out');
-      else logStep(`auth ${event}`);
+      if (event === 'SIGNED_OUT') {
+        logEvent('info', 'auth.signed_out');
+        void clearNotifications();
+      } else logStep(`auth ${event}`);
+      setLogUser(session?.user.id ?? null);
       setState({ session, loading: false });
     });
     return () => data.subscription.unsubscribe();
@@ -28,13 +35,19 @@ export function useAuth(): AuthState {
   return useContext(AuthContext);
 }
 
-export async function signOut() {
+/** What still needs the session: this phone's notifications, and the log lines not sent yet. It never waits long. */
+async function lastWords() {
   await forgetPushToken();
-  return getSupabase().auth.signOut();
+  await Promise.race([flushLog(), new Promise((resolve) => setTimeout(resolve, 2000))]);
+}
+
+export async function signOut() {
+  await lastWords();
+  await endSession('global');
 }
 
 /** Signs out this phone only. Works without a network too, so a person can always get back to the sign-in page. */
 export async function signOutHere() {
-  await forgetPushToken();
-  return getSupabase().auth.signOut({ scope: 'local' });
+  await lastWords();
+  await endSession('local');
 }

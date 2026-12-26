@@ -304,15 +304,17 @@
       // Allow/disallow the phone provider. When false, users can't sign up or sign in with SMS.
       // To block new signups only, set enable_signup = false under [auth] instead.
       "enabled": true,
-      // If enabled, users need to confirm their phone number before signing in.
-      "enable_confirmations": false,
+      // Users confirm their phone number with the code before they are signed in. The database gives an
+      // account what waits for its number only then (20261227005700_proven_phone.sql): keep it on in every project
+      // (Authentication -> Sign In / Providers -> Phone -> Enable phone confirmations).
+      "enable_confirmations": true,
       // Template for sending OTP to users
       "template": "كود الدخول لمشاوير: {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
       "max_frequency": "60s",
 
-      // Mashaweer test numbers (local only; set the same ones in the staging dashboard:
-      // Authentication -> Sign In / Providers -> Phone -> Test phone numbers).
+      // Test numbers for the local stack and the end-to-end tests only. Don't set them in a project that
+      // people use.
       "test_otp": {
         "201000000002": "123456",
         "201000000003": "123456",

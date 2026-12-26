@@ -17,6 +17,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
+      "allowBackup": false,
       "package": "com.mashaweer.shop",
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",

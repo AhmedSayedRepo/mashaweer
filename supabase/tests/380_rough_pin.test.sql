@@ -13,7 +13,7 @@ select is((select address || '|' || coalesce(lat::text, 'none') from public.shop
 select tests.logout();
 
 select tests.login_as(tests.id('c1'));
-select is((select note from public.courier_board()), 'رن الجرس', 'offered: the note as written');
+select is((select note from public.courier_board()), null, 'offered: no note yet');
 select lives_ok($$ select public.accept_order((select id from public.courier_board())) $$, 'the courier takes it');
 select is((select dropoff_lat || ',' || dropoff_lng from public.courier_board()), '29.97,31.08', 'and gets the point');
 select ok((select note like '%تقريبي%رن الجرس' from public.courier_board()), 'with a word that it is rough');

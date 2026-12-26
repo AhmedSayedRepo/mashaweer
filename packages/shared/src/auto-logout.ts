@@ -1,6 +1,6 @@
 /**
  * Signing out a phone or a browser that nobody has touched for a while, in the hours the admin chose
- * (app_settings, key auto_logout). The hours are the device's own clock.
+ * (app_settings, key auto_logout). The hours are the device's own clock; the dashboard's server uses Cairo's.
  */
 export type AutoLogout = {
   shop: boolean;
@@ -44,4 +44,23 @@ export function idleTooLong(s: Pick<AutoLogout, 'idleMin' | 'from' | 'to'>, last
   start.setHours(s.from, 0, 0, 0);
   if (start.getTime() > now) start.setDate(start.getDate() - 1);
   return inside(now) || inside(due) || start.getTime() >= due;
+}
+
+/**
+ * What to add to a time so that this machine's own clock reads it as Cairo's does, for idleTooLong on a
+ * server that keeps another time.
+ */
+export function cairoShift(now: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Africa/Cairo',
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(now);
+  const of = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return new Date(of('year'), of('month') - 1, of('day'), of('hour'), of('minute'), of('second')).getTime() - Math.floor(now / 1000) * 1000;
 }

@@ -9,11 +9,14 @@ async function loadBoard(): Promise<BoardOrder[]> {
   return data ?? [];
 }
 
-/** Open orders in the courier's zone plus the courier's own orders, kept live. */
+/**
+ * Open orders in the courier's zone plus the courier's own orders, kept live. The live connection tells a
+ * courier about their own orders only: a new open one is found by asking, or by its push (useOrderAlert).
+ */
 export function useCourierBoard(enabled: boolean) {
   return useLiveList<BoardOrder>(enabled ? loadBoard : async () => [], {
     tables: ['orders'],
     channel: 'courier-board',
-    pollMs: 10000,
+    pollMs: 5000,
   });
 }

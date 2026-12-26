@@ -49,7 +49,7 @@ export function PhoneLogin({ role }: Props) {
         error.status === 429
           ? tr('استنى دقيقة قبل ما تطلب كود جديد.')
           : error.code === 'sms_send_failed' || error.code === 'sms_provider_disabled'
-            ? tr('مقدرناش نبعت رسالة الكود للرقم ده دلوقتي. التجربة شغالة بأرقام الاختبار بس لحد ما نفعّل خدمة الرسايل.')
+            ? tr('مقدرناش نبعت رسالة الكود للرقم ده دلوقتي. جرّب بعد شوية، أو كلّم الإدارة.')
             : errorMessageAr(error),
       );
       return;

@@ -1,3 +1,5 @@
+import { tr } from './i18n';
+
 /** When the courier app puts a new order over the whole screen, and for how long. */
 
 export type AlertOrder = { id: string; mine: boolean; offer_until?: string | null; requested_at: string };
@@ -15,6 +17,15 @@ export function pickAlert(seen: ReadonlySet<string> | null, board: readonly Aler
   const fresh = board.filter((o) => !o.mine && !seen.has(o.id));
   fresh.sort((a, b) => Number(!!b.offer_until) - Number(!!a.offer_until) || Date.parse(b.requested_at) - Date.parse(a.requested_at));
   return fresh[0]?.id ?? null;
+}
+
+/**
+ * Where an order goes, as a courier sees it before accepting: the server sends the area and how far it is
+ * from the shop, in Arabic. Said here in the app's language; any other text stays as it is.
+ */
+export function areaText(place: string): string {
+  const [, area, km] = /^(.*) · حوالي (\d+(?:\.\d+)?) كم من المحل$/.exec(place) ?? [];
+  return area && km ? tr('{0} · حوالي {1} كم من المحل', area, km) : place;
 }
 
 /** How long the alert stays up: the rest of the courier's own offer, or ALERT_SECONDS. */

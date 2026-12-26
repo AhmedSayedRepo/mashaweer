@@ -1073,6 +1073,21 @@ input[type='date']::-webkit-calendar-picker-indicator:hover {
   color: var(--color-success);
 }
 
+/* Left alone too long (components/auto-logout.tsx): nothing of the dashboard stays on the screen. */
+html[data-left-alone] body > * {
+  visibility: hidden !important;
+}
+
+html[data-left-alone] body::before {
+  content: 'اللوحة اتسابت فترة من غير استخدام فاتقفلت. حدّث الصفحة وادخل تاني.';
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: var(--space-6);
+  text-align: center;
+}
+
 /* ---------- Login and standalone screens ---------- */
 
 .center-screen {

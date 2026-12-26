@@ -1,6 +1,6 @@
 // Registers the background location task before anything can fire it.
-import '../lib/tracking';
-import { colors, AuthProvider, AutoLogout, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { stopTracking } from '../lib/tracking';
+import { colors, AuthProvider, AutoLogout, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth, getSupabase } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -19,6 +19,13 @@ function RootStack() {
     orderAlert?.setEnabled(false);
     orderAlert?.hideOverLockScreen();
   }, [signedOut]);
+  // The location is for the account that was on shift, however its session ended.
+  useEffect(() => {
+    const { data } = getSupabase().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') void stopTracking();
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
   if (loading) return <Loading />;
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.ground } }}>

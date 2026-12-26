@@ -1,13 +1,14 @@
 begin;
-select plan(19);
+select plan(21);
 select tests.seed_world();
 insert into tests.ids values ('order', tests.place_order());
 
 -- Who can see an open order
 select tests.login_as(tests.id('c1'));
-select is((select count(*)::int from public.orders), 1, 'courier in the zone sees the open order');
+select is((select count(*)::int from public.orders), 0, 'a courier does not read an open order from the table');
+select is((select count(*)::int from public.courier_board()), 1, 'courier in the zone finds it on their board');
 select is((select count(*)::int from public.order_contacts), 0, 'courier cannot see customer phone before accepting');
-select is((select count(*)::int from public.shops), 1, 'courier sees the shop of the open order');
+select is((select count(*)::int from public.shops), 0, 'nor the shop''s row');
 select tests.logout();
 
 select tests.login_as(tests.id('cother'));
@@ -30,6 +31,7 @@ select tests.logout();
 select tests.login_as(tests.id('c1'));
 select lives_ok(format('select public.accept_order(%L)', tests.id('order')), 'first courier accepts');
 select is((select count(*)::int from public.order_contacts), 1, 'accepted courier now sees customer phone');
+select is((select dropoff_address from public.orders), 'شارع 5، عمارة 12، الدور 3', 'and the order itself');
 select tests.logout();
 
 select tests.login_as(tests.id('cfar'));

@@ -75,7 +75,7 @@ export function TransfersScreen({
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title={tr('التحويلات')} meta={tr('آخر 7 أيام')} onBack={onBack} />
+      <AppHeader title={tr('التحويلات')} meta={tr('آخر 7 أيام، وأي تحويل لسه ما اتأكدش')} onBack={onBack} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {!data ? (

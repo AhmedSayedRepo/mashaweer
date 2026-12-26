@@ -13,7 +13,7 @@ insert into public.push_tokens (token, user_id) values
 insert into tests.ids values ('o1', tests.place_order());
 select tests.login_as(tests.id('c1'));
 select throws_ok($$ select track_token from public.orders $$, '42501', null, 'a courier cannot read the customer''s tracking code');
-select is((select count(id)::int from public.orders), 1, 'but still sees the open order');
+select is((select count(*)::int from public.courier_board()), 1, 'but still finds the open order on the board');
 select tests.logout();
 select tests.login_as(tests.id('shop_owner'));
 select is((select length(track_token) from public.shop_order_share(tests.id('o1'))), 32, 'the shop still gets it to share');

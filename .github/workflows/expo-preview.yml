@@ -5,6 +5,7 @@ name: Expo preview (open in Expo Go)
 # Needs the repository secret EXPO_TOKEN (expo.dev -> Account settings -> Access tokens).
 
 on:
+  # By hand too, from main only.
   workflow_dispatch:
   # Testers' phones follow this channel, so a branch must not replace what they have.
   push:
@@ -16,25 +17,31 @@ on:
       - 'packages/**'
       - '.github/workflows/expo-preview.yml'
 
+permissions:
+  contents: read
+
 concurrency:
   group: expo-preview-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         app: [shop, courier, admin-mobile]
-    env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    # EXPO_TOKEN is given only to the steps that talk to Expo.
     steps:
       - name: Check EXPO_TOKEN
-        if: env.EXPO_TOKEN == ''
         run: |
-          echo "::warning::EXPO_TOKEN secret is not set; skipping the Expo preview."
-          echo "SKIP=1" >> "$GITHUB_ENV"
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning::EXPO_TOKEN secret is not set; skipping the Expo preview."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       - uses: actions/checkout@v4
         if: env.SKIP != '1'
       - uses: pnpm/action-setup@v4
@@ -51,6 +58,7 @@ jobs:
         working-directory: apps/${{ matrix.app }}
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message || 'manual run' }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           cp .env.example .env
           set -a; . ./.env; set +a

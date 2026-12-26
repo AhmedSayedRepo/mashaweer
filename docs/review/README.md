@@ -53,4 +53,5 @@ pnpm test:db     # pgTAP; needs postgres + postgis + pgtap, see .github/workflow
 ```
 
 CI runs all of the above on every pull request. The apps point at the **staging** Supabase
-project; ask the owner for a test login (test phone numbers use a fixed OTP).
+project; ask the owner for an account of your own. The fixed sign-in codes in `supabase/config.jsonc` are for
+the local stack only.

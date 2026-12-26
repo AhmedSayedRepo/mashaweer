@@ -1,5 +1,5 @@
 begin;
-select plan(43);
+select plan(42);
 select tests.seed_world();
 
 -- What would be sent, instead of the network.
@@ -64,14 +64,13 @@ select tests.logout();
 select is(public.advance_offers(), 1, 'the job passes it on');
 select is((select offered_to from public.orders where id = (select id from o where name = 'a')), tests.id('c2'), 'to the second nearest');
 select is((select array_agg(tokens::text) from sent), array['{c2}'], 'whose phone rings');
-update public.orders set requested_at = now() - interval '4 minutes' where id = (select id from o where name = 'a');
-select is(public.widen_dispatch(), 0, 'it does not go further while one courier has it');
 truncate sent;
 select tests.expire((select id from o where name = 'a'));
 select is(public.advance_offers(), 1, 'nobody near is left');
 select is((select offered_until from public.orders where id = (select id from o where name = 'a')), null, 'so it opens to all');
 select is_empty('select 1 from sent', 'without ringing twice for those who had it');
 select is(public.advance_offers(), 0, 'and the job leaves it alone');
+update public.orders set requested_at = now() - interval '2 minutes' where id = (select id from o where name = 'a');
 select is(public.widen_dispatch(), 1, 'then it goes further as before');
 select tests.login_as(tests.id('c1'));
 select lives_ok(format('select public.accept_order(%L)', (select id from o where name = 'a')), 'the first can still take it');

@@ -25,6 +25,8 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'account_invites') return tr('{0} {1} بالرقم قبل ما يدخل', op === 'insert' ? tr('ضاف') : tr('شال'), (op === 'insert' ? after('role') : d.role?.[0]) === 'courier' ? tr('طيار') : tr('محل'));
   if (table === 'signup_requests') return tr('قفل طلب انضمام من صفحة الموقع');
   if (table === 'mail_settings') return op === 'delete' ? tr('شال ميل الإرسال') : tr('غيّر ميل الإرسال');
+  if (table === 'login_codes') return tr('شاف كود دخول لرقم آخره {0}', String(after('number') ?? ''));
+  if (table === 'login_emails') return op === 'delete' ? tr('شال إيميل كود الدخول') : tr('غيّر إيميل كود الدخول');
   if (op === 'delete') return DELETED[table]?.(d) ?? tr('مسح سطر من {0}', table);
   if (table === 'orders' && d.courier_id && after('status') !== 'cancelled') return d.courier_id[0] ? tr('حوّل أوردر لطيار تاني') : tr('ادى أوردر لطيار');
   if (table === 'subscriptions' && op === 'insert') return tr('سجّل اشتراك {0}{1}', after('with_relay') ? tr('مع Relay ') : '', formatEgp(Number(after('amount_egp'))));

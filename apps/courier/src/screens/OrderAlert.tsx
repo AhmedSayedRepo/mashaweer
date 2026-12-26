@@ -1,5 +1,5 @@
 import { ErrorText, Icon, type IconName, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
-import { alertSeconds, formatDistanceAr, formatEgp, tr } from '@mashaweer/shared';
+import { alertSeconds, areaText, formatDistanceAr, formatEgp, tr } from '@mashaweer/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,17 +18,18 @@ type Props = {
 
 /**
  * A new order over the whole screen, ringing until it is answered. It can show over a locked phone,
- * so it has the shop, the address and the money, and never the customer's name, number or note.
- * The customer's place on the map is hidden until the order is accepted.
+ * so it has the shop, the area it goes to and the money, and never the customer's address, name, number
+ * or note. Those are on the courier's own screen once the order is accepted, behind the lock.
  *
  * A view inside the screen, not a Modal: the lock screen rule is set on the app's own window.
  */
 export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
-  const [busy, setBusy] = useState(false);
+  /** The order as it was when "accept" was pressed: it turns into this courier's own, with the address, before the call returns. */
+  const [taking, setTaking] = useState<BoardOrder | null>(null);
+  const busy = taking !== null;
   const [error, setError] = useState('');
   const found = board?.find((o) => o.id === alert.id) ?? null;
-  // While it is being accepted it turns into this courier's own order.
-  const order = found && (!found.mine || busy) ? found : null;
+  const order = taking ?? (found?.mine ? null : found);
   const gone = alert.checked && !order;
 
   const leave = useCallback(() => {
@@ -72,11 +73,11 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
   }, [counting, offerUntil, leave]);
 
   async function accept() {
-    setBusy(true);
+    setTaking(order);
     setError('');
     const problem = await onAccept(alert.id);
     if (problem) {
-      setBusy(false);
+      setTaking(null);
       setError(problem);
       return;
     }
@@ -119,7 +120,7 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
             </View>
             <View style={[styles.glass, styles.places]}>
               <Place icon="storefront" label={distance ? tr('المحل · على بعد {0}', distance) : tr('المحل')} name={order.shop_name} detail={order.shop_address} />
-              <Place icon="home" label={tr('التوصيل لـ')} name={order.dropoff_address} />
+              <Place icon="home" label={tr('التوصيل لـ')} name={areaText(order.dropoff_address)} />
             </View>
             <View style={[styles.glass, styles.map]}>
               <OrderMap order={order} height={150} still />
