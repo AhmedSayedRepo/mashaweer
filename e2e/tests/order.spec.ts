@@ -1219,14 +1219,21 @@ test('the shop adds a customer and edits them', async () => {
   await shop.getByTestId('customer-phone').fill('01234567777');
   await shop.getByTestId('customer-name').fill('هدى');
   await shop.getByTestId('customer-address').fill('شارع 3');
+  await shop.getByTestId('customer-email').fill('Hoda@Example.test');
   await shop.getByTestId('customer-save').click();
   await expect(shop.getByTestId('book-+201234567777')).toContainText('هدى');
+  await expect(shop.getByTestId('book-+201234567777')).toContainText('hoda@example.test');
   await shop.getByTestId('customer-edit-+201234567777').click();
   await shop.getByTestId('customer-name').fill('هدى محمود');
   await shot(shop, 'customer-edit');
   await shop.getByTestId('customer-save').click();
   await expect(shop.getByTestId('book-+201234567777')).toContainText('هدى محمود');
   await shot(shop, 'customers');
+  // A new order for them comes with their email.
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('customer-phone-input').fill('01234567777');
+  await expect(shop.getByTestId('customer-email-input')).toHaveValue('hoda@example.test');
 });
 
 test('the shop follows the money of its orders until it has it, and Relay confirms a transfer', async ({ browser }) => {
