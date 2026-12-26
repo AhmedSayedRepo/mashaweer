@@ -549,18 +549,25 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
-  // The look can be picked by hand on the bar (each tab has its own; the one on screen is the last): the app remembers it through a restart, and can go back to automatic.
-  await employee.getByTestId('look-dark').last().click();
+  // The look can be picked by hand on the bar: the app remembers it through a restart, and can go back to
+  // automatic. Every tab has the bar, so this starts afresh, where only the first one is there.
+  await employee.goto(SHOP);
+  await employee.getByTestId('look-dark').click();
   await expect.poll(() => employee.evaluate(() => localStorage.getItem('mashaweer-scheme'))).toBe('dark');
   await employee.goto(SHOP);
-  await employee.getByRole('tab', { name: /حسابي/ }).click();
-  await expect(employee.getByTestId('look-dark').last()).toBeChecked();
+  await expect(employee.getByTestId('look-dark')).toBeChecked();
   await shot(employee, 'look-dark');
-  await employee.getByTestId('look-auto').last().click();
+  await employee.getByTestId('look-auto').click();
   await expect.poll(() => employee.evaluate(() => localStorage.getItem('mashaweer-scheme'))).toBe('auto');
   await employee.goto(SHOP);
-  await employee.getByRole('tab', { name: /حسابي/ }).click();
-  await expect(employee.getByTestId('look-auto').last()).toBeChecked();
+  await expect(employee.getByTestId('look-auto')).toBeChecked();
+  // And the language: English reads left to right, and Arabic comes back.
+  await employee.getByTestId('lang-en').click();
+  await expect(employee.getByRole('tab', { name: /Home/ })).toBeVisible();
+  await expect.poll(() => employee.evaluate(() => document.documentElement.dir)).toBe('ltr');
+  await shot(employee, 'english');
+  await employee.getByTestId('lang-ar').click();
+  await expect(employee.getByRole('tab', { name: /الرئيسية/ })).toBeVisible();
 
   await admin.goto(`${ADMIN}/shops`);
   await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();
