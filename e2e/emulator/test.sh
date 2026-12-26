@@ -40,5 +40,9 @@ for app in shop courier; do
   open "$id" || { echo "$app did not open again"; exit 1; }
   if adb logcat -d -b crash | grep -q "$id"; then echo "$app crashed"; adb logcat -d -b crash; exit 1; fi
   if adb logcat -d | grep -q "ANR in $id"; then echo "$app stopped responding"; exit 1; fi
+  # The languages, each with its reading direction. These builds don't restart themselves (updates are off),
+  # so the flow closes the app and opens it again.
+  maestro test --debug-output "$out/$app-language" -e APP="$id" emulator/language.yaml
+  if adb logcat -d -b crash | grep -q "$id"; then echo "$app crashed"; adb logcat -d -b crash; exit 1; fi
   echo "ok - $app"
 done

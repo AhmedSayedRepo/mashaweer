@@ -1,0 +1,46 @@
+# Arabic reads right to left and English left to right, as the two halves of the language switch show.
+# A build without the MashaweerDirection module has no switch at all.
+appId: ${APP}
+---
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lang-ar
+    timeout: 120000
+- runFlow:
+    when:
+      visible:
+        id: whats-new-ok
+    commands:
+      - tapOn:
+          id: whats-new-ok
+- assertVisible:
+    id: lang-ar
+    rightOf:
+      id: lang-en
+- takeScreenshot: arabic
+- tapOn:
+    id: lang-en
+- waitForAnimationToEnd
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lang-en
+    timeout: 120000
+- assertVisible:
+    id: lang-en
+    rightOf:
+      id: lang-ar
+- takeScreenshot: english
+- tapOn:
+    id: lang-ar
+- waitForAnimationToEnd
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: lang-ar
+    timeout: 120000
+- assertVisible:
+    id: lang-ar
+    rightOf:
+      id: lang-en

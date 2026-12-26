@@ -12,6 +12,8 @@ import { applyDirection, canPickLang, savedLang } from './lang';
 const lang = canPickLang ? savedLang() : 'ar';
 if (lang === 'en') setWords(EN);
 
+const RESTART_AFTER_MS = 1500;
+
 /** A fresh install starts left to right, so Arabic restarts once. Never twice for the same language. */
 function restartOnce() {
   try {
@@ -21,7 +23,8 @@ function restartOnce() {
   } catch {
     return;
   }
-  if (Updates.isEnabled && !__DEV__) void Updates.reloadAsync().catch(() => {});
+  // A moment after the start, when the first screen is up, as the update bar does.
+  if (Updates.isEnabled && !__DEV__) setTimeout(() => void Updates.reloadAsync().catch(() => {}), RESTART_AFTER_MS);
 }
 
 if (canPickLang && applyDirection(lang)) restartOnce();
