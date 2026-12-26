@@ -18,8 +18,15 @@ const BOX = glass('#EFF6F8', 'linear-gradient(225deg,#E3F1F6 0%,#F8FBFC 70%)');
 const BUTTON = glass('#0A5677', 'linear-gradient(225deg,#137D9D 0%,#0A5677 55%,#084A68 100%)');
 const SHADOW = 'box-shadow:0 8px 24px rgba(11,42,58,0.14);';
 
-/** The apps' petrol header over a see-through looking card, on their pale ground. */
-function page(title: string, preview: string, body: string, audience = 'لوحة الإدارة'): string {
+const header = (audience: string) => `<tr><td bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1px solid #5E98B0;border-radius:14px;padding:18px 16px;">
+<div style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
+<div style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
+</td></tr></table>
+</td></tr>`;
+
+/** The apps' petrol header over a see-through looking card, on their pale ground. `top` takes the header's place. */
+function page(title: string, preview: string, body: string, audience = 'لوحة الإدارة', top = header(audience)): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(title)}</title></head>
@@ -28,12 +35,7 @@ function page(title: string, preview: string, body: string, audience = 'لوحة
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td align="center" bgcolor="#EEF4F6" style="${GROUND}padding:16px 8px 22px;border-radius:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
-<tr><td bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1px solid #5E98B0;border-radius:14px;padding:18px 16px;">
-<div style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
-<div style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
-</td></tr></table>
-</td></tr>
+${top}
 <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
 <tr><td bgcolor="#FFFFFF" style="${CARD}border:1px solid #FFFFFF;border-radius:20px;padding:26px 18px 12px;${SHADOW}">
 ${body}
@@ -116,6 +118,12 @@ export function welcomeMail(p: { name: string; phone: string; role: Audience }):
   };
 }
 
+/** The card the landing page shows when its link is shared on social media: it opens the customer's mail, as an advertisement. */
+const SHARE_CARD = { src: 'https://mashaweer-landing.vercel.app/share.png', href: 'https://mashaweer-landing.vercel.app/', alt: 'مشاوير: طلبك جاي وشايفه. عندك محل؟ اشتراك ثابت، من غير عمولة' };
+const shareCard = `<tr><td style="border-radius:20px;${SHADOW}font-size:0;line-height:0;">
+<a href="${SHARE_CARD.href}"><img src="${SHARE_CARD.src}" width="520" alt="${escape(SHARE_CARD.alt)}" style="display:block;width:100%;height:auto;border:0;border-radius:20px;font-size:14px;line-height:1.7;color:#073F58;"></a>
+</td></tr>`;
+
 /** To a shop's customer when the courier picks up: the delivery code, when the order has one, and the tracking link. */
 export function pickupMail(p: { name: string; shop: string; courier: string; code: string | null; link: string }): Mail {
   const title = `طلبك من ${p.shop} في الطريق`;
@@ -130,7 +138,7 @@ export function pickupMail(p: { name: string; shop: string; courier: string; cod
 </td></tr></table>`;
   return {
     subject: title,
-    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n'), 'متابعة طلبك'),
+    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n'), 'متابعة طلبك', shareCard),
     text: [hello(p.name), intro, p.code ? `كود التسليم: ${p.code}\n${codeHint}` : '', `تابع طلبك على الخريطة:\n${p.link}`, stranger].filter(Boolean).join('\n\n'),
   };
 }

@@ -34,3 +34,11 @@ it('closes no style early: the fonts are quoted inside the attribute', () => {
   expect(html).toContain("'Courier New',monospace;font-size:44px");
   expect(html).not.toContain('"Courier New"');
 });
+
+it('opens with the social media card, which links to the landing page', () => {
+  const { html } = pickupMail({ name: 'منى', shop: 'صيدلية الهرم', courier: 'محمود', code: '4821', link });
+  const card = html.indexOf('src="https://mashaweer-landing.vercel.app/share.png"');
+  expect(card).toBeGreaterThan(0);
+  expect(card).toBeLessThan(html.indexOf('أهلاً منى'));
+  expect(html).toContain('<a href="https://mashaweer-landing.vercel.app/">');
+});
