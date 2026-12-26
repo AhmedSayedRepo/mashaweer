@@ -54,8 +54,8 @@ appId: com.mashaweer.shop
 - extendedWaitUntil:
     visible: اتحدد مكان المحل
     timeout: 60000
-# Android opens the keyboard again when its location window closes.
-- hideKeyboard
+# No hideKeyboard here: Android may or may not open the keyboard again after its location window, and with none
+# open hideKeyboard is the back button, which signs out of this screen. scroll-to swipes above the keyboard.
 - runFlow:
     file: scroll-to.yaml
     env:

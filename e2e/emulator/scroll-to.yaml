@@ -1,5 +1,5 @@
 # Scrolls down until the element ID shows. The finger moves along the margin: Maestro's own scroll starts in the
-# middle of the screen, where a text field takes the swipe.
+# middle of the screen, where a text field takes the swipe. It stays above where the keyboard would be.
 appId: ${APP}
 ---
 - repeat:
@@ -9,8 +9,8 @@ appId: ${APP}
         id: ${ID}
     commands:
       - swipe:
-          start: 3%, 75%
-          end: 3%, 40%
+          start: 3%, 55%
+          end: 3%, 20%
           duration: 500
       - waitForAnimationToEnd:
           timeout: 1500
