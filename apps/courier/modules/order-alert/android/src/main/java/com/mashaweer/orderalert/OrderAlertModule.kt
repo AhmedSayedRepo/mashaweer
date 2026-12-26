@@ -38,6 +38,8 @@ class OrderAlertModule : Module() {
 
     Function("dismiss") { orderId: String -> OrderAlert.dismiss(context, orderId) }
 
+    Function("pickupDone") { orderId: String, accepted: Double -> OrderAlert.pickupDone(context, orderId, accepted.toLong()) }
+
     Function("startRinging") { OrderAlert.startRinging(context) }
 
     Function("stopRinging") { OrderAlert.stopRinging() }

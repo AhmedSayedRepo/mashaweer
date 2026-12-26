@@ -1429,4 +1429,8 @@ export const EN: Record<string, string> = {
   "غيّر إيميل كود الدخول": "Changed a sign-in code email",
   "آخر 7 أيام، وأي تحويل لسه ما اتأكدش": "Last 7 days, and any unconfirmed transfer",
   "رقم الدخول بتغيّره الإدارة بس.": "Only the admin changes the sign-in number.",
+  "الطيار ده مش فاتح وردية دلوقتي، وممكن ما ياخدش باله من الأوردر. كلّمه قبل ما تديهوله.": "This courier isn't on shift now and may miss the order. Call them before you assign it.",
+  "اديهوله برضه": "Assign anyway",
+  "إشعار «الإدارة ادّتك أوردر» ما بقاش يظهر بعد ما تستلم الأوردر.": "The “admin gave you an order” notification no longer shows after you've picked the order up.",
+  "لو اخترت طيار مش فاتح وردية وإنت بتديله أوردر، هيظهرلك تحذير الأول.": "If you pick a courier who isn't on shift for an order, you now see a warning first.",
 };

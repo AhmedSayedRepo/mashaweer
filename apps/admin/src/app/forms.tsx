@@ -232,7 +232,7 @@ export function DayPassForm({ courierId, courierName }: { courierId: string; cou
   );
 }
 
-export type CourierOption = { id: string; label: string; hint?: string };
+export type CourierOption = { id: string; label: string; hint?: string; offShift?: boolean };
 
 /**
  * Picks a courier for an order nobody accepted, or with `from`, moves it from that courier to
@@ -245,13 +245,16 @@ export function AssignForm({ orderId, options: all, from }: { orderId: string; o
   );
   const options = all.filter((o) => o.id !== from);
   const id = useId();
+  const [picked, setPicked] = useState<string | null>(null);
+  const chosen = options.find((o) => o.id === picked) ?? options[0];
+  const offShift = !!chosen?.offShift;
   if (!options.length) return <p className="muted assign-empty">مفيش طيارين مفعّلين تديهم الأوردر.</p>;
   return (
     <form action={action} className="assign-form">
       <label className="sr-only" htmlFor={id}>
         الطيار
       </label>
-      <select id={id} name="courier_id" defaultValue={options[0]!.id} disabled={pending}>
+      <select id={id} name="courier_id" value={chosen!.id} onChange={(e) => setPicked(e.target.value)} disabled={pending}>
         {options.map((o) => (
           <option key={o.id} value={o.id}>
             {o.hint ? `${o.label} · ${o.hint}` : o.label}
@@ -259,8 +262,13 @@ export function AssignForm({ orderId, options: all, from }: { orderId: string; o
         ))}
       </select>
       <button className="btn btn-primary btn-sm" disabled={pending}>
-        {pending ? 'بيتسجّل…' : from ? 'حوّله له' : 'اديله الأوردر'}
+        {pending ? 'بيتسجّل…' : offShift ? 'اديله برضه' : from ? 'حوّله له' : 'اديله الأوردر'}
       </button>
+      {offShift && (
+        <p className="assign-warn" role="status">
+          الطيار ده مش فاتح وردية دلوقتي، وممكن ما ياخدش باله من الأوردر. كلّمه قبل ما تديهوله.
+        </p>
+      )}
       <Feedback state={state} />
     </form>
   );

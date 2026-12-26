@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { orderAlert } from '../../modules/order-alert';
 import type { BoardOrder } from './board';
+import { isStalePush, useStaleNotices } from './stale';
 
 let ringsItself = false;
 
@@ -13,8 +14,10 @@ let ringsItself = false;
 if (orderAlert) {
   Notifications.setNotificationHandler({
     handleNotification: async (n) => {
-      const quiet = ringsItself && n.request.content.data?.status === 'requested';
-      return { shouldPlaySound: !quiet, shouldSetBadge: false, shouldShowBanner: !quiet, shouldShowList: true };
+      // An order given by the admin, arriving after it was picked up, is shown nowhere.
+      const stale = isStalePush(n.request.content.data);
+      const quiet = stale || (ringsItself && n.request.content.data?.status === 'requested');
+      return { shouldPlaySound: !quiet, shouldSetBadge: false, shouldShowBanner: !quiet, shouldShowList: !stale };
     },
   });
 }
@@ -29,6 +32,7 @@ export function useOrderAlert(board: BoardOrder[] | null, reload: () => Promise<
   const handled = useRef(new Set<string>());
   const showing = useRef(false);
   useHoldUpdate(!!alert);
+  useStaleNotices(board);
 
   useEffect(() => {
     ringsItself = enabled;

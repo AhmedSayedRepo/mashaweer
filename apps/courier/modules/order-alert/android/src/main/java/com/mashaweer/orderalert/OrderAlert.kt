@@ -55,6 +55,18 @@ object OrderAlert {
     prefs(context).edit().putBoolean("enabled", on).apply()
   }
 
+  /** Assignments whose pickup is behind the courier, oldest first; "order:when", as the push says it. */
+  private fun finished(context: Context) = prefs(context).getString("done", "").orEmpty().split(',').filter { it.isNotEmpty() }
+
+  fun pickupDone(context: Context, orderId: String, accepted: Long) {
+    val key = "$orderId:$accepted"
+    val all = finished(context)
+    if (key in all) return
+    prefs(context).edit().putString("done", (all + key).takeLast(50).joinToString(",")).apply()
+  }
+
+  fun isPickupDone(context: Context, orderId: String, accepted: Long) = "$orderId:$accepted" in finished(context)
+
   fun canFullScreen(context: Context): Boolean =
     Build.VERSION.SDK_INT < 34 || context.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
 
