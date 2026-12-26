@@ -2,7 +2,7 @@
 // cannot reach 25 or 587. Nothing here may stop an account from being made, so it only ever answers.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@10.6.7';
-import type { Mail } from './template.ts';
+import { directed, type Mail } from './template.ts';
 
 /** `off`: no sender saved. `refused`: Gmail did not take the App Password. */
 export type MailResult = 'sent' | 'off' | 'refused' | 'failed';
@@ -27,7 +27,7 @@ export async function send(db: SupabaseClient, to: string, mail: Mail): Promise<
       socketTimeout: 10000,
     });
     try {
-      await gmail.sendMail({ from: { name: sender.sender_name, address: sender.sender_email }, to: { name: '', address: to }, ...mail });
+      await gmail.sendMail({ from: { name: sender.sender_name, address: sender.sender_email }, to: { name: '', address: to }, ...mail, subject: directed(mail.subject) });
       return 'sent';
     } finally {
       gmail.close();

@@ -17,11 +17,47 @@ const CARD = glass('#FFFFFF', 'linear-gradient(180deg,#FFFFFF 0%,#F4F9FA 100%)')
 const BOX = glass('#EFF6F8', 'linear-gradient(225deg,#E3F1F6 0%,#F8FBFC 70%)');
 const BUTTON = glass('#0A5677', 'linear-gradient(225deg,#137D9D 0%,#0A5677 55%,#084A68 100%)');
 const SHADOW = 'box-shadow:0 8px 24px rgba(11,42,58,0.14);';
+// A see-through border, quiet on white and on black alike: a mail app's dark mode turns the fills dark and
+// leaves borders as they are. The plain colour first is for the ones that can't draw it (Outlook on Windows).
+const EDGE = 'border:1px solid #D3E5EC;border-color:rgba(10,86,119,0.18);';
 
-const header = (audience: string) => `<tr><td bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
+// The apps' night glass, for mail read in dark mode. Apple Mail and others ask for it by the media query;
+// Outlook recolours the mail itself and marks what it changed with data-ogsb (fills) and data-ogsc (text).
+const DARK_FILLS: [string, string][] = [
+  ['.m-ground', 'background-color:#0B161E;background-image:linear-gradient(160deg,#0A1B27 0%,#0B141B 45%,#132029 100%);'],
+  ['.m-card', 'background-color:#122B38;background-image:linear-gradient(180deg,#153242 0%,#102632 100%);border-color:#2A5266;'],
+  ['.m-box', 'background-color:#193A4C;background-image:linear-gradient(225deg,#1F475C 0%,#173545 100%);border-color:#33637A;'],
+  ['.m-head', 'background-color:#0A5677;background-image:linear-gradient(225deg,#0F708E 0%,#0A5677 60%,#084560 100%);'],
+  ['.m-button', 'background-color:#14789A;background-image:linear-gradient(225deg,#1C93B5 0%,#14789A 55%,#0F6482 100%);'],
+];
+const DARK_TEXT: [string, string][] = [
+  ['.m-title', 'color:#F0F8FB;'],
+  ['.m-text', 'color:#C3D9E3;'],
+  ['.m-strong', 'color:#94DBF3;'],
+  ['.m-light', 'color:#FFFFFF;'],
+];
+const rules = (list: [string, string][], under: string) =>
+  list.map(([c, css]) => `${under ? `${under} ${c},${c}${under}` : c}{${css.replace(/;/g, ' !important;')}}`).join('\n');
+const DARK = `:root{color-scheme:light dark;supported-color-schemes:light dark;}
+@media (prefers-color-scheme:dark){
+${rules([...DARK_FILLS, ...DARK_TEXT], '')}
+}
+${rules(DARK_FILLS, '[data-ogsb]')}
+${rules(DARK_TEXT, '[data-ogsc]')}`;
+
+/**
+ * A line as a phone shows it outside the mail (the subject, the preview): Arabic runs from the right and
+ * English from the left, by its first letter, whatever language the phone itself is in.
+ */
+export function directed(text: string): string {
+  const first = /[A-Za-z\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/.exec(text)?.[0];
+  return first && first > 'z' ? `\u202B${text}\u202C` : text;
+}
+
+const header = (audience: string) => `<tr><td class="m-head" bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1px solid #5E98B0;border-radius:14px;padding:18px 16px;">
-<div style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
-<div style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
+<div class="m-light" style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
+<div class="m-light" style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
 </td></tr></table>
 </td></tr>`;
 
@@ -29,15 +65,18 @@ const header = (audience: string) => `<tr><td bgcolor="#0A5677" style="${HEADER}
 function page(title: string, preview: string, body: string, audience = 'لوحة الإدارة', top = header(audience)): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(title)}</title></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escape(title)}</title>
+<style>
+${DARK}
+</style></head>
 <body style="margin:0;padding:0;">
-<div style="display:none;max-height:0;overflow:hidden;">${escape(preview)}</div>
+<div dir="auto" style="display:none;max-height:0;overflow:hidden;">${escape(directed(preview))}${'&#847;&zwnj;&nbsp;'.repeat(60)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td align="center" bgcolor="#EEF4F6" style="${GROUND}padding:16px 8px 22px;border-radius:24px;">
+<tr><td class="m-ground" align="center" bgcolor="#EEF4F6" style="${GROUND}padding:16px 8px 22px;border-radius:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
 ${top}
 <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
-<tr><td bgcolor="#FFFFFF" style="${CARD}border:1px solid #FFFFFF;border-radius:20px;padding:26px 18px 12px;${SHADOW}">
+<tr><td class="m-card" bgcolor="#FFFFFF" style="${CARD}${EDGE}border-radius:20px;padding:26px 18px 12px;${SHADOW}">
 ${body}
 </td></tr>
 </table>
@@ -47,13 +86,13 @@ ${body}
 </html>`;
 }
 
-const heading = (text: string) => `<h1 style="margin:0 0 10px;font-size:20px;line-height:1.45;color:#10232B;">${escape(text)}</h1>`;
-const line = (text: string, color = '#31454D') => `<p style="margin:0 0 14px;font-size:15px;line-height:1.75;color:${color};">${escape(text)}</p>`;
+const heading = (text: string) => `<h1 class="m-title" style="margin:0 0 10px;font-size:20px;line-height:1.45;color:#10232B;">${escape(text)}</h1>`;
+const line = (text: string, color = '#31454D') => `<p class="m-text" style="margin:0 0 14px;font-size:15px;line-height:1.75;color:${color};">${escape(text)}</p>`;
 
 /** One labelled value, read left to right so that an email or a password is never reordered. */
 const value = (label: string, text: string, font: string) =>
-  `<div style="font-size:14px;color:#31454D;padding-bottom:4px;">${escape(label)}</div>
-<div dir="ltr" style="direction:ltr;unicode-bidi:embed;text-align:right;font-family:${font};font-size:17px;line-height:1.6;font-weight:bold;color:#073F58;word-break:break-all;">${text.includes('@') ? `<a href="mailto:${escape(text)}" style="color:#073F58;text-decoration:none;">${escape(text)}</a>` : escape(text)}</div>`;
+  `<div class="m-text" style="font-size:14px;color:#31454D;padding-bottom:4px;">${escape(label)}</div>
+<div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;text-align:right;font-family:${font};font-size:17px;line-height:1.6;font-weight:bold;color:#073F58;word-break:break-all;">${text.includes('@') ? `<a class="m-strong" href="mailto:${escape(text)}" style="color:#073F58;text-decoration:none;">${escape(text)}</a>` : escape(text)}</div>`;
 
 /** To a new admin, or one who came back: the email and the temporary password, and where to use them. */
 export function signInMail(p: { name: string; email: string; password: string; panel: string }): Mail {
@@ -61,12 +100,12 @@ export function signInMail(p: { name: string; email: string; password: string; p
   const intro = 'اتعمل لك حساب أدمن. ادخل بالبيانات دي على لوحة الإدارة أو على تطبيق الأدمن.';
   const change = 'أول ما تدخل، غيّر كلمة السر من «الأمان»، وبعدها امسح الميل ده.';
   const stranger = 'لو مش مستني الحساب ده، ما تعملش حاجة وكلّم اللي ضافك.';
-  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;">
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;">
 <tr><td style="padding:16px 18px 12px;">${value('الإيميل', p.email, FONT)}</td></tr>
-<tr><td style="padding:12px 18px 16px;border-top:1px solid #D3E5EC;">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
+<tr><td style="padding:12px 18px 16px;border-top:1px solid rgba(10,86,119,0.18);">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
 </table>`;
-  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
-<a href="${escape(p.panel)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">افتح لوحة الإدارة</a>
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-button" align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
+<a class="m-light" href="${escape(p.panel)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">افتح لوحة الإدارة</a>
 </td></tr></table>`;
   return {
     subject: title,
@@ -85,7 +124,7 @@ type Audience = 'shop' | 'courier';
 const audienceAr = { shop: 'للمحلات', courier: 'للطيارين' } as const;
 
 /** One framed box around what has to be read or typed. */
-const framed = (inside: string, extra = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;${extra}">
+const framed = (inside: string, extra = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;${extra}">
 ${inside}
 </table>`;
 
@@ -96,7 +135,7 @@ export function codeMail(p: { name: string; code: string; role: Audience }): Mai
   const title = 'كود دخولك على مشاوير';
   const intro = 'اكتب الكود ده في التطبيق. صالح 10 دقايق.';
   const stranger = 'لو مش إنت اللي طلبته، ما تديهوش لحد.';
-  const box = framed(`<tr><td align="center" style="padding:16px 18px;"><div dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div></td></tr>`);
+  const box = framed(`<tr><td align="center" style="padding:16px 18px;"><div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div></td></tr>`);
   return {
     subject: title,
     html: page(title, intro, [heading(hello(p.name)), line(intro), box, line(stranger)].join('\n'), audienceAr[p.role]),
@@ -131,10 +170,10 @@ export function pickupMail(p: { name: string; shop: string; courier: string; cod
   const codeHint = 'قوله للطيار لما تستلم الطلب، مش قبل كده.';
   const stranger = 'لو مش إنت اللي طالب، تجاهل الإيميل ده.';
   const box = p.code
-    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div style="font-size:14px;color:#31454D;">كود التسليم</div><div dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`, SHADOW)
+    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div class="m-text" style="font-size:14px;color:#31454D;">كود التسليم</div><div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div class="m-text" style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`, SHADOW)
     : '';
-  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
-<a href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">تابع طلبك على الخريطة</a>
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-button" align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
+<a class="m-light" href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">تابع طلبك على الخريطة</a>
 </td></tr></table>`;
   return {
     subject: title,
