@@ -9,6 +9,7 @@ export type RequestForm = {
   address: string;
   customerPhone: string;
   customerName: string;
+  customerEmail: string;
   fee: string;
   orderValue: string;
   location: string;
@@ -57,6 +58,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
         {suggestUnder === 'phone' ? suggestions : null}
         <Field testID="customer-name-input" label={tr('اسم العميل (اختياري)')} value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
+        <Field testID="customer-email-input" label={tr('إيميل العميل (اختياري)')} hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr value={form.customerEmail} onChangeText={(v) => onChange({ customerEmail: v })} />
         {known ? <StatusNote testID="customer-known" tone="success" title={tr('عميل محفوظ')}>{pin ? tr('كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.') : tr('كتبنا عنوانه. راجعه.')}</StatusNote> : null}
         <Field testID="address-input" label={pin ? tr('عنوان التوصيل (اختياري)') : tr('عنوان التوصيل')} placeholder={tr('الشارع، العمارة، الدور، علامة مميزة')} hint={pin ? tr('المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.') : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}

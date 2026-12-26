@@ -48,6 +48,31 @@ export type Database = {
           },
         ];
       };
+      account_mails: {
+        Row: {
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          kind: string;
+          phone: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          kind: string;
+          phone: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          phone?: string;
+        };
+        Relationships: [];
+      };
       admin_accounts: {
         Row: {
           added_at: string;
@@ -712,6 +737,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      login_emails: {
+        Row: {
+          email: string;
+          phone: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          email: string;
+          phone: string;
+          updated_at?: string;
+        };
+        Update: {
+          email?: string;
+          phone?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       mail_settings: {
         Row: {
           only_row: boolean;
@@ -889,6 +933,36 @@ export type Database = {
             foreignKeyName: 'order_events_order_id_fkey';
             columns: ['order_id'];
             isOneToOne: false;
+            referencedRelation: 'orders';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      order_mails: {
+        Row: {
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          order_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          order_id: string;
+        };
+        Update: {
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          order_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'order_mails_order_id_fkey';
+            columns: ['order_id'];
+            isOneToOne: true;
             referencedRelation: 'orders';
             referencedColumns: ['id'];
           },
@@ -1339,6 +1413,7 @@ export type Database = {
         Row: {
           address: string;
           created_at: string;
+          email: string;
           id: string;
           last_order_at: string | null;
           lat: number | null;
@@ -1353,6 +1428,7 @@ export type Database = {
         Insert: {
           address?: string;
           created_at?: string;
+          email?: string;
           id?: string;
           last_order_at?: string | null;
           lat?: number | null;
@@ -1366,6 +1442,7 @@ export type Database = {
         Update: {
           address?: string;
           created_at?: string;
+          email?: string;
           id?: string;
           last_order_at?: string | null;
           lat?: number | null;
@@ -2010,6 +2087,7 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
         }[];
       };
+      admin_login_email: { Args: { p_phone: string }; Returns: string };
       admin_mail_settings: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2104,10 +2182,6 @@ export type Database = {
         };
         Returns: undefined;
       };
-      admin_save_delivery_sla: {
-        Args: { p_minutes: number };
-        Returns: undefined;
-      };
       admin_save_automations: {
         Args: {
           p_auto_dispatch: boolean;
@@ -2119,14 +2193,11 @@ export type Database = {
         };
         Returns: undefined;
       };
-      admin_login_email: {
-        Args: { p_phone: string };
-        Returns: string;
-      };
       admin_save_courier: {
         Args: { p_courier: string; p_name: string; p_phone: string; p_plate: string; p_zone: string };
         Returns: undefined;
       };
+      admin_save_delivery_sla: { Args: { p_minutes: number }; Returns: undefined };
       admin_save_mail_settings: {
         Args: { p_password?: string; p_sender_email: string; p_sender_name: string };
         Returns: undefined;
@@ -2187,10 +2258,7 @@ export type Database = {
         Args: { p_amount: number; p_shop: string; p_with_relay?: boolean };
         Returns: undefined;
       };
-      admin_set_shop_sla: {
-        Args: { p_minutes: number; p_shop: string };
-        Returns: undefined;
-      };
+      admin_set_shop_sla: { Args: { p_minutes: number; p_shop: string }; Returns: undefined };
       admin_set_shop_status: {
         Args: { p_shop: string; p_status: Database['public']['Enums']['shop_status'] };
         Returns: {
@@ -2337,6 +2405,28 @@ export type Database = {
       carries_order_of_file: { Args: { p_name: string }; Returns: boolean };
       change_login_phone: { Args: { p_phone: string; p_user: string }; Returns: undefined };
       check_pay_to: { Args: { p_link: string; p_number: string }; Returns: undefined };
+      claim_account_mail: {
+        Args: { p_id: string };
+        Returns: {
+          code: string;
+          email: string;
+          kind: string;
+          name: string;
+          phone: string;
+          role: Database['public']['Enums']['user_role'];
+        }[];
+      };
+      claim_order_mail: {
+        Args: { p_id: string };
+        Returns: {
+          code: string;
+          courier_name: string;
+          customer_name: string;
+          email: string;
+          shop_name: string;
+          track_token: string;
+        }[];
+      };
       claim_order_route: {
         Args: { p_order: string };
         Returns: {
@@ -2670,6 +2760,7 @@ export type Database = {
       public_rate_courier: { Args: { p_stars: number; p_token: string }; Returns: undefined };
       purge_app_logs: { Args: Record<PropertyKey, never>; Returns: undefined };
       purge_old_location_pings: { Args: Record<PropertyKey, never>; Returns: number };
+      queue_account_mail: { Args: { p_kind: string; p_phone: string }; Returns: undefined };
       rate_courier: { Args: { p_comment?: string; p_order: string; p_stars: number }; Returns: undefined };
       read_receipt: { Args: { p_photo: string }; Returns: string };
       receipt_read: {
@@ -2904,7 +2995,7 @@ export type Database = {
         Returns: undefined;
       };
       save_shop_customer: {
-        Args: { p_address: string; p_customer: string; p_name: string; p_phone: string };
+        Args: { p_address: string; p_customer: string; p_email?: string; p_name: string; p_phone: string };
         Returns: undefined;
       };
       send_day_summaries: { Args: { p_until: string }; Returns: number };
@@ -2953,6 +3044,7 @@ export type Database = {
       };
       set_order_payment: { Args: { p_method: string; p_order: string }; Returns: undefined };
       set_shop_accepts: { Args: { p_accepts: string[] }; Returns: string[] };
+      set_shop_customer_email: { Args: { p_email: string; p_phone: string }; Returns: undefined };
       setting_int: { Args: { p_key: string }; Returns: number };
       setting_text: { Args: { p_key: string }; Returns: string };
       share_my_location: { Args: { p_lat: number; p_lng: number; p_token: string }; Returns: undefined };

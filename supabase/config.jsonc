@@ -526,6 +526,8 @@
     // Asks the database who the caller's token is, and does nothing for anyone but the super admin.
     "admin-users": { "verify_jwt": false },
     // Called by the database (pg_net) with no user JWT; it only sends what the database queued, once.
-    "account-mail": { "verify_jwt": false }
+    "account-mail": { "verify_jwt": false },
+    // The same, for the customer's mail when an order is picked up.
+    "order-mail": { "verify_jwt": false }
   }
 }

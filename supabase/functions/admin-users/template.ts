@@ -5,8 +5,8 @@ export type Mail = { subject: string; html: string; text: string };
 
 const escape = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-const FONT = 'Tahoma,"Segoe UI",Arial,sans-serif';
-const MONO = 'Consolas,Menlo,"Courier New",monospace';
+const FONT = "Tahoma,'Segoe UI',Arial,sans-serif";
+const MONO = "Consolas,Menlo,'Courier New',monospace";
 
 // The glass look of the apps, as far as mail can draw it: no blur, and gradients only where the reader's
 // program draws them (Gmail does). Each has a plain colour under it for the ones that don't (Outlook).
@@ -83,7 +83,7 @@ type Audience = 'shop' | 'courier';
 const audienceAr = { shop: 'للمحلات', courier: 'للطيارين' } as const;
 
 /** One framed box around what has to be read or typed. */
-const framed = (inside: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;">
+const framed = (inside: string, extra = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${BOX}border:1px solid #D3E5EC;border-radius:16px;margin:0 0 18px;${extra}">
 ${inside}
 </table>`;
 
@@ -113,5 +113,24 @@ export function welcomeMail(p: { name: string; phone: string; role: Audience }):
     subject: title,
     html: page(title, intro, [heading(hello(p.name)), line(intro), box, line(code), line(stranger)].join('\n'), audienceAr[p.role]),
     text: [hello(p.name), intro, `رقم الموبايل: ${p.phone}`, code, stranger].join('\n\n'),
+  };
+}
+
+/** To a shop's customer when the courier picks up: the delivery code, when the order has one, and the tracking link. */
+export function pickupMail(p: { name: string; shop: string; courier: string; code: string | null; link: string }): Mail {
+  const title = `طلبك من ${p.shop} في الطريق`;
+  const intro = `طلبك من ${p.shop} خرج مع ${p.courier ? `الطيار ${p.courier}` : 'الطيار'} وفي الطريق ليك.`;
+  const codeHint = 'قوله للطيار لما تستلم الطلب، مش قبل كده.';
+  const stranger = 'لو مش إنت اللي طالب، تجاهل الإيميل ده.';
+  const box = p.code
+    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div style="font-size:14px;color:#31454D;">كود التسليم</div><div dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`, SHADOW)
+    : '';
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
+<a href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">تابع طلبك على الخريطة</a>
+</td></tr></table>`;
+  return {
+    subject: title,
+    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n'), 'متابعة طلبك'),
+    text: [hello(p.name), intro, p.code ? `كود التسليم: ${p.code}\n${codeHint}` : '', `تابع طلبك على الخريطة:\n${p.link}`, stranger].filter(Boolean).join('\n\n'),
   };
 }

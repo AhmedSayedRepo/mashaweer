@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { pickupMail } from '../../../supabase/functions/admin-users/template';
+import { TRACK_BASE_URL } from './orders';
+
+const link = `${TRACK_BASE_URL}abc`;
+
+it('mails the code and the tracking link, and keeps the code out of the subject', () => {
+  const mail = pickupMail({ name: 'منى <b>', shop: 'صيدلية الهرم', courier: 'محمود', code: '4821', link });
+  for (const body of [mail.html, mail.text]) {
+    expect(body).toContain('4821');
+    expect(body).toContain(link);
+    expect(body).toContain('محمود');
+  }
+  expect(mail.subject).toContain('صيدلية الهرم');
+  expect(mail.subject).not.toContain('4821');
+  expect(mail.html).not.toContain('<b>');
+});
+
+it('leaves the code out when the order has none', () => {
+  const mail = pickupMail({ name: '', shop: 'صيدلية الهرم', courier: '', code: null, link });
+  expect(mail.html).not.toContain('كود التسليم');
+  expect(mail.text).not.toContain('كود التسليم');
+  expect(mail.text).toContain(link);
+});
+
+it('sends customers to the same tracking page as the WhatsApp message', () => {
+  const fn = readFileSync(new URL('../../../supabase/functions/order-mail/index.ts', import.meta.url), 'utf8');
+  expect(fn).toContain(`'${TRACK_BASE_URL}'`);
+});
+
+it('closes no style early: the fonts are quoted inside the attribute', () => {
+  const { html } = pickupMail({ name: 'منى', shop: 'صيدلية الهرم', courier: 'محمود', code: '4821', link });
+  expect(html).toContain("'Courier New',monospace;font-size:44px");
+  expect(html).not.toContain('"Courier New"');
+});
