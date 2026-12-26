@@ -1,6 +1,7 @@
+import { dateLocale, tr } from '@mashaweer/shared';
 let dateFmt: Intl.DateTimeFormat | null = null;
 try {
-  dateFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  dateFmt = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 } catch {
   dateFmt = null;
 }
@@ -13,8 +14,8 @@ export function formatDate(iso: string) {
 
 /** Egyptian Arabic count of days: يوم / يومين / 3 أيام / 11 يوم. */
 export function daysAr(n: number) {
-  if (n === 1) return 'يوم';
-  if (n === 2) return 'يومين';
-  if (n >= 3 && n <= 10) return `${n} أيام`;
-  return `${n} يوم`;
+  if (n === 1) return tr('يوم');
+  if (n === 2) return tr('يومين');
+  if (n >= 3 && n <= 10) return tr('{0} أيام', n);
+  return tr('{0} يوم', n);
 }

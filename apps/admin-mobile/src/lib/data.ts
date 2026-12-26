@@ -18,8 +18,7 @@ import {
   type Enums,
   type Json,
   type LogApp,
-  type LogRange,
-} from '@mashaweer/shared';
+  type LogRange, tr } from '@mashaweer/shared';
 
 /**
  * The admin app reads the same data as the web dashboard (apps/admin/src/lib/data.ts), from the
@@ -303,8 +302,8 @@ export async function recordSubscription(p: {
   method: Enums<'payment_method'>;
   withRelay: boolean;
 }): Result {
-  if (!(p.amount >= 0) || !p.startsOn || !p.endsOn) return 'كمّل المبلغ والتواريخ.';
-  if (p.endsOn < p.startsOn) return 'تاريخ النهاية قبل البداية.';
+  if (!(p.amount >= 0) || !p.startsOn || !p.endsOn) return tr('كمّل المبلغ والتواريخ.');
+  if (p.endsOn < p.startsOn) return tr('تاريخ النهاية قبل البداية.');
   const { error } = await getSupabase().rpc('record_subscription_payment', {
     p_shop: p.shopId,
     p_amount: p.amount,
@@ -321,13 +320,13 @@ export async function recordDayPass(p: {
   amount: number;
   method: Enums<'payment_method'>;
 }): Result {
-  if (!(p.amount >= 0)) return 'اكتب المبلغ.';
+  if (!(p.amount >= 0)) return tr('اكتب المبلغ.');
   const { error } = await getSupabase().rpc('record_day_pass', {
     p_courier: p.courierId,
     p_amount: p.amount,
     p_method: p.method,
   });
-  if (error?.code === '23505') return 'رسوم النهارده متسجّلة للطيار ده قبل كده.';
+  if (error?.code === '23505') return tr('رسوم النهارده متسجّلة للطيار ده قبل كده.');
   return fail(error);
 }
 
@@ -418,10 +417,10 @@ export async function eraseAccount(userId: string): Result {
   if (count) return errorMessageAr({ message: 'account_has_open_orders' });
   const docs = supabase.storage.from('courier-docs');
   const { data: files, error: listError } = await docs.list(userId);
-  if (listError) return 'مقدرناش نوصل لصور الطيار. جرّب تاني.';
+  if (listError) return tr('مقدرناش نوصل لصور الطيار. جرّب تاني.');
   if (files.length) {
     const { data: removed, error } = await docs.remove(files.map((f) => `${userId}/${f.name}`));
-    if (error || removed.length !== files.length) return 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+    if (error || removed.length !== files.length) return tr('صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.');
   }
   // The screenshots of fees they paid by transfer.
   const fees = supabase.storage.from('order-receipts');
@@ -429,7 +428,7 @@ export async function eraseAccount(userId: string): Result {
   if (shotsError) return errorMessageAr(shotsError);
   if (shots.length) {
     const { error } = await fees.remove(shots.map((f) => `fee/${userId}/${f.name}`));
-    if (error) return 'صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+    if (error) return tr('صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.');
   }
   // A shop's receipts and its customers' transfers, which carry their names and numbers.
   for (let from = 0; ; from += 1000) {
@@ -443,7 +442,7 @@ export async function eraseAccount(userId: string): Result {
     if (ordersError) return errorMessageAr(ordersError);
     if (!orders.length) break;
     const { error } = await supabase.storage.from('order-receipts').remove(orders.map((o) => `${o.id}/receipt`));
-    if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+    if (error) return tr('صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.');
   }
   for (let from = 0; ; from += 1000) {
     const { data: transfers, error: ordersError } = await supabase
@@ -455,7 +454,7 @@ export async function eraseAccount(userId: string): Result {
     if (ordersError) return errorMessageAr(ordersError);
     if (!transfers.length) break;
     const { error } = await supabase.storage.from('order-receipts').remove(transfers.map((t) => `${t.order_id}/transfer`));
-    if (error) return 'صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.';
+    if (error) return tr('صور الريسيتات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.');
   }
   const { error } = await supabase.rpc('admin_erase_user', { p_user: userId });
   return error ? errorMessageAr(error) : null;
@@ -566,25 +565,25 @@ export async function startFactor() {
 export type NewFactor = NonNullable<Awaited<ReturnType<typeof startFactor>>>;
 
 export async function confirmFactor(factorId: string, code: string): Result {
-  if (!/^\d{6}$/.test(code)) return 'اكتب الـ 6 أرقام.';
+  if (!/^\d{6}$/.test(code)) return tr('اكتب الـ 6 أرقام.');
   const { error } = await getSupabase().auth.mfa.challengeAndVerify({ factorId, code });
-  return error ? 'الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.' : null;
+  return error ? tr('الكود غلط أو وقته خلص. اكتب الكود اللي ظاهر دلوقتي.') : null;
 }
 
 export async function removeFactor(factorId: string): Result {
   const { error } = await getSupabase().auth.mfa.unenroll({ factorId });
-  return error ? 'ما اتشالش. جرّب تاني.' : null;
+  return error ? tr('ما اتشالش. جرّب تاني.') : null;
 }
 
 /** A new password for the signed-in admin. Signs out everywhere else. */
 export async function changePassword(password: string, again: string): Result {
-  if (password.length < 8) return 'كلمة السر لازم تكون 8 حروف أو أكتر.';
-  if (password !== again) return 'الكلمتين مش زي بعض.';
+  if (password.length < 8) return tr('كلمة السر لازم تكون 8 حروف أو أكتر.');
+  if (password !== again) return tr('الكلمتين مش زي بعض.');
   const { auth } = getSupabase();
   const { error } = await auth.updateUser({ password });
-  if (error?.code === 'same_password') return 'دي نفس كلمة السر القديمة.';
-  if (error?.code === 'weak_password') return 'كلمة السر دي سهلة. اختار واحدة أصعب.';
-  if (error) return 'كلمة السر ما اتغيرتش. اخرج وادخل تاني وجرّب.';
+  if (error?.code === 'same_password') return tr('دي نفس كلمة السر القديمة.');
+  if (error?.code === 'weak_password') return tr('كلمة السر دي سهلة. اختار واحدة أصعب.');
+  if (error) return tr('كلمة السر ما اتغيرتش. اخرج وادخل تاني وجرّب.');
   await auth.signOut({ scope: 'others' });
   return null;
 }
@@ -764,21 +763,21 @@ export async function loadPayments(from: string, to: string): Promise<Payment[]>
       id: s.id,
       kind: 'subscription' as const,
       day: cairoToday(new Date(s.created_at)),
-      who: s.shops?.name ?? 'محل',
+      who: s.shops?.name ?? tr('محل'),
       whoId: s.shop_id,
       amount: Number(s.amount_egp),
       method: s.method,
-      note: `${subscriptionPlanAr(s.with_relay)}، من ${formatDate(s.starts_on)} لحد ${formatDate(s.ends_on)}`,
+      note: tr('{0}، من {1} لحد {2}', subscriptionPlanAr(s.with_relay), formatDate(s.starts_on), formatDate(s.ends_on)),
     })),
     ...(passes.data ?? []).map((p) => ({
       id: p.id,
       kind: 'day_pass' as const,
       day: p.pass_date,
-      who: p.couriers?.profiles?.full_name || 'طيار من غير اسم',
+      who: p.couriers?.profiles?.full_name || tr('طيار من غير اسم'),
       whoId: p.courier_id,
       amount: Number(p.amount_egp),
       method: p.method,
-      note: p.couriers?.plate_number ? `لوحة ${p.couriers.plate_number}` : '',
+      note: p.couriers?.plate_number ? tr('لوحة {0}', p.couriers.plate_number) : '',
     })),
   ].sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : a.kind.localeCompare(b.kind)));
 }

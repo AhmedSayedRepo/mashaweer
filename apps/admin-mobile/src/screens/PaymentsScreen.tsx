@@ -1,5 +1,5 @@
 import { colors, formatDate, glass } from '@mashaweer/mobile';
-import { formatEgp, PAYMENT_METHOD_AR, type ReportRange } from '@mashaweer/shared';
+import { formatEgp, PAYMENT_METHOD_AR, type ReportRange, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Payment } from '../lib/data';
@@ -39,7 +39,7 @@ export function PaymentsScreen({
   const count = (k: Kind) => all.filter((r) => r.kind === k).length;
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="المدفوعات" meta={rangeLabel(range)} />
+      <AppHeader title={tr('المدفوعات')} meta={rangeLabel(range)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <RangePicker today={today} value={range} onChange={onRange} />
         <LoadError show={!!error} />
@@ -49,29 +49,29 @@ export function PaymentsScreen({
           <>
             <Stats
               items={[
-                { label: 'إجمالي اللي اتحصّل', value: formatEgp(sum()), onPress: () => setKind('all') },
-                { label: 'اشتراكات المحلات', value: formatEgp(sum('subscription')), onPress: () => setKind('subscription') },
-                { label: 'رسوم الطيارين', value: formatEgp(sum('day_pass')), onPress: () => setKind('day_pass') },
+                { label: tr('إجمالي اللي اتحصّل'), value: formatEgp(sum()), onPress: () => setKind('all') },
+                { label: tr('اشتراكات المحلات'), value: formatEgp(sum('subscription')), onPress: () => setKind('subscription') },
+                { label: tr('رسوم الطيارين'), value: formatEgp(sum('day_pass')), onPress: () => setKind('day_pass') },
               ]}
             />
             <Segmented
               value={kind}
               onChange={setKind}
               options={[
-                { value: 'all', label: 'الكل', count: all.length },
-                { value: 'subscription', label: 'اشتراكات', count: count('subscription') },
-                { value: 'day_pass', label: 'رسوم يومية', count: count('day_pass') },
+                { value: 'all', label: tr('الكل'), count: all.length },
+                { value: 'subscription', label: tr('اشتراكات'), count: count('subscription') },
+                { value: 'day_pass', label: tr('رسوم يومية'), count: count('day_pass') },
               ]}
             />
-            <Section title="المدفوعات" count={shown.length}>
-              {shown.length === 0 ? <Empty icon="wallet-outline" title="مفيش مدفوعات متسجّلة في الفترة دي" /> : null}
+            <Section title={tr('المدفوعات')} count={shown.length}>
+              {shown.length === 0 ? <Empty icon="wallet-outline" title={tr('مفيش مدفوعات متسجّلة في الفترة دي')} /> : null}
               {shown.map((r) => (
                 <Row
                   key={`${r.kind}-${r.id}`}
                   title={r.who}
                   badge={<Badge tone="ok">{formatEgp(r.amount)}</Badge>}
                   lines={[
-                    `${r.kind === 'subscription' ? 'اشتراك محل' : 'رسوم يوم'}، ${PAYMENT_METHOD_AR[r.method as keyof typeof PAYMENT_METHOD_AR] ?? r.method}`,
+                    tr('{0}، {1}', r.kind === 'subscription' ? tr('اشتراك محل') : tr('رسوم يوم'), PAYMENT_METHOD_AR[r.method as keyof typeof PAYMENT_METHOD_AR] ?? r.method),
                     formatDate(r.day),
                     r.note,
                   ]}

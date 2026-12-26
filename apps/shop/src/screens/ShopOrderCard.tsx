@@ -1,5 +1,5 @@
 import { Action, Actions, Icon, Label, Money, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla, tr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { ShopOrder } from '../lib/orders';
@@ -39,9 +39,9 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
       <Pressable onPress={onTrack} style={styles.head}>
         <View style={{ flex: 1 }}>
           <Label testID={`order-status-${order.id}`} style={[styles.status, { color: fg }]}>
-            {unserved ? 'مفيش طيار متاح دلوقتي' : ORDER_STATUS_AR[order.status]}
+            {unserved ? tr('مفيش طيار متاح دلوقتي') : ORDER_STATUS_AR[order.status]}
           </Label>
-          <Text style={styles.meta}>اتطلب {minutesAgoAr(order.requested_at)}</Text>
+          <Text style={styles.meta}>{tr('اتطلب {0}', minutesAgoAr(order.requested_at))}</Text>
         </View>
         <Money>{formatEgp(order.delivery_fee_egp)}</Money>
       </Pressable>
@@ -52,7 +52,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           <Text style={styles.meta}>{sla.of}</Text>
         </View>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="افتح الخريطة" onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.well }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr('افتح الخريطة')} onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.well }]}>
         <Text style={styles.address} numberOfLines={2}>
           {order.dropoff_address}
         </Text>
@@ -62,18 +62,16 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
             <Icon name="moped" size={18} color={colors.accent} />
             <View style={{ flex: 1 }}>
               <Text style={styles.courierText} numberOfLines={1}>
-                {[order.courier_name || 'الطيار', order.courier_plate].filter(Boolean).join(' · ')}
-                {live && order.courier_seen_at ? <Text style={styles.meta}> · آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
+                {[order.courier_name || tr('الطيار'), order.courier_plate].filter(Boolean).join(' · ')}
+                {live && order.courier_seen_at ? <Text style={styles.meta}>{' ' + tr('· آخر مكان {0}', minutesAgoAr(order.courier_seen_at))}</Text> : null}
               </Text>
               <CourierStars rating={order.courier_rating} />
             </View>
           </View>
         ) : unserved ? (
-          <Text testID={`unserved-${order.id}`} style={styles.meta}>
-            أول طيار متاح هيشوفه. مستعجل؟ كلّم الإدارة.
-          </Text>
+          <Text testID={`unserved-${order.id}`} style={styles.meta}>{tr('أول طيار متاح هيشوفه. مستعجل؟ كلّم الإدارة.')}</Text>
         ) : order.status === 'requested' ? (
-          <Text style={styles.meta}>مستنيين طيار يقبل…</Text>
+          <Text style={styles.meta}>{tr('مستنيين طيار يقبل…')}</Text>
         ) : null}
         {etaLines(order).map((line) => (
           <View key={line} style={styles.eta}>
@@ -86,8 +84,8 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         {order.delivery_code ? (
           <View style={styles.codeRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.codeLabel}>كود التسليم</Text>
-              <Text style={styles.meta}>بيوصل للعميل مع اللينك</Text>
+              <Text style={styles.codeLabel}>{tr('كود التسليم')}</Text>
+              <Text style={styles.meta}>{tr('بيوصل للعميل مع اللينك')}</Text>
             </View>
             <Text testID={`code-${order.id}`} style={styles.code}>
               {order.delivery_code}
@@ -103,12 +101,12 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
       ) : null}
       <View style={styles.actions}>
         <Actions>
-          <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? 'الطيار فين؟' : 'الخريطة'} onPress={onTrack} />
-          {live && order.courier_phone ? <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} /> : null}
+          <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? tr('الطيار فين؟') : tr('الخريطة')} onPress={onTrack} />
+          {live && order.courier_phone ? <Action icon="phone-outline" label={tr('اتصل بالطيار')} onPress={onCallCourier} /> : null}
           {order.customer_phone ? (
-            <Action testID={`share-${order.id}`} icon="whatsapp" label="لينك للعميل" tone="success" onPress={onShare} loading={sharing} />
+            <Action testID={`share-${order.id}`} icon="whatsapp" label={tr('لينك للعميل')} tone="success" onPress={onShare} loading={sharing} />
           ) : null}
-          {cancellable ? <Action icon="close" label="إلغاء" tone="danger" onPress={onCancel} loading={busy} /> : null}
+          {cancellable ? <Action icon="close" label={tr('إلغاء')} tone="danger" onPress={onCancel} loading={busy} /> : null}
         </Actions>
       </View>
     </View>

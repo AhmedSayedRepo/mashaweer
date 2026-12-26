@@ -8,8 +8,7 @@ import {
   subscriptionPlanAr,
   PAYMENT_METHOD_AR,
   toWesternDigits,
-  type Enums,
-} from '@mashaweer/shared';
+  type Enums, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { assignOrder, reassignOrder, recordDayPass, recordSubscription } from '../lib/data';
@@ -28,7 +27,7 @@ const METHODS: Method[] = ['cash', 'vodafone_cash', 'instapay'];
 function MethodPicker({ value, onChange }: { value: Method; onChange: (m: Method) => void }) {
   return (
     <View style={{ gap: space[2] }}>
-      <Label>اتدفع إزاي</Label>
+      <Label>{tr('اتدفع إزاي')}</Label>
       <View style={s.methods} accessibilityRole="radiogroup">
         {METHODS.map((m) => {
           const on = m === value;
@@ -61,22 +60,22 @@ function AmountInput({
   const n = Number(toWesternDigits(value)) || 0;
   return (
     <View style={{ gap: space[2] }}>
-      <Label>المبلغ (جنيه)</Label>
+      <Label>{tr('المبلغ (جنيه)')}</Label>
       <View style={s.stepper}>
         <StepBtn
           icon="remove"
-          label={`أقل ${step}`}
+          label={tr('أقل {0}', step)}
           onPress={() => onChange(String(Math.max(0, n - step)))}
         />
         <TextInput
-          accessibilityLabel="المبلغ"
+          accessibilityLabel={tr('المبلغ')}
           keyboardType="number-pad"
           value={value}
           onChangeText={onChange}
           style={s.amount}
           maxLength={6}
         />
-        <StepBtn icon="add" label={`زوّد ${step}`} onPress={() => onChange(String(n + step))} />
+        <StepBtn icon="add" label={tr('زوّد {0}', step)} onPress={() => onChange(String(n + step))} />
       </View>
     </View>
   );
@@ -102,9 +101,9 @@ function Result({ error, ok }: { error: string; ok: string }) {
 }
 
 const DURATIONS = [
-  { key: 'm1', label: 'شهر', days: MONTH_DAYS },
-  { key: 'm3', label: '3 شهور', days: MONTH_DAYS * 3 + 2 },
-  { key: 'w1', label: 'أسبوع', days: 6 },
+  { key: 'm1', label: tr('شهر'), days: MONTH_DAYS },
+  { key: 'm3', label: tr('3 شهور'), days: MONTH_DAYS * 3 + 2 },
+  { key: 'w1', label: tr('أسبوع'), days: 6 },
 ] as const;
 
 /** Record a shop's subscription: amount, start day, length, how it was paid. */
@@ -153,7 +152,7 @@ export function SubscriptionSheet({
     });
     setBusy(false);
     if (err) return setError(err);
-    setOk('اتسجّل الاشتراك.');
+    setOk(tr('اتسجّل الاشتراك.'));
     onDone();
   }
 
@@ -171,9 +170,9 @@ export function SubscriptionSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={`اشتراك ${shop?.name ?? ''}`}>
+    <Sheet open={open} onClose={close} title={tr('اشتراك {0}', shop?.name ?? '')}>
       <View style={{ gap: space[2] }}>
-        <Label>الاشتراك</Label>
+        <Label>{tr('الاشتراك')}</Label>
         <View style={s.methods} accessibilityRole="radiogroup">
           {[false, true].map((on) => (
             <Pressable
@@ -191,17 +190,17 @@ export function SubscriptionSheet({
       </View>
       <AmountInput value={amount} onChange={setAmount} step={50} />
       <View style={{ gap: space[2] }}>
-        <Label>يبدأ من</Label>
+        <Label>{tr('يبدأ من')}</Label>
         <View style={s.stepper}>
-          <StepBtn icon="remove" label="يوم قبل" onPress={() => setStarts(addDays(starts, -1))} />
+          <StepBtn icon="remove" label={tr('يوم قبل')} onPress={() => setStarts(addDays(starts, -1))} />
           <Text style={s.dateText}>
-            {starts === today ? `النهارده، ${formatDate(starts)}` : formatDate(starts)}
+            {starts === today ? tr('النهارده، {0}', formatDate(starts)) : formatDate(starts)}
           </Text>
-          <StepBtn icon="add" label="يوم بعد" onPress={() => setStarts(addDays(starts, 1))} />
+          <StepBtn icon="add" label={tr('يوم بعد')} onPress={() => setStarts(addDays(starts, 1))} />
         </View>
       </View>
       <View style={{ gap: space[2] }}>
-        <Label>المدة</Label>
+        <Label>{tr('المدة')}</Label>
         <View style={s.methods}>
           {DURATIONS.map((d) => {
             const on = d.key === duration;
@@ -222,17 +221,17 @@ export function SubscriptionSheet({
       <MethodPicker value={method} onChange={setMethod} />
       <Note>
         {[
-          `${subscriptionPlanAr(relay)}، من ${formatDate(starts)} لحد ${formatDate(ends)} (${days + 1} يوم)${amount.trim() ? `، ${formatEgp(Number(toWesternDigits(amount)) || 0)}` : ''}.`,
-          relay && starts > today ? 'الربط مع Relay هيشتغل من يوم البداية. لو عايزه دلوقتي، خلي البداية النهارده.' : '',
+          tr('{0}، من {1} لحد {2} ({3} يوم){4}.', subscriptionPlanAr(relay), formatDate(starts), formatDate(ends), days + 1, amount.trim() ? tr('، {0}', formatEgp(Number(toWesternDigits(amount)) || 0)) : ''),
+          relay && starts > today ? tr('الربط مع Relay هيشتغل من يوم البداية. لو عايزه دلوقتي، خلي البداية النهارده.') : '',
         ]
           .join(' ')
           .trim()}
       </Note>
       <Result error={error} ok={ok} />
       {ok ? (
-        <Btn title="تمام" variant="quiet" onPress={close} />
+        <Btn title={tr('تمام')} variant="quiet" onPress={close} />
       ) : (
-        <Btn testID="save-subscription" title="سجّل الاشتراك" icon="checkmark" busy={busy} onPress={save} />
+        <Btn testID="save-subscription" title={tr('سجّل الاشتراك')} icon="checkmark" busy={busy} onPress={save} />
       )}
     </Sheet>
   );
@@ -271,7 +270,7 @@ export function DayPassSheet({
     });
     setBusy(false);
     if (err) return setError(err);
-    setOk('اتسجّلت رسوم النهارده.');
+    setOk(tr('اتسجّلت رسوم النهارده.'));
     onDone();
   }
 
@@ -282,14 +281,14 @@ export function DayPassSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={`رسوم النهارده: ${courier?.name ?? ''}`}>
+    <Sheet open={open} onClose={close} title={tr('رسوم النهارده: {0}', courier?.name ?? '')}>
       <AmountInput value={amount} onChange={setAmount} step={5} />
       <MethodPicker value={method} onChange={setMethod} />
       <Result error={error} ok={ok} />
       {ok ? (
-        <Btn title="تمام" variant="quiet" onPress={close} />
+        <Btn title={tr('تمام')} variant="quiet" onPress={close} />
       ) : (
-        <Btn testID="save-day-pass" title="سجّل الرسوم" icon="checkmark" busy={busy} onPress={save} />
+        <Btn testID="save-day-pass" title={tr('سجّل الرسوم')} icon="checkmark" busy={busy} onPress={save} />
       )}
     </Sheet>
   );
@@ -325,7 +324,7 @@ export function AssignSheet({
     const err = from ? await reassignOrder(order.id, from, chosen) : await assignOrder(order.id, chosen);
     setBusy(false);
     if (err) return setError(err);
-    setOk(from ? 'الأوردر اتحوّل للطيار الجديد.' : 'الأوردر اتسجّل على الطيار.');
+    setOk(from ? tr('الأوردر اتحوّل للطيار الجديد.') : tr('الأوردر اتسجّل على الطيار.'));
     onDone();
   }
 
@@ -337,12 +336,12 @@ export function AssignSheet({
   }
 
   return (
-    <Sheet open={open} onClose={close} title={`${from ? 'حوّل الأوردر لطيار تاني' : 'ادي الأوردر لطيار'}: ${order?.title ?? ''}`}>
+    <Sheet open={open} onClose={close} title={`${from ? tr('حوّل الأوردر لطيار تاني') : tr('ادي الأوردر لطيار')}: ${order?.title ?? ''}`}>
       {options.length === 0 ? (
-        <Muted>مفيش طيارين متوافق عليهم لسه.</Muted>
+        <Muted>{tr('مفيش طيارين متوافق عليهم لسه.')}</Muted>
       ) : (
         <>
-          <Muted>كلّم الطيار الأول واتأكد إنه فاضي، وبعدين اختاره هنا. الأقرب والمتاح فوق.</Muted>
+          <Muted>{tr('كلّم الطيار الأول واتأكد إنه فاضي، وبعدين اختاره هنا. الأقرب والمتاح فوق.')}</Muted>
           <View style={s.list} accessibilityRole="radiogroup">
             {options.map((c) => {
               const on = c.id === chosen;
@@ -362,8 +361,8 @@ export function AssignSheet({
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={s.optionName}>{c.name}</Text>
                     <View style={s.optionMeta}>
-                      <Badge tone={c.available ? 'ok' : 'none'}>{c.available ? 'متاح' : 'مش متاح'}</Badge>
-                      {!c.paid ? <Badge tone="warn">ما دفعش النهارده</Badge> : null}
+                      <Badge tone={c.available ? 'ok' : 'none'}>{c.available ? tr('متاح') : tr('مش متاح')}</Badge>
+                      {!c.paid ? <Badge tone="warn">{tr('ما دفعش النهارده')}</Badge> : null}
                       {c.distance ? <Text style={s.optionHint}>{c.distance}</Text> : null}
                     </View>
                   </View>
@@ -375,11 +374,11 @@ export function AssignSheet({
       )}
       <Result error={error} ok={ok} />
       {ok ? (
-        <Btn title="تمام" variant="quiet" onPress={close} />
+        <Btn title={tr('تمام')} variant="quiet" onPress={close} />
       ) : (
         <Btn
           testID="assign-order"
-          title={from ? 'حوّل الأوردر للطيار ده' : 'سجّل الأوردر على الطيار'}
+          title={from ? tr('حوّل الأوردر للطيار ده') : tr('سجّل الأوردر على الطيار')}
           icon="bicycle"
           busy={busy}
           disabled={!chosen}

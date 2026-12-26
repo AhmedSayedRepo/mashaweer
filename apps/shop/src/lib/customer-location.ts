@@ -1,5 +1,5 @@
 import { type Point, getSupabase, useAutoRefresh } from '@mashaweer/mobile';
-import { errorMessageAr, locationMessageAr, whatsAppLink } from '@mashaweer/shared';
+import { errorMessageAr, locationMessageAr, whatsAppLink, tr } from '@mashaweer/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 
@@ -13,7 +13,7 @@ export function useCustomerLocation(onPoint: (phone: string, p: Point) => void) 
 
   /** `phone` is null when the number isn't a right one. */
   async function ask(phone: string | null, name: string) {
-    if (!phone) return setError('اكتب رقم موبايل العميل الأول، عشان نبعتله اللينك.');
+    if (!phone) return setError(tr('اكتب رقم موبايل العميل الأول، عشان نبعتله اللينك.'));
     setAsking(true);
     setError('');
     const { data, error: err } = await getSupabase().rpc('request_customer_location', { p_phone: phone });
@@ -22,7 +22,7 @@ export function useCustomerLocation(onPoint: (phone: string, p: Point) => void) 
     if (err || !row) return setError(errorMessageAr(err));
     setAsked({ id: row.id, phone, point: null });
     Linking.openURL(whatsAppLink(phone, locationMessageAr({ customer_name: name, shop_name: row.shop_name, token: row.token }))).catch(() =>
-      setError('واتساب مش متسطّب على الموبايل ده.'),
+      setError(tr('واتساب مش متسطّب على الموبايل ده.')),
     );
   }
 

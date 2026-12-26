@@ -1,17 +1,17 @@
 import { daysAr, formatDate } from '@mashaweer/mobile';
-import { subscriptionState, type SubscriptionState } from '@mashaweer/shared';
+import { subscriptionState, type SubscriptionState, tr, dateLocale } from '@mashaweer/shared';
 import type { Courier, Network } from './data';
 
 let weekdayFmt: Intl.DateTimeFormat | null = null;
 let timeFmt: Intl.DateTimeFormat | null = null;
 try {
-  weekdayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  weekdayFmt = new Intl.DateTimeFormat(dateLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
   });
-  timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
+  timeFmt = new Intl.DateTimeFormat(dateLocale(), {
     hour: 'numeric',
     minute: '2-digit',
     timeZone: 'Africa/Cairo',
@@ -38,19 +38,19 @@ export function subscriptionView(endsOn: string | undefined, today: string): Sub
   const state = subscriptionState(endsOn ?? null, today);
   switch (state.kind) {
     case 'none':
-      return { state, label: 'مفيش اشتراك متسجّل', tone: 'none' };
+      return { state, label: tr('مفيش اشتراك متسجّل'), tone: 'none' };
     case 'expired': {
       const ago = Math.round((Date.parse(today) - Date.parse(endsOn!)) / 86_400_000);
-      return { state, label: ago <= 0 ? 'خلص النهارده' : `خلص من ${daysAr(ago)}`, tone: 'bad' };
+      return { state, label: ago <= 0 ? tr('خلص النهارده') : tr('خلص من {0}', daysAr(ago)), tone: 'bad' };
     }
     case 'ending_soon':
       return {
         state,
-        label: state.daysLeft === 1 ? 'آخر يوم النهارده' : `فاضل ${daysAr(state.daysLeft)}`,
+        label: state.daysLeft === 1 ? tr('آخر يوم النهارده') : tr('فاضل {0}', daysAr(state.daysLeft)),
         tone: 'warn',
       };
     default:
-      return { state, label: `لحد ${formatDate(endsOn!)}`, tone: 'ok' };
+      return { state, label: tr('لحد {0}', formatDate(endsOn!)), tone: 'ok' };
   }
 }
 
@@ -58,7 +58,7 @@ export function courierName(c: {
   profiles?: { full_name?: string | null } | null;
   plate_number?: string | null;
 }) {
-  return c.profiles?.full_name?.trim() || (c.plate_number ? `طيار ${c.plate_number}` : 'طيار من غير اسم');
+  return c.profiles?.full_name?.trim() || (c.plate_number ? tr('طيار {0}', c.plate_number) : tr('طيار من غير اسم'));
 }
 
 export type CourierOption = {

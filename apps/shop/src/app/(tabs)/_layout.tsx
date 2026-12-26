@@ -3,6 +3,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { PUSH_WHY } from '../../lib/push';
 import { shareFromNotification } from '../../lib/share';
 import { ShopProvider, useShop } from '../../lib/shop';
+import { tr } from '@mashaweer/shared';
 
 function ShopTabs() {
   const { shop, loading, profile } = useShop();
@@ -17,11 +18,9 @@ function ShopTabs() {
 
   if (profile.profile && profile.profile.role !== 'shop') {
     return (
-      <Screen sign={{ title: 'مشاوير', sub: 'للمحلات' }}>
-        <StatusNote tone="danger" title="الرقم ده مسجّل كطيار">
-          استخدم تطبيق مشاوير للطيارين، أو ادخل برقم تاني.
-        </StatusNote>
-        <Button title="خروج" onPress={signOut} />
+      <Screen sign={{ title: tr('مشاوير'), sub: tr('للمحلات') }}>
+        <StatusNote tone="danger" title={tr('الرقم ده مسجّل كطيار')}>{tr('استخدم تطبيق مشاوير للطيارين، أو ادخل برقم تاني.')}</StatusNote>
+        <Button title={tr('خروج')} onPress={signOut} />
       </Screen>
     );
   }
@@ -29,10 +28,10 @@ function ShopTabs() {
 
   return (
     <Tabs screenOptions={tabOptions}>
-      <Tabs.Screen name="index" options={{ title: 'الرئيسية', tabBarIcon: TabIcon('home-variant-outline', 'home-variant') }} />
-      <Tabs.Screen name="orders" options={{ title: 'الأوردرات', tabBarIcon: TabIcon('receipt-text-outline', 'receipt-text') }} />
-      <Tabs.Screen name="customers" options={{ title: 'العملاء', tabBarIcon: TabIcon('account-group-outline', 'account-group') }} />
-      <Tabs.Screen name="account" options={{ title: 'حسابي', tabBarIcon: TabIcon('storefront-outline', 'storefront') }} />
+      <Tabs.Screen name="index" options={{ title: tr('الرئيسية'), tabBarIcon: TabIcon('home-variant-outline', 'home-variant') }} />
+      <Tabs.Screen name="orders" options={{ title: tr('الأوردرات'), tabBarIcon: TabIcon('receipt-text-outline', 'receipt-text') }} />
+      <Tabs.Screen name="customers" options={{ title: tr('العملاء'), tabBarIcon: TabIcon('account-group-outline', 'account-group') }} />
+      <Tabs.Screen name="account" options={{ title: tr('حسابي'), tabBarIcon: TabIcon('storefront-outline', 'storefront') }} />
     </Tabs>
   );
 }

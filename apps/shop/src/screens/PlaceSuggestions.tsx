@@ -1,5 +1,5 @@
 import { Icon, type IconName, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
-import { type PlaceKind, type PlaceMatch, formatDistanceAr } from '@mashaweer/shared';
+import { type PlaceKind, type PlaceMatch, formatDistanceAr, tr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 const ICON: Record<PlaceKind, IconName> = { street: 'road-variant', area: 'map-outline', place: 'map-marker-outline', saved: 'history' };
@@ -11,7 +11,7 @@ export function PlaceSuggestions({ matches, onPick }: { matches: PlaceMatch[]; o
     <View style={styles.box} testID="place-suggestions">
       {matches.map((p, i) => {
         const title = p.name || p.address;
-        const under = [p.kind === 'saved' ? 'وصّلتله قبل كده' : p.address, `على بعد ${formatDistanceAr(p.meters)}`].filter(Boolean).join(' · ');
+        const under = [p.kind === 'saved' ? tr('وصّلتله قبل كده') : p.address, tr('على بعد {0}', formatDistanceAr(p.meters))].filter(Boolean).join(' · ');
         return (
           <Pressable
             key={`${title}-${p.lat}-${p.lng}`}
@@ -32,7 +32,7 @@ export function PlaceSuggestions({ matches, onPick }: { matches: PlaceMatch[]; o
           </Pressable>
         );
       })}
-      <Text style={styles.credit}>الأسامي من © OpenStreetMap وOverture Maps</Text>
+      <Text style={styles.credit}>{tr('الأسامي من © OpenStreetMap وOverture Maps')}</Text>
     </View>
   );
 }

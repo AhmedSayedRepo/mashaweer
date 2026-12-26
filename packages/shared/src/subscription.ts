@@ -1,4 +1,5 @@
 import { addDays } from './report';
+import { tr } from './i18n';
 export const SUBSCRIPTION_WARNING_DAYS = 5;
 
 export type SubscriptionState =
@@ -30,12 +31,12 @@ export function nextSubscriptionStart(endsOn: string | null | undefined, today: 
 
 /** The two subscriptions a shop can have. */
 export function subscriptionPlanAr(withRelay: boolean): string {
-  return withRelay ? 'مشاوير مع Relay' : 'مشاوير لوحده';
+  return withRelay ? tr('مشاوير مع Relay') : tr('مشاوير لوحده');
 }
 
 export const PAYMENT_METHOD_AR: Record<string, string> = {
-  cash: 'كاش',
-  vodafone_cash: 'فودافون كاش',
+  cash: tr('كاش'),
+  vodafone_cash: tr('فودافون كاش'),
   instapay: 'InstaPay',
-  paymob: 'أونلاين',
+  paymob: tr('أونلاين'),
 };

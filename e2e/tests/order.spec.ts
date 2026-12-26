@@ -549,18 +549,18 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await expect(employee.getByTestId('open-subscription')).toHaveCount(0);
   await expect(employee.getByTestId('open-team')).toHaveCount(0);
   await shot(employee, 'employee-account');
-  // The look can be picked by hand: the app remembers it through a restart, and can go back to automatic.
-  await employee.getByTestId('look-dark').click();
+  // The look can be picked by hand on the bar: the app remembers it through a restart, and can go back to automatic.
+  await employee.getByTestId('look-dark').filter({ visible: true }).click();
   await expect.poll(() => employee.evaluate(() => localStorage.getItem('mashaweer-scheme'))).toBe('dark');
   await employee.goto(SHOP);
   await employee.getByRole('tab', { name: /حسابي/ }).click();
-  await expect(employee.getByTestId('look-dark')).toBeChecked();
+  await expect(employee.getByTestId('look-dark').filter({ visible: true })).toBeChecked();
   await shot(employee, 'look-dark');
-  await employee.getByTestId('look-auto').click();
+  await employee.getByTestId('look-auto').filter({ visible: true }).click();
   await expect.poll(() => employee.evaluate(() => localStorage.getItem('mashaweer-scheme'))).toBe('auto');
   await employee.goto(SHOP);
   await employee.getByRole('tab', { name: /حسابي/ }).click();
-  await expect(employee.getByTestId('look-auto')).toBeChecked();
+  await expect(employee.getByTestId('look-auto').filter({ visible: true })).toBeChecked();
 
   await admin.goto(`${ADMIN}/shops`);
   await admin.getByRole('link', { name: 'صيدلية الاختبار' }).click();

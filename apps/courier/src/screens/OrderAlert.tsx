@@ -1,5 +1,5 @@
 import { ErrorText, Icon, type IconName, colors, font, fontSize, logged, radius, space } from '@mashaweer/mobile';
-import { alertSeconds, formatDistanceAr, formatEgp } from '@mashaweer/shared';
+import { alertSeconds, formatDistanceAr, formatEgp, tr } from '@mashaweer/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -100,10 +100,8 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
       <SafeAreaView style={styles.screen} testID="order-alert">
         <View style={styles.head}>
           <View style={styles.titles}>
-            <Text accessibilityRole="header" style={styles.title}>
-              أوردر جديد
-            </Text>
-            {order?.offer_until ? <Text style={styles.title}>ليك إنت الأول</Text> : null}
+            <Text accessibilityRole="header" style={styles.title}>{tr('أوردر جديد')}</Text>
+            {order?.offer_until ? <Text style={styles.title}>{tr('ليك إنت الأول')}</Text> : null}
           </View>
           {order && left && !error ? <CountdownRing seconds={left.now} fraction={left.now / left.total} /> : null}
         </View>
@@ -111,17 +109,17 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
         {order ? (
           <ScrollView contentContainerStyle={styles.body}>
             <View style={[styles.glass, styles.money]}>
-              <Amount label="التوصيل" value={order.delivery_fee_egp} />
+              <Amount label={tr('التوصيل')} value={order.delivery_fee_egp} />
               {Number(order.order_value_egp) > 0 ? (
                 <>
                   <View style={styles.divider} />
-                  <Amount label="تحصّل من العميل" value={order.order_value_egp} />
+                  <Amount label={tr('تحصّل من العميل')} value={order.order_value_egp} />
                 </>
               ) : null}
             </View>
             <View style={[styles.glass, styles.places]}>
-              <Place icon="storefront" label={distance ? `المحل · على بعد ${distance}` : 'المحل'} name={order.shop_name} detail={order.shop_address} />
-              <Place icon="home" label="التوصيل لـ" name={order.dropoff_address} />
+              <Place icon="storefront" label={distance ? tr('المحل · على بعد {0}', distance) : tr('المحل')} name={order.shop_name} detail={order.shop_address} />
+              <Place icon="home" label={tr('التوصيل لـ')} name={order.dropoff_address} />
             </View>
             <View style={[styles.glass, styles.map]}>
               <OrderMap order={order} height={150} still />
@@ -130,7 +128,7 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
         ) : (
           <View style={styles.empty}>
             {gone ? (
-              <Text style={styles.message}>الأوردر ده مش متاح دلوقتي: يا إما طيار تاني خده، أو اتلغى، أو النت ضعيف.</Text>
+              <Text style={styles.message}>{tr('الأوردر ده مش متاح دلوقتي: يا إما طيار تاني خده، أو اتلغى، أو النت ضعيف.')}</Text>
             ) : (
               <ActivityIndicator size="large" color={colors.onSign} />
             )}
@@ -157,7 +155,7 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
               ) : (
                 <>
                   <Icon name="check" size={24} color={WHITE_BUTTON_INK} />
-                  <Text style={styles.acceptText}>اقبل الأوردر</Text>
+                  <Text style={styles.acceptText}>{tr('اقبل الأوردر')}</Text>
                 </>
               )}
             </Pressable>
@@ -166,10 +164,10 @@ export function OrderAlert({ alert, board, onAccept, onClose }: Props) {
             testID="alert-close"
             accessibilityRole="button"
             disabled={busy}
-            onPress={logged(order ? 'مش دلوقتي' : 'تمام', leave)}
+            onPress={logged(order ? tr('مش دلوقتي') : tr('تمام'), leave)}
             style={({ pressed }) => [styles.later, pressed && { opacity: 0.6 }]}
           >
-            <Text style={styles.laterText}>{order ? 'مش دلوقتي' : 'تمام'}</Text>
+            <Text style={styles.laterText}>{order ? tr('مش دلوقتي') : tr('تمام')}</Text>
           </Pressable>
         </View>
       </SafeAreaView>

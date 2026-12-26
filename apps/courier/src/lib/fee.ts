@@ -1,5 +1,5 @@
 import { getSupabase, uploadFeeScreenshot, useLiveList } from '@mashaweer/mobile';
-import { type Database, errorMessageAr, isMissingFunction } from '@mashaweer/shared';
+import { type Database, errorMessageAr, isMissingFunction, tr } from '@mashaweer/shared';
 import { getPhoto } from './photo';
 
 export type CourierFee = Database['public']['Functions']['courier_fee']['Returns'][number];
@@ -29,7 +29,7 @@ export async function sendFee(userId: string): Promise<string | null> {
   const photo = await getPhoto('library', 0.8);
   if (!photo || photo === 'denied') return null;
   const id = await uploadFeeScreenshot(userId, photo);
-  if (!id) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+  if (!id) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
   const { error } = await getSupabase().rpc('courier_send_fee', { p_id: id });
   return error ? errorMessageAr(error) : null;
 }

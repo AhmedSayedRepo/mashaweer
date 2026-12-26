@@ -1,6 +1,7 @@
 // Transfers that pay Mashaweer (a courier's day, a shop's month) and customers' transfers to a shop:
 // where each one stands, in the words the apps use.
 import { formatEgp } from './orders';
+import { tr } from './i18n';
 
 export type TransferStanding = 'waiting' | 'accepted' | 'rejected';
 
@@ -25,26 +26,26 @@ export function transferReasonAr(t: Transfer, refusedBy: 'shop' | 'admin' = 'adm
   switch (t.state) {
     case 'mismatch':
       return t.amount_found != null
-        ? `المبلغ اللي وصل ${formatEgp(Number(t.amount_found))}، والمطلوب ${formatEgp(Number(t.amount_egp))}.`
-        : 'المبلغ اللي وصل غير المطلوب.';
+        ? tr('المبلغ اللي وصل {0}، والمطلوب {1}.', formatEgp(Number(t.amount_found)), formatEgp(Number(t.amount_egp)))
+        : tr('المبلغ اللي وصل غير المطلوب.');
     case 'duplicate':
-      return 'نفس الصورة اتبعتت قبل كده.';
+      return tr('نفس الصورة اتبعتت قبل كده.');
     case 'refused':
-      return refusedBy === 'shop' ? 'المحل قال إن الفلوس ما وصلتش.' : 'الإدارة ما لقتش الفلوس.';
+      return refusedBy === 'shop' ? tr('المحل قال إن الفلوس ما وصلتش.') : tr('الإدارة ما لقتش الفلوس.');
     case 'no_sms':
-      return 'رسالة البنك ما جتش لحد دلوقتي.';
+      return tr('رسالة البنك ما جتش لحد دلوقتي.');
     default:
-      return 'لسه بنتأكد من رسالة البنك.';
+      return tr('لسه بنتأكد من رسالة البنك.');
   }
 }
 
 /** The short label beside an accepted or rejected transfer. */
 export function transferBadgeAr(t: Transfer, via?: string | null): string {
   const standing = transferStanding(t);
-  if (standing === 'rejected') return t.state === 'mismatch' ? 'المبلغ مختلف' : 'اترفض';
-  if (standing === 'waiting') return 'مستني';
-  if (via === 'admin') return 'أكّدته الإدارة';
-  return (via ?? t.received_via) === 'shop' ? 'أكّده المحل' : 'من رسالة البنك';
+  if (standing === 'rejected') return t.state === 'mismatch' ? tr('المبلغ مختلف') : tr('اترفض');
+  if (standing === 'waiting') return tr('مستني');
+  if (via === 'admin') return tr('أكّدته الإدارة');
+  return (via ?? t.received_via) === 'shop' ? tr('أكّده المحل') : tr('من رسالة البنك');
 }
 
 /** A payment of a fee that only a person can decide now: Relay said what it could, or nobody linked it. */

@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { type PushState, registerForPush } from './push';
 import { Body, Button, Panel } from './ui';
+import { tr } from '@mashaweer/shared';
 
 const HIDDEN_KEY = 'mashaweer-push-help-hidden';
 let state: PushState | null = null;
@@ -53,14 +54,14 @@ export function PushHelp({ why, canHide }: { why: string; canHide?: boolean }) {
   }, [canHide]);
   if (push !== 'off' || hidden) return null;
   return (
-    <Panel title="الإشعارات مقفولة">
+    <Panel title={tr('الإشعارات مقفولة')}>
       <Body muted>{why}</Body>
-      <Button testID="allow-push" variant="secondary" icon="bell-outline" title="شغّل الإشعارات" onPress={() => void registerForPush({ why, pressed: true }).then(setState)} />
+      <Button testID="allow-push" variant="secondary" icon="bell-outline" title={tr('شغّل الإشعارات')} onPress={() => void registerForPush({ why, pressed: true }).then(setState)} />
       {canHide ? (
         <Button
           testID="hide-push-help"
           variant="quiet"
-          title="مش محتاجها"
+          title={tr('مش محتاجها')}
           onPress={() => {
             setHidden(true);
             AsyncStorage.setItem(HIDDEN_KEY, '1').catch(() => {});

@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { RELEASES } from '@mashaweer/shared';
+import { RELEASES, tr } from '@mashaweer/shared';
 import * as Updates from 'expo-updates';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -53,11 +53,9 @@ export function WhatsNew() {
   return (
     <SafeAreaView edges={['top']} style={styles.bar} testID="whats-new">
       <View style={styles.head}>
-        <Text accessibilityRole="header" style={styles.title}>
-          التطبيق اتحدّث لآخر نسخة
-        </Text>
+        <Text accessibilityRole="header" style={styles.title}>{tr('التطبيق اتحدّث لآخر نسخة')}</Text>
         <Pressable testID="whats-new-ok" accessibilityRole="button" onPress={logged('تمام، الجديد', close)} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
-          <Label style={styles.buttonText}>تمام</Label>
+          <Label style={styles.buttonText}>{tr('تمام')}</Label>
         </Pressable>
       </View>
       <View style={styles.list}>
@@ -75,8 +73,8 @@ export function VersionLine() {
   return (
     <View style={{ gap: space[3] }}>
       <Pressable testID="app-version" accessibilityRole="button" aria-expanded={open} onPress={logged('الجديد في التطبيق', () => setOpen(!open))} style={styles.versionRow}>
-        <Text style={styles.version}>نسخة {appVersion()}</Text>
-        <Text style={styles.link}>{open ? 'اقفل' : 'الجديد في التطبيق'}</Text>
+        <Text style={styles.version}>{tr('نسخة {0}', appVersion())}</Text>
+        <Text style={styles.link}>{open ? tr('اقفل') : tr('الجديد في التطبيق')}</Text>
       </Pressable>
       {open
         ? notes.map((r) => (

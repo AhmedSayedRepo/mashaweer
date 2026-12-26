@@ -1,5 +1,5 @@
-import { Body, Button, ErrorText, InfoRow, LookChoice, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
-import { acceptsAr, subscriptionState } from '@mashaweer/shared';
+import { Body, Button, ErrorText, InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
+import { acceptsAr, subscriptionState, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
@@ -26,9 +26,9 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
   const [leaving, setLeaving] = useState(false);
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const subDetail =
-    sub.kind === 'none' ? 'مفيش اشتراك لسه' : sub.kind === 'expired' ? 'خلص' : `ساري لحد ${formatDate(subscription!.ends_on)}`;
+    sub.kind === 'none' ? tr('مفيش اشتراك لسه') : sub.kind === 'expired' ? tr('خلص') : tr('ساري لحد {0}', formatDate(subscription!.ends_on));
   return (
-    <Screen tabbed sign={{ title: 'حسابي' }}>
+    <Screen tabbed sign={{ title: tr('حسابي') }}>
       <View style={{ gap: space[2] }}>
         <Title>{shop.name}</Title>
         {shop.zone ? <ZoneSign name={shop.zone.name} /> : null}
@@ -36,34 +36,33 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
 
       <Menu>
         {onSubscription ? (
-          <MenuRow testID="open-subscription" icon="card-account-details-outline" title="الاشتراك والدفعات" detail={subDetail} onPress={onSubscription} />
+          <MenuRow testID="open-subscription" icon="card-account-details-outline" title={tr('الاشتراك والدفعات')} detail={subDetail} onPress={onSubscription} />
         ) : null}
-        {onTeam ? <MenuRow testID="open-team" icon="account-multiple-plus-outline" title="الموظفين" detail="ضيف حد يطلب طيارين معاك" onPress={onTeam} /> : null}
-        {onPayments ? <MenuRow testID="open-payments" icon="cash-multiple" title="طرق الدفع" detail={acceptsAr(shop.accepts)} onPress={onPayments} /> : null}
-        {onTransfers ? <MenuRow testID="open-transfers" icon="bank-transfer" title="التحويلات" detail="اللي اتقبل واللي اترفض وسببه" onPress={onTransfers} /> : null}
-        {onRelay ? <MenuRow testID="open-relay" icon="link-variant" title="ربط Relay" detail="تحويلات العملاء تتأكد لوحدها" onPress={onRelay} /> : null}
-        <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
+        {onTeam ? <MenuRow testID="open-team" icon="account-multiple-plus-outline" title={tr('الموظفين')} detail={tr('ضيف حد يطلب طيارين معاك')} onPress={onTeam} /> : null}
+        {onPayments ? <MenuRow testID="open-payments" icon="cash-multiple" title={tr('طرق الدفع')} detail={acceptsAr(shop.accepts)} onPress={onPayments} /> : null}
+        {onTransfers ? <MenuRow testID="open-transfers" icon="bank-transfer" title={tr('التحويلات')} detail={tr('اللي اتقبل واللي اترفض وسببه')} onPress={onTransfers} /> : null}
+        {onRelay ? <MenuRow testID="open-relay" icon="link-variant" title={tr('ربط Relay')} detail={tr('تحويلات العملاء تتأكد لوحدها')} onPress={onRelay} /> : null}
+        <MenuRow testID="open-support" icon="lifebuoy" title={tr('المساعدة والشكاوى')} detail={tr('اكتب للإدارة وشوف الرد')} onPress={onSupport} />
       </Menu>
 
-      <Panel title="بيانات المحل">
-        <InfoRow label="النشاط">{shop.category === 'other' ? 'غير محدد' : shop.category}</InfoRow>
-        <InfoRow label="العنوان">{shop.address_text || '—'}</InfoRow>
+      <Panel title={tr('بيانات المحل')}>
+        <InfoRow label={tr('النشاط')}>{shop.category === 'other' ? tr('غير محدد') : shop.category}</InfoRow>
+        <InfoRow label={tr('العنوان')}>{shop.address_text || '—'}</InfoRow>
       </Panel>
 
-      <LookChoice />
 
       {leaving ? (
-        <Panel title={`تسيب ${shop.name}؟`}>
-          <Body>مش هتشوف أوردرات المحل ولا عملاءه، ومش هترجع غير لما صاحب المحل يضيفك تاني.</Body>
-          <Button testID="leave-confirm" variant="danger" title="أيوه، سيب المحل" onPress={() => onLeave?.()} />
-          <Button variant="secondary" title="لأ، خليني" onPress={() => setLeaving(false)} />
+        <Panel title={tr('تسيب {0}؟', shop.name)}>
+          <Body>{tr('مش هتشوف أوردرات المحل ولا عملاءه، ومش هترجع غير لما صاحب المحل يضيفك تاني.')}</Body>
+          <Button testID="leave-confirm" variant="danger" title={tr('أيوه، سيب المحل')} onPress={() => onLeave?.()} />
+          <Button variant="secondary" title={tr('لأ، خليني')} onPress={() => setLeaving(false)} />
         </Panel>
       ) : null}
       <ErrorText>{error}</ErrorText>
 
       <Menu>
-        {onLeave ? <MenuRow testID="leave-shop" icon="store-remove-outline" title="سيب المحل" tone="danger" onPress={() => setLeaving(true)} /> : null}
-        <MenuRow icon="logout" title="خروج" tone="danger" onPress={onSignOut} />
+        {onLeave ? <MenuRow testID="leave-shop" icon="store-remove-outline" title={tr('سيب المحل')} tone="danger" onPress={() => setLeaving(true)} /> : null}
+        <MenuRow icon="logout" title={tr('خروج')} tone="danger" onPress={onSignOut} />
       </Menu>
       <VersionLine />
     </Screen>

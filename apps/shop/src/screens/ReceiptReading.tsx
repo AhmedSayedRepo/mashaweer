@@ -1,6 +1,7 @@
 import { Icon, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { tr } from '@mashaweer/shared';
 
 const PAPER = { width: 64, height: 84 };
 /** The printed lines of the little receipt: how far down, and how wide. */
@@ -70,12 +71,12 @@ export function ReceiptReading({ early }: { early: boolean }) {
       <View style={styles.top}>
         <Scan />
         <View style={styles.words}>
-          <Text style={styles.title}>بنقرا الريسيت</Text>
-          <Step label="الموبايل والمبلغ" state={early ? 'done' : 'now'} />
-          <Step label="الاسم والعنوان" state={early ? 'now' : 'next'} />
+          <Text style={styles.title}>{tr('بنقرا الريسيت')}</Text>
+          <Step label={tr('الموبايل والمبلغ')} state={early ? 'done' : 'now'} />
+          <Step label={tr('الاسم والعنوان')} state={early ? 'now' : 'next'} />
         </View>
       </View>
-      <Text style={styles.note}>ممكن تاخد دقيقتين. مش لازم تستنى: اكتب اللي تعرفه، واللي كتبته مش هيتغير.</Text>
+      <Text style={styles.note}>{tr('ممكن تاخد دقيقتين. مش لازم تستنى: اكتب اللي تعرفه، واللي كتبته مش هيتغير.')}</Text>
     </View>
   );
 }

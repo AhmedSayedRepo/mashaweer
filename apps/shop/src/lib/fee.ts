@@ -1,5 +1,5 @@
 import { getSupabase, uploadFeeScreenshot, useLiveList } from '@mashaweer/mobile';
-import { type Database, errorMessageAr, isMissingFunction } from '@mashaweer/shared';
+import { type Database, errorMessageAr, isMissingFunction, tr } from '@mashaweer/shared';
 import { requireOptionalNativeModule } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
@@ -44,7 +44,7 @@ export async function sendFee(userId: string): Promise<string | null> {
   if (!asset) return null;
   const bytes = Platform.OS === 'web' ? await (await fetch(asset.uri)).arrayBuffer() : await new File(asset.uri).bytes();
   const id = await uploadFeeScreenshot(userId, { bytes, type: asset.mimeType ?? 'image/jpeg' });
-  if (!id) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+  if (!id) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
   const { error } = await getSupabase().rpc('shop_send_fee', { p_id: id });
   return error ? errorMessageAr(error) : null;
 }

@@ -1,4 +1,4 @@
-import { turnTo, type Heading } from '@mashaweer/shared';
+import { turnTo, type Heading, tr } from '@mashaweer/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -69,7 +69,7 @@ export function StreetMap(given: StreetMapProps) {
             <View style={styles.foot}>
               {legend}
               {props.fullAction}
-              <Button testID="map-full-done" variant={props.fullAction ? 'secondary' : 'primary'} title="تمام" onPress={() => toggle(false)} />
+              <Button testID="map-full-done" variant={props.fullAction ? 'secondary' : 'primary'} title={tr('تمام')} onPress={() => toggle(false)} />
             </View>
           </SafeAreaView>
         </SafeAreaProvider>
@@ -135,10 +135,10 @@ function MapPane({ label, marks, lines = [], fitKey, focus, view, onView, onPres
           <Tool
             testID={full ? 'map-shrink' : 'map-expand'}
             icon={full ? 'fullscreen-exit' : 'fullscreen'}
-            label={full ? 'صغّر الخريطة' : 'الخريطة على الشاشة كلها'}
+            label={full ? tr('صغّر الخريطة') : tr('الخريطة على الشاشة كلها')}
             onPress={onFull}
           />
-          <Tool icon="crosshairs-gps" label="اعرض الكل" onPress={() => frame.current?.send({ type: 'fit' })} />
+          <Tool icon="crosshairs-gps" label={tr('اعرض الكل')} onPress={() => frame.current?.send({ type: 'fit' })} />
         </View>
       )}
     </>

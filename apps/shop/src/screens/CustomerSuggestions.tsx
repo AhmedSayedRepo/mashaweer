@@ -1,5 +1,5 @@
 import { Icon, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
-import { toLocalEgyptPhone } from '@mashaweer/shared';
+import { toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
 
@@ -10,7 +10,7 @@ export function CustomerSuggestions({ matches, onPick }: { matches: Customer[]; 
     <View style={styles.box} testID="customer-suggestions">
       <View style={styles.head}>
         <Icon name="account-check" size={20} color={colors.onSign} />
-        <Text style={styles.headText}>{matches.length === 1 ? 'عميل محفوظ عندك، دوس عليه' : 'عملاء محفوظين عندك، اختار واحد'}</Text>
+        <Text style={styles.headText}>{matches.length === 1 ? tr('عميل محفوظ عندك، دوس عليه') : tr('عملاء محفوظين عندك، اختار واحد')}</Text>
       </View>
       {matches.map((c, i) => (
         <Pressable
@@ -23,7 +23,7 @@ export function CustomerSuggestions({ matches, onPick }: { matches: Customer[]; 
           <View style={styles.text}>
             <View style={styles.top}>
               <Text style={styles.name} numberOfLines={1}>
-                {c.name || 'من غير اسم'}
+                {c.name || tr('من غير اسم')}
               </Text>
               <Text style={styles.phone}>{toLocalEgyptPhone(c.phone)}</Text>
             </View>

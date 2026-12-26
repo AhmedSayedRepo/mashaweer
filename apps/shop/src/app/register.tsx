@@ -1,5 +1,5 @@
 import { ZonePicker, getSupabase, logError, useAutoRefresh, useBackToSignIn, useHoldUpdate, useLoad } from '@mashaweer/mobile';
-import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
+import { errorMessageAr, normalizeEgyptPhone, tr } from '@mashaweer/shared';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -47,7 +47,7 @@ export default function Register() {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        setError('محتاجين إذن الموقع عشان نحدد مكان المحل.');
+        setError(tr('محتاجين إذن الموقع عشان نحدد مكان المحل.'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -59,7 +59,7 @@ export default function Register() {
       setForm((f) => (f.address.trim() && f.address !== before ? f : { ...f, address: found }));
     } catch (e) {
       logError('location.failed', e, undefined, 'warn');
-      setError('مقدرناش نحدد المكان. اتأكد إن الـ GPS شغال.');
+      setError(tr('مقدرناش نحدد المكان. اتأكد إن الـ GPS شغال.'));
     } finally {
       setLocating(false);
     }
@@ -67,11 +67,11 @@ export default function Register() {
 
   async function submit() {
     const { name, category, phone, address } = form;
-    if (!name.trim()) return setError('اكتب اسم المحل.');
+    if (!name.trim()) return setError(tr('اكتب اسم المحل.'));
     const shopPhone = phone.trim() ? normalizeEgyptPhone(phone) : null;
-    if (phone.trim() && !shopPhone) return setError('رقم تليفون المحل مش صحيح.');
-    if (!coords) return setError('حدد مكان المحل وإنت جوه المحل.');
-    if (!zone) return setError('اختار المنطقة.');
+    if (phone.trim() && !shopPhone) return setError(tr('رقم تليفون المحل مش صحيح.'));
+    if (!coords) return setError(tr('حدد مكان المحل وإنت جوه المحل.'));
+    if (!zone) return setError(tr('اختار المنطقة.'));
     setBusy(true);
     setError('');
     const { error } = await getSupabase().rpc('register_shop', {

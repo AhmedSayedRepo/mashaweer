@@ -1,5 +1,5 @@
 import { colors, font, fontSize, space, glass } from '@mashaweer/mobile';
-import { describeAction, latinDigits } from '@mashaweer/shared';
+import { describeAction, latinDigits, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { changePassword, confirmFactor, removeFactor, startFactor, type NewFactor, type Security } from '../lib/data';
@@ -17,7 +17,7 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
   const factors = data?.factors ?? [];
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="الأمان" meta="دخولك، وسجل كل حاجة الأدمن عملها" />
+      <AppHeader title={tr('الأمان')} meta={tr('دخولك، وسجل كل حاجة الأدمن عملها')} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {done ? <Note tone="ok">{done}</Note> : null}
@@ -25,42 +25,42 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
           error ? null : <Spinner />
         ) : (
           <>
-            <Section title="الدخول بخطوتين">
+            <Section title={tr('الدخول بخطوتين')}>
               <View style={s.body}>
                 <Muted>
                   {factors.length
-                    ? 'شغّال: الدخول من الموقع ومن تطبيق الأدمن محتاج كلمة السر وكود من موبايلك. ضيف موبايل تاني احتياطي، عشان لو الأول ضاع تعرف تدخل.'
-                    : 'مش شغّال: أي حد يعرف كلمة السر يقدر يدخل. لما تشغّله، الدخول هيحتاج كمان كود من موبايلك.'}
+                    ? tr('شغّال: الدخول من الموقع ومن تطبيق الأدمن محتاج كلمة السر وكود من موبايلك. ضيف موبايل تاني احتياطي، عشان لو الأول ضاع تعرف تدخل.')
+                    : tr('مش شغّال: أي حد يعرف كلمة السر يقدر يدخل. لما تشغّله، الدخول هيحتاج كمان كود من موبايلك.')}
                 </Muted>
                 {factors.map((f, i) => (
                   <View key={f.id} style={s.factor}>
                     <View style={{ flex: 1 }}>
-                      <Text style={s.factorName}>{`موبايل ${i + 1}`}</Text>
-                      <Muted>{`اتضاف ${formatLogTime(f.created_at)}`}</Muted>
+                      <Text style={s.factorName}>{tr('موبايل {0}', i + 1)}</Text>
+                      <Muted>{tr('اتضاف {0}', formatLogTime(f.created_at))}</Muted>
                     </View>
-                    <Btn small variant="quiet" title="شيله" onPress={() => setRemoving(f.id)} />
+                    <Btn small variant="quiet" title={tr('شيله')} onPress={() => setRemoving(f.id)} />
                   </View>
                 ))}
                 <AddFactor
                   key={factors.length}
                   first={factors.length === 0}
                   onDone={() => {
-                    setDone('اشتغل. من دلوقتي الدخول محتاج الكود.');
+                    setDone(tr('اشتغل. من دلوقتي الدخول محتاج الكود.'));
                     onChanged();
                   }}
                 />
               </View>
             </Section>
             <BiometricSetting />
-            <Section title="كلمة السر">
+            <Section title={tr('كلمة السر')}>
               <View style={s.body}>
-                <Btn variant="quiet" icon="key-outline" title="غيّر كلمة السر" onPress={() => setPassword(true)} />
+                <Btn variant="quiet" icon="key-outline" title={tr('غيّر كلمة السر')} onPress={() => setPassword(true)} />
               </View>
             </Section>
-            <Section title="سجل الإدارة" count={data.actions.length}>
-              {data.actions.length === 0 ? <Empty icon="list-outline" title="لسه مفيش حاجة">أي موافقة أو إيقاف أو تسجيل فلوس هيظهر هنا، ومحدش يقدر يمسحه.</Empty> : null}
+            <Section title={tr('سجل الإدارة')} count={data.actions.length}>
+              {data.actions.length === 0 ? <Empty icon="list-outline" title={tr('لسه مفيش حاجة')}>{tr('أي موافقة أو إيقاف أو تسجيل فلوس هيظهر هنا، ومحدش يقدر يمسحه.')}</Empty> : null}
               {data.actions.map((a) => (
-                <Row key={a.id} title={describeAction(a.action, a.details)} lines={[a.target_name, `${a.actor}، ${formatLogTime(a.at)}`]} />
+                <Row key={a.id} title={describeAction(a.action, a.details)} lines={[a.target_name, tr('{0}، {1}', a.actor, formatLogTime(a.at))]} />
               ))}
             </Section>
           </>
@@ -68,18 +68,18 @@ export function SecurityScreen({ data, error, refreshing, onRefresh, onChanged }
       </Page>
       {removing ? (
         <DeleteSheet
-          title="تشيل الموبايل ده؟"
-          lines={factors.length === 1 ? 'الدخول هيبقى بكلمة السر بس.' : 'مش هتعرف تدخل بالكود بتاعه تاني.'}
-          yes="أيوه، شيله"
+          title={tr('تشيل الموبايل ده؟')}
+          lines={factors.length === 1 ? tr('الدخول هيبقى بكلمة السر بس.') : tr('مش هتعرف تدخل بالكود بتاعه تاني.')}
+          yes={tr('أيوه، شيله')}
           run={() => removeFactor(removing)}
           onClose={() => setRemoving(null)}
           onDone={() => {
-            setDone('اتشال.');
+            setDone(tr('اتشال.'));
             onChanged();
           }}
         />
       ) : null}
-      {password ? <PasswordSheet onClose={() => setPassword(false)} onDone={() => setDone('كلمة السر اتغيرت، والأجهزة التانية هتطلب الدخول من جديد.')} /> : null}
+      {password ? <PasswordSheet onClose={() => setPassword(false)} onDone={() => setDone(tr('كلمة السر اتغيرت، والأجهزة التانية هتطلب الدخول من جديد.'))} /> : null}
     </View>
   );
 }
@@ -95,7 +95,7 @@ function AddFactor({ first, onDone }: { first: boolean; onDone: () => void }) {
     setError('');
     const f = await startFactor();
     setBusy(false);
-    if (!f) return setError('ما قدرناش نبدأ. جرّب تاني.');
+    if (!f) return setError(tr('ما قدرناش نبدأ. جرّب تاني.'));
     setFactor(f);
   }
 
@@ -113,31 +113,31 @@ function AddFactor({ first, onDone }: { first: boolean; onDone: () => void }) {
   if (!factor) {
     return (
       <>
-        <Btn icon="shield-checkmark-outline" title={first ? 'شغّل الدخول بخطوتين' : 'ضيف موبايل تاني'} busy={busy} onPress={start} />
+        <Btn icon="shield-checkmark-outline" title={first ? tr('شغّل الدخول بخطوتين') : tr('ضيف موبايل تاني')} busy={busy} onPress={start} />
         {error ? <Note tone="bad">{error}</Note> : null}
       </>
     );
   }
   return (
     <View style={{ gap: space[3] }}>
-      <Muted>1. نزّل Google Authenticator. لو التطبيق على الموبايل ده، دوس على الزرار. لو على موبايل تاني، صوّر الكود بيه.</Muted>
+      <Muted>{tr('1. نزّل Google Authenticator. لو التطبيق على الموبايل ده، دوس على الزرار. لو على موبايل تاني، صوّر الكود بيه.')}</Muted>
       <Btn
         variant="quiet"
         icon="open-outline"
-        title="افتح تطبيق الأكواد"
-        onPress={() => void Linking.openURL(factor.uri).catch(() => setError('مفيش تطبيق أكواد على الموبايل ده. نزّل Google Authenticator.'))}
+        title={tr('افتح تطبيق الأكواد')}
+        onPress={() => void Linking.openURL(factor.uri).catch(() => setError(tr('مفيش تطبيق أكواد على الموبايل ده. نزّل Google Authenticator.')))}
       />
-      <QrCode uri={factor.qr} label="كود QR لتطبيق الأكواد" />
-      <Muted>أو اكتب المفتاح ده في تطبيق الأكواد:</Muted>
+      <QrCode uri={factor.qr} label={tr('كود QR لتطبيق الأكواد')} />
+      <Muted>{tr('أو اكتب المفتاح ده في تطبيق الأكواد:')}</Muted>
       <Text selectable testID="factor-secret" style={s.secret}>
         {factor.secret}
       </Text>
-      <Muted>2. اكتب الـ 6 أرقام اللي ظهرت في تطبيق الأكواد.</Muted>
-      <Input label="الكود" value={code} onChange={setCode} keyboardType="number-pad" max={7} onSubmit={confirm} />
+      <Muted>{tr('2. اكتب الـ 6 أرقام اللي ظهرت في تطبيق الأكواد.')}</Muted>
+      <Input label={tr('الكود')} value={code} onChange={setCode} keyboardType="number-pad" max={7} onSubmit={confirm} />
       {error ? <Note tone="bad">{error}</Note> : null}
       <View style={kit.inline}>
-        <Btn grow title="تأكيد" busy={busy} onPress={confirm} />
-        <Btn variant="quiet" title="إلغاء" onPress={() => setFactor(null)} />
+        <Btn grow title={tr('تأكيد')} busy={busy} onPress={confirm} />
+        <Btn variant="quiet" title={tr('إلغاء')} onPress={() => setFactor(null)} />
       </View>
     </View>
   );
@@ -160,12 +160,12 @@ function PasswordSheet({ onClose, onDone }: { onClose: () => void; onDone: () =>
   }
 
   return (
-    <Sheet open onClose={onClose} title="كلمة سر جديدة">
-      <Muted>8 حروف أو أكتر. الأجهزة التانية المفتوحة بالحساب ده هتطلب الدخول من جديد.</Muted>
-      <Input label="كلمة السر الجديدة" value={password} onChange={setPassword} secure max={72} />
-      <Input label="اكتبها تاني" value={again} onChange={setAgain} secure max={72} />
+    <Sheet open onClose={onClose} title={tr('كلمة سر جديدة')}>
+      <Muted>{tr('8 حروف أو أكتر. الأجهزة التانية المفتوحة بالحساب ده هتطلب الدخول من جديد.')}</Muted>
+      <Input label={tr('كلمة السر الجديدة')} value={password} onChange={setPassword} secure max={72} />
+      <Input label={tr('اكتبها تاني')} value={again} onChange={setAgain} secure max={72} />
       {error ? <Note tone="bad">{error}</Note> : null}
-      <Btn grow title="احفظ" busy={busy} onPress={save} />
+      <Btn grow title={tr('احفظ')} busy={busy} onPress={save} />
     </Sheet>
   );
 }

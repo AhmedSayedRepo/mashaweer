@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
+import { tr } from '@mashaweer/shared';
 
 /**
  * Opening the app with a fingerprint or face. The password is never kept: the phone keeps the session it
@@ -35,7 +36,7 @@ export async function biometricState(): Promise<BiometricState> {
 export async function askBiometric(promptMessage: string): Promise<boolean> {
   try {
     // No phone PIN as a second way in: the other way in is the account's password.
-    const result = await library()?.authenticateAsync({ promptMessage, cancelLabel: 'إلغاء', disableDeviceFallback: true });
+    const result = await library()?.authenticateAsync({ promptMessage, cancelLabel: tr('إلغاء'), disableDeviceFallback: true });
     return !!result?.success;
   } catch {
     return false;

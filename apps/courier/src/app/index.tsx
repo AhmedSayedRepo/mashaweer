@@ -1,5 +1,5 @@
 import { Button, Loading, Screen, StatusNote, askSheet, callPhone, getSupabase, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
-import { type PayMethod, errorMessageAr, shiftHoldAr } from '@mashaweer/shared';
+import { type PayMethod, errorMessageAr, shiftHoldAr, tr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
@@ -26,11 +26,9 @@ export default function Home() {
 
   if (profile && profile.role !== 'courier') {
     return (
-      <Screen sign={{ title: 'مشاوير', sub: 'للطيارين' }}>
-        <StatusNote tone="danger" title="الرقم ده مسجّل كمحل">
-          استخدم تطبيق مشاوير للمحلات، أو ادخل برقم تاني.
-        </StatusNote>
-        <Button title="خروج" onPress={signOut} />
+      <Screen sign={{ title: tr('مشاوير'), sub: tr('للطيارين') }}>
+        <StatusNote tone="danger" title={tr('الرقم ده مسجّل كمحل')}>{tr('استخدم تطبيق مشاوير للمحلات، أو ادخل برقم تاني.')}</StatusNote>
+        <Button title={tr('خروج')} onPress={signOut} />
       </Screen>
     );
   }
@@ -155,8 +153,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
         ? await getSupabase().rpc('deliver_order', { p_order: o.id, p_code: code })
         : await getSupabase().rpc('advance_order', { p_order: o.id, p_status: o.status === 'accepted' ? 'picked_up' : 'delivered' });
     setBusyOrder(null);
-    if (data === 'wrong') setCodeError('الكود غلط. اسأل العميل عليه تاني.');
-    if (data === 'locked') setCodeError('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.');
+    if (data === 'wrong') setCodeError(tr('الكود غلط. اسأل العميل عليه تاني.'));
+    if (data === 'locked') setCodeError(tr('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.'));
     if (err) setError(errorMessageAr(err));
     reload();
     reloadCash();
@@ -165,7 +163,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   async function photograph(id: string) {
     setReceiptBusy(id);
     setReceiptError('');
-    const err = await photographReceipt(id).catch(() => 'الكاميرا ما فتحتش. جرّب تاني.');
+    const err = await photographReceipt(id).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
     // Known before the button changes, so the first photo isn't asked for twice.
     await reload();
     setReceiptBusy(null);
@@ -175,7 +173,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   async function choosePayment(p: OrderPayment, method: PayMethod) {
     if (method === p.paid_by) return;
     if (method === 'cash' && p.transfer_state) {
-      const sure = await askSheet({ icon: 'cash', title: 'العميل دفع كاش؟', lines: ['صورة التحويل اللي بعتّها هتتلغي، والمبلغ هيتحسب عليك لحد ما تسلّمه للمحل.'], ok: 'أيوه، دفع كاش', later: 'لأ' });
+      const sure = await askSheet({ icon: 'cash', title: tr('العميل دفع كاش؟'), lines: [tr('صورة التحويل اللي بعتّها هتتلغي، والمبلغ هيتحسب عليك لحد ما تسلّمه للمحل.')], ok: tr('أيوه، دفع كاش'), later: tr('لأ') });
       if (!sure) return;
     }
     setChoosing({ id: p.order_id, method });
@@ -189,7 +187,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   async function sendTransfer(id: string) {
     setTransferBusy(id);
     setTransferError(null);
-    const err = await photographTransfer(id).catch(() => 'الكاميرا ما فتحتش. جرّب تاني.');
+    const err = await photographTransfer(id).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
     await Promise.all([reloadPayments(), reloadCash()]);
     setTransferBusy(null);
     if (err) setTransferError({ id, text: err });

@@ -1,5 +1,6 @@
 import { durationAr } from './eta';
 import { cairoToday } from './subscription';
+import { tr } from './i18n';
 
 /** Shape of admin_report(p_from, p_to). Postgres numerics arrive as numbers, averages may be null. */
 export type ReportDay = { day: string; orders: number; delivered: number; cancelled: number };
@@ -46,10 +47,10 @@ export type ReportRange = { key: string; label: string; from: string; to: string
 export function reportRanges(today: string): ReportRange[] {
   const monthStart = `${today.slice(0, 8)}01`;
   return [
-    { key: 'today', label: 'النهارده', from: today, to: today },
-    { key: '7d', label: 'آخر 7 أيام', from: addDays(today, -6), to: today },
-    { key: '30d', label: 'آخر 30 يوم', from: addDays(today, -29), to: today },
-    { key: 'month', label: 'الشهر ده', from: monthStart, to: today },
+    { key: 'today', label: tr('النهارده'), from: today, to: today },
+    { key: '7d', label: tr('آخر 7 أيام'), from: addDays(today, -6), to: today },
+    { key: '30d', label: tr('آخر 30 يوم'), from: addDays(today, -29), to: today },
+    { key: 'month', label: tr('الشهر ده'), from: monthStart, to: today },
   ];
 }
 
@@ -59,9 +60,9 @@ export function minutesAr(value: number | null | undefined): string {
   const n = Math.round(Number(value) * 10) / 10;
   // Past an hour, a count of minutes has to be worked out in the reader's head.
   if (n >= 60) return durationAr(Math.round(n));
-  if (n === 1) return 'دقيقة';
-  if (n === 2) return 'دقيقتين';
-  return Number.isInteger(n) && n >= 3 && n <= 10 ? `${n} دقايق` : `${n} دقيقة`;
+  if (n === 1) return tr('دقيقة');
+  if (n === 2) return tr('دقيقتين');
+  return Number.isInteger(n) && n >= 3 && n <= 10 ? tr('{0} دقايق', n) : tr('{0} دقيقة', n);
 }
 
 /** Share of delivered orders, as a whole percent; null when there were no orders. */

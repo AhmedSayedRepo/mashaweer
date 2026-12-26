@@ -1,4 +1,4 @@
-import { type Place, type PlaceIndex, type PlaceRow, indexPlaces, nearestPlace, placesFromRows } from '@mashaweer/shared';
+import { type Place, type PlaceIndex, type PlaceRow, indexPlaces, nearestPlace, placesFromRows, tr } from '@mashaweer/shared';
 import { logError } from '@mashaweer/mobile';
 import { useEffect, useMemo, useState } from 'react';
 import type { Customer } from './customers';
@@ -18,7 +18,7 @@ async function loadPlaces(): Promise<PlaceIndex> {
 export async function describePoint(at: { lat: number; lng: number }): Promise<string> {
   try {
     const place = nearestPlace(await loadPlaces(), at);
-    return place ? `قريب من ${place.name}` : '';
+    return place ? tr('قريب من {0}', place.name) : '';
   } catch (e) {
     logError('error.load_places', e, undefined, 'warn');
     return '';

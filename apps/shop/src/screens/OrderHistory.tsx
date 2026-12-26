@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, cairoTimeAr, deliveryMinutes, durationAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, cairoTimeAr, deliveryMinutes, durationAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
 import type { ShopMonth } from '../lib/history';
@@ -34,23 +34,23 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
   const title = !only
     ? ''
     : 'day' in only
-      ? `أوردرات ${relativeDayAr(only.day, today) ?? formatDate(only.day)}`
+      ? tr('أوردرات {0}', relativeDayAr(only.day, today) ?? formatDate(only.day))
       : 'month' in only
-        ? `أوردرات ${monthAr(only.month)}`
-        : `أوردرات ${toLocalEgyptPhone(only.phone)}`;
+        ? tr('أوردرات {0}', monthAr(only.month))
+        : tr('أوردرات {0}', toLocalEgyptPhone(only.phone));
   return (
-    <Screen tabbed sign={{ title: 'الأوردرات' }} onRefresh={onRefresh}>
-      <Body muted>الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.</Body>
+    <Screen tabbed sign={{ title: tr('الأوردرات') }} onRefresh={onRefresh}>
+      <Body muted>{tr('الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.')}</Body>
       <ErrorText>{error}</ErrorText>
       {only ? (
         <Panel title={title}>
-          {orders && days.length === 0 ? <Body muted>مفيش أوردرات خلصت هنا.</Body> : null}
-          {orders && orders.length >= 200 ? <Body muted>من آخر 200 أوردر بس.</Body> : null}
-          <Button testID="history-all" variant="secondary" title="اعرض كل الأوردرات" onPress={() => onOnly?.(null)} />
+          {orders && days.length === 0 ? <Body muted>{tr('مفيش أوردرات خلصت هنا.')}</Body> : null}
+          {orders && orders.length >= 200 ? <Body muted>{tr('من آخر 200 أوردر بس.')}</Body> : null}
+          <Button testID="history-all" variant="secondary" title={tr('اعرض كل الأوردرات')} onPress={() => onOnly?.(null)} />
         </Panel>
       ) : null}
       {!only && months.length ? (
-        <Panel title="إجمالي كل شهر">
+        <Panel title={tr('إجمالي كل شهر')}>
           {months.map((m, i) => (
             <Pressable
               key={m.month}
@@ -61,15 +61,15 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
             >
               <View style={styles.monthHead}>
                 <Text style={[styles.address, { flex: 1 }]}>{monthAr(m.month)}</Text>
-                <Icon name="chevron-left" size={22} color={colors.lineStrong} />
+                <Icon name={currentLang() === 'en' ? 'chevron-right' : 'chevron-left'} size={22} color={colors.lineStrong} />
               </View>
               <Totals delivered={m.delivered} cancelled={m.cancelled} fees={m.fees_egp} collected={Number(m.collected_egp)} />
             </Pressable>
           ))}
         </Panel>
       ) : null}
-      {orders === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
-      {!only && orders && days.length === 0 ? <Body muted>لسه مفيش أوردرات خلصت.</Body> : null}
+      {orders === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
+      {!only && orders && days.length === 0 ? <Body muted>{tr('لسه مفيش أوردرات خلصت.')}</Body> : null}
       {days.map((d) => (
         <Panel key={d.day} title={relativeDayAr(d.day, today) ?? formatDate(d.day)}>
           <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
@@ -78,7 +78,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
               <View style={styles.rowHead}>
                 <Pill label={ORDER_STATUS_AR[o.status]} tone={o.status === 'cancelled' ? 'neutral' : 'success'} />
                 <Text style={[styles.meta, { flex: 1 }]}>{cairoTimeAr((o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at)}</Text>
-                {o.status === 'delivered' ? <Text style={styles.fee}>توصيل {formatEgp(o.delivery_fee_egp)}</Text> : null}
+                {o.status === 'delivered' ? <Text style={styles.fee}>{tr('توصيل {0}', formatEgp(o.delivery_fee_egp))}</Text> : null}
               </View>
               <Text style={styles.address} numberOfLines={2}>
                 {o.dropoff_address}
@@ -97,7 +97,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
                 <View style={styles.after}>
                   {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}
                   <Pressable testID={`complain-${o.id}`} accessibilityRole="button" onPress={logged('شكوى', () => onComplain(o))} hitSlop={8} style={styles.complain}>
-                    <Text style={styles.complainText}>عندك شكوى؟</Text>
+                    <Text style={styles.complainText}>{tr('عندك شكوى؟')}</Text>
                   </Pressable>
                 </View>
               ) : null}
@@ -105,7 +105,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
           ))}
         </Panel>
       ))}
-      {!only && orders && orders.length >= 200 ? <Body muted>ده آخر 200 أوردر بس.</Body> : null}
+      {!only && orders && orders.length >= 200 ? <Body muted>{tr('ده آخر 200 أوردر بس.')}</Body> : null}
     </Screen>
   );
 }
@@ -117,9 +117,7 @@ function Took({ order }: { order: ShopOrder }) {
   return (
     <View style={styles.took}>
       <Icon name="clock-outline" size={20} color={colors.heading} />
-      <Text testID={`took-${order.id}`} style={styles.tookText}>
-        التوصيل خد {durationAr(minutes)}
-      </Text>
+      <Text testID={`took-${order.id}`} style={styles.tookText}>{tr('التوصيل خد {0}', durationAr(minutes))}</Text>
     </View>
   );
 }
@@ -130,16 +128,14 @@ function CashLine({ row, onPress }: { row: ShopCashRow; onPress: () => void }) {
     return (
       <View style={[styles.cash, styles.cashIn]}>
         <Icon name="check-circle" size={18} color={colors.success} />
-        <Text testID={`cash-line-${row.order_id}`} style={[styles.cashText, { color: colors.success }]}>
-          استلمت الفلوس: {formatEgp(row.amount_egp)}
-        </Text>
+        <Text testID={`cash-line-${row.order_id}`} style={[styles.cashText, { color: colors.success }]}>{tr('استلمت الفلوس: {0}', formatEgp(row.amount_egp))}</Text>
       </View>
     );
   return (
     <Pressable testID={`cash-line-${row.order_id}`} accessibilityRole="button" onPress={logged('الفلوس مع الطيار', onPress)} hitSlop={8} style={[styles.cash, styles.cashOut]}>
       <Icon name="cash-clock" size={20} color={colors.warning} />
       <Text style={styles.cashText}>
-        {isTransfer(row.transfer_state) ? 'تحويل مستني تأكيد' : 'الفلوس مع الطيار'}: {formatEgp(row.amount_egp)}
+        {isTransfer(row.transfer_state) ? tr('تحويل مستني تأكيد') : tr('الفلوس مع الطيار')}: {formatEgp(row.amount_egp)}
       </Text>
     </Pressable>
   );
@@ -154,7 +150,7 @@ function Stars({ id, value, onRate }: { id: string; value: number; onRate: (star
           key={n}
           testID={`star-${n}-${id}`}
           accessibilityRole="button"
-          accessibilityLabel={`قيّم الطيار ${n} من 5`}
+          accessibilityLabel={tr('قيّم الطيار {0} من 5', n)}
           aria-selected={n <= value}
           onPress={logged(`تقييم ${n}`, () => onRate(n))}
           style={styles.star}
@@ -171,10 +167,10 @@ function Totals({ delivered, cancelled, fees, collected }: { delivered: number; 
   return (
     <Figures
       items={[
-        { label: 'اتسلّم', value: String(delivered) },
-        { label: 'اتلغى', value: String(cancelled) },
-        { label: 'رسوم التوصيل', value: formatEgp(fees) },
-        ...(collected > 0 ? [{ label: 'اتحصّل', value: formatEgp(collected) }] : []),
+        { label: tr('اتسلّم'), value: String(delivered) },
+        { label: tr('اتلغى'), value: String(cancelled) },
+        { label: tr('رسوم التوصيل'), value: formatEgp(fees) },
+        ...(collected > 0 ? [{ label: tr('اتحصّل'), value: formatEgp(collected) }] : []),
       ]}
     />
   );

@@ -3,6 +3,7 @@ import type { Located } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DropoffPicker, type Point } from './maps';
+import { tr, currentLang } from '@mashaweer/shared';
 
 export type RequestForm = {
   address: string;
@@ -48,82 +49,76 @@ type Props = {
 
 export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
   return (
-    <Screen sign={{ title: 'اطلب طيار', onBack }}>
-      <Body muted>أول طيار يقبل من منطقتك هييجي يستلم.</Body>
-      <Panel title="العميل">
+    <Screen sign={{ title: tr('اطلب طيار'), onBack }}>
+      <Body muted>{tr('أول طيار يقبل من منطقتك هييجي يستلم.')}</Body>
+      <Panel title={tr('العميل')}>
         {receipt}
-        <Field testID="customer-phone-input" label="موبايل العميل" placeholder="01012345678" hint="لو محفوظ عندك، هيظهر تحت." keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label={tr('موبايل العميل')} placeholder="01012345678" hint={tr('لو محفوظ عندك، هيظهر تحت.')} keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         {suggestUnder === 'phone' ? suggestions : null}
-        <Field testID="customer-name-input" label="اسم العميل (اختياري)" value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
+        <Field testID="customer-name-input" label={tr('اسم العميل (اختياري)')} value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
-        {known ? <StatusNote testID="customer-known" tone="success" title="عميل محفوظ">{pin ? 'كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.' : 'كتبنا عنوانه. راجعه.'}</StatusNote> : null}
-        <Field testID="address-input" label={pin ? 'عنوان التوصيل (اختياري)' : 'عنوان التوصيل'} placeholder="الشارع، العمارة، الدور، علامة مميزة" hint={pin ? 'المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.' : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
+        {known ? <StatusNote testID="customer-known" tone="success" title={tr('عميل محفوظ')}>{pin ? tr('كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.') : tr('كتبنا عنوانه. راجعه.')}</StatusNote> : null}
+        <Field testID="address-input" label={pin ? tr('عنوان التوصيل (اختياري)') : tr('عنوان التوصيل')} placeholder={tr('الشارع، العمارة، الدور، علامة مميزة')} hint={pin ? tr('المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.') : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}
       </Panel>
-      <Panel title="مكان العميل (اختياري)">
+      <Panel title={tr('مكان العميل (اختياري)')}>
         {ask.state === 'arrived' ? (
-          <StatusNote testID="location-arrived" tone="success" title="العميل بعت مكانه">
-            الدبوس على بابه، واتحفظ عندك للمرة الجاية.
-          </StatusNote>
+          <StatusNote testID="location-arrived" tone="success" title={tr('العميل بعت مكانه')}>{tr('الدبوس على بابه، واتحفظ عندك للمرة الجاية.')}</StatusNote>
         ) : (
           <>
             {ask.state === 'waiting' ? (
-              <StatusNote testID="location-waiting" tone="info" title="مستنيين العميل يبعت مكانه">
-                مش لازم تستنى: اطلب الطيار، والمكان هيتضاف للأوردر أول ما العميل يبعته.
-              </StatusNote>
+              <StatusNote testID="location-waiting" tone="info" title={tr('مستنيين العميل يبعت مكانه')}>{tr('مش لازم تستنى: اطلب الطيار، والمكان هيتضاف للأوردر أول ما العميل يبعته.')}</StatusNote>
             ) : null}
-            <Button testID="ask-location" variant="secondary" icon="whatsapp" title={ask.state === 'waiting' ? 'ابعت اللينك تاني' : 'اطلب المكان من العميل'} onPress={ask.onAsk} loading={ask.busy} />
-            {ask.state === 'idle' ? <Body muted>هيوصله لينك على واتساب، والدبوس يتحط لوحده.</Body> : null}
+            <Button testID="ask-location" variant="secondary" icon="whatsapp" title={ask.state === 'waiting' ? tr('ابعت اللينك تاني') : tr('اطلب المكان من العميل')} onPress={ask.onAsk} loading={ask.busy} />
+            {ask.state === 'idle' ? <Body muted>{tr('هيوصله لينك على واتساب، والدبوس يتحط لوحده.')}</Body> : null}
             <ErrorText>{ask.error}</ErrorText>
           </>
         )}
         {shop ? (
           <>
             {guess ? (
-              <StatusNote testID="pin-guess" tone={guess.rough ? 'warning' : 'success'} title={guess.rough ? `حطينا الدبوس عند ${guess.name} بالتقريب` : 'الدبوس على مكان وصّلتله قبل كده'}>
-                {guess.rough ? 'اسحبه لباب العميل. لو سبته كده، الطيار هيعرف إن المكان تقريبي.' : 'اسحبه لو مش في مكانه بالظبط.'}
+              <StatusNote testID="pin-guess" tone={guess.rough ? 'warning' : 'success'} title={guess.rough ? tr('حطينا الدبوس عند {0} بالتقريب', guess.name) : tr('الدبوس على مكان وصّلتله قبل كده')}>
+                {guess.rough ? tr('اسحبه لباب العميل. لو سبته كده، الطيار هيعرف إن المكان تقريبي.') : tr('اسحبه لو مش في مكانه بالظبط.')}
               </StatusNote>
             ) : notFound ? (
-              <StatusNote testID="pin-not-found" tone="info" title="مش لاقيين العنوان ده على الخريطة">
-                دوس على الخريطة عند باب العميل، أو اطلب المكان منه.
-              </StatusNote>
+              <StatusNote testID="pin-not-found" tone="info" title={tr('مش لاقيين العنوان ده على الخريطة')}>{tr('دوس على الخريطة عند باب العميل، أو اطلب المكان منه.')}</StatusNote>
             ) : (
-              <Body muted>{pin ? 'اسحب الدبوس الأحمر لباب العميل لو محتاج.' : 'أو دوس على باب العميل في الخريطة.'}</Body>
+              <Body muted>{pin ? tr('اسحب الدبوس الأحمر لباب العميل لو محتاج.') : tr('أو دوس على باب العميل في الخريطة.')}</Body>
             )}
             <DropoffPicker shop={shop} pin={pin ?? guess} look={look} onPick={onPick} />
-            {guess?.rough ? <Button testID="pin-right" variant="secondary" icon="map-marker-check-outline" title="المكان مظبوط" onPress={() => onPick({ lat: guess.lat, lng: guess.lng })} /> : null}
-            {pin || guess ? <Button testID="pin-remove" variant="quiet" icon="map-marker-remove-outline" title="شيل الدبوس" onPress={() => onPick(null)} /> : null}
+            {guess?.rough ? <Button testID="pin-right" variant="secondary" icon="map-marker-check-outline" title={tr('المكان مظبوط')} onPress={() => onPick({ lat: guess.lat, lng: guess.lng })} /> : null}
+            {pin || guess ? <Button testID="pin-remove" variant="quiet" icon="map-marker-remove-outline" title={tr('شيل الدبوس')} onPress={() => onPick(null)} /> : null}
           </>
         ) : null}
         <Field
-          label="أو الصق لينك اللوكيشن"
-          placeholder="لينك جوجل ماب من العميل"
+          label={tr('أو الصق لينك اللوكيشن')}
+          placeholder={tr('لينك جوجل ماب من العميل')}
           ltr
           value={form.location}
           onChangeText={(v) => onChange({ location: v })}
           hint={
             pinFound === false
-              ? 'اللينك ده مفيهوش مكان، واللينكات القصيرة لسه مش شغالة. حط الدبوس على الخريطة.'
+              ? tr('اللينك ده مفيهوش مكان، واللينكات القصيرة لسه مش شغالة. حط الدبوس على الخريطة.')
               : pinFound
-                ? 'تمام، الدبوس اتحط على مكان اللينك.'
+                ? tr('تمام، الدبوس اتحط على مكان اللينك.')
                 : undefined
           }
         />
       </Panel>
-      <Panel title="الحساب">
+      <Panel title={currentLang() === 'en' ? 'Amounts' : 'الحساب'}>
         <View style={styles.sums}>
           <View style={styles.sum}>
-            <Field testID="fee-input" label="رسوم التوصيل" keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
+            <Field testID="fee-input" label={tr('رسوم التوصيل')} keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
           </View>
           <View style={styles.sum}>
-            <Field testID="order-value-input" label="قيمة الأوردر" keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
+            <Field testID="order-value-input" label={tr('قيمة الأوردر')} keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
           </View>
         </View>
-        <Body muted>الطيار يحصّل قيمة الأوردر من غير التوصيل. لو مدفوعة، اكتب 0.</Body>
-        <Field label="ملاحظة للطيار (اختياري)" value={form.note} onChangeText={(v) => onChange({ note: v })} />
+        <Body muted>{tr('الطيار يحصّل قيمة الأوردر من غير التوصيل. لو مدفوعة، اكتب 0.')}</Body>
+        <Field label={tr('ملاحظة للطيار (اختياري)')} value={form.note} onChangeText={(v) => onChange({ note: v })} />
       </Panel>
       <ErrorText>{error}</ErrorText>
-      <Button testID="request-submit" icon="moped" title="اطلب طيار" onPress={onSubmit} loading={busy} />
+      <Button testID="request-submit" icon="moped" title={tr('اطلب طيار')} onPress={onSubmit} loading={busy} />
     </Screen>
   );
 }

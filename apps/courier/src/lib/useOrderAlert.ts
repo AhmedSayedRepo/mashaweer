@@ -1,5 +1,5 @@
 import { useHoldUpdate } from '@mashaweer/mobile';
-import { formatEgp, pickAlert } from '@mashaweer/shared';
+import { formatEgp, pickAlert, tr } from '@mashaweer/shared';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -73,7 +73,7 @@ export function useOrderAlert(board: BoardOrder[] | null, reload: () => Promise<
     const order = board.find((o) => o.id === next);
     // Found while nobody is looking: ring from the notification, as a push would.
     if (order && AppState.currentState !== 'active') {
-      orderAlert?.show(next, `أوردر جديد · ${formatEgp(order.delivery_fee_egp)}`, `من ${order.shop_name}`);
+      orderAlert?.show(next, tr('أوردر جديد · {0}', formatEgp(order.delivery_fee_egp)), tr('من {0}', order.shop_name));
     }
   }, [board, enabled]);
 

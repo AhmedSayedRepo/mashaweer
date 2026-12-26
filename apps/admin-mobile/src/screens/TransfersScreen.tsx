@@ -1,5 +1,5 @@
 import { colors, font, fontSize, space, transferFile, glass } from '@mashaweer/mobile';
-import { type TransferStanding, canDecideFee, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding } from '@mashaweer/shared';
+import { type TransferStanding, canDecideFee, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { type FeeTransfer, type TransfersData, confirmFee, feeFile, refuseFee } from '../lib/fees';
@@ -56,10 +56,8 @@ export function TransfersScreen({
       <View key={t.id} style={styles.fee} testID={`fee-${t.id}`}>
         <View style={{ flexDirection: 'row', gap: space[3] }}>
           <View style={{ flex: 1, gap: space[1] }}>
-            <Text style={styles.name}>{t.name || t.phone || 'من غير اسم'}</Text>
-            <Muted>
-              {formatEgp(Number(t.amount_egp))} · بعت {minutesAgoAr(t.sent_at)}
-            </Muted>
+            <Text style={styles.name}>{t.name || t.phone || tr('من غير اسم')}</Text>
+            <Muted>{tr('{0} · بعت {1}', formatEgp(Number(t.amount_egp)), minutesAgoAr(t.sent_at))}</Muted>
             <Badge tone={TONE[standing]}>{transferBadgeAr(t, t.confirmed_via)}</Badge>
             {reason ? <Text style={[styles.reason, standing === 'rejected' && { color: colors.danger }]}>{reason}</Text> : null}
           </View>
@@ -67,8 +65,8 @@ export function TransfersScreen({
         </View>
         {canDecideFee(t.state) ? (
           <View style={styles.actions}>
-            <Btn grow testID={`accept-${t.id}`} title={t.shop_id ? 'قبول وتجديد' : 'قبول وبدء الوردية'} icon="checkmark" busy={busy === t.id} onPress={() => void decide(t.id, confirmFee)} />
-            <Btn testID={`refuse-${t.id}`} title="رفض" variant="danger" disabled={busy === t.id} onPress={() => void decide(t.id, refuseFee)} />
+            <Btn grow testID={`accept-${t.id}`} title={t.shop_id ? tr('قبول وتجديد') : tr('قبول وبدء الوردية')} icon="checkmark" busy={busy === t.id} onPress={() => void decide(t.id, confirmFee)} />
+            <Btn testID={`refuse-${t.id}`} title={tr('رفض')} variant="danger" disabled={busy === t.id} onPress={() => void decide(t.id, refuseFee)} />
           </View>
         ) : null}
       </View>
@@ -77,7 +75,7 @@ export function TransfersScreen({
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="التحويلات" meta="آخر 7 أيام" onBack={onBack} />
+      <AppHeader title={tr('التحويلات')} meta={tr('آخر 7 أيام')} onBack={onBack} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {!data ? (
@@ -88,31 +86,31 @@ export function TransfersScreen({
               value={tab}
               onChange={setTab}
               options={[
-                { value: 'shops', label: 'المحلات' },
-                { value: 'couriers', label: 'الطيارين' },
+                { value: 'shops', label: tr('المحلات') },
+                { value: 'couriers', label: tr('الطيارين') },
               ]}
             />
             <Chips
               value={filter}
               onChange={setFilter}
               options={[
-                { value: 'all', label: 'الكل' },
-                { value: 'waiting', label: 'مستنية', count: count('waiting') },
-                { value: 'accepted', label: 'اتأكدت', count: count('accepted') },
-                { value: 'rejected', label: 'اترفضت', count: count('rejected') },
+                { value: 'all', label: tr('الكل') },
+                { value: 'waiting', label: tr('مستنية'), count: count('waiting') },
+                { value: 'accepted', label: tr('اتأكدت'), count: count('accepted') },
+                { value: 'rejected', label: tr('اترفضت'), count: count('rejected') },
               ]}
             />
             {failed ? <Note tone="bad">{failed}</Note> : null}
             {tab === 'couriers' ? (
-              <Section title="رسوم الطيارين" count={couriers.filter(shows).length}>
-                {couriers.filter(shows).length ? couriers.filter(shows).map(fee) : <Empty icon="wallet-outline" title="مفيش تحويلات هنا" />}
+              <Section title={tr('رسوم الطيارين')} count={couriers.filter(shows).length}>
+                {couriers.filter(shows).length ? couriers.filter(shows).map(fee) : <Empty icon="wallet-outline" title={tr('مفيش تحويلات هنا')} />}
               </Section>
             ) : (
               <>
-                <Section title="اشتراكات المحلات" count={shopFees.filter(shows).length}>
-                  {shopFees.filter(shows).length ? shopFees.filter(shows).map(fee) : <Empty icon="wallet-outline" title="مفيش تحويلات هنا" />}
+                <Section title={tr('اشتراكات المحلات')} count={shopFees.filter(shows).length}>
+                  {shopFees.filter(shows).length ? shopFees.filter(shows).map(fee) : <Empty icon="wallet-outline" title={tr('مفيش تحويلات هنا')} />}
                 </Section>
-                <Section title="تحويلات العملاء للمحلات" count={customers.filter(shows).length} hint="للمتابعة بس، القبول والرفض عند المحل.">
+                <Section title={tr('تحويلات العملاء للمحلات')} count={customers.filter(shows).length} hint={tr('للمتابعة بس، القبول والرفض عند المحل.')}>
                   {customers.filter(shows).map((t) => {
                     const standing = transferStanding(t);
                     return (

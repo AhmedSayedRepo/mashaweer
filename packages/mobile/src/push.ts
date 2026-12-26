@@ -9,6 +9,7 @@ import { logError, logEvent } from './log';
 import { oneAtATime, permissionStep } from './permission-step';
 import { savePushToken } from './push-token';
 import { getSupabase } from './supabase';
+import { tr } from '@mashaweer/shared';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -32,7 +33,7 @@ async function allowPush(why: string, pressed: boolean): Promise<boolean> {
   if (step === 'start') return true;
   if (step === 'settings') await Linking.openSettings();
   if (step !== 'ask') return false;
-  const yes = pressed || (await askSheet({ icon: 'bell-ring-outline', title: 'خلي الأوردرات توصلك أول بأول', lines: [why], ok: 'شغّل الإشعارات' }));
+  const yes = pressed || (await askSheet({ icon: 'bell-ring-outline', title: tr('خلي الأوردرات توصلك أول بأول'), lines: [why], ok: tr('شغّل الإشعارات') }));
   await AsyncStorage.setItem(ASKED_KEY, '1').catch(() => {});
   return yes && (await Notifications.requestPermissionsAsync()).granted;
 }
@@ -47,7 +48,7 @@ export async function registerForPush({ why, pressed = false }: { why: string; p
   try {
     if (Platform.OS === 'android') {
       await Notifications.setNotificationChannelAsync('orders', {
-        name: 'الأوردرات',
+        name: tr('الأوردرات'),
         importance: AndroidImportance.MAX,
         sound: 'default',
         vibrationPattern: [0, 400, 200, 400],

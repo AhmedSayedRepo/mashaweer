@@ -1,3 +1,4 @@
+import { dateLocale } from '@mashaweer/shared';
 /** Log times as Cairo clock time, with the seconds. */
 function formatter(locale: string, options: Intl.DateTimeFormatOptions) {
   try {
@@ -8,7 +9,7 @@ function formatter(locale: string, options: Intl.DateTimeFormatOptions) {
   }
 }
 
-export const formatLogTime = formatter('ar-EG-u-nu-latn', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+export const formatLogTime = formatter(dateLocale(), { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 
 const clock = formatter('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 /** 09:32:11 in Cairo, or nothing when the phone sent no usable time. */

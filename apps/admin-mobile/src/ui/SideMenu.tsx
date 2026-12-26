@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, fontSize, getSupabase, logged, radius, signOut, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
-import { SITE_URL } from '@mashaweer/shared';
+import { SITE_URL, tr } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Animated, I18nManager, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
@@ -24,33 +24,33 @@ type Item = {
 /** The dashboard's sections, in its order and groups (apps/admin/src/app/(dash)/nav.tsx). */
 const GROUPS: { title: string; items: Item[] }[] = [
   {
-    title: 'التشغيل',
+    title: tr('التشغيل'),
     items: [
-      { label: 'النهارده', icon: 'today-outline', path: '/', count: 'home' },
-      { label: 'الخريطة', icon: 'map-outline', path: '/map' },
-      { label: 'الأوردرات', icon: 'receipt-outline', path: '/orders', count: 'orders' },
-      { label: 'الشكاوى والدعم', icon: 'help-buoy-outline', path: '/support', count: 'support' },
-      { label: 'السجل', icon: 'list-outline', path: '/logs' },
-      { label: 'الأمان', icon: 'shield-checkmark-outline', path: '/security' },
-      { label: 'الأدمنز', icon: 'people-outline', path: '/admins', superOnly: true },
-      { label: 'الإعدادات', icon: 'settings-outline', path: '/settings' },
+      { label: tr('النهارده'), icon: 'today-outline', path: '/', count: 'home' },
+      { label: tr('الخريطة'), icon: 'map-outline', path: '/map' },
+      { label: tr('الأوردرات'), icon: 'receipt-outline', path: '/orders', count: 'orders' },
+      { label: tr('الشكاوى والدعم'), icon: 'help-buoy-outline', path: '/support', count: 'support' },
+      { label: tr('السجل'), icon: 'list-outline', path: '/logs' },
+      { label: tr('الأمان'), icon: 'shield-checkmark-outline', path: '/security' },
+      { label: tr('الأدمنز'), icon: 'people-outline', path: '/admins', superOnly: true },
+      { label: tr('الإعدادات'), icon: 'settings-outline', path: '/settings' },
     ],
   },
   {
-    title: 'الشبكة',
+    title: tr('الشبكة'),
     items: [
-      { label: 'المحلات', icon: 'storefront-outline', path: '/accounts', kind: 'shops', count: 'shops' },
-      { label: 'الطيارين', icon: 'bicycle-outline', path: '/accounts', kind: 'couriers', count: 'couriers' },
-      { label: 'صفحة الموقع', icon: 'globe-outline' },
+      { label: tr('المحلات'), icon: 'storefront-outline', path: '/accounts', kind: 'shops', count: 'shops' },
+      { label: tr('الطيارين'), icon: 'bicycle-outline', path: '/accounts', kind: 'couriers', count: 'couriers' },
+      { label: tr('صفحة الموقع'), icon: 'globe-outline' },
     ],
   },
   {
-    title: 'الفلوس',
+    title: tr('الفلوس'),
     items: [
-      { label: 'المدفوعات', icon: 'wallet-outline', path: '/payments', count: 'payments' },
-      { label: 'التحويلات', icon: 'swap-horizontal-outline', path: '/transfers', count: 'transfers' },
-      { label: 'اشتراكات المحلات', icon: 'pricetag-outline', path: '/shop-fees' },
-      { label: 'التقارير', icon: 'bar-chart-outline', path: '/reports' },
+      { label: tr('المدفوعات'), icon: 'wallet-outline', path: '/payments', count: 'payments' },
+      { label: tr('التحويلات'), icon: 'swap-horizontal-outline', path: '/transfers', count: 'transfers' },
+      { label: tr('اشتراكات المحلات'), icon: 'pricetag-outline', path: '/shop-fees' },
+      { label: tr('التقارير'), icon: 'bar-chart-outline', path: '/reports' },
     ],
   },
 ];
@@ -98,7 +98,7 @@ export function MenuButton() {
       <Pressable
         testID="open-menu"
         accessibilityRole="button"
-        accessibilityLabel="القايمة"
+        accessibilityLabel={tr('القايمة')}
         onPress={logged('القايمة', () => setOpen(true))}
         hitSlop={10}
         style={s.button}
@@ -126,7 +126,7 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
 
   function go(item: Item) {
     if (!item.path) {
-      Linking.openURL(SITE_URL).then(onClose, () => setError('مقدرناش نفتح الصفحة.'));
+      Linking.openURL(SITE_URL).then(onClose, () => setError(tr('مقدرناش نفتح الصفحة.')));
       return;
     }
     onClose();
@@ -149,8 +149,8 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
           <Animated.View testID="side-menu" style={[s.panel, { width, transform: [{ translateX: slide.interpolate({ inputRange: [0, 1], outputRange: [off, 0] }) }] }]}>
             <SafeAreaView edges={['top']} style={s.brand}>
               <View style={s.brandRow}>
-                <Text accessibilityRole="header" style={s.word}>مشاوير</Text>
-                <Text style={s.sub}>لوحة الإدارة</Text>
+                <Text accessibilityRole="header" style={s.word}>{tr('مشاوير')}</Text>
+                <Text style={s.sub}>{tr('لوحة الإدارة')}</Text>
               </View>
             </SafeAreaView>
             {/* The menu is a window of its own, so a swipe here never reaches the screen behind it or pulls it to refresh. */}
@@ -189,14 +189,14 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
               <Text style={s.email} numberOfLines={1}>
                 {`\u2066${session?.user.email ?? ''}\u2069`}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="خروج" onPress={logged('خروج', signOut)} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.dangerBg }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('خروج')} onPress={logged('خروج', signOut)} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.dangerBg }]}>
                 <Ionicons name="log-out-outline" size={22} color={colors.danger} />
-                <Text style={[s.label, { color: colors.danger }]}>خروج</Text>
+                <Text style={[s.label, { color: colors.danger }]}>{tr('خروج')}</Text>
               </Pressable>
             </SafeAreaView>
           </Animated.View>
           <Animated.View style={[s.scrim, { opacity: slide }]}>
-            <Pressable testID="close-menu" style={{ flex: 1 }} onPress={onClose} accessibilityLabel="اقفل القايمة" />
+            <Pressable testID="close-menu" style={{ flex: 1 }} onPress={onClose} accessibilityLabel={tr('اقفل القايمة')} />
           </Animated.View>
         </View>
       </SafeAreaProvider>

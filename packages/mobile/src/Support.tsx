@@ -1,4 +1,4 @@
-import { PRIVACY_URL, TICKET_KIND_AR, type Tables, type TicketKind, errorMessageAr, minutesAgoAr } from '@mashaweer/shared';
+import { PRIVACY_URL, TICKET_KIND_AR, type Tables, type TicketKind, errorMessageAr, minutesAgoAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { logged } from './log';
@@ -50,9 +50,9 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
   }
 
   return (
-    <Screen sign={{ title: 'المساعدة والشكاوى', onBack }} onRefresh={refresh}>
-      <Panel title="اكتب للإدارة">
-        {orderId ? <Body muted>بخصوص أوردر{orderLabel ? `: ${orderLabel}` : ''}</Body> : null}
+    <Screen sign={{ title: tr('المساعدة والشكاوى'), onBack }} onRefresh={refresh}>
+      <Panel title={tr('اكتب للإدارة')}>
+        {orderId ? <Body muted>{tr('بخصوص أوردر{0}', orderLabel ? `: ${orderLabel}` : '')}</Body> : null}
         <View style={styles.kinds} accessibilityRole="radiogroup">
           {KINDS.map((k) => (
             <Pressable
@@ -69,8 +69,8 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
         </View>
         <Field
           testID="ticket-body"
-          label="الرسالة"
-          placeholder="احكي حصل إيه"
+          label={tr('الرسالة')}
+          placeholder={tr('احكي حصل إيه')}
           value={body}
           onChangeText={(t) => {
             setBody(t);
@@ -81,22 +81,22 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
           style={styles.message}
         />
         <ErrorText>{error}</ErrorText>
-        {sent ? <StatusNote testID="ticket-sent" tone="success" title="وصلت للإدارة">الرد هيظهر هنا تحت.</StatusNote> : null}
-        <Button testID="send-ticket" title="ابعت" onPress={() => send(kind, body)} loading={busy} disabled={!body.trim()} />
+        {sent ? <StatusNote testID="ticket-sent" tone="success" title={tr('وصلت للإدارة')}>{tr('الرد هيظهر هنا تحت.')}</StatusNote> : null}
+        <Button testID="send-ticket" title={tr('ابعت')} onPress={() => send(kind, body)} loading={busy} disabled={!body.trim()} />
       </Panel>
 
-      {tickets?.length ? <SectionTitle>رسايلك</SectionTitle> : null}
+      {tickets?.length ? <SectionTitle>{tr('رسايلك')}</SectionTitle> : null}
       {tickets?.map((t) => (
         <Panel key={t.id}>
           <View style={styles.head}>
             <Text style={styles.meta}>
               {TICKET_KIND_AR[t.kind as TicketKind] ?? t.kind} · {minutesAgoAr(t.created_at)}
             </Text>
-            <Pill label={t.status === 'open' ? 'مفتوحة' : 'اتقفلت'} tone={t.status === 'open' ? 'warning' : 'success'} />
+            <Pill label={t.status === 'open' ? tr('مفتوحة') : tr('اتقفلت')} tone={t.status === 'open' ? 'warning' : 'success'} />
           </View>
           <Body>{t.body}</Body>
           {t.reply ? (
-            <StatusNote tone="info" title="رد الإدارة">
+            <StatusNote tone="info" title={tr('رد الإدارة')}>
               {t.reply}
             </StatusNote>
           ) : null}
@@ -104,18 +104,16 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
       ))}
 
       <Menu>
-        <MenuRow icon="shield-account-outline" title="سياسة الخصوصية" onPress={() => Linking.openURL(PRIVACY_URL).catch(() => setError('مقدرناش نفتح الصفحة.'))} />
-        {askedErase ? null : <MenuRow testID="erase-account" icon="account-remove-outline" title="امسح حسابي" tone="danger" onPress={() => setErasing(true)} />}
+        <MenuRow icon="shield-account-outline" title={tr('سياسة الخصوصية')} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => setError(tr('مقدرناش نفتح الصفحة.')))} />
+        {askedErase ? null : <MenuRow testID="erase-account" icon="account-remove-outline" title={tr('امسح حسابي')} tone="danger" onPress={() => setErasing(true)} />}
       </Menu>
       {askedErase ? (
-        <StatusNote tone="warning" title="طلب مسح الحساب وصل">
-          الإدارة هتمسح حسابك وبياناتك خلال 30 يوم بالكتير. لو غيّرت رأيك ابعتلنا رسالة.
-        </StatusNote>
+        <StatusNote tone="warning" title={tr('طلب مسح الحساب وصل')}>{tr('الإدارة هتمسح حسابك وبياناتك خلال 30 يوم بالكتير. لو غيّرت رأيك ابعتلنا رسالة.')}</StatusNote>
       ) : erasing ? (
-        <Panel title="متأكد إنك عايز تمسح الحساب؟">
-          <Body>هنمسح اسمك ورقمك وصورك وعملاءك المتسجّلين، ومش هتقدر تدخل تاني بالحساب ده. المسح مبيرجعش.</Body>
-          <Button testID="erase-confirm" variant="danger" title="أيوه، اطلب المسح" onPress={() => send('delete_account', 'عايز أمسح حسابي وبياناتي.')} loading={busy} />
-          <Button variant="secondary" title="لأ، سيب الحساب" onPress={() => setErasing(false)} />
+        <Panel title={tr('متأكد إنك عايز تمسح الحساب؟')}>
+          <Body>{tr('هنمسح اسمك ورقمك وصورك وعملاءك المتسجّلين، ومش هتقدر تدخل تاني بالحساب ده. المسح مبيرجعش.')}</Body>
+          <Button testID="erase-confirm" variant="danger" title={tr('أيوه، اطلب المسح')} onPress={() => send('delete_account', 'عايز أمسح حسابي وبياناتي.')} loading={busy} />
+          <Button variant="secondary" title={tr('لأ، سيب الحساب')} onPress={() => setErasing(false)} />
         </Panel>
       ) : null}
     </Screen>

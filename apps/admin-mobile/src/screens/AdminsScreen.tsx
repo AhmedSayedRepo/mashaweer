@@ -5,6 +5,7 @@ import { addAdmin, removeAdmin, type AdminRow } from '../lib/data';
 import { formatLogTime } from '../lib/logFormat';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Sheet, Spinner } from '../ui/kit';
+import { tr } from '@mashaweer/shared';
 
 /** Who can use the dashboard and the admin app. For the super admin only. */
 export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: { data: AdminRow[] | null; error?: boolean; refreshing?: boolean; onRefresh?: () => void; onChanged: () => void }) {
@@ -13,7 +14,7 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
   const [done, setDone] = useState('');
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="الأدمنز" meta="مين يقدر يدخل الإدارة" />
+      <AppHeader title={tr('الأدمنز')} meta={tr('مين يقدر يدخل الإدارة')} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {done ? <Note tone="ok">{done}</Note> : null}
@@ -21,23 +22,23 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
           error ? null : <Spinner />
         ) : (
           <>
-            <Section title="الأدمنز" count={data.length}>
+            <Section title={tr('الأدمنز')} count={data.length}>
               {data.map((a) => (
                 <Row
                   key={a.user_id}
-                  title={a.full_name || 'أدمن'}
-                  badge={a.is_super ? <Badge tone="ok">سوبر أدمن</Badge> : null}
+                  title={a.full_name || tr('أدمن')}
+                  badge={a.is_super ? <Badge tone="ok">{tr('سوبر أدمن')}</Badge> : null}
                   lines={[
                     `\u2066${a.email}\u2069`,
-                    `${a.last_sign_in_at ? `آخر دخول ${formatLogTime(a.last_sign_in_at)}` : 'لسه ما دخلش'}، ${a.two_step ? 'الدخول بخطوتين شغّال' : 'من غير دخول بخطوتين'}`,
+                    tr('{0}، {1}', a.last_sign_in_at ? tr('آخر دخول {0}', formatLogTime(a.last_sign_in_at)) : tr('لسه ما دخلش'), a.two_step ? tr('الدخول بخطوتين شغّال') : tr('من غير دخول بخطوتين')),
                   ]}
-                  actions={a.is_super ? null : <Btn small variant="quiet" title="شيله" onPress={() => setRemoving(a)} />}
+                  actions={a.is_super ? null : <Btn small variant="quiet" title={tr('شيله')} onPress={() => setRemoving(a)} />}
                 />
               ))}
             </Section>
             <View style={{ gap: space[2] }}>
-              <Btn icon="person-add-outline" title="ضيف أدمن" onPress={() => setAdding(true)} />
-              <Muted>الأدمن الجديد يقدر يعمل كل حاجة في اللوحة والتطبيق، ما عدا إضافة أو شيل أدمنز.</Muted>
+              <Btn icon="person-add-outline" title={tr('ضيف أدمن')} onPress={() => setAdding(true)} />
+              <Muted>{tr('الأدمن الجديد يقدر يعمل كل حاجة في اللوحة والتطبيق، ما عدا إضافة أو شيل أدمنز.')}</Muted>
             </View>
           </>
         )}
@@ -53,14 +54,14 @@ export function AdminsScreen({ data, error, refreshing, onRefresh, onChanged }: 
       ) : null}
       {removing ? (
         <DeleteSheet
-          title={`تشيل ${removing.full_name || removing.email}؟`}
-          lines="مش هيقدر يدخل لوحة الإدارة ولا تطبيق الأدمن. اللي عمله بيفضل في السجل."
-          yes="أيوه، شيله"
+          title={tr('تشيل {0}؟', removing.full_name || removing.email)}
+          lines={tr('مش هيقدر يدخل لوحة الإدارة ولا تطبيق الأدمن. اللي عمله بيفضل في السجل.')}
+          yes={tr('أيوه، شيله')}
           icon="person-remove-outline"
           run={() => removeAdmin(removing.user_id)}
           onClose={() => setRemoving(null)}
           onDone={() => {
-            setDone('اتشال.');
+            setDone(tr('اتشال.'));
             onChanged();
           }}
         />
@@ -86,12 +87,12 @@ function AddSheet({ onClose, onDone }: { onClose: () => void; onDone: (text: str
   }
 
   return (
-    <Sheet open onClose={onClose} title="أدمن جديد">
-      <Input label="الاسم" value={a.name} onChange={set('name')} />
-      <Input label="الإيميل" value={a.email} onChange={set('email')} keyboardType="email-address" max={120} />
-      <Input label="كلمة سر مؤقتة" hint="8 حروف أو أكتر. بتوصله على الإيميل لو ميل الإرسال متظبط، ويغيّرها من «الأمان»." value={a.password} onChange={set('password')} secure max={72} />
+    <Sheet open onClose={onClose} title={tr('أدمن جديد')}>
+      <Input label={tr('الاسم')} value={a.name} onChange={set('name')} />
+      <Input label={tr('الإيميل')} value={a.email} onChange={set('email')} keyboardType="email-address" max={120} />
+      <Input label={tr('كلمة سر مؤقتة')} hint={tr('8 حروف أو أكتر. بتوصله على الإيميل لو ميل الإرسال متظبط، ويغيّرها من «الأمان».')} value={a.password} onChange={set('password')} secure max={72} />
       {error ? <Note tone="bad">{error}</Note> : null}
-      <Btn grow icon="checkmark" title="ضيف الأدمن" busy={busy} onPress={save} />
+      <Btn grow icon="checkmark" title={tr('ضيف الأدمن')} busy={busy} onPress={save} />
     </Sheet>
   );
 }

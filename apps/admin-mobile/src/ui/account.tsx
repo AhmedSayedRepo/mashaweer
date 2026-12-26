@@ -1,5 +1,5 @@
 import { colors, font, fontSize, space, ZonePicker } from '@mashaweer/mobile';
-import { isLoginEmail, loginEmailHintAr, loginEmailNotSavedAr, toLocalEgyptPhone } from '@mashaweer/shared';
+import { isLoginEmail, loginEmailHintAr, loginEmailNotSavedAr, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 import { addAccount, eraseAccount, loginEmail, saveAccount, setLoginEmail } from '../lib/data';
@@ -46,7 +46,7 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
 
   async function save() {
     const mail = email.trim();
-    if (mail && !isLoginEmail(mail)) return setError('اكتب الإيميل صح.');
+    if (mail && !isLoginEmail(mail)) return setError(tr('اكتب الإيميل صح.'));
     setBusy(true);
     setError('');
     const err = start ? await saveAccount(role, start.id, a) : await addAccount(role, a, approved);
@@ -65,44 +65,44 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
   }
 
   return (
-    <Sheet open onClose={onClose} title={start ? `تعديل ${start.name || 'الحساب'}` : courier ? 'طيار جديد' : 'محل جديد'}>
-      <Input label={courier ? 'اسم الطيار' : 'اسم المحل'} value={a.name} onChange={set('name')} />
+    <Sheet open onClose={onClose} title={start ? tr('تعديل {0}', start.name || tr('الحساب')) : courier ? tr('طيار جديد') : tr('محل جديد')}>
+      <Input label={courier ? tr('اسم الطيار') : tr('اسم المحل')} value={a.name} onChange={set('name')} />
       <Input
-        label={courier ? 'رقم الموبايل' : 'موبايل صاحب المحل'}
-        hint={start ? 'بيدخل بالرقم ده. لو غيّرته هيخرج من التطبيق ويدخل بالجديد.' : 'هيدخل التطبيق بالرقم ده.'}
+        label={courier ? tr('رقم الموبايل') : tr('موبايل صاحب المحل')}
+        hint={start ? tr('بيدخل بالرقم ده. لو غيّرته هيخرج من التطبيق ويدخل بالجديد.') : tr('هيدخل التطبيق بالرقم ده.')}
         value={a.phone}
         onChange={set('phone')}
         keyboardType="phone-pad"
         max={16}
       />
       {emailBefore !== null ? (
-        <Input label="الإيميل (اختياري)" hint={start ? loginEmailHintAr.edit : loginEmailHintAr.add} value={email} onChange={setEmail} keyboardType="email-address" max={254} />
+        <Input label={tr('الإيميل (اختياري)')} hint={start ? loginEmailHintAr.edit : loginEmailHintAr.add} value={email} onChange={setEmail} keyboardType="email-address" max={254} />
       ) : null}
-      {courier ? <Input label="رقم لوحة الموتوسيكل" value={a.plate} onChange={set('plate')} max={20} /> : <Input label="نوع المحل" value={a.category} onChange={set('category')} max={40} />}
-      {!courier && start ? <Input label="العنوان" value={a.address} onChange={set('address')} max={300} /> : null}
-      {request?.area ? <Muted>{`كتب في الطلب إن منطقته: ${request.area}`}</Muted> : null}
+      {courier ? <Input label={tr('رقم لوحة الموتوسيكل')} value={a.plate} onChange={set('plate')} max={20} /> : <Input label={tr('نوع المحل')} value={a.category} onChange={set('category')} max={40} />}
+      {!courier && start ? <Input label={tr('العنوان')} value={a.address} onChange={set('address')} max={300} /> : null}
+      {request?.area ? <Muted>{tr('كتب في الطلب إن منطقته: {0}', request.area)}</Muted> : null}
       <ZonePicker value={a.zone} onChange={(zone) => setA((x) => ({ ...x, zone }))} />
       {!start ? (
         <View style={s.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text style={s.switchTitle}>{courier ? 'وافق عليه من دلوقتي' : 'فعّله من دلوقتي'}</Text>
-            <Muted>{courier ? 'اقفلها لو عايزه يرفع صور الورق الأول.' : 'اقفلها لو عايز تراجعه بعد ما يسجّل.'}</Muted>
+            <Text style={s.switchTitle}>{courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')}</Text>
+            <Muted>{courier ? tr('اقفلها لو عايزه يرفع صور الورق الأول.') : tr('اقفلها لو عايز تراجعه بعد ما يسجّل.')}</Muted>
           </View>
-          <Switch accessibilityLabel={courier ? 'وافق عليه من دلوقتي' : 'فعّله من دلوقتي'} value={approved} onValueChange={setApproved} trackColor={{ true: colors.sign, false: colors.lineStrong }} thumbColor="#fff" />
+          <Switch accessibilityLabel={courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')} value={approved} onValueChange={setApproved} trackColor={{ true: colors.sign, false: colors.lineStrong }} thumbColor="#fff" />
         </View>
       ) : null}
       {error ? <Note tone="bad">{error}</Note> : null}
       {added ? (
-        <Btn grow variant="quiet" title="تمام" onPress={onClose} />
+        <Btn grow variant="quiet" title={tr('تمام')} onPress={onClose} />
       ) : (
-        <Btn grow icon="checkmark" title={start ? 'احفظ' : courier ? 'ضيف الطيار' : 'ضيف المحل'} busy={busy} onPress={save} />
+        <Btn grow icon="checkmark" title={start ? tr('احفظ') : courier ? tr('ضيف الطيار') : tr('ضيف المحل')} busy={busy} onPress={save} />
       )}
     </Sheet>
   );
 }
 
 /** Asks before something is deleted for good. `run` returns why it could not be, or null. */
-export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', icon = 'trash-outline', run, onClose, onDone }: { title: string; lines: string; yes?: string; icon?: ComponentProps<typeof Btn>['icon']; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
+export function DeleteSheet({ title, lines, yes = tr('أيوه، امسح'), icon = 'trash-outline', run, onClose, onDone }: { title: string; lines: string; yes?: string; icon?: ComponentProps<typeof Btn>['icon']; run: () => Promise<string | null>; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
@@ -124,14 +124,14 @@ export function DeleteSheet({ title, lines, yes = 'أيوه، امسح', icon = 
           onDone();
         }}
       />
-      <Btn grow variant="quiet" title="لأ" onPress={onClose} />
+      <Btn grow variant="quiet" title={tr('لأ')} onPress={onClose} />
     </Sheet>
   );
 }
 
 export const eraseProps = (userId: string, name: string) => ({
-  title: `امسح ${name} نهائيًا؟`,
-  lines: 'هيتمسح الاسم والرقم والصور والعملاء، ومش هيقدر يدخل تاني. الأوردرات والمدفوعات بتفضل أرقام في التقارير. المسح مبيرجعش.',
+  title: tr('امسح {0} نهائيًا؟', name),
+  lines: tr('هيتمسح الاسم والرقم والصور والعملاء، ومش هيقدر يدخل تاني. الأوردرات والمدفوعات بتفضل أرقام في التقارير. المسح مبيرجعش.'),
   run: () => eraseAccount(userId),
 });
 

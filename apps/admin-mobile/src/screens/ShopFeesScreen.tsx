@@ -1,5 +1,5 @@
 import { colors, space, glass } from '@mashaweer/mobile';
-import { formatEgp, subscriptionPlanAr } from '@mashaweer/shared';
+import { formatEgp, subscriptionPlanAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { type ShopFeesData, type ShopWithFee, amountOf, saveShopPayTo, setShopFee } from '../lib/fees';
@@ -24,21 +24,21 @@ export function ShopFeesScreen({
   const [editing, setEditing] = useState<ShopWithFee | null>(null);
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="اشتراكات المحلات" meta="المبلغ الشهري لكل محل" onBack={onBack} />
+      <AppHeader title={tr('اشتراكات المحلات')} meta={tr('المبلغ الشهري لكل محل')} onBack={onBack} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {!data ? (
           error ? null : <Spinner />
         ) : (
           <>
-            <Section title="المحلات" count={data.shops.length} hint="محل من غير مبلغ مش بيظهر له زرار الدفع.">
+            <Section title={tr('المحلات')} count={data.shops.length} hint={tr('محل من غير مبلغ مش بيظهر له زرار الدفع.')}>
               {data.shops.map((s) => (
                 <Row
                   key={s.id}
                   testID={`shop-fee-${s.id}`}
                   title={s.name}
-                  badge={s.fee ? <Badge tone="ok">{formatEgp(Number(s.fee.amount_egp))}</Badge> : <Badge tone="warn">حط مبلغ</Badge>}
-                  lines={[s.fee ? subscriptionPlanAr(s.fee.with_relay) : 'لسه من غير مبلغ']}
+                  badge={s.fee ? <Badge tone="ok">{formatEgp(Number(s.fee.amount_egp))}</Badge> : <Badge tone="warn">{tr('حط مبلغ')}</Badge>}
+                  lines={[s.fee ? subscriptionPlanAr(s.fee.with_relay) : tr('لسه من غير مبلغ')]}
                   onPress={() => setEditing(s)}
                 />
               ))}
@@ -69,20 +69,20 @@ function ShopFeeSheet({ shop, onClose, onSaved }: { shop: ShopWithFee; onClose: 
   }
 
   return (
-    <Sheet open onClose={onClose} title={`اشتراك ${shop.name}`}>
-      <Input label="المبلغ كل شهر (جنيه)" value={amount} onChange={setAmount} keyboardType="decimal-pad" max={9} />
+    <Sheet open onClose={onClose} title={tr('اشتراك {0}', shop.name)}>
+      <Input label={tr('المبلغ كل شهر (جنيه)')} value={amount} onChange={setAmount} keyboardType="decimal-pad" max={9} />
       <Segmented
         value={plan}
         onChange={setPlan}
         options={[
-          { value: 'alone', label: 'مشاوير' },
-          { value: 'relay', label: 'مشاوير مع Relay' },
+          { value: 'alone', label: tr('مشاوير') },
+          { value: 'relay', label: tr('مشاوير مع Relay') },
         ]}
       />
-      <Muted>المبلغ الجديد بيتحسب من التحويل اللي بعده.</Muted>
+      <Muted>{tr('المبلغ الجديد بيتحسب من التحويل اللي بعده.')}</Muted>
       {error ? <Note tone="bad">{error}</Note> : null}
-      <Btn testID="save-shop-fee" title="حفظ" busy={busy} onPress={() => void save(amountOf(amount))} />
-      {shop.fee ? <Btn title="شيل المبلغ" variant="danger" disabled={busy} onPress={() => void save(null)} /> : null}
+      <Btn testID="save-shop-fee" title={tr('حفظ')} busy={busy} onPress={() => void save(amountOf(amount))} />
+      {shop.fee ? <Btn title={tr('شيل المبلغ')} variant="danger" disabled={busy} onPress={() => void save(null)} /> : null}
     </Sheet>
   );
 }
@@ -98,17 +98,17 @@ function ShopPayTo({ number, link, onSaved }: { number: string; link: string; on
     setResult(null);
     const err = await saveShopPayTo(to, url);
     setBusy(false);
-    setResult(err ? { tone: 'bad', text: err } : { tone: 'ok', text: 'اتحفظ.' });
+    setResult(err ? { tone: 'bad', text: err } : { tone: 'ok', text: tr('اتحفظ.') });
     if (!err) onSaved();
   }
 
   return (
-    <Section title="المحلات تحوّل على إيه" hint="رسايل البنك بتاعة الحساب ده لازم توصل لموبايل Relay.">
+    <Section title={tr('المحلات تحوّل على إيه')} hint={tr('رسايل البنك بتاعة الحساب ده لازم توصل لموبايل Relay.')}>
       <View style={{ padding: space[4], gap: space[3] }}>
-        <Input label="رقم المحفظة أو إنستا باي" value={to} onChange={setTo} max={60} />
-        <Input label="لينك الدفع من إنستا باي (لو عندك)" value={url} onChange={setUrl} max={300} placeholder="https://" />
+        <Input label={tr('رقم المحفظة أو إنستا باي')} value={to} onChange={setTo} max={60} />
+        <Input label={tr('لينك الدفع من إنستا باي (لو عندك)')} value={url} onChange={setUrl} max={300} placeholder="https://" />
         {result ? <Note tone={result.tone}>{result.text}</Note> : null}
-        <Btn title="احفظ الرقم" busy={busy} onPress={save} />
+        <Btn title={tr('احفظ الرقم')} busy={busy} onPress={save} />
       </View>
     </Section>
   );

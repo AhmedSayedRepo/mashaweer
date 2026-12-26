@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { askBiometric, biometricOn, biometricState, setBiometricOn, setProven, type BiometricState } from '../lib/biometric';
 import { Muted, Note, Section, SwitchRow } from './kit';
+import { tr } from '@mashaweer/shared';
 
 /** The switch for opening the app with a fingerprint, for this account on this phone. */
 export function BiometricSetting() {
@@ -29,19 +30,19 @@ export function BiometricSetting() {
     if (!userId) return;
     setError('');
     // Turning it on tries it once, so that a phone which can't read the finger never locks the app.
-    if (value && !(await askBiometric('أكّد ببصمتك'))) return setError('البصمة ما اتأكدتش. جرّب تاني.');
+    if (value && !(await askBiometric(tr('أكّد ببصمتك')))) return setError(tr('البصمة ما اتأكدتش. جرّب تاني.'));
     setProven(true);
     await setBiometricOn(userId, value);
     setOn(value);
   }
 
   return (
-    <Section title="الدخول بالبصمة">
+    <Section title={tr('الدخول بالبصمة')}>
       <View style={{ padding: space[4], gap: space[3] }}>
         {state === 'ready' ? (
-          <SwitchRow title="افتح التطبيق بالبصمة أو الوش" hint="على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر." value={on} onChange={(v) => void change(v)} />
+          <SwitchRow title={tr('افتح التطبيق بالبصمة أو الوش')} hint={tr('على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر.')} value={on} onChange={(v) => void change(v)} />
         ) : (
-          <Muted>{state === 'update' ? 'محتاجة نسخة جديدة من التطبيق تتسطّب على الموبايل.' : 'سجّل بصمتك أو وشك في إعدادات الموبايل الأول.'}</Muted>
+          <Muted>{state === 'update' ? tr('محتاجة نسخة جديدة من التطبيق تتسطّب على الموبايل.') : tr('سجّل بصمتك أو وشك في إعدادات الموبايل الأول.')}</Muted>
         )}
         {error ? <Note tone="bad">{error}</Note> : null}
       </View>

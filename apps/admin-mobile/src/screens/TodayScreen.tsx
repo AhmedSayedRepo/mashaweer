@@ -1,5 +1,5 @@
 import { callPhone, colors, formatDate, VersionLine, glass } from '@mashaweer/mobile';
-import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
+import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import {
@@ -60,7 +60,7 @@ export type TodayProps = {
 
 function CallShop({ order }: { order: Order }) {
   const phone = order.shops?.phone ?? order.shops?.profiles?.phone;
-  return phone ? <Btn small variant="quiet" icon="call" title="كلّم المحل" onPress={() => callPhone(phone)} /> : null;
+  return phone ? <Btn small variant="quiet" icon="call" title={tr('كلّم المحل')} onPress={() => callPhone(phone)} /> : null;
 }
 
 /** What needs the admin right now, most urgent first. */
@@ -98,26 +98,26 @@ export function TodayScreen({
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="النهارده" meta={formatWeekday(net.today)} />
+      <AppHeader title={tr('النهارده')} meta={formatWeekday(net.today)} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         <Stats
           compact
           items={[
-            { label: 'أوردرات شغالة', short: 'شغالة', value: v.openOrders.length, onPress: () => open.orders('open') },
-            { label: 'اتسلّموا النهارده', short: 'اتسلّموا', value: v.deliveredToday, onPress: () => open.orders('delivered', net.today) },
-            { label: 'طيارين متاحين', value: v.available, total: v.approved.length, onPress: () => open.tab('map') },
+            { label: tr('أوردرات شغالة'), short: tr('شغالة'), value: v.openOrders.length, onPress: () => open.orders('open') },
+            { label: tr('اتسلّموا النهارده'), short: tr('اتسلّموا'), value: v.deliveredToday, onPress: () => open.orders('delivered', net.today) },
+            { label: tr('طيارين متاحين'), value: v.available, total: v.approved.length, onPress: () => open.tab('map') },
             {
-              label: 'دفعوا رسوم النهارده',
-              short: 'دفعوا الرسوم',
+              label: tr('دفعوا رسوم النهارده'),
+              short: tr('دفعوا الرسوم'),
               value: v.approved.length - v.unpaid.length,
               total: v.approved.length,
               onPress: open.dayPasses,
             },
-            { label: 'محلات مفعّلة', value: v.activeShops, onPress: () => open.accounts('shops', 'on') },
+            { label: tr('محلات مفعّلة'), value: v.activeShops, onPress: () => open.accounts('shops', 'on') },
             {
-              label: 'مستنيين موافقة',
-              short: 'مستني موافقة',
+              label: tr('مستنيين موافقة'),
+              short: tr('مستني موافقة'),
               value: v.pendingShops.length + v.pendingCouriers.length,
               onPress: () => open.accounts(v.pendingShops.length ? 'shops' : 'couriers', 'pending'),
             },
@@ -127,38 +127,35 @@ export function TodayScreen({
         {actionError ? <Note tone="bad">{actionError}</Note> : null}
 
         {net.feeTransfers > 0 && open.transfers ? (
-          <Btn testID="open-fee-transfers" icon="swap-horizontal" title={`تحويلات رسوم مستنياك (${net.feeTransfers})`} onPress={open.transfers} />
+          <Btn testID="open-fee-transfers" icon="swap-horizontal" title={tr('تحويلات رسوم مستنياك ({0})', net.feeTransfers)} onPress={open.transfers} />
         ) : null}
 
         {v.attention === 0 && held.length === 0 && !net.feeTransfers ? (
-          <Section title="محتاج تدخّل منك">
-            <Empty title="مفيش حاجة مستنياك دلوقتي">
-              أي محل أو طيار يسجّل هيظهر هنا عشان توافق عليه، وكمان الأوردرات اللي محدش قبلها والاشتراكات اللي
-              قربت تخلص.
-            </Empty>
+          <Section title={tr('محتاج تدخّل منك')}>
+            <Empty title={tr('مفيش حاجة مستنياك دلوقتي')}>{tr('أي محل أو طيار يسجّل هيظهر هنا عشان توافق عليه، وكمان الأوردرات اللي محدش قبلها والاشتراكات اللي قربت تخلص.')}</Empty>
           </Section>
         ) : null}
 
-        {urgent > 0 ? <Heading tone="bad">دلوقتي حالًا</Heading> : null}
+        {urgent > 0 ? <Heading tone="bad">{tr('دلوقتي حالًا')}</Heading> : null}
 
         {v.lost.length > 0 ? (
           <Section
-            title="أوردرات طيارها مختفي من 5 دقايق"
+            title={tr('أوردرات طيارها مختفي من 5 دقايق')}
             count={v.lost.length}
             tone="bad"
-            hint="كلّمه الأول: موبايله فصل، أو من غير نت."
+            hint={tr('كلّمه الأول: موبايله فصل، أو من غير نت.')}
           >
             {v.lost.map((o) => (
               <Row
                 key={o.id}
                 testID="lost-order"
-                title={o.shops?.name ?? 'محل'}
-                badge={<Badge tone="bad">{o.status === 'picked_up' ? 'الأوردر معاه' : 'رايح يستلم'}</Badge>}
+                title={o.shops?.name ?? tr('محل')}
+                badge={<Badge tone="bad">{o.status === 'picked_up' ? tr('الأوردر معاه') : tr('رايح يستلم')}</Badge>}
                 lines={[o.couriers ? courierName(o.couriers) : null, o.dropoff_address]}
                 meta={<PhoneLink value={o.couriers?.profiles?.phone} />}
                 onPress={() => open.order(o.id)}
                 actions={
-                  <Btn small icon="swap-horizontal" title="حوّله لطيار تاني" onPress={() => setAssignFor(o)} />
+                  <Btn small icon="swap-horizontal" title={tr('حوّله لطيار تاني')} onPress={() => setAssignFor(o)} />
                 }
               />
             ))}
@@ -167,25 +164,25 @@ export function TodayScreen({
 
         {v.unserved.length > 0 ? (
           <Section
-            title="أوردرات مفيش طيار متاح ليها"
+            title={tr('أوردرات مفيش طيار متاح ليها')}
             count={v.unserved.length}
             tone="bad"
-            hint="كلّم طيار يفتح الوردية، أو اديه لطيار بنفسك."
+            hint={tr('كلّم طيار يفتح الوردية، أو اديه لطيار بنفسك.')}
           >
             {v.unserved.map((o) => (
               <Row
                 key={o.id}
                 testID="unserved-order"
-                title={o.shops?.name ?? 'محل'}
+                title={o.shops?.name ?? tr('محل')}
                 badge={<Badge tone="bad">{minutesAgoAr(o.requested_at, now)}</Badge>}
                 lines={[
                   o.dropoff_address,
-                  o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
+                  o.delivery_fee_egp != null ? tr('التوصيل {0}', formatEgp(o.delivery_fee_egp)) : null,
                 ]}
                 onPress={() => open.order(o.id)}
                 actions={
                   <View style={kit.inline}>
-                    <Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />
+                    <Btn small icon="bicycle" title={tr('اديه لطيار')} onPress={() => setAssignFor(o)} />
                     <CallShop order={o} />
                   </View>
                 }
@@ -196,26 +193,26 @@ export function TodayScreen({
 
         {v.stale.length > 0 ? (
           <Section
-            title="أوردرات محدش قبلها من 3 دقايق"
+            title={tr('أوردرات محدش قبلها من 3 دقايق')}
             count={v.stale.length}
             tone="bad"
-            hint="كلّم طيار قريب واديله الأوردر، أو كلّم المحل."
+            hint={tr('كلّم طيار قريب واديله الأوردر، أو كلّم المحل.')}
           >
             {v.stale.map((o) => (
               <Row
                 key={o.id}
                 testID="stale-order"
-                title={o.shops?.name ?? 'محل'}
+                title={o.shops?.name ?? tr('محل')}
                 badge={<Badge tone="bad">{minutesAgoAr(o.requested_at, now)}</Badge>}
                 lines={[
-                  o.unserved ? 'مفيش طيار متاح دلوقتي' : null,
+                  o.unserved ? tr('مفيش طيار متاح دلوقتي') : null,
                   o.dropoff_address,
-                  o.delivery_fee_egp != null ? `التوصيل ${formatEgp(o.delivery_fee_egp)}` : null,
+                  o.delivery_fee_egp != null ? tr('التوصيل {0}', formatEgp(o.delivery_fee_egp)) : null,
                 ]}
                 onPress={() => open.order(o.id)}
                 actions={
                   <View style={kit.inline}>
-                    <Btn small icon="bicycle" title="اديه لطيار" onPress={() => setAssignFor(o)} />
+                    <Btn small icon="bicycle" title={tr('اديه لطيار')} onPress={() => setAssignFor(o)} />
                     <CallShop order={o} />
                   </View>
                 }
@@ -226,10 +223,10 @@ export function TodayScreen({
 
         {v.silent.length > 0 ? (
           <Section
-            title="طيارين في الوردية ومكانهم مش واصل"
+            title={tr('طيارين في الوردية ومكانهم مش واصل')}
             count={v.silent.length}
             tone="bad"
-            hint="كلّمه يفتح التطبيق، ويتأكد من النت وإذن الموقع."
+            hint={tr('كلّمه يفتح التطبيق، ويتأكد من النت وإذن الموقع.')}
           >
             {v.silent.map((c) => (
               <Row
@@ -238,8 +235,8 @@ export function TodayScreen({
                 title={courierName(c)}
                 lines={[
                   c.courier_locations
-                    ? `آخر مكان وصل ${minutesAgoAr(c.courier_locations.updated_at, now)}`
-                    : 'مكانه ما وصلش خالص',
+                    ? tr('آخر مكان وصل {0}', minutesAgoAr(c.courier_locations.updated_at, now))
+                    : tr('مكانه ما وصلش خالص'),
                 ]}
                 meta={<PhoneLink value={c.profiles?.phone} />}
                 onPress={() => open.courier(c.id)}
@@ -250,26 +247,26 @@ export function TodayScreen({
 
         {net.logins.length > 0 ? (
           <Section
-            title="مستنيين كود الدخول"
+            title={tr('مستنيين كود الدخول')}
             count={net.logins.length}
-            hint="ابعت الكود للرقم ده بس. أي رقم تاني يطلبه، متديهوش."
+            hint={tr('ابعت الكود للرقم ده بس. أي رقم تاني يطلبه، متديهوش.')}
           >
             {net.logins.map((l) => (
               <Row
                 key={l.phone}
                 testID="login-code"
-                kind={l.role === 'shop' ? 'محل' : l.role === 'courier' ? 'طيار' : 'جديد'}
-                title={l.name || 'رقم جديد'}
-                lines={[`الكود ${l.code}`, `اتطلب ${minutesAgoAr(l.created_at, now)}`]}
+                kind={l.role === 'shop' ? tr('محل') : l.role === 'courier' ? tr('طيار') : tr('جديد')}
+                title={l.name || tr('رقم جديد')}
+                lines={[tr('الكود {0}', l.code), tr('اتطلب {0}', minutesAgoAr(l.created_at, now))]}
                 meta={<PhoneLink value={l.phone} />}
                 actions={
                   <Btn
                     small
                     icon="logo-whatsapp"
-                    title="ابعته واتساب"
+                    title={tr('ابعته واتساب')}
                     onPress={() => {
                       Linking.openURL(whatsAppLink(l.phone, loginCodeMessageAr(l.code))).catch(() =>
-                        setActionError('واتساب مش متسطّب على الموبايل ده.'),
+                        setActionError(tr('واتساب مش متسطّب على الموبايل ده.')),
                       );
                     }}
                   />
@@ -281,20 +278,20 @@ export function TodayScreen({
 
         {held.length > 0 ? (
           <Section
-            title="فلوس لسه ما اتسلمتش"
+            title={tr('فلوس لسه ما اتسلمتش')}
             count={held.length}
             tone="warn"
-            hint={`المجموع ${formatEgp(held.reduce((n, g) => n + g.total, 0))}. بتتشال أول ما المحل يدوس «استلمت الفلوس».`}
+            hint={tr('المجموع {0}. بتتشال أول ما المحل يدوس «استلمت الفلوس».', formatEgp(held.reduce((n, g) => n + g.total, 0)))}
           >
             {held.map((g) => (
               <Row
                 key={g.key}
                 testID="held-cash"
-                title={g.rows[0]!.courier_name || 'من غير اسم'}
+                title={g.rows[0]!.courier_name || tr('من غير اسم')}
                 badge={<Badge tone="warn">{formatEgp(g.total)}</Badge>}
                 lines={[
                   ...groupCash(g.rows, (r) => r.shop_id).map((s) => cashLineAr(s, now)),
-                  onShift.has(g.key) ? null : 'خارج الوردية',
+                  onShift.has(g.key) ? null : tr('خارج الوردية'),
                 ]}
                 onPress={() => open.courier(g.key)}
               />
@@ -304,21 +301,21 @@ export function TodayScreen({
 
         {follow > 0 ? (
           <>
-            <Heading>متابعة على مهلك</Heading>
+            <Heading>{tr('متابعة على مهلك')}</Heading>
             <Folds>
               {net.signups.length > 0 ? (
-                <Fold title="طلبات من صفحة الموقع" count={net.signups.length} hint="كلّمهم الأول. بعد القبول يدخلوا بنفس الرقم.">
+                <Fold title={tr('طلبات من صفحة الموقع')} count={net.signups.length} hint={tr('كلّمهم الأول. بعد القبول يدخلوا بنفس الرقم.')}>
                   {net.signups.map((r) => (
                     <Row
                       key={r.id}
-                      kind={r.role === 'shop' ? 'محل' : 'طيار'}
+                      kind={r.role === 'shop' ? tr('محل') : tr('طيار')}
                       title={r.name}
                       lines={[r.area || null]}
                       meta={<PhoneLink value={r.phone} />}
                       actions={
                         <>
-                          <Btn small icon="checkmark" title="اقبل" onPress={() => setAccepting(r)} />
-                          <Btn small variant="danger" title="ارفض" onPress={() => setRefusing(r)} />
+                          <Btn small icon="checkmark" title={tr('اقبل')} onPress={() => setAccepting(r)} />
+                          <Btn small variant="danger" title={tr('ارفض')} onPress={() => setRefusing(r)} />
                         </>
                       }
                     />
@@ -326,11 +323,11 @@ export function TodayScreen({
                 </Fold>
               ) : null}
               {v.pendingShops.length + v.pendingCouriers.length > 0 ? (
-                <Fold title="مستنيين موافقتك" count={v.pendingShops.length + v.pendingCouriers.length}>
+                <Fold title={tr('مستنيين موافقتك')} count={v.pendingShops.length + v.pendingCouriers.length}>
                   {v.pendingShops.map((s) => (
                     <Row
                       key={s.id}
-                      kind="محل"
+                      kind={tr('محل')}
                       title={s.name}
                       lines={[s.category, s.address_text]}
                       meta={
@@ -344,7 +341,7 @@ export function TodayScreen({
                         <Btn
                           small
                           icon="checkmark"
-                          title="فعّل المحل"
+                          title={tr('فعّل المحل')}
                           busy={busy === s.id}
                           onPress={() => run(s.id, () => setShopStatus(s.id, 'active'))}
                         />
@@ -356,12 +353,12 @@ export function TodayScreen({
                     return (
                       <Row
                         key={c.id}
-                        kind="طيار"
+                        kind={tr('طيار')}
                         title={courierName(c)}
                         badge={
-                          <Badge tone={docsOk ? 'ok' : 'warn'}>{docsOk ? 'الأوراق كاملة' : 'الأوراق ناقصة'}</Badge>
+                          <Badge tone={docsOk ? 'ok' : 'warn'}>{docsOk ? tr('الأوراق كاملة') : tr('الأوراق ناقصة')}</Badge>
                         }
-                        lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                        lines={[c.plate_number ? tr('لوحة {0}', c.plate_number) : null]}
                         meta={
                           <>
                             <ZoneTag name={c.zones?.name} />
@@ -373,7 +370,7 @@ export function TodayScreen({
                           <Btn
                             small
                             icon="checkmark"
-                            title="وافق على الطيار"
+                            title={tr('وافق على الطيار')}
                             busy={busy === c.id}
                             onPress={() => run(c.id, () => setCourierStatus(c.id, 'approved'))}
                           />
@@ -384,12 +381,12 @@ export function TodayScreen({
                 </Fold>
               ) : null}
               {v.unpaid.length > 0 ? (
-                <Fold title="لسه ما دفعوش رسوم النهارده" count={v.unpaid.length} tone="warn">
+                <Fold title={tr('لسه ما دفعوش رسوم النهارده')} count={v.unpaid.length} tone="warn">
                   {v.unpaid.map((c) => (
                     <Row
                       key={c.id}
                       title={courierName(c)}
-                      lines={[c.plate_number ? `لوحة ${c.plate_number}` : null]}
+                      lines={[c.plate_number ? tr('لوحة {0}', c.plate_number) : null]}
                       meta={
                         <>
                           <ZoneTag name={c.zones?.name} />
@@ -402,7 +399,7 @@ export function TodayScreen({
                           small
                           variant="quiet"
                           icon="cash-outline"
-                          title="سجّل الرسوم"
+                          title={tr('سجّل الرسوم')}
                           onPress={() => setPassFor(c)}
                         />
                       }
@@ -411,7 +408,7 @@ export function TodayScreen({
                 </Fold>
               ) : null}
               {v.subsDue.length > 0 ? (
-                <Fold title="اشتراكات محتاجة تجديد" count={v.subsDue.length} tone="warn">
+                <Fold title={tr('اشتراكات محتاجة تجديد')} count={v.subsDue.length} tone="warn">
                   {v.subsDue.map(({ shop: s, sub }) => (
                     <Row
                       key={s.id}
@@ -429,7 +426,7 @@ export function TodayScreen({
                           small
                           variant="quiet"
                           icon="receipt-outline"
-                          title="سجّل اشتراك"
+                          title={tr('سجّل اشتراك')}
                           onPress={() => setSubFor(s)}
                         />
                       }
@@ -439,15 +436,15 @@ export function TodayScreen({
               ) : null}
               {v.unregistered.length > 0 ? (
                 <Fold
-                  title="حسابات دخلت ومسجّلتش"
+                  title={tr('حسابات دخلت ومسجّلتش')}
                   count={v.unregistered.length}
-                  hint="غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج."
+                  hint={tr('غالبًا فتحوا التطبيق الغلط. غيّر نوع الحساب لو محتاج.')}
                 >
                   {v.unregistered.map((p) => (
                     <Row
                       key={p.id}
-                      kind={p.role === 'shop' ? 'محل' : 'طيار'}
-                      title={`دخل ${formatDate(p.created_at.slice(0, 10))}`}
+                      kind={p.role === 'shop' ? tr('محل') : tr('طيار')}
+                      title={tr('دخل {0}', formatDate(p.created_at.slice(0, 10)))}
                       meta={<PhoneLink value={p.phone} />}
                       actions={
                         <View style={kit.inline}>
@@ -456,7 +453,7 @@ export function TodayScreen({
                               small
                               variant="quiet"
                               icon="bicycle"
-                              title="خليه طيار"
+                              title={tr('خليه طيار')}
                               busy={busy === p.id}
                               onPress={() => run(p.id, () => setUserRole(p.id, 'courier'))}
                             />
@@ -465,7 +462,7 @@ export function TodayScreen({
                               small
                               variant="quiet"
                               icon="storefront-outline"
-                              title="خليه محل"
+                              title={tr('خليه محل')}
                               busy={busy === p.id}
                               onPress={() => run(p.id, () => setUserRole(p.id, 'shop'))}
                             />
@@ -487,9 +484,9 @@ export function TodayScreen({
       ) : null}
       {refusing ? (
         <DeleteSheet
-          title={`ترفض طلب ${refusing.name}؟`}
-          lines="الطلب والرقم هيتمسحوا. يقدر يبعت طلب تاني من صفحة الموقع."
-          yes="أيوه، ارفض"
+          title={tr('ترفض طلب {0}؟', refusing.name)}
+          lines={tr('الطلب والرقم هيتمسحوا. يقدر يبعت طلب تاني من صفحة الموقع.')}
+          yes={tr('أيوه، ارفض')}
           run={() => deleteSignup(refusing.id)}
           onClose={() => setRefusing(null)}
           onDone={onChanged}

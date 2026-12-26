@@ -1,5 +1,6 @@
 import { Icon, Label, Receipt, colors, font, fontSize, logged, space } from '@mashaweer/mobile';
 import { Pressable, StyleSheet } from 'react-native';
+import { tr } from '@mashaweer/shared';
 
 /** Opens the photo that the courier took of the order's receipt. */
 export function ReceiptLink({ orderId }: { orderId: string }) {
@@ -8,7 +9,7 @@ export function ReceiptLink({ orderId }: { orderId: string }) {
       {(open) => (
         <Pressable testID={`receipt-${orderId}`} accessibilityRole="button" onPress={logged('صورة الريسيت', open)} hitSlop={8} style={styles.link}>
           <Icon name="receipt-text-outline" size={20} />
-          <Label style={styles.text}>صورة الريسيت</Label>
+          <Label style={styles.text}>{tr('صورة الريسيت')}</Label>
         </Pressable>
       )}
     </Receipt>

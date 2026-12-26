@@ -1,5 +1,5 @@
 import { askSheet, callPhone, getSupabase } from '@mashaweer/mobile';
-import { errorMessageAr, formatEgp, isTransfer, ordersCountAr } from '@mashaweer/shared';
+import { errorMessageAr, formatEgp, isTransfer, ordersCountAr, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { type ShopCashRow, useShopCash } from '../lib/cash';
@@ -12,14 +12,14 @@ export default function Cash() {
 
   async function receive(key: string, rows: ShopCashRow[]) {
     const amount = formatEgp(rows.reduce((n, r) => n + Number(r.amount_egp), 0));
-    const courier = rows[0]!.courier_name || 'الطيار';
+    const courier = rows[0]!.courier_name || tr('الطيار');
     const transfer = isTransfer(rows[0]!.transfer_state);
     const sure = await askSheet({
       icon: 'cash-check',
-      title: transfer ? `${amount} وصلت حسابك؟` : `استلمت ${amount} من ${courier}؟`,
-      lines: [transfer ? 'اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.' : `فلوس ${ordersCountAr(rows.length)}. عدّها قبل ما تأكد، لأن التأكيد مابيرجعش.`],
-      ok: transfer ? 'أيوه، وصلت' : 'أيوه، استلمتها',
-      later: 'لسه',
+      title: transfer ? tr('{0} وصلت حسابك؟', amount) : tr('استلمت {0} من {1}؟', amount, courier),
+      lines: [transfer ? tr('اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.') : tr('فلوس {0}. عدّها قبل ما تأكد، لأن التأكيد مابيرجعش.', ordersCountAr(rows.length))],
+      ok: transfer ? tr('أيوه، وصلت') : tr('أيوه، استلمتها'),
+      later: tr('لسه'),
     });
     if (!sure) return false;
     setBusy(key);
@@ -34,10 +34,10 @@ export default function Cash() {
   async function refuse(row: ShopCashRow) {
     const sure = await askSheet({
       icon: 'cash-remove',
-      title: 'التحويل ما وصلش حسابك؟',
-      lines: [`المبلغ هيرجع يتحسب على ${row.courier_name || 'الطيار'}، وهيوصله إشعار.`],
-      ok: 'أيوه، ما وصلش',
-      later: 'هراجع تاني',
+      title: tr('التحويل ما وصلش حسابك؟'),
+      lines: [tr('المبلغ هيرجع يتحسب على {0}، وهيوصله إشعار.', row.courier_name || tr('الطيار'))],
+      ok: tr('أيوه، ما وصلش'),
+      later: tr('هراجع تاني'),
     });
     if (!sure) return;
     setBusy(row.order_id);

@@ -1,6 +1,7 @@
 import { RECEIPTS, Receipt, colors, getSupabase, logged, radius, shadow } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { tr } from '@mashaweer/shared';
 
 /** The screenshot of a transfer as a small picture; a press opens it on the whole screen. */
 export function TransferPhoto({ file }: { file: string }) {
@@ -18,9 +19,9 @@ export function TransferPhoto({ file }: { file: string }) {
     };
   }, [file]);
   return (
-    <Receipt orderId="" file={file} title="صورة التحويل">
+    <Receipt orderId="" file={file} title={tr('صورة التحويل')}>
       {(open) => (
-        <Pressable testID="transfer-photo" accessibilityRole="button" accessibilityLabel="افتح صورة التحويل" onPress={logged('صورة التحويل', open)} style={styles.frame}>
+        <Pressable testID="transfer-photo" accessibilityRole="button" accessibilityLabel={tr('افتح صورة التحويل')} onPress={logged('صورة التحويل', open)} style={styles.frame}>
           {url ? <Image source={{ uri: url }} resizeMode="cover" style={StyleSheet.absoluteFill} /> : <View />}
         </Pressable>
       )}

@@ -1,5 +1,5 @@
 import { colors, formatDate, glass } from '@mashaweer/mobile';
-import { byDeadline, formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr } from '@mashaweer/shared';
+import { byDeadline, formatEgp, isStaleOrder, minutesAgoAr, ORDER_STATUS_AR, type OrderStatus, deliveryMinutes, durationAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Network, Order } from '../lib/data';
@@ -48,13 +48,13 @@ export function OrderRow({ o, now, onPress }: { o: Order; now: number; onPress: 
   const took = deliveryMinutes(o);
   return (
     <Row
-      title={o.shops?.name ?? 'محل'}
-      badge={o.unserved ? <Badge tone="bad">مفيش طيار متاح</Badge> : <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_AR[o.status]}</Badge>}
-      lines={[o.dropoff_address, isOpen(o.status) ? `اتطلب ${minutesAgoAr(o.requested_at, now)}` : `اتطلب ${formatTime(o.requested_at)}`]}
+      title={o.shops?.name ?? tr('محل')}
+      badge={o.unserved ? <Badge tone="bad">{tr('مفيش طيار متاح')}</Badge> : <Badge tone={STATUS_TONE[o.status]}>{ORDER_STATUS_AR[o.status]}</Badge>}
+      lines={[o.dropoff_address, isOpen(o.status) ? tr('اتطلب {0}', minutesAgoAr(o.requested_at, now)) : tr('اتطلب {0}', formatTime(o.requested_at))]}
       figures={[
-        { label: 'الطيار', value: courier ?? 'لسه', wide: true },
-        ...(o.delivery_fee_egp != null ? [{ label: 'التوصيل', value: formatEgp(o.delivery_fee_egp) }] : []),
-        ...(took != null ? [{ label: 'خد وقت', value: durationAr(took), wide: true }] : []),
+        { label: tr('الطيار'), value: courier ?? tr('لسه'), wide: true },
+        ...(o.delivery_fee_egp != null ? [{ label: tr('التوصيل'), value: formatEgp(o.delivery_fee_egp) }] : []),
+        ...(took != null ? [{ label: tr('خد وقت'), value: durationAr(took), wide: true }] : []),
       ]}
       onPress={onPress}
     />
@@ -93,29 +93,29 @@ export function OrdersScreen({
   const list = onTheWay ? byDeadline(found, (o) => orderSla(o, net.slaStandard, now)) : found;
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="الأوردرات" meta={period ? 'من رقم دوست عليه' : 'آخر 200 أوردر، بتتحدّث لوحدها'} />
+      <AppHeader title={tr('الأوردرات')} meta={period ? tr('من رقم دوست عليه') : tr('آخر 200 أوردر، بتتحدّث لوحدها')} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error || !!period?.error} />
         {period ? (
           <>
-            <Note tone="info">{`${period.title}${period.cut ? '، أحدث 1000 بس' : ''}`}</Note>
-            <Btn variant="quiet" icon="close" title="اعرض آخر الأوردرات" onPress={period.onClear} />
+            <Note tone="info">{`${period.title}${period.cut ? tr('، أحدث 1000 بس') : ''}`}</Note>
+            <Btn variant="quiet" icon="close" title={tr('اعرض آخر الأوردرات')} onPress={period.onClear} />
           </>
         ) : null}
-        <Input label="دوّر في الأوردرات" value={search} onChange={setSearch} placeholder="بالمحل أو العنوان أو الطيار" />
+        <Input label={tr('دوّر في الأوردرات')} value={search} onChange={setSearch} placeholder={tr('بالمحل أو العنوان أو الطيار')} />
         <Chips
           value={filter}
           onChange={setFilter}
           options={[
-            { value: 'open', label: 'شغالة', count: count('open') },
-            { value: 'late', label: 'متأخرة', count: count('late') },
-            { value: 'requested', label: 'مستنية طيار', count: count('requested') },
-            { value: 'stale', label: 'محدش قبلها', count: count('stale') },
-            { value: 'moving', label: 'مع طيار', count: count('moving') },
-            { value: 'lost', label: 'طيارها مختفي', count: count('lost') },
-            { value: 'delivered', label: 'اتسلّمت', count: count('delivered') },
-            { value: 'cancelled', label: 'اتلغت', count: count('cancelled') },
-            { value: 'all', label: 'الكل', count: orders.length },
+            { value: 'open', label: tr('شغالة'), count: count('open') },
+            { value: 'late', label: tr('متأخرة'), count: count('late') },
+            { value: 'requested', label: tr('مستنية طيار'), count: count('requested') },
+            { value: 'stale', label: tr('محدش قبلها'), count: count('stale') },
+            { value: 'moving', label: tr('مع طيار'), count: count('moving') },
+            { value: 'lost', label: tr('طيارها مختفي'), count: count('lost') },
+            { value: 'delivered', label: tr('اتسلّمت'), count: count('delivered') },
+            { value: 'cancelled', label: tr('اتلغت'), count: count('cancelled') },
+            { value: 'all', label: tr('الكل'), count: orders.length },
           ]}
         />
         {onTheWay && list.length > 0 ? (
@@ -126,11 +126,11 @@ export function OrdersScreen({
             ))}
           </>
         ) : (
-          <Section title={filter === 'open' ? 'الأوردرات الشغالة' : 'الأوردرات'} count={list.length}>
+          <Section title={filter === 'open' ? tr('الأوردرات الشغالة') : tr('الأوردرات')} count={list.length}>
             {period && !period.orders ? (
               period.error ? null : <Spinner />
             ) : list.length === 0 ? (
-              <Empty icon="file-tray-outline" title="مفيش أوردرات هنا" />
+              <Empty icon="file-tray-outline" title={tr('مفيش أوردرات هنا')} />
             ) : (
               list.map((o) => <OrderRow key={o.id} o={o} now={now} onPress={() => onOpen(o.id)} />)
             )}
@@ -143,5 +143,5 @@ export function OrdersScreen({
 
 /** "يوم 24 ديسمبر" or "من … لحد …", for the line over a period's list. */
 export function periodTitle(what: string, from: string, to: string) {
-  return from === to ? `${what} ${formatDate(from)}` : `${what} من ${formatDate(from)} لحد ${formatDate(to)}`;
+  return from === to ? `${what} ${formatDate(from)}` : tr('{0} من {1} لحد {2}', what, formatDate(from), formatDate(to));
 }

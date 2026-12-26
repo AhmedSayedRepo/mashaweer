@@ -1,5 +1,5 @@
 import { colors, space, StreetMap, type MapLine, type MapMark, glass } from '@mashaweer/mobile';
-import { boundaryPoints, pointsToBoundary, type Point } from '@mashaweer/shared';
+import { boundaryPoints, pointsToBoundary, type Point, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { saveZone, type Zone } from '../lib/data';
@@ -19,7 +19,7 @@ export function ZoneScreen({ zone, onBack, onSaved }: { zone: Zone | null; onBac
   const few = points.length === 1 || points.length === 2;
 
   async function save() {
-    if (name.trim().length < 2) return setError('اكتب اسم المنطقة.');
+    if (name.trim().length < 2) return setError(tr('اكتب اسم المنطقة.'));
     setBusy(true);
     setError('');
     const err = await saveZone({ id: zone?.id ?? null, name, active, boundary: pointsToBoundary(points) });
@@ -31,14 +31,14 @@ export function ZoneScreen({ zone, onBack, onSaved }: { zone: Zone | null; onBac
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title={zone ? `تعديل ${zone.name}` : 'منطقة جديدة'} onBack={onBack} />
+      <AppHeader title={zone ? tr('تعديل {0}', zone.name) : tr('منطقة جديدة')} onBack={onBack} />
       <Page>
-        <Input label="اسم المنطقة" value={name} onChange={setName} max={60} />
-        <SwitchRow title="مفتوحة للتسجيل" hint="محلات وطيارين جداد يقدروا يختاروها. قفلها مبيوقفش اللي مسجّلين فيها." value={active} onChange={setActive} />
-        <Muted>{`الحدود: دوس على الخريطة عند كل ركن بالترتيب، واسحب أي نقطة تنقلها.${few ? ' لازم 3 نقط على الأقل.' : ` ${points.length} نقطة.`}`}</Muted>
+        <Input label={tr('اسم المنطقة')} value={name} onChange={setName} max={60} />
+        <SwitchRow title={tr('مفتوحة للتسجيل')} hint={tr('محلات وطيارين جداد يقدروا يختاروها. قفلها مبيوقفش اللي مسجّلين فيها.')} value={active} onChange={setActive} />
+        <Muted>{tr('الحدود: دوس على الخريطة عند كل ركن بالترتيب، واسحب أي نقطة تنقلها.{0}', few ? tr(' لازم 3 نقط على الأقل.') : tr(' {0} نقطة.', points.length))}</Muted>
         <StreetMap
           testID="zone-map"
-          label="خريطة حدود المنطقة"
+          label={tr('خريطة حدود المنطقة')}
           height={340}
           marks={marks}
           lines={lines}
@@ -48,11 +48,11 @@ export function ZoneScreen({ zone, onBack, onSaved }: { zone: Zone | null; onBac
         />
         <View style={{ gap: space[2] }}>
           <View style={kit.inline}>
-            <Btn small grow variant="quiet" title="شيل آخر نقطة" disabled={!points.length} onPress={() => setPoints((p) => p.slice(0, -1))} />
-            <Btn small grow variant="quiet" title="امسح الحدود" disabled={!points.length} onPress={() => setPoints([])} />
+            <Btn small grow variant="quiet" title={tr('شيل آخر نقطة')} disabled={!points.length} onPress={() => setPoints((p) => p.slice(0, -1))} />
+            <Btn small grow variant="quiet" title={tr('امسح الحدود')} disabled={!points.length} onPress={() => setPoints([])} />
           </View>
           {error ? <Note tone="bad">{error}</Note> : null}
-          <Btn title="احفظ المنطقة" busy={busy} disabled={few} onPress={save} />
+          <Btn title={tr('احفظ المنطقة')} busy={busy} disabled={few} onPress={save} />
         </View>
       </Page>
     </View>

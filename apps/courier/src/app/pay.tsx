@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { sendFee, useCourierFee } from '../lib/fee';
 import { PayFee } from '../screens/PayFee';
 import { useMyCourier } from '../useMyCourier';
+import { tr } from '@mashaweer/shared';
 
 export default function Pay() {
   const { session } = useAuth();
@@ -16,7 +17,7 @@ export default function Pay() {
   async function pick() {
     setBusy(true);
     setError('');
-    const err = await sendFee(session!.user.id).catch(() => 'الصور ما فتحتش. جرّب تاني.');
+    const err = await sendFee(session!.user.id).catch(() => tr('الصور ما فتحتش. جرّب تاني.'));
     await reload();
     setBusy(false);
     if (err) setError(err);

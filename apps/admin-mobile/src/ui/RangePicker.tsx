@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, fontSize, formatDate, radius } from '@mashaweer/mobile';
-import { addDays, monthAr, reportRanges, type ReportRange } from '@mashaweer/shared';
+import { addDays, monthAr, reportRanges, type ReportRange, tr, currentLang } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Btn, Chips, Muted, Segmented, Sheet } from './kit';
 
-export const rangeLabel = (r: ReportRange) => (r.from === r.to ? formatDate(r.from) : `${formatDate(r.from)} لحد ${formatDate(r.to)}`);
+export const rangeLabel = (r: ReportRange) => (r.from === r.to ? formatDate(r.from) : tr('{0} لحد {1}', formatDate(r.from), formatDate(r.to)));
 
 /** The dashboard's periods: its quick ranges, or any two days. */
 export function RangePicker({ today, value, onChange }: { today: string; value: ReportRange; onChange: (r: ReportRange) => void }) {
@@ -19,7 +19,7 @@ export function RangePicker({ today, value, onChange }: { today: string; value: 
           if (key === 'custom') return setPicking(true);
           onChange(ranges.find((r) => r.key === key)!);
         }}
-        options={[...ranges.map((r) => ({ value: r.key, label: r.label })), { value: 'custom', label: 'فترة مخصوصة' }]}
+        options={[...ranges.map((r) => ({ value: r.key, label: r.label })), { value: 'custom', label: tr('فترة مخصوصة') }]}
       />
       {picking ? (
         <CustomSheet
@@ -28,7 +28,7 @@ export function RangePicker({ today, value, onChange }: { today: string; value: 
           onClose={() => setPicking(false)}
           onPick={(from, to) => {
             setPicking(false);
-            onChange({ key: 'custom', label: 'فترة مخصوصة', from, to });
+            onChange({ key: 'custom', label: tr('فترة مخصوصة'), from, to });
           }}
         />
       ) : null}
@@ -63,7 +63,7 @@ function CustomSheet({ today, start, onClose, onPick }: { today: string; start: 
   }
 
   return (
-    <Sheet open onClose={onClose} title="اختار الفترة">
+    <Sheet open onClose={onClose} title={tr('اختار الفترة')}>
       <Segmented
         value={side}
         onChange={(v) => {
@@ -71,17 +71,17 @@ function CustomSheet({ today, start, onClose, onPick }: { today: string; start: 
           setMonth((v === 'from' ? from : to).slice(0, 7));
         }}
         options={[
-          { value: 'from', label: `من ${formatDate(from)}` },
-          { value: 'to', label: `لحد ${formatDate(to)}` },
+          { value: 'from', label: tr('من {0}', formatDate(from)) },
+          { value: 'to', label: tr('لحد {0}', formatDate(to)) },
         ]}
       />
       <View style={s.head}>
-        <Arrow icon="chevron-forward" label="الشهر اللي فات" onPress={() => move(-1)} />
+        <Arrow icon={currentLang() === 'en' ? 'chevron-back' : 'chevron-forward'} label={tr('الشهر اللي فات')} onPress={() => move(-1)} />
         <Text style={s.month}>{monthAr(first)}</Text>
-        <Arrow icon="chevron-back" label="الشهر اللي بعده" onPress={() => move(1)} disabled={month >= today.slice(0, 7)} />
+        <Arrow icon={currentLang() === 'en' ? 'chevron-forward' : 'chevron-back'} label={tr('الشهر اللي بعده')} onPress={() => move(1)} disabled={month >= today.slice(0, 7)} />
       </View>
       <View style={s.grid}>
-        {['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map((d) => (
+        {[tr('سبت'), tr('حد'), tr('اتنين'), tr('تلات'), tr('أربع'), tr('خميس'), tr('جمعة')].map((d) => (
           <Text key={d} style={[s.cell, s.weekday]}>
             {d}
           </Text>
@@ -105,8 +105,8 @@ function CustomSheet({ today, start, onClose, onPick }: { today: string; start: 
           );
         })}
       </View>
-      {tooLong ? <Muted>أقصى فترة سنة.</Muted> : null}
-      <Btn grow title="اعرض" disabled={tooLong} onPress={() => onPick(from, to)} />
+      {tooLong ? <Muted>{tr('أقصى فترة سنة.')}</Muted> : null}
+      <Btn grow title={tr('اعرض')} disabled={tooLong} onPress={() => onPick(from, to)} />
     </Sheet>
   );
 }

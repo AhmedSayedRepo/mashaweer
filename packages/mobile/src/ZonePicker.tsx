@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, radius, space, touch } from './theme';
 import { Body, ErrorText } from './ui';
+import { tr } from '@mashaweer/shared';
 
 type Zone = Pick<Tables<'zones'>, 'id' | 'name'>;
 
@@ -18,7 +19,7 @@ export function ZonePicker({ value, onChange }: { value: string | null; onChange
       .eq('is_active', true)
       .order('name')
       .then(({ data, error }) => {
-        if (error) setError('مقدرناش نجيب المناطق. اتأكد من النت.');
+        if (error) setError(tr('مقدرناش نجيب المناطق. اتأكد من النت.'));
         setZones(data ?? []);
       });
   }, []);
@@ -40,10 +41,10 @@ export function ZoneOptions({
 }) {
   return (
     <View style={{ gap: space[2] }} accessibilityRole="radiogroup">
-      <Text style={styles.label}>المنطقة</Text>
-      {!zones ? <Body muted>بنحمّل المناطق...</Body> : null}
+      <Text style={styles.label}>{tr('المنطقة')}</Text>
+      {!zones ? <Body muted>{tr('بنحمّل المناطق...')}</Body> : null}
       <ErrorText>{error}</ErrorText>
-      {zones && zones.length === 0 && !error ? <Body muted>مفيش مناطق شغّالة دلوقتي.</Body> : null}
+      {zones && zones.length === 0 && !error ? <Body muted>{tr('مفيش مناطق شغّالة دلوقتي.')}</Body> : null}
       <View style={styles.list}>
         {zones?.map((z) => {
           const on = value === z.id;

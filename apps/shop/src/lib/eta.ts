@@ -1,5 +1,5 @@
 import { getSupabase } from '@mashaweer/mobile';
-import { type Database, etaAr } from '@mashaweer/shared';
+import { type Database, etaAr, tr } from '@mashaweer/shared';
 
 export type OrderEta = Database['public']['Functions']['shop_order_etas']['Returns'][number];
 
@@ -16,11 +16,11 @@ export function etaLines({ status, eta }: { status: string; eta?: OrderEta }): s
   // The types can't say it, but an order without the customer's pin has no arrival.
   if (status === 'accepted' && eta.pickup_from && eta.pickup_to) {
     const left = etaAr(eta.pickup_from, eta.pickup_to);
-    lines.push(left ? `الطيار هيوصل المحل ${left}` : 'الطيار المفروض يوصل المحل في أي لحظة');
+    lines.push(left ? tr('الطيار هيوصل المحل {0}', left) : tr('الطيار المفروض يوصل المحل في أي لحظة'));
   }
   if (eta.arrive_from && eta.arrive_to) {
     const left = etaAr(eta.arrive_from, eta.arrive_to);
-    lines.push(left ? `هيوصل للعميل ${left}` : 'المفروض يوصل للعميل في أي لحظة');
+    lines.push(left ? tr('هيوصل للعميل {0}', left) : tr('المفروض يوصل للعميل في أي لحظة'));
   }
   return lines;
 }

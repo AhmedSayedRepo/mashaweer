@@ -1,4 +1,5 @@
 import { cairoToday } from './subscription';
+import { dateLocale, tr } from './i18n';
 
 type Finished = {
   status: string;
@@ -83,15 +84,15 @@ const DAY_MS = 86_400_000;
 /** "النهارده" / "امبارح" for the two latest days; null for older days (show the date instead). */
 export function relativeDayAr(day: string, today: string = cairoToday()): string | null {
   const diff = Math.round((Date.parse(today) - Date.parse(day)) / DAY_MS);
-  if (diff === 0) return 'النهارده';
-  if (diff === 1) return 'امبارح';
+  if (diff === 0) return tr('النهارده');
+  if (diff === 1) return tr('امبارح');
   return null;
 }
 
 /** Time of day in Cairo, like "3:05 م". */
 export function cairoTimeAr(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Cairo' }).format(new Date(iso));
   } catch {
     return iso.slice(11, 16);
   }

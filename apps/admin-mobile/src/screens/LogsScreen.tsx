@@ -1,5 +1,5 @@
 import { colors, glass } from '@mashaweer/mobile';
-import { LOG_APP_AR, LOG_RANGES, logEventAr, logMessageAr, minutesAgoAr, type LogApp, type LogRange } from '@mashaweer/shared';
+import { LOG_APP_AR, LOG_RANGES, logEventAr, logMessageAr, minutesAgoAr, type LogApp, type LogRange, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { LogRow, Problem } from '../lib/data';
@@ -41,7 +41,7 @@ export function LogsScreen({
   const loaded = filter.view === 'problems' ? problems : events;
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="السجل" meta="كل اللي بيحصل في التطبيقات، وأسباب أي مشكلة" />
+      <AppHeader title={tr('السجل')} meta={tr('كل اللي بيحصل في التطبيقات، وأسباب أي مشكلة')} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <Segmented
           value={filter.view}
@@ -50,8 +50,8 @@ export function LogsScreen({
             onFilter({ ...filter, view, q: view === 'problems' ? '' : filter.q });
           }}
           options={[
-            { value: 'problems', label: 'المشاكل' },
-            { value: 'events', label: 'كل الأحداث' },
+            { value: 'problems', label: tr('المشاكل') },
+            { value: 'events', label: tr('كل الأحداث') },
           ]}
         />
         <Chips
@@ -62,36 +62,36 @@ export function LogsScreen({
         <Chips
           value={filter.app}
           onChange={(app) => onFilter({ ...filter, app })}
-          options={[{ value: 'all', label: 'كل التطبيقات' }, ...APPS.map((a) => ({ value: a, label: LOG_APP_AR[a] }))]}
+          options={[{ value: 'all', label: tr('كل التطبيقات') }, ...APPS.map((a) => ({ value: a, label: LOG_APP_AR[a] }))]}
         />
-        <Input label="دوّر" value={q} onChange={setQ} onSubmit={search} placeholder="رقم موبايل، اسم، أو كود المشكلة" />
-        <Btn small variant="quiet" icon="search" title="دوّر في السجل" onPress={search} />
+        <Input label={tr('دوّر')} value={q} onChange={setQ} onSubmit={search} placeholder={tr('رقم موبايل، اسم، أو كود المشكلة')} />
+        <Btn small variant="quiet" icon="search" title={tr('دوّر في السجل')} onPress={search} />
         <LoadError show={!!error} />
         {!loaded ? (
           error ? null : <Spinner />
         ) : filter.view === 'problems' ? (
-          <Section title="المشاكل" count={rows.length}>
-            {rows.length === 0 ? <Empty title="مفيش مشاكل متسجّلة في الفترة دي" /> : null}
+          <Section title={tr('المشاكل')} count={rows.length}>
+            {rows.length === 0 ? <Empty title={tr('مفيش مشاكل متسجّلة في الفترة دي')} /> : null}
             {rows.map((p) => (
               <Row
                 key={p.fingerprint}
                 testID="log-problem"
                 title={logEventAr(p.event)}
                 badge={<LevelBadge level={p.level} />}
-                lines={[appName(p.app), logMessageAr(p.event, p.message) ?? p.message, `حصلت ${p.times} مرة عند ${p.people} شخص، آخرها ${minutesAgoAr(p.last_at, now)}`]}
+                lines={[appName(p.app), logMessageAr(p.event, p.message) ?? p.message, tr('حصلت {0} مرة عند {1} شخص، آخرها {2}', p.times, p.people, minutesAgoAr(p.last_at, now))]}
                 onPress={() => onOpenProblem(p.fingerprint)}
               />
             ))}
           </Section>
         ) : (
-          <Section title="الأحداث" count={events!.length}>
-            {events!.length === 0 ? <Empty icon="search-outline" title={filter.q ? 'مفيش حاجة بالبحث ده في الفترة دي' : 'لسه مفيش أحداث متسجّلة'} /> : null}
+          <Section title={tr('الأحداث')} count={events!.length}>
+            {events!.length === 0 ? <Empty icon="search-outline" title={filter.q ? tr('مفيش حاجة بالبحث ده في الفترة دي') : tr('لسه مفيش أحداث متسجّلة')} /> : null}
             {events!.map((e) => (
               <LogItem key={e.id} row={e} onSession={onOpenSession} />
             ))}
           </Section>
         )}
-        {filter.view === 'events' && events?.length === 200 ? <Muted>دي أحدث 200 حاجة. دوّر أو قلّل الفترة عشان توصل للأقدم.</Muted> : null}
+        {filter.view === 'events' && events?.length === 200 ? <Muted>{tr('دي أحدث 200 حاجة. دوّر أو قلّل الفترة عشان توصل للأقدم.')}</Muted> : null}
       </Page>
     </View>
   );

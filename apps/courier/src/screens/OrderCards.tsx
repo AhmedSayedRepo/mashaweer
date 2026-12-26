@@ -1,5 +1,5 @@
 import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
@@ -14,18 +14,16 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
   return (
     <Panel title={order.shop_name} aside={<Money>{formatEgp(order.delivery_fee_egp)}</Money>}>
       {order.offer_until ? (
-        <StatusNote testID="offer" tone="success" title="الأوردر ده ليك الأول">
-          إنت أقرب طيار. اقبله قبل ما يروح لغيرك.
-        </StatusNote>
+        <StatusNote testID="offer" tone="success" title={tr('الأوردر ده ليك الأول')}>{tr('إنت أقرب طيار. اقبله قبل ما يروح لغيرك.')}</StatusNote>
       ) : null}
       <Route
-        from={{ label: distance ? `استلم من · على بعد ${distance}` : 'استلم من', place: order.shop_address || 'المحل' }}
-        to={{ label: 'وصّل لـ', place: order.dropoff_address }}
+        from={{ label: distance ? tr('استلم من · على بعد {0}', distance) : tr('استلم من'), place: order.shop_address || tr('المحل') }}
+        to={{ label: tr('وصّل لـ'), place: order.dropoff_address }}
       />
-      {Number(order.order_value_egp) > 0 ? <InfoRow label="هتحصّل">{formatEgp(order.order_value_egp)}</InfoRow> : null}
-      {note ? <InfoRow label="ملاحظة المحل">{note}</InfoRow> : null}
-      <Text style={styles.meta}>اتطلب {minutesAgoAr(order.requested_at)}</Text>
-      <Button testID={`accept-${order.id}`} icon="check" title="اقبل الأوردر" onPress={onAccept} loading={busy} />
+      {Number(order.order_value_egp) > 0 ? <InfoRow label={tr('هتحصّل')}>{formatEgp(order.order_value_egp)}</InfoRow> : null}
+      {note ? <InfoRow label={tr('ملاحظة المحل')}>{note}</InfoRow> : null}
+      <Text style={styles.meta}>{tr('اتطلب {0}', minutesAgoAr(order.requested_at))}</Text>
+      <Button testID={`accept-${order.id}`} icon="check" title={tr('اقبل الأوردر')} onPress={onAccept} loading={busy} />
     </Panel>
   );
 }
@@ -74,53 +72,49 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
   return (
     <View style={{ gap: space[3] }}>
       <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
-        {pickingUp ? `روح ${order.shop_name} واستلم الأوردر.` : 'وصّل الأوردر للعميل.'}
+        {pickingUp ? tr('روح {0} واستلم الأوردر.', order.shop_name) : tr('وصّل الأوردر للعميل.')}
       </StatusNote>
 
       <OrderMap
         order={order}
         startFull={mapFirst}
-        fullAction={pickingUp ? <Button testID="map-directions" icon="directions" title="الطريق للمحل" onPress={onDirectionsShop} /> : null}
+        fullAction={pickingUp ? <Button testID="map-directions" icon="directions" title={tr('الطريق للمحل')} onPress={onDirectionsShop} /> : null}
       />
 
-      <Panel title={pickingUp ? '1. الاستلام من المحل' : 'المحل'}>
+      <Panel title={pickingUp ? tr('1. الاستلام من المحل') : tr('المحل')}>
         <Text style={styles.shop}>{order.shop_name}</Text>
         {order.shop_address ? <Body muted>{order.shop_address}</Body> : null}
         <Actions>
-          {order.shop_phone ? <Action icon="phone-outline" label="اتصل بالمحل" onPress={onCallShop} /> : null}
-          {pickingUp ? <Action icon="directions" label="الطريق للمحل" onPress={onDirectionsShop} /> : null}
-          {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={order.has_receipt ? 'صوّر تاني' : 'صوّر الريسيت'} onPress={onReceipt} loading={receiptBusy} /> : null}
+          {order.shop_phone ? <Action icon="phone-outline" label={tr('اتصل بالمحل')} onPress={onCallShop} /> : null}
+          {pickingUp ? <Action icon="directions" label={tr('الطريق للمحل')} onPress={onDirectionsShop} /> : null}
+          {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={order.has_receipt ? tr('صوّر تاني') : tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} /> : null}
         </Actions>
-        {needsPhoto ? <Body muted>صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.</Body> : null}
+        {needsPhoto ? <Body muted>{tr('صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.')}</Body> : null}
         {order.has_receipt ? (
-          <Text testID="receipt-done" style={styles.done}>
-            الريسيت اتصوّر ✓
-          </Text>
+          <Text testID="receipt-done" style={styles.done}>{tr('الريسيت اتصوّر ✓')}</Text>
         ) : null}
         <ErrorText>{receiptError}</ErrorText>
       </Panel>
 
-      <Panel title={pickingUp ? '2. التسليم للعميل' : 'التسليم للعميل'}>
+      <Panel title={pickingUp ? tr('2. التسليم للعميل') : tr('التسليم للعميل')}>
         {roughPin ? (
-          <StatusNote tone="warning" title="الدبوس تقريبي">
-            اسأل العميل على المكان بالظبط.
-          </StatusNote>
+          <StatusNote tone="warning" title={tr('الدبوس تقريبي')}>{tr('اسأل العميل على المكان بالظبط.')}</StatusNote>
         ) : null}
         <View>
           {order.customer_name ? <Text style={styles.shop}>{order.customer_name}</Text> : null}
           {order.customer_phone ? <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(order.customer_phone)}\u2069`}</Text> : null}
         </View>
         <Text style={styles.address}>{order.dropoff_address}</Text>
-        {note ? <InfoRow label="ملاحظة المحل">{note}</InfoRow> : null}
+        {note ? <InfoRow label={tr('ملاحظة المحل')}>{note}</InfoRow> : null}
         <Figures
           items={[
-            ...(Number(order.order_value_egp) > 0 ? [{ label: 'هتحصّل من العميل', value: formatEgp(order.order_value_egp) }] : []),
-            { label: 'رسوم التوصيل', value: formatEgp(order.delivery_fee_egp) },
+            ...(Number(order.order_value_egp) > 0 ? [{ label: tr('هتحصّل من العميل'), value: formatEgp(order.order_value_egp) }] : []),
+            { label: tr('رسوم التوصيل'), value: formatEgp(order.delivery_fee_egp) },
           ]}
         />
         <Actions>
-          {order.customer_phone ? <Action icon="phone-outline" label="اتصل بالعميل" onPress={onCallCustomer} /> : null}
-          {!pickingUp ? <Action icon="directions" label="الطريق للعميل" onPress={onDirectionsCustomer} /> : null}
+          {order.customer_phone ? <Action icon="phone-outline" label={tr('اتصل بالعميل')} onPress={onCallCustomer} /> : null}
+          {!pickingUp ? <Action icon="directions" label={tr('الطريق للعميل')} onPress={onDirectionsCustomer} /> : null}
         </Actions>
       </Panel>
 
@@ -129,11 +123,11 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
       ) : null}
 
       {needsCode ? (
-        <Panel title="تأكيد التسليم">
+        <Panel title={tr('تأكيد التسليم')}>
           <Field
             testID="delivery-code"
-            label="كود التسليم"
-            hint="4 أرقام عند العميل في لينك المتابعة. مش معاه؟ كلّم المحل."
+            label={tr('كود التسليم')}
+            hint={tr('4 أرقام عند العميل في لينك المتابعة. مش معاه؟ كلّم المحل.')}
             value={code}
             onChangeText={(t) => setCode(latinDigits(t))}
             keyboardType="number-pad"
@@ -144,16 +138,16 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
         </Panel>
       ) : null}
 
-      {needsPhoto ? <Button testID="receipt" icon="camera" title="صوّر الريسيت" onPress={onReceipt} loading={receiptBusy} disabled={busy} /> : null}
+      {needsPhoto ? <Button testID="receipt" icon="camera" title={tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} disabled={busy} /> : null}
       <Button
         testID="advance-order"
         variant={needsPhoto ? 'secondary' : 'primary'}
-        title={needsPhoto ? 'استلمت من غير ريسيت' : pickingUp ? 'استلمت الأوردر من المحل' : 'سلّمت الأوردر للعميل'}
+        title={needsPhoto ? tr('استلمت من غير ريسيت') : pickingUp ? tr('استلمت الأوردر من المحل') : tr('سلّمت الأوردر للعميل')}
         onPress={() => onAdvance(needsCode ? code : undefined)}
         disabled={receiptBusy || transferBusy || unpaid || (needsCode && code.length !== 4)}
         loading={busy}
       />
-      {asksPayment && !payment.paid_by && !choosing ? <Body muted>اختار طريقة الدفع الأول، وبعدين سلّم.</Body> : null}
+      {asksPayment && !payment.paid_by && !choosing ? <Body muted>{tr('اختار طريقة الدفع الأول، وبعدين سلّم.')}</Body> : null}
     </View>
   );
 }
@@ -175,7 +169,7 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
   const method = choosing ?? payment.paid_by;
   const transfer = payment.transfer_state;
   return (
-    <Panel title="العميل دفع إزاي؟">
+    <Panel title={tr('العميل دفع إزاي؟')}>
       <View style={styles.methods} accessibilityRole="radiogroup">
         {payChoices(payment.accepts, payment.paid_by).map((m) => {
           const on = method === m;
@@ -195,18 +189,18 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
         })}
       </View>
       <ErrorText>{error}</ErrorText>
-      {method === 'cash' ? <Body muted>خد {formatEgp(amount)} كاش من العميل، وسلّمهم للمحل.</Body> : null}
+      {method === 'cash' ? <Body muted>{tr('خد {0} كاش من العميل، وسلّمهم للمحل.', formatEgp(amount))}</Body> : null}
       {paidByTransfer(method) && !choosing ? (
         <>
           {transfer ? (
             <Text testID="transfer-done" style={transfer === 'refused' ? styles.refused : styles.done}>
-              {transfer === 'confirmed' ? 'التحويل وصل المحل ✓' : transfer === 'refused' ? 'المحل قال إن التحويل ما وصلش' : 'صورة التحويل اتبعتت ✓'}
+              {transfer === 'confirmed' ? tr('التحويل وصل المحل ✓') : transfer === 'refused' ? tr('المحل قال إن التحويل ما وصلش') : tr('صورة التحويل اتبعتت ✓')}
             </Text>
           ) : (
-            <Body muted>صوّر التحويل من موبايل العميل. من غير الصورة المبلغ هيتحسب عليك.</Body>
+            <Body muted>{tr('صوّر التحويل من موبايل العميل. من غير الصورة المبلغ هيتحسب عليك.')}</Body>
           )}
           {transfer === 'confirmed' ? null : (
-            <Button testID="transfer" variant={transfer ? 'secondary' : 'primary'} icon="camera" title={transfer ? 'صوّر التحويل تاني' : 'صوّر التحويل'} onPress={onTransfer} loading={transferBusy} disabled={busy} />
+            <Button testID="transfer" variant={transfer ? 'secondary' : 'primary'} icon="camera" title={transfer ? tr('صوّر التحويل تاني') : tr('صوّر التحويل')} onPress={onTransfer} loading={transferBusy} disabled={busy} />
           )}
           <ErrorText>{transferError}</ErrorText>
         </>

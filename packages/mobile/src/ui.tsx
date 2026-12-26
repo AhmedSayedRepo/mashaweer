@@ -18,9 +18,11 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderSwitches } from './HeaderSwitches';
 import { logEvent, logged } from './log';
 import { colors, font, fontSize, glass, radius, space, touch, shadow } from './theme';
 import { useHoldUpdate } from './updates';
+import { tr } from '@mashaweer/shared';
 
 /**
  * A word or two in a box of their own size: a button, a pill, a sign. Some Android phones draw text
@@ -67,7 +69,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
         {onBack ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="رجوع"
+            accessibilityLabel={tr('رجوع')}
             onPress={logged('رجوع', onBack)}
             hitSlop={8}
             style={({ pressed }) => [styles.signIconBtn, pressed && styles.signPressed]}
@@ -75,8 +77,9 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
             <Icon name={BACK_ICON} color={colors.onSign} size={24} />
           </Pressable>
         ) : null}
-        <View style={styles.signTitleBox} accessibilityRole="header">
-          <Text numberOfLines={1} textBreakStrategy="simple" style={[styles.signTitle, tagline && styles.signTitleXl]}>
+        {/* Beside the switches the line under the title goes under it, so both keep their room. */}
+        <View style={[styles.signTitleBox, !onBack && styles.signTitleStack]} accessibilityRole="header">
+          <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} textBreakStrategy="simple" style={[styles.signTitle, tagline && styles.signTitleXl]}>
             {title}
           </Text>
           {sub ? (
@@ -97,6 +100,7 @@ export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
             <Label style={styles.signActionText}>{action.label}</Label>
           </Pressable>
         ) : null}
+        {onBack ? null : <HeaderSwitches />}
       </View>
       {tagline ? <Text style={styles.tagline}>{tagline}</Text> : null}
     </SafeAreaView>
@@ -375,7 +379,7 @@ export function Field({
           {input}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'}
+            accessibilityLabel={shown ? tr('اخفي المكتوب') : tr('اظهر المكتوب')}
             onPress={() => setShown(!shown)}
             style={styles.eye}
           >
@@ -599,10 +603,8 @@ export function Loading() {
     <View style={styles.loading}>
       {/* Shown before Readex Pro has loaded, so it uses the system font: measuring the word with
           one font and drawing it with another cut it to "مشا" on Android. */}
-      <Text style={styles.loadingTitle} textBreakStrategy="simple" numberOfLines={1}>
-        مشاوير
-      </Text>
-      <ActivityIndicator size="large" color={colors.onSign} accessibilityLabel="بنحمّل" />
+      <Text style={styles.loadingTitle} textBreakStrategy="simple" numberOfLines={1}>{tr('مشاوير')}</Text>
+      <ActivityIndicator size="large" color={colors.onSign} accessibilityLabel={tr('بنحمّل')} />
     </View>
   );
 }
@@ -622,6 +624,7 @@ const styles = StyleSheet.create({
   },
   signRowTall: { paddingTop: space[6], paddingHorizontal: space[5] },
   signTitleBox: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: space[2], paddingHorizontal: space[1] },
+  signTitleStack: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
   signTitle: { fontFamily: font.heavy, fontSize: fontSize.xl + 1, color: colors.onSign, lineHeight: 30 },
   signTitleXl: { fontSize: 32, lineHeight: 44 },
   loadingTitle: { fontSize: 34, lineHeight: 48, fontWeight: '800', color: colors.onSign, paddingHorizontal: space[4], textAlign: 'center' },

@@ -5,6 +5,7 @@ import { logCode, logError, setLogScreen, startLog } from './log';
 import { getSupabase } from './supabase';
 import { Body, Button, Screen, StatusNote } from './ui';
 import type { Json, LogApp } from '@mashaweer/shared';
+import { tr } from '@mashaweer/shared';
 
 /** Starts the log for this app. Call at the top level of the root layout file. */
 export function startAppLog(app: LogApp) {
@@ -29,14 +30,11 @@ export function LogScreens() {
 export function AppErrorScreen({ error, retry }: ErrorBoundaryProps) {
   useEffect(() => logError('crash.screen', error, undefined, 'fatal'), [error]);
   return (
-    <Screen sign={{ title: 'مشاوير' }}>
-      <StatusNote tone="danger" title="حصلت مشكلة في الشاشة دي">
-        المشكلة اتبعتت للإدارة لوحدها. جرّب تاني، ولو فضلت كلّم الإدارة وقولهم الكود ده.
-      </StatusNote>
-      <Body>
-        كود المشكلة: <Text testID="support-code" selectable>{logCode()}</Text>
+    <Screen sign={{ title: tr('مشاوير') }}>
+      <StatusNote tone="danger" title={tr('حصلت مشكلة في الشاشة دي')}>{tr('المشكلة اتبعتت للإدارة لوحدها. جرّب تاني، ولو فضلت كلّم الإدارة وقولهم الكود ده.')}</StatusNote>
+      <Body>{tr('كود المشكلة:') + ' '}<Text testID="support-code" selectable>{logCode()}</Text>
       </Body>
-      <Button testID="retry" title="جرّب تاني" onPress={retry} />
+      <Button testID="retry" title={tr('جرّب تاني')} onPress={retry} />
     </Screen>
   );
 }

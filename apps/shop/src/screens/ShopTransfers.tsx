@@ -1,5 +1,5 @@
 import { Action, Actions, Body, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, StatusNote, colors, font, fontSize, logged, radius, shadow, space, transferFile } from '@mashaweer/mobile';
-import { type TransferStanding, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding } from '@mashaweer/shared';
+import { type TransferStanding, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopTransfer } from '../lib/transfers';
@@ -25,13 +25,13 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
   const count = (s: TransferStanding) => all.filter((r) => transferStanding(r) === s).length;
   const shown = filter === 'all' ? all : all.filter((r) => transferStanding(r) === filter);
   const filters = [
-    { key: 'all', label: 'الكل' },
-    { key: 'waiting', label: `مستنية ${count('waiting')}` },
-    { key: 'accepted', label: `اتأكدت ${count('accepted')}` },
-    { key: 'rejected', label: `اترفضت ${count('rejected')}` },
+    { key: 'all', label: tr('الكل') },
+    { key: 'waiting', label: tr('مستنية {0}', count('waiting')) },
+    { key: 'accepted', label: tr('اتأكدت {0}', count('accepted')) },
+    { key: 'rejected', label: tr('اترفضت {0}', count('rejected')) },
   ] as const;
   return (
-    <Screen sign={{ title: 'التحويلات', sub: 'آخر 7 أيام', onBack }} onRefresh={onRefresh}>
+    <Screen sign={{ title: tr('التحويلات'), sub: tr('آخر 7 أيام'), onBack }} onRefresh={onRefresh}>
       <View style={styles.filters}>
         {filters.map((f) => {
           const on = f.key === filter;
@@ -50,8 +50,8 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
         })}
       </View>
       <ErrorText>{error}</ErrorText>
-      {rows === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
-      {rows && !shown.length ? <StatusNote tone="info" title="مفيش تحويلات هنا">تحويلات العملاء اللي الطيارين بعتوا صورها بتظهر هنا.</StatusNote> : null}
+      {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
+      {rows && !shown.length ? <StatusNote tone="info" title={tr('مفيش تحويلات هنا')}>{tr('تحويلات العملاء اللي الطيارين بعتوا صورها بتظهر هنا.')}</StatusNote> : null}
       {shown.map((r) => {
         const standing = transferStanding(r);
         const reason = transferReasonAr(r, 'shop');
@@ -64,22 +64,22 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
                 {r.dropoff_address}
               </Text>
               <Text style={styles.meta}>
-                {r.courier_name || 'الطيار'} · {minutesAgoAr(r.sent_at)}
+                {r.courier_name || tr('الطيار')} · {minutesAgoAr(r.sent_at)}
               </Text>
               {reason ? <Text style={[styles.reason, standing === 'rejected' && { color: colors.danger }]}>{reason}</Text> : null}
             </View>
-            <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title="صورة التحويل">
+            <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title={tr('صورة التحويل')}>
               {(show) => (
                 <Pressable accessibilityRole="button" onPress={logged('صورة التحويل', show)} hitSlop={8} style={styles.link}>
                   <Icon name="image-outline" size={20} />
-                  <Label style={styles.linkText}>صورة التحويل</Label>
+                  <Label style={styles.linkText}>{tr('صورة التحويل')}</Label>
                 </Pressable>
               )}
             </Receipt>
             {open ? (
               <Actions>
-                <Action icon="check" label="استلمت الفلوس" tone="success" loading={busy === r.order_id} onPress={() => onReceive(r)} />
-                {r.state !== 'refused' ? <Action icon="close" label="ما وصلتش" tone="danger" loading={busy === r.order_id} onPress={() => onRefuse(r)} /> : null}
+                <Action icon="check" label={tr('استلمت الفلوس')} tone="success" loading={busy === r.order_id} onPress={() => onReceive(r)} />
+                {r.state !== 'refused' ? <Action icon="close" label={tr('ما وصلتش')} tone="danger" loading={busy === r.order_id} onPress={() => onRefuse(r)} /> : null}
               </Actions>
             ) : null}
           </Panel>

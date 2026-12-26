@@ -1,5 +1,5 @@
 import { colors, formatDate, InfoRow, glass } from '@mashaweer/mobile';
-import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/shared';
+import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { deletePayment, deleteStaff, setShopStatus, type ShopDetail } from '../lib/data';
@@ -53,17 +53,17 @@ export function ShopDetailScreen({
   if (!data) {
     return (
       <View style={{ flex: 1, ...glass.page }}>
-        <AppHeader title="محل" onBack={onBack} />
-        {error ? <Note tone="bad">مقدرناش نجيب بيانات المحل.</Note> : <Spinner />}
+        <AppHeader title={tr('محل')} onBack={onBack} />
+        {error ? <Note tone="bad">{tr('مقدرناش نجيب بيانات المحل.')}</Note> : <Spinner />}
       </View>
     );
   }
   if (!shop) {
     return (
       <View style={{ flex: 1, ...glass.page }}>
-        <AppHeader title="محل" onBack={onBack} />
+        <AppHeader title={tr('محل')} onBack={onBack} />
         <Page>
-          <Note tone="warn">المحل ده مش موجود.</Note>
+          <Note tone="warn">{tr('المحل ده مش موجود.')}</Note>
         </Page>
       </View>
     );
@@ -83,25 +83,25 @@ export function ShopDetailScreen({
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title={shop.name} meta={shop.category} onBack={onBack} action={shop.profiles?.phone ? { icon: 'create-outline', label: 'عدّل', onPress: () => setEditing(true) } : undefined} />
+      <AppHeader title={shop.name} meta={shop.category} onBack={onBack} action={shop.profiles?.phone ? { icon: 'create-outline', label: tr('عدّل'), onPress: () => setEditing(true) } : undefined} />
       <Page>
         <View style={kit.inline}>
           <Badge tone={tone}>{label}</Badge>
-          {shop.status === 'active' ? <Badge tone={sub.tone}>{`الاشتراك: ${sub.label}`}</Badge> : null}
+          {shop.status === 'active' ? <Badge tone={sub.tone}>{tr('الاشتراك: {0}', sub.label)}</Badge> : null}
         </View>
         {actionError ? <Note tone="bad">{actionError}</Note> : null}
 
         <View style={kit.inline}>
           {shop.status !== 'active' ? (
-            <Btn grow icon="checkmark" title="فعّل المحل" busy={busy} onPress={() => change('active')} />
+            <Btn grow icon="checkmark" title={tr('فعّل المحل')} busy={busy} onPress={() => change('active')} />
           ) : (
-            <Btn grow icon="receipt-outline" title="سجّل اشتراك" onPress={() => setRecording(true)} />
+            <Btn grow icon="receipt-outline" title={tr('سجّل اشتراك')} onPress={() => setRecording(true)} />
           )}
           {shop.status === 'active' ? (
             <Btn
               variant="danger"
               icon="pause-circle-outline"
-              title="أوقف"
+              title={tr('أوقف')}
               busy={busy}
               onPress={() => change('suspended')}
             />
@@ -110,12 +110,12 @@ export function ShopDetailScreen({
 
         <ShopSla key={`${shop.sla_minutes}-${data.slaStandard}`} shop={shop.id} own={shop.sla_minutes} standard={data.slaStandard} onSaved={onChanged} />
 
-        <Section title="بيانات المحل">
+        <Section title={tr('بيانات المحل')}>
           <View style={{ padding: 16, gap: 10 }}>
-            <InfoRow label="العنوان">{shop.address_text || '—'}</InfoRow>
-            <InfoRow label="المنطقة">{shop.zones?.name ?? '—'}</InfoRow>
-            <InfoRow label="سجّل">{formatDate(shop.created_at.slice(0, 10))}</InfoRow>
-            <InfoRow label="عملاء محفوظين">{String(data.customers)}</InfoRow>
+            <InfoRow label={tr('العنوان')}>{shop.address_text || '—'}</InfoRow>
+            <InfoRow label={tr('المنطقة')}>{shop.zones?.name ?? '—'}</InfoRow>
+            <InfoRow label={tr('سجّل')}>{formatDate(shop.created_at.slice(0, 10))}</InfoRow>
+            <InfoRow label={tr('عملاء محفوظين')}>{String(data.customers)}</InfoRow>
             <View style={kit.inline}>
               <ZoneTag name={shop.zones?.name} />
               <PhoneLink value={shop.phone ?? shop.profiles?.phone} />
@@ -123,40 +123,40 @@ export function ShopDetailScreen({
           </View>
         </Section>
 
-        <Section title="الاشتراكات" count={data.subs.length}>
-          {data.subs.length === 0 ? <Empty icon="receipt-outline" title="مفيش اشتراكات متسجّلة" /> : null}
+        <Section title={tr('الاشتراكات')} count={data.subs.length}>
+          {data.subs.length === 0 ? <Empty icon="receipt-outline" title={tr('مفيش اشتراكات متسجّلة')} /> : null}
           {data.subs.map((x) => (
             <Row
               key={x.id}
               title={formatEgp(x.amount_egp)}
               badge={<Badge tone="none">{PAYMENT_METHOD_AR[x.method] ?? x.method}</Badge>}
-              lines={[subscriptionPlanAr(x.with_relay), `من ${formatDate(x.starts_on)}`, `لحد ${formatDate(x.ends_on)}`]}
-              onPress={() => setPayment({ id: x.id, what: `اشتراك ${formatDate(x.starts_on)}` })}
+              lines={[subscriptionPlanAr(x.with_relay), tr('من {0}', formatDate(x.starts_on)), tr('لحد {0}', formatDate(x.ends_on))]}
+              onPress={() => setPayment({ id: x.id, what: tr('اشتراك {0}', formatDate(x.starts_on)) })}
             />
           ))}
         </Section>
 
         {data.staff.length ? (
-          <Section title="الموظفين" count={data.staff.length}>
+          <Section title={tr('الموظفين')} count={data.staff.length}>
             {data.staff.map((e) => (
               <Row
                 key={e.id}
                 title={e.name}
-                lines={[e.user_id ? 'بيستخدم التطبيق' : 'لسه مدخلش']}
+                lines={[e.user_id ? tr('بيستخدم التطبيق') : tr('لسه مدخلش')]}
                 meta={<PhoneLink value={e.phone} />}
-                actions={<Btn small variant="danger" icon="person-remove-outline" title="شيله" onPress={() => setStaff(e)} />}
+                actions={<Btn small variant="danger" icon="person-remove-outline" title={tr('شيله')} onPress={() => setStaff(e)} />}
               />
             ))}
           </Section>
         ) : null}
 
-        <Section title="آخر الأوردرات" count={data.orders.length}>
-          {data.orders.length === 0 ? <Empty icon="file-tray-outline" title="لسه مفيش أوردرات" /> : null}
+        <Section title={tr('آخر الأوردرات')} count={data.orders.length}>
+          {data.orders.length === 0 ? <Empty icon="file-tray-outline" title={tr('لسه مفيش أوردرات')} /> : null}
           {data.orders.map((o) => (
             <OrderRow key={o.id} o={o} now={now} onPress={() => onOpenOrder(o.id)} />
           ))}
         </Section>
-        {shop.profiles?.phone ? <Btn variant="danger" icon="trash-outline" title="امسح الحساب نهائيًا" onPress={() => setErasing(true)} /> : null}
+        {shop.profiles?.phone ? <Btn variant="danger" icon="trash-outline" title={tr('امسح الحساب نهائيًا')} onPress={() => setErasing(true)} /> : null}
       </Page>
       {editing ? (
         <AccountSheet
@@ -178,9 +178,9 @@ export function ShopDetailScreen({
       ) : null}
       {staff ? (
         <DeleteSheet
-          title={`تشيل ${staff.name} من المحل؟`}
-          lines="مش هيقدر يطلب طيارين باسم المحل تاني."
-          yes="أيوه، شيله"
+          title={tr('تشيل {0} من المحل؟', staff.name)}
+          lines={tr('مش هيقدر يطلب طيارين باسم المحل تاني.')}
+          yes={tr('أيوه، شيله')}
           run={() => deleteStaff(staff.id)}
           onClose={() => setStaff(null)}
           onDone={onChanged}
@@ -188,8 +188,8 @@ export function ShopDetailScreen({
       ) : null}
       {payment ? (
         <DeleteSheet
-          title={`امسح ${payment.what}؟`}
-          lines="امسحها بس لو اتسجّلت بالغلط. هتطلع من التقارير، وهيفضل مكتوب في سجل الإدارة إنك مسحتها."
+          title={tr('امسح {0}؟', payment.what)}
+          lines={tr('امسحها بس لو اتسجّلت بالغلط. هتطلع من التقارير، وهيفضل مكتوب في سجل الإدارة إنك مسحتها.')}
           run={() => deletePayment('subscription', payment.id)}
           onClose={() => setPayment(null)}
           onDone={onChanged}

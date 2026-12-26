@@ -5,6 +5,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
+import { tr } from '@mashaweer/shared';
 
 /**
  * Sends the courier's position to update_my_location while they are on shift.
@@ -131,13 +132,13 @@ export const canTrackInBackground = Constants.executionEnvironment !== Execution
 function backgroundDisclosure(): Promise<boolean> {
   return askSheet({
     icon: 'map-marker-radius-outline',
-    title: 'مشاوير محتاج موقعك في الخلفية',
+    title: tr('مشاوير محتاج موقعك في الخلفية'),
     lines: [
-      'وإنت في الوردية، مشاوير بياخد موقعك حتى لو التطبيق مقفول أو الشاشة مطفية، عشان يوصّلك الأوردرات القريبة. إدارة مشاوير بتشوف مكانك طول الوردية، والمحل والعميل بيشوفوه وإنت معاك الأوردر بتاعهم.',
-      'بنوقف أول ما تنهي الوردية ومفيش معاك أوردر، ومش بنستخدم الموقع في أي حاجة تانية.',
-      'في الشاشة الجاية اختار «السماح طول الوقت».',
+      tr('وإنت في الوردية، مشاوير بياخد موقعك حتى لو التطبيق مقفول أو الشاشة مطفية، عشان يوصّلك الأوردرات القريبة. إدارة مشاوير بتشوف مكانك طول الوردية، والمحل والعميل بيشوفوه وإنت معاك الأوردر بتاعهم.'),
+      tr('بنوقف أول ما تنهي الوردية ومفيش معاك أوردر، ومش بنستخدم الموقع في أي حاجة تانية.'),
+      tr('في الشاشة الجاية اختار «السماح طول الوقت».'),
     ],
-    ok: 'موافق',
+    ok: tr('موافق'),
   });
 }
 
@@ -161,8 +162,8 @@ function startBackground(carrying: boolean) {
     ...rate(carrying),
     pausesUpdatesAutomatically: false,
     foregroundService: {
-      notificationTitle: 'مشاوير: إنت في الوردية',
-      notificationBody: 'مكانك بيوصل لإدارة مشاوير، وللمحل والعميل وإنت معاك أوردر.',
+      notificationTitle: tr('مشاوير: إنت في الوردية'),
+      notificationBody: tr('مكانك بيوصل لإدارة مشاوير، وللمحل والعميل وإنت معاك أوردر.'),
       notificationColor: '#0A5677',
     },
   });

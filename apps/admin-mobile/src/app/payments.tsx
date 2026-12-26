@@ -1,4 +1,4 @@
-import { cairoToday, isDay, reportRanges } from '@mashaweer/shared';
+import { cairoToday, isDay, reportRanges, tr } from '@mashaweer/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { loadPayments } from '../lib/data';
@@ -11,7 +11,7 @@ export default function Payments() {
   const params = useLocalSearchParams<{ range?: string; from?: string; to?: string; kind?: string }>();
   const [range, setRange] = useState(() => {
     const { from, to } = params;
-    if (isDay(from) && isDay(to) && from <= to) return { key: 'custom', label: 'فترة مخصوصة', from, to };
+    if (isDay(from) && isDay(to) && from <= to) return { key: 'custom', label: tr('فترة مخصوصة'), from, to };
     return reportRanges(today).find((r) => r.key === params.range) ?? reportRanges(today)[1]!;
   });
   const { data, error, refresh, refreshing } = useLive(async () => ({ from: range.from, to: range.to, rows: await loadPayments(range.from, range.to) }), {

@@ -1,5 +1,5 @@
 import { Action, Actions, Body, Panel, Plate, Screen, StatusNote, Title, colors, font, fontSize, space } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, minutesAgoAr } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, minutesAgoAr, tr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { TrackedOrder } from '../lib/track';
@@ -14,30 +14,30 @@ type Props = {
 };
 
 const LINE = {
-  requested: 'مستنيين طيار يقبل الأوردر.',
-  accepted: 'الطيار رايح المحل يستلم الأوردر.',
-  picked_up: 'الطيار استلم الأوردر وفي الطريق للعميل.',
-  delivered: 'الأوردر اتسلّم.',
-  cancelled: 'الأوردر اتلغى.',
+  requested: tr('مستنيين طيار يقبل الأوردر.'),
+  accepted: tr('الطيار رايح المحل يستلم الأوردر.'),
+  picked_up: tr('الطيار استلم الأوردر وفي الطريق للعميل.'),
+  delivered: tr('الأوردر اتسلّم.'),
+  cancelled: tr('الأوردر اتلغى.'),
 } as const;
 
 export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
   const live = order?.status === 'accepted' || order?.status === 'picked_up';
   const courier = order && order.courier_lat != null && order.courier_lng != null ? { lat: order.courier_lat, lng: order.courier_lng } : null;
   const trail = useTrail(live ? courier : null);
-  const sign = { title: 'متابعة الأوردر', onBack };
+  const sign = { title: tr('متابعة الأوردر'), onBack };
 
   if (order === undefined) {
     return (
       <Screen sign={sign}>
-        <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل الخريطة…'}</Body>
+        <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل الخريطة…')}</Body>
       </Screen>
     );
   }
   if (order === null || order.shop_lat == null || order.shop_lng == null) {
     return (
       <Screen sign={sign}>
-        <StatusNote tone="danger" title="الأوردر ده مش موجود" />
+        <StatusNote tone="danger" title={tr('الأوردر ده مش موجود')} />
       </Screen>
     );
   }
@@ -55,7 +55,7 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
             {line}
           </Text>
         ))}
-        {order.eta ? <Text style={styles.meta}>{order.eta.traffic ? 'وقت تقريبي حسب الطريق والزحمة.' : 'وقت تقريبي، وبيتغيّر مع حركة الطيار.'}</Text> : null}
+        {order.eta ? <Text style={styles.meta}>{order.eta.traffic ? tr('وقت تقريبي حسب الطريق والزحمة.') : tr('وقت تقريبي، وبيتغيّر مع حركة الطيار.')}</Text> : null}
       </View>
 
       <TrackMap
@@ -66,24 +66,22 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
       />
 
       {live && !courier ? (
-        <StatusNote tone="warning" title="الطيار لسه مابعتش مكانه">
-          أول ما التطبيق عنده يبعت المكان هيظهر هنا.
-        </StatusNote>
+        <StatusNote tone="warning" title={tr('الطيار لسه مابعتش مكانه')}>{tr('أول ما التطبيق عنده يبعت المكان هيظهر هنا.')}</StatusNote>
       ) : null}
-      {samePlace ? <Body muted>مفيش دبوس لمكان العميل، فالطيار ماشي بالعنوان.</Body> : null}
+      {samePlace ? <Body muted>{tr('مفيش دبوس لمكان العميل، فالطيار ماشي بالعنوان.')}</Body> : null}
 
       {order.courier_name || order.courier_phone ? (
-        <Panel title={order.courier_name || 'الطيار'} aside={order.courier_plate ? <Plate value={order.courier_plate} /> : null}>
-          {live && order.courier_seen_at ? <Text style={styles.meta}>آخر مكان {minutesAgoAr(order.courier_seen_at)}</Text> : null}
+        <Panel title={order.courier_name || tr('الطيار')} aside={order.courier_plate ? <Plate value={order.courier_plate} /> : null}>
+          {live && order.courier_seen_at ? <Text style={styles.meta}>{tr('آخر مكان {0}', minutesAgoAr(order.courier_seen_at))}</Text> : null}
           <CourierStars rating={order.courier_rating} />
           {live && order.courier_phone ? (
             <Actions>
-              <Action icon="phone-outline" label="اتصل بالطيار" onPress={onCallCourier} />
+              <Action icon="phone-outline" label={tr('اتصل بالطيار')} onPress={onCallCourier} />
             </Actions>
           ) : null}
         </Panel>
       ) : null}
-      <Panel title="التوصيل لـ">
+      <Panel title={tr('التوصيل لـ')}>
         <Text style={styles.address}>{order.dropoff_address}</Text>
       </Panel>
     </Screen>
