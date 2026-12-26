@@ -11,6 +11,7 @@ import {
   type LogLevel,
   type RequestLog,
 } from '@mashaweer/shared';
+import { requireOptionalNativeModule } from 'expo';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Updates from 'expo-updates';
 import { AppState, Platform } from 'react-native';
@@ -208,7 +209,13 @@ export function appName() {
 
 export function appVersion() {
   const update = Updates.updateId ? ` · ${Updates.updateId.slice(0, 8)}` : '';
-  return `${Constants.expoConfig?.version ?? '?'}${update}`;
+  // The installed file's own number: an update over the air carries app.json's, without the build.
+  // In Expo Go the installed file is Expo Go itself.
+  const installed =
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+      ? null
+      : requireOptionalNativeModule<{ nativeApplicationVersion: string | null }>('ExpoApplication')?.nativeApplicationVersion;
+  return `${installed ?? Constants.expoConfig?.version ?? '?'}${update}`;
 }
 
 function device() {
