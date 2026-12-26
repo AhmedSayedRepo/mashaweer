@@ -1428,4 +1428,5 @@ export const EN: Record<string, string> = {
   "شال إيميل كود الدخول": "Removed a sign-in code email",
   "غيّر إيميل كود الدخول": "Changed a sign-in code email",
   "آخر 7 أيام، وأي تحويل لسه ما اتأكدش": "Last 7 days, and any unconfirmed transfer",
+  "رقم الدخول بتغيّره الإدارة بس.": "Only the admin changes the sign-in number.",
 };

@@ -92,6 +92,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   papers_approved: tr('ورقك متوافق عليه خلاص. لو محتاج تغيّره كلّم الإدارة.'),
   too_many_customers: tr('دفتر العملاء وصل لأقصى عدد.'),
   invalid_amount: tr('راجع المبلغ.'),
+  sign_in_is_the_admins: tr('رقم الدخول بتغيّره الإدارة بس.'),
   invalid_signup: tr('اكتب الاسم ورقم موبايل مصري صح.'),
   too_many_signups: tr('في طلبات كتير دلوقتي. جرّب بعد شوية.'),
   too_many_rows: tr('الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.'),
