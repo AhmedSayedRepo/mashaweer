@@ -1411,4 +1411,5 @@ export const EN: Record<string, string> = {
   "لو فضلت فترة من غير استخدام بالليل، التطبيق هيخرج لوحده، وتدخل تاني بكود. طول ما فيه أوردر شغال مش هيخرج.": "Left unused for a while at night, the app now signs out, and you sign in again with a code. It stays signed in while an order is open.",
   "لو فضلت فترة من غير استخدام بالليل، التطبيق هيخرج لوحده، وتدخل تاني بكود. طول ما إنت في الوردية أو معاك أوردر مش هيخرج.": "Left unused for a while at night, the app now signs out, and you sign in again with a code. It stays signed in while you're on shift or have an order.",
   "التطبيقات واللوحة بقوا يخرجوا لوحدهم بعد فترة من غير استخدام بالليل. المدة والساعات من «الإعدادات».": "The apps and the dashboard now sign out after being left unused at night. Set the time and hours in Settings.",
+  "تقدر تكتب إيميل العميل (اختياري). أول ما الطيار يستلم الأوردر، كود التسليم ولينك المتابعة بيتبعتوا له عليه.": "You can add the customer's email (optional). When the courier picks up, the delivery code and tracking link are emailed to them.",
 };
