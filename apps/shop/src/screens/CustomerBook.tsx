@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
 
-export type CustomerForm = { id: string | null; phone: string; name: string; address: string };
+export type CustomerForm = { id: string | null; phone: string; name: string; address: string; email: string };
 export type ImportPreview = { count: number; skipped: number };
 
 type Props = {
@@ -35,7 +35,7 @@ export function CustomerBook(p: Props) {
   return (
     <Screen tabbed sign={{ title: tr('العملاء والعناوين') }}>
       <Body muted>{tr('عميلك بيتحفظ هنا لوحده بعنوانه. المرة الجاية اكتب أول الرقم واختاره.')}</Body>
-      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '' })} />}
+      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '', email: '' })} />}
       <Field label={tr('دوّر')} placeholder={tr('رقم، اسم، أو عنوان')} value={query} onChangeText={setQuery} />
 
       {!importOpen && !p.preview && p.imported == null ? (
@@ -87,6 +87,7 @@ export function CustomerBook(p: Props) {
           <View style={styles.cardBody}>
             <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(c.phone)}\u2069`}</Text>
             {c.address ? <Text style={styles.address}>{c.address}</Text> : null}
+            {c.email ? <Text testID={`customer-email-of-${c.phone}`} style={styles.address}>{`\u2066${c.email}\u2069`}</Text> : null}
           </View>
           <View style={styles.foot}>
             <View style={styles.saved}>
@@ -115,7 +116,7 @@ export function CustomerBook(p: Props) {
                     testID={`customer-edit-${c.phone}`}
                     accessibilityRole="button"
                     style={styles.act}
-                    onPress={logged('عدّل العميل', () => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address }))}
+                    onPress={logged('عدّل العميل', () => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address, email: c.email }))}
                   >
                     <Text style={styles.link}>{tr('عدّل')}</Text>
                   </Pressable>
@@ -139,6 +140,7 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
       <Field testID="customer-phone" label={tr('رقم الموبايل')} value={form.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" ltr />
       <Field testID="customer-name" label={tr('الاسم')} value={form.name} onChangeText={(name) => set({ name })} />
       <Field testID="customer-address" label={tr('العنوان')} value={form.address} onChangeText={(address) => set({ address })} hint={form.id ? tr('لو غيّرت العنوان، مكانه المحفوظ على الخريطة بيتمسح وتحدده مع أول أوردر.') : undefined} />
+      <Field testID="customer-email" label={tr('الإيميل (اختياري)')} value={form.email} onChangeText={(email) => set({ email })} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} />
       <ErrorText>{error}</ErrorText>
       <Button testID="customer-save" title={tr('احفظ')} onPress={onSave} loading={saving} />
       <Button variant="quiet" title={tr('إلغاء')} onPress={() => onForm(null)} />

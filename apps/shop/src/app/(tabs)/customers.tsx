@@ -1,5 +1,5 @@
 import { getSupabase, logError, useHoldUpdate } from '@mashaweer/mobile';
-import { type ImportedCustomer, errorMessageAr, normalizeEgyptPhone, parseCustomersCsv, tr } from '@mashaweer/shared';
+import { type ImportedCustomer, errorMessageAr, isLoginEmail, normalizeEgyptPhone, parseCustomersCsv, tr } from '@mashaweer/shared';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
@@ -76,9 +76,11 @@ export default function Customers() {
     if (!form) return;
     const phone = normalizeEgyptPhone(form.phone);
     if (!phone) return setError(tr('اكتب رقم موبايل مصري صح.'));
+    const email = form.email.trim();
+    if (email && !isLoginEmail(email)) return setError(tr('اكتب الإيميل صح.'));
     setSaving(true);
     setError('');
-    const { error: err } = await getSupabase().rpc('save_shop_customer', { p_customer: form.id as string, p_phone: phone, p_name: form.name, p_address: form.address });
+    const { error: err } = await getSupabase().rpc('save_shop_customer', { p_customer: form.id as string, p_phone: phone, p_name: form.name, p_address: form.address, p_email: email });
     setSaving(false);
     if (err) return setError(errorMessageAr(err));
     setForm(null);

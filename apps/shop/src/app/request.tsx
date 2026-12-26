@@ -1,4 +1,4 @@
-import { getSupabase, useHoldUpdate, useLoad } from '@mashaweer/mobile';
+import { askSheet, getSupabase, logEvent, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import {
   type CustomerFill,
   type Located,
@@ -9,6 +9,7 @@ import {
   errorMessageAr,
   fillFromCustomer,
   hasBlocks,
+  isLoginEmail,
   normalizeEgyptPhone,
   locateAddress,
   parseLatLng,
@@ -34,7 +35,7 @@ async function loadShopPoint(): Promise<Point | null> {
   return row?.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : null;
 }
 
-const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', fee: '25', orderValue: '', location: '', note: '' };
+const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', customerEmail: '', fee: '25', orderValue: '', location: '', note: '' };
 
 /** Nobody chose this from a list, so it waits until the shop stops writing. */
 const SETTLED_MS = 700;
@@ -58,6 +59,8 @@ export default function Request() {
 
   // What the customer book wrote in the form, to take it out again if the number changes.
   const [filled, setFilled] = useState<CustomerFill | null>(null);
+  // The same for the email: what the book put there, so that emptying the box takes it off the customer.
+  const [filledEmail, setFilledEmail] = useState('');
   // An area that was chosen is too big for a pin: the map goes there and waits for one.
   const [look, setLook] = useState<Point | null>(null);
   // A street that was chosen from the list. Another one may have the same name.
@@ -96,7 +99,10 @@ export default function Request() {
     const next = c && { name: c.name, address: c.address, pin: c.lat != null && c.lng != null ? { lat: c.lat, lng: c.lng } : null };
     const now = { name: form.customerName, address: form.address, pin: pinFor(number) };
     const result = fillFromCustomer(now, filled, next, chosen);
-    setForm((f) => ({ ...f, customerPhone, customerName: result.name, address: result.address }));
+    const typedEmail = form.customerEmail === filledEmail ? '' : form.customerEmail;
+    const customerEmail = chosen ? c?.email || typedEmail : typedEmail || c?.email || '';
+    setForm((f) => ({ ...f, customerPhone, customerName: result.name, address: result.address, customerEmail }));
+    setFilledEmail(c?.email ?? '');
     setPin(result.pin);
     setFilled(next);
     setPicked(c?.id ?? null);
@@ -144,9 +150,10 @@ export default function Request() {
     // The note is the shop's own word, and so is the fee unless the receipt wrote it.
     const fee = feeFromReceipt.current;
     feeFromReceipt.current = false;
-    setForm((f) => ({ ...f, customerPhone: '', customerName: '', address: '', orderValue: '', location: '', fee: fee ? EMPTY.fee : f.fee }));
+    setForm((f) => ({ ...f, customerPhone: '', customerName: '', customerEmail: '', address: '', orderValue: '', location: '', fee: fee ? EMPTY.fee : f.fee }));
     setPin(null);
     setFilled(null);
+    setFilledEmail('');
     setPicked(null);
     setStreet(null);
     setLook(null);
@@ -187,6 +194,8 @@ export default function Request() {
     if (!phone) return setError(tr('رقم موبايل العميل مش صحيح.'));
     if (fee == null) return setError(tr('اكتب رسوم التوصيل بالأرقام.'));
     if (value == null) return setError(tr('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.'));
+    const email = form.customerEmail.trim();
+    if (email && !isLoginEmail(email)) return setError(tr('اكتب الإيميل صح.'));
     let address = form.address.trim();
     // The pin says where the door is. Without one, or a customer who may be sending it, the words have to.
     if (address.length < 5 && !pin && !asked) return setError(NO_PLACE);
@@ -213,9 +222,18 @@ export default function Request() {
       ...(point ? { p_dropoff_lat: point.lat, p_dropoff_lng: point.lng } : {}),
       ...(words?.rough ? { p_dropoff_rough: true } : {}),
     });
+    if (err) {
+      setBusy(false);
+      return setError(errorMessageAr(err));
+    }
+    // The order has put the customer in the book; the email goes on them. Nothing to do when the box is as the book filled it.
+    const emailError = email !== filledEmail ? (await getSupabase().rpc('set_shop_customer_email', { p_phone: phone, p_email: email })).error : null;
     setBusy(false);
-    if (err) return setError(errorMessageAr(err));
     router.back();
+    if (emailError) {
+      logEvent('warn', 'customer.email_not_saved', emailError.code ?? '');
+      await askSheet({ icon: 'alert-circle-outline', title: tr('الأوردر اتطلب، بس الإيميل ما اتحفظش'), lines: [errorMessageAr(emailError), tr('ضيفه من «العملاء» قبل ما الطيار يستلم.')], ok: tr('تمام') });
+    }
   }
 
   return (

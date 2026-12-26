@@ -1394,4 +1394,8 @@ export const EN: Record<string, string> = {
   "يوم قبل": "Day before",
   "يومين": "2 days",
   "يونيو": "June",
+  "إيميل العميل (اختياري)": "Customer's email (optional)",
+  "أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.": "When the courier picks up, the tracking link and delivery code are emailed to them automatically.",
+  "الأوردر اتطلب، بس الإيميل ما اتحفظش": "The order is placed, but the email wasn't saved",
+  "ضيفه من «العملاء» قبل ما الطيار يستلم.": "Add it from \"Customers\" before the courier picks up.",
 };
