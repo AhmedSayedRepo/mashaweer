@@ -15,6 +15,8 @@ declare class OrderAlertModule extends NativeModule<{ onAlert: (e: { orderId: st
   /** The ringing notification, once per order. */
   show(orderId: string, title: string, body: string): void;
   dismiss(orderId: string): void;
+  /** This assignment's pickup is behind the courier: a late push for it is dropped. Missing in older APKs. */
+  pickupDone?(orderId: string, accepted: number): void;
   /** The same ring while the alert is on the screen. */
   startRinging(): void;
   stopRinging(): void;

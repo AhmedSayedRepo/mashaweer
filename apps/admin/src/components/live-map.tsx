@@ -250,6 +250,7 @@ function nearest(couriers: MapCourier[], o: MapOrder): CourierOption[] {
     .sort((a, b) => order[kindOf(a.c)] - order[kindOf(b.c)] || (a.d ?? Infinity) - (b.d ?? Infinity))
     .map(({ c, d }) => ({
       id: c.courier_id,
+      offShift: kindOf(c) === 'off',
       label: c.full_name || `طيار ${c.plate_number}`,
       hint: [KIND_AR[kindOf(c)], d != null ? `على بعد ${formatDistanceAr(d)}` : null, c.has_day_pass ? null : 'ما دفعش']
         .filter(Boolean)

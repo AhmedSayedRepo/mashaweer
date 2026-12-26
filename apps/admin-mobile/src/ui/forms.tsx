@@ -316,6 +316,7 @@ export function AssignSheet({
   const from = order?.from ?? null;
   const options = all.filter((o) => o.id !== from);
   const chosen = picked ?? options[0]?.id ?? null;
+  const offShift = options.find((o) => o.id === chosen)?.available === false;
 
   async function save() {
     if (!order || !chosen) return;
@@ -372,13 +373,14 @@ export function AssignSheet({
           </View>
         </>
       )}
+      {offShift && !ok ? <Note tone="warn">{tr('الطيار ده مش فاتح وردية دلوقتي، وممكن ما ياخدش باله من الأوردر. كلّمه قبل ما تديهوله.')}</Note> : null}
       <Result error={error} ok={ok} />
       {ok ? (
         <Btn title={tr('تمام')} variant="quiet" onPress={close} />
       ) : (
         <Btn
           testID="assign-order"
-          title={from ? tr('حوّل الأوردر للطيار ده') : tr('سجّل الأوردر على الطيار')}
+          title={offShift ? tr('اديهوله برضه') : from ? tr('حوّل الأوردر للطيار ده') : tr('سجّل الأوردر على الطيار')}
           icon="bicycle"
           busy={busy}
           disabled={!chosen}

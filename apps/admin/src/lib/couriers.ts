@@ -11,5 +11,6 @@ export function courierOptions(net: Network): CourierOption[] {
       id: c.id,
       label: c.profiles?.full_name || `طيار ${c.plate_number}`,
       hint: [c.is_available ? 'متاح' : 'مش متاح', net.paidToday.has(c.id) ? null : 'ما دفعش النهارده'].filter(Boolean).join('، '),
+      offShift: !c.is_available,
     }));
 }
