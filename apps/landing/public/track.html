@@ -259,13 +259,14 @@ footer{color:var(--color-muted);font-size:.8125rem;text-align:center;padding:8px
   addEventListener('popstate', () => setFull(!!(history.state && history.state.full)));
   addEventListener('keydown', (e) => { if (e.key === 'Escape') leaveFull(); });
 
-  function durationAr(minutes        )         {
-  const mins = (n        ) => (n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? `${n} دقايق` : `${n} دقيقة`);
+  const tr = (ar, ...values) => ar.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)]));
+function durationAr(minutes        )         {
+  const mins = (n        ) => (n === 1 ? tr('دقيقة') : n === 2 ? tr('دقيقتين') : n <= 10 ? tr('{0} دقايق', n) : tr('{0} دقيقة', n));
   if (minutes < 60) return mins(minutes);
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  const hours = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? `${h} ساعات` : `${h} ساعة`;
-  return m ? `${hours} و ${mins(m)}` : hours;
+  const hours = h === 1 ? tr('ساعة') : h === 2 ? tr('ساعتين') : h <= 10 ? tr('{0} ساعات', h) : tr('{0} ساعة', h);
+  return m ? tr('{0} و {1}', hours, mins(m)) : hours;
 }
 function etaAr(from        , to        , now         = Date.now())                {
   let low = Math.floor((Date.parse(from) - now) / 60000);
@@ -276,13 +277,13 @@ function etaAr(from        , to        , now         = Date.now())              
     low = Math.floor(low / 5) * 5;
     high = Math.ceil(high / 5) * 5;
   }
-  if (low < 2 || low === high || high >= 60) return `خلال ${durationAr(high)}`;
-  return `خلال ${low} لـ ${durationAr(high)}`;
+  if (low < 2 || low === high || high >= 60) return tr('خلال {0}', durationAr(high));
+  return tr('خلال {0} لـ {1}', low, durationAr(high));
 }
 function ratingAr(average               , ratings        )         {
-  if (!ratings || average === null) return 'لسه من غير تقييمات';
-  const count = ratings === 1 ? 'تقييم واحد' : ratings === 2 ? 'تقييمين' : ratings <= 10 ? `${ratings} تقييمات` : `${ratings} تقييم`;
-  return `${average} من 5 (${count})`;
+  if (!ratings || average === null) return tr('لسه من غير تقييمات');
+  const count = ratings === 1 ? tr('تقييم واحد') : ratings === 2 ? tr('تقييمين') : ratings <= 10 ? tr('{0} تقييمات', ratings) : tr('{0} تقييم', ratings);
+  return tr('{0} من 5 ({1})', average, count);
 }
 function turnTo(last                     , lat        , lng        )          {
   if (!last) return { lat, lng, deg: 0 };
