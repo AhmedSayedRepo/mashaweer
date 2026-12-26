@@ -2,6 +2,7 @@ import { MapKey, StreetMap, type MapKeyItem, type MapMark } from '@mashaweer/mob
 import type { ReactNode } from 'react';
 import type { BoardOrder } from '../lib/board';
 import { useMyPosition } from '../lib/tracking';
+import { tr } from '@mashaweer/shared';
 
 /** The order in hand on a map: the shop, the customer and the courier. The buttons for the road open Google Maps. */
 /** `still`: a picture of the map only, for the new order's alert. */
@@ -12,21 +13,21 @@ export function OrderMap({ order, height = 280, still, startFull, fullAction }: 
   const customer =
     lat == null || lng == null || (Math.abs(lat - order.shop_lat) < 1e-6 && Math.abs(lng - order.shop_lng) < 1e-6) ? null : { lat, lng };
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', lat: order.shop_lat, lng: order.shop_lng }];
-  const key: MapKeyItem[] = [['shop', 'المحل']];
+  const key: MapKeyItem[] = [['shop', tr('المحل')]];
   if (customer) {
     marks.push({ id: 'customer', kind: 'customer', ...customer });
-    key.push(['customer', 'العميل']);
+    key.push(['customer', tr('العميل')]);
   }
   if (me) {
     marks.push({ id: 'rider', kind: 'rider', ...me });
-    key.push(['rider', 'إنت']);
+    key.push(['rider', tr('إنت')]);
   }
   return (
     <StreetMap
       testID="order-map"
       startFull={startFull}
       fullAction={fullAction}
-      label="خريطة الأوردر"
+      label={tr('خريطة الأوردر')}
       height={height}
       marks={marks}
       fitKey={marks.map((m) => m.id).join()}

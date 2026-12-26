@@ -3,6 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, font, fontSize, glass, radius, space } from './theme';
 import { Body, Button, Icon, type IconName } from './ui';
+import { tr } from '@mashaweer/shared';
 
 export type Question = { icon: IconName; title: string; lines: string[]; ok: string; later?: string };
 
@@ -44,7 +45,7 @@ export function AskSheetHost() {
             ))}
             <View style={styles.buttons}>
               <Button testID="ask-ok" title={q.ok} onPress={() => close(true)} />
-              <Button testID="ask-later" variant="quiet" title={q.later ?? 'مش دلوقتي'} onPress={() => close(false)} />
+              <Button testID="ask-later" variant="quiet" title={q.later ?? tr('مش دلوقتي')} onPress={() => close(false)} />
             </View>
           </ScrollView>
         </SafeAreaView>

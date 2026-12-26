@@ -19,6 +19,9 @@ const THEME = `(function(){var d=document.documentElement,q=matchMedia('(prefers
 // The ground behind every public page. Fixed by itself rather than by background-attachment, which iPhones ignore.
 const GROUND = 'body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--glass-page)}:root[data-theme=dark]{color-scheme:dark}';
 
+// The copied functions look their words up with tr. The page is Arabic only: the words as written.
+const PLAIN_TR = 'const tr = (ar, ...values) => ar.replace(/\\{(\\d+)\\}/g, (_, i) => String(values[Number(i)]));';
+
 const values = {
   THEME: `<script>${THEME}</script>`,
   TOKENS: `${cssVariables()}\n${GROUND}`,
@@ -29,7 +32,7 @@ const values = {
   TILE_OPTIONS: JSON.stringify(MAP_TILES.options),
   // The page says the time and the rating in the same words as the shop's app, and turns the motorcycle the
   // same way. Their types are already stripped.
-  SHARED_FUNCTIONS: `${durationAr}\n${etaAr}\n${ratingAr}\n${turnTo}`,
+  SHARED_FUNCTIONS: `${PLAIN_TR}\n${durationAr}\n${etaAr}\n${ratingAr}\n${turnTo}`,
   RIDER_SVG: JSON.stringify(RIDER_SVG),
   QR_SHOP: await qr('/get/shop'),
   QR_COURIER: await qr('/get/courier'),

@@ -1,5 +1,5 @@
 import { getSupabase, useAutoRefresh, useHoldUpdate, useLoad } from '@mashaweer/mobile';
-import { errorMessageAr, normalizeEgyptPhone } from '@mashaweer/shared';
+import { errorMessageAr, normalizeEgyptPhone, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ShopTeam, type Employee } from '../screens/ShopTeam';
@@ -21,8 +21,8 @@ export default function Team() {
 
   async function add() {
     const normalized = normalizeEgyptPhone(phone);
-    if (!name.trim()) return setError('اكتب اسم الموظف.');
-    if (!normalized) return setError('رقم الموبايل مش صحيح.');
+    if (!name.trim()) return setError(tr('اكتب اسم الموظف.'));
+    if (!normalized) return setError(tr('رقم الموبايل مش صحيح.'));
     setBusy(true);
     setError('');
     const { error: err } = await getSupabase().rpc('add_shop_staff', { p_phone: normalized, p_name: name });

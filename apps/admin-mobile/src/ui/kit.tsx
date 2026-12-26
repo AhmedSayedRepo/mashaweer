@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow, type ScreenScroll, glass } from '@mashaweer/mobile';
-import { toLocalEgyptPhone } from '@mashaweer/shared';
+import { callPhone, colors, font, fontSize, logged, radius, space, touch, shadow, type ScreenScroll, glass, HeaderSwitches } from '@mashaweer/mobile';
+import { toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { useState, type ComponentProps, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
@@ -27,6 +27,9 @@ export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /* ---------------------------------------------------------------- header */
 
+/** The chevron that points into a row: the way the language reads. */
+const INTO = currentLang() === 'en' ? 'chevron-forward' : 'chevron-back';
+
 /** The petrol sign bar every screen hangs from: title on the reading-start side, one action on the other. */
 export function AppHeader({
   title,
@@ -45,20 +48,20 @@ export function AppHeader({
         {onBack ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="رجوع"
+            accessibilityLabel={tr('رجوع')}
             onPress={logged('رجوع', onBack)}
             hitSlop={10}
             style={s.headerIcon}
           >
-            {/* RTL: "back" points to the right. */}
-            <Ionicons name="arrow-forward" size={22} color={colors.onSign} />
+            {/* "Back" points to where the page started from: right in Arabic, left in English. */}
+            <Ionicons name={currentLang() === 'en' ? 'arrow-back' : 'arrow-forward'} size={22} color={colors.onSign} />
           </Pressable>
         ) : (
           // A section of the dashboard, not a page inside one: it has the side menu.
           <MenuButton />
         )}
         <View style={{ flex: 1 }}>
-          <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={1}>
+          <Text accessibilityRole="header" style={s.headerTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
             {title}
           </Text>
           {meta ? (
@@ -79,6 +82,7 @@ export function AppHeader({
             <Text style={s.headerActionText}>{action.label}</Text>
           </Pressable>
         ) : null}
+        {onBack ? null : <HeaderSwitches />}
       </View>
     </SafeAreaView>
   );
@@ -126,7 +130,7 @@ export function Page({
 export function Spinner() {
   return (
     <View style={s.center}>
-      <ActivityIndicator size="large" color={colors.accent} accessibilityLabel="بنحمّل" />
+      <ActivityIndicator size="large" color={colors.accent} accessibilityLabel={tr('بنحمّل')} />
     </View>
   );
 }
@@ -245,7 +249,7 @@ export function Row({
         >
           {body}
           {/* RTL: "open" points to the left. */}
-          <Ionicons name="chevron-back" size={18} color={colors.lineStrong} />
+          <Ionicons name={INTO} size={18} color={colors.lineStrong} />
         </Pressable>
       ) : (
         <View style={s.rowPress}>{body}</View>
@@ -278,10 +282,8 @@ export function LoadError({ show, onRetry }: { show: boolean; onRetry?: () => vo
   return (
     <View style={[s.note, { backgroundColor: colors.dangerBg }, glass.band.danger]}>
       <Ionicons name="cloud-offline-outline" size={20} color={colors.danger} />
-      <Text style={[s.noteText, { color: colors.danger }]}>
-        مقدرناش نجيب آخر البيانات. اسحب لتحت عشان تحاول تاني.
-      </Text>
-      {onRetry ? <Btn small variant="quiet" title="حاول تاني" onPress={onRetry} /> : null}
+      <Text style={[s.noteText, { color: colors.danger }]}>{tr('مقدرناش نجيب آخر البيانات. اسحب لتحت عشان تحاول تاني.')}</Text>
+      {onRetry ? <Btn small variant="quiet" title={tr('حاول تاني')} onPress={onRetry} /> : null}
     </View>
   );
 }
@@ -353,10 +355,10 @@ export function Stats({
             disabled={!it.onPress}
             onPress={it.onPress}
             accessibilityRole={it.onPress ? 'button' : undefined}
-            accessibilityLabel={`${it.label}: ${it.value}${it.total != null ? ` من ${it.total}` : ''}`}
+            accessibilityLabel={`${it.label}: ${it.value}${it.total != null ? tr(' من {0}', it.total) : ''}`}
             style={({ pressed }) => [s.stat, s.statCompact, pressed && { backgroundColor: colors.signTint }]}
           >
-            {it.onPress ? <Ionicons name="chevron-back" size={14} color={colors.lineStrong} style={s.statOpenCompact} /> : null}
+            {it.onPress ? <Ionicons name={INTO} size={14} color={colors.lineStrong} style={s.statOpenCompact} /> : null}
             <Text style={s.compactValue}>{it.total != null ? `${it.value}/${it.total}` : it.value}</Text>
             <Text style={s.compactLabel} numberOfLines={1}>
               {it.short ?? it.label}
@@ -376,7 +378,7 @@ export function Stats({
           style={({ pressed }) => [s.stat, pressed && { backgroundColor: colors.signTint }]}
         >
           {/* RTL: "open" points to the left. */}
-          {it.onPress ? <Ionicons name="chevron-back" size={16} color={colors.lineStrong} style={s.statOpen} /> : null}
+          {it.onPress ? <Ionicons name={INTO} size={16} color={colors.lineStrong} style={s.statOpen} /> : null}
           <View style={[s.statValue, it.onPress && s.statValueBesideOpen]}>
             {/* A plate is for a count. A time or a sum in words is too long for one. */}
             {typeof it.value === 'number' ? <NumPlate value={it.value} /> : <Text style={s.statText}>{it.value}</Text>}
@@ -418,7 +420,7 @@ export function Fold({ title, count, tone, hint, children }: { title: string; co
         <View style={[s.count, tone === 'warn' && { backgroundColor: colors.warningFill }]}>
           <Text style={s.countText}>{count}</Text>
         </View>
-        <Ionicons name={open ? 'chevron-up' : 'chevron-back'} size={18} color={colors.lineStrong} />
+        <Ionicons name={open ? 'chevron-up' : INTO} size={18} color={colors.lineStrong} />
       </Pressable>
       {open ? (
         <View>
@@ -445,7 +447,7 @@ export function PhoneLink({ value }: { value?: string | null }) {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`اتصل ${value}`}
+      accessibilityLabel={tr('اتصل {0}', value)}
       onPress={() => callPhone(value)}
       hitSlop={6}
       style={s.phone}
@@ -601,13 +603,13 @@ export function Sheet({
   return (
     <Modal visible={open} transparent animationType="slide" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={s.sheetRoot} behavior="padding">
-        <Pressable style={s.scrim} onPress={onClose} accessibilityLabel="اقفل" />
+        <Pressable style={s.scrim} onPress={onClose} accessibilityLabel={tr('اقفل')} />
         <SafeAreaView edges={['bottom']} style={s.sheet}>
           <View style={s.sheetHead}>
             <Text accessibilityRole="header" style={s.sheetTitle} numberOfLines={2}>
               {title}
             </Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="اقفل" onPress={onClose} hitSlop={10}>
+            <Pressable accessibilityRole="button" accessibilityLabel={tr('اقفل')} onPress={onClose} hitSlop={10}>
               <Ionicons name="close" size={24} color={colors.muted} />
             </Pressable>
           </View>
@@ -680,7 +682,7 @@ export function Input({
           {input}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={shown ? 'اخفي المكتوب' : 'اظهر المكتوب'}
+            accessibilityLabel={shown ? tr('اخفي المكتوب') : tr('اظهر المكتوب')}
             onPress={() => setShown(!shown)}
             style={s.eye}
           >
@@ -985,7 +987,7 @@ const s = StyleSheet.create({
 
   label: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   muted: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 21, color: colors.muted },
-  input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: 'right' },
+  input: { minHeight: 48, borderWidth: 1, borderColor: colors.lineStrong, borderRadius: radius.md, paddingHorizontal: space[3], backgroundColor: colors.surface, color: colors.ink, fontFamily: font.regular, fontSize: fontSize.lg, textAlign: currentLang() === 'en' ? 'left' : 'right' },
   inputTall: { minHeight: 88, paddingVertical: space[2], textAlignVertical: 'top' },
   inputSecret: { paddingHorizontal: 48 },
   eye: { position: 'absolute', top: 0, bottom: 0, end: 0, width: 48, alignItems: 'center', justifyContent: 'center' },

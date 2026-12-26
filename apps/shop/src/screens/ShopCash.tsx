@@ -1,5 +1,5 @@
 import { Action, Actions, Body, Button, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
-import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr } from '@mashaweer/shared';
+import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { type ShopCashRow, splitCash } from '../lib/cash';
@@ -31,24 +31,20 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
   const couriers = groupCash(withCouriers, (r) => r.courier_id);
   const toggle = (id: string) => setLeft((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   return (
-    <Screen sign={{ title: 'تحصيل الفلوس', onBack }} onRefresh={onRefresh}>
+    <Screen sign={{ title: tr('تحصيل الفلوس'), onBack }} onRefresh={onRefresh}>
       <ErrorText>{error}</ErrorText>
-      {rows === null ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
+      {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {rows && !withCouriers.length && !transfers.length ? (
-        <StatusNote testID="cash-clear" tone="success" title="مفيش فلوس برا">
-          فلوس أي أوردر فيه تحصيل بتظهر هنا لحد ما تأكد إنها وصلتك.
-        </StatusNote>
+        <StatusNote testID="cash-clear" tone="success" title={tr('مفيش فلوس برا')}>{tr('فلوس أي أوردر فيه تحصيل بتظهر هنا لحد ما تأكد إنها وصلتك.')}</StatusNote>
       ) : null}
 
-      {couriers.length ? <SectionTitle>مع الطيارين</SectionTitle> : null}
+      {couriers.length ? <SectionTitle>{tr('مع الطيارين')}</SectionTitle> : null}
       {couriers.map((c) => {
         const chosen = c.rows.filter((r) => !left.includes(r.order_id));
         const { courier_name, courier_phone } = c.rows[0]!;
         return (
-          <Panel key={c.key} title={courier_name || 'الطيار'} aside={<Money>{formatEgp(c.total)}</Money>}>
-            <Text testID={`cash-${c.key}`} style={styles.meta}>
-              {ordersCountAr(c.rows.length)}، أقدمهم {minutesAgoAr(c.since)}
-            </Text>
+          <Panel key={c.key} title={courier_name || tr('الطيار')} aside={<Money>{formatEgp(c.total)}</Money>}>
+            <Text testID={`cash-${c.key}`} style={styles.meta}>{tr('{0}، أقدمهم {1}', ordersCountAr(c.rows.length), minutesAgoAr(c.since))}</Text>
             <View>
               {c.rows.map((r) => {
                 const on = !left.includes(r.order_id);
@@ -59,7 +55,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                     accessibilityRole="checkbox"
                     accessibilityState={{ checked: on }}
                     aria-checked={on}
-                    accessibilityLabel={`${r.dropoff_address}، ${formatEgp(r.amount_egp)}`}
+                    accessibilityLabel={tr('{0}، {1}', r.dropoff_address, formatEgp(r.amount_egp))}
                     onPress={logged('اختار أوردر للتحصيل', () => toggle(r.order_id))}
                     style={styles.row}
                   >
@@ -68,10 +64,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                       <Text style={styles.address} numberOfLines={2}>
                         {r.dropoff_address}
                       </Text>
-                      <Text style={styles.meta}>
-                        اتسلّم {minutesAgoAr(r.delivered_at)}
-                        {r.transfer_state === 'refused' ? ' · التحويل ما وصلش' : paidByTransfer(r.paid_by) ? ` · العميل دفع ${paidByAr(r)}، ولسه مفيش صورة تحويل` : ''}
-                      </Text>
+                      <Text style={styles.meta}>{tr('اتسلّم {0}{1}', minutesAgoAr(r.delivered_at), r.transfer_state === 'refused' ? tr(' · التحويل ما وصلش') : paidByTransfer(r.paid_by) ? tr(' · العميل دفع {0}، ولسه مفيش صورة تحويل', paidByAr(r)) : '')}</Text>
                     </View>
                     <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>
                   </Pressable>
@@ -81,7 +74,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
             <Button
               testID={`cash-receive-${c.key}`}
               icon="cash-check"
-              title={chosen.length ? `استلمت الفلوس (${formatEgp(sum(chosen))})` : 'اختار الأوردرات اللي استلمت فلوسها'}
+              title={chosen.length ? tr('استلمت الفلوس ({0})', formatEgp(sum(chosen))) : tr('اختار الأوردرات اللي استلمت فلوسها')}
               disabled={!chosen.length}
               loading={busy === c.key}
               onPress={async () => {
@@ -89,45 +82,43 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                 if (await onReceive(c.key, chosen)) setLeft([]);
               }}
             />
-            {courier_phone ? <Button variant="quiet" icon="phone-outline" title="اتصل بالطيار" onPress={() => onCall(courier_phone)} /> : null}
+            {courier_phone ? <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالطيار')} onPress={() => onCall(courier_phone)} /> : null}
           </Panel>
         );
       })}
 
       {transfers.length ? (
         <>
-          <SectionTitle>تحويلات إنستاباي ومحافظ</SectionTitle>
-          <Body muted>العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.</Body>
+          <SectionTitle>{tr('تحويلات إنستاباي ومحافظ')}</SectionTitle>
+          <Body muted>{tr('العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.')}</Body>
         </>
       ) : null}
       {transfers.map((r) => (
-        <Panel key={r.order_id} title={paidByAr(r) ? `تحويل ${paidByAr(r)}` : 'تحويل'} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
+        <Panel key={r.order_id} title={paidByAr(r) ? tr('تحويل {0}', paidByAr(r)) : tr('تحويل')} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
           <View testID={`transfer-${r.order_id}`}>
             <Text style={styles.address} numberOfLines={2}>
               {r.dropoff_address}
             </Text>
-            <Text style={styles.meta}>
-              {r.courier_name || 'الطيار'}، {minutesAgoAr(r.delivered_at)}
-            </Text>
+            <Text style={styles.meta}>{tr('{0}، {1}', r.courier_name || tr('الطيار'), minutesAgoAr(r.delivered_at))}</Text>
           </View>
           <Pill label={transferStateAr(r.transfer_state)} tone={r.transfer_state === 'waiting' || r.transfer_state === 'checking' ? 'info' : 'warning'} />
-          <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title="صورة التحويل">
+          <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title={tr('صورة التحويل')}>
             {(open) => (
               <Pressable testID={`transfer-photo-${r.order_id}`} accessibilityRole="button" onPress={logged('صورة التحويل', open)} hitSlop={8} style={styles.link}>
                 <Icon name="image-outline" size={20} />
-                <Label style={styles.linkText}>صورة التحويل</Label>
+                <Label style={styles.linkText}>{tr('صورة التحويل')}</Label>
               </Pressable>
             )}
           </Receipt>
           <Actions>
-            <Action testID={`transfer-ok-${r.order_id}`} icon="check" label="الفلوس وصلت" tone="success" loading={busy === r.order_id} onPress={() => onReceive(r.order_id, [r])} />
-            <Action testID={`transfer-no-${r.order_id}`} icon="close" label="ما وصلتش" tone="danger" loading={busy === r.order_id} onPress={() => onRefuse(r)} />
+            <Action testID={`transfer-ok-${r.order_id}`} icon="check" label={tr('الفلوس وصلت')} tone="success" loading={busy === r.order_id} onPress={() => onReceive(r.order_id, [r])} />
+            <Action testID={`transfer-no-${r.order_id}`} icon="close" label={tr('ما وصلتش')} tone="danger" loading={busy === r.order_id} onPress={() => onRefuse(r)} />
           </Actions>
         </Panel>
       ))}
 
       {received.length ? (
-        <Panel title="استلمتها آخر 7 أيام">
+        <Panel title={tr('استلمتها آخر 7 أيام')}>
           {received.map((r, i) => (
             <View key={r.order_id} testID={`received-${r.order_id}`} style={[styles.done, i > 0 && styles.line]}>
               <Icon name="check-circle" color={colors.success} size={20} />
@@ -136,7 +127,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
                   {r.dropoff_address}
                 </Text>
                 <Text style={styles.meta}>
-                  {[r.courier_name, paidByAr(r), minutesAgoAr(r.received_at!), r.received_via === 'relay' ? 'أكّدها Relay' : r.received_by_me ? null : r.received_by_name && `استلمها ${r.received_by_name}`].filter(Boolean).join(' · ')}
+                  {[r.courier_name, paidByAr(r), minutesAgoAr(r.received_at!), r.received_via === 'relay' ? tr('أكّدها Relay') : r.received_by_me ? null : r.received_by_name && tr('استلمها {0}', r.received_by_name)].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>

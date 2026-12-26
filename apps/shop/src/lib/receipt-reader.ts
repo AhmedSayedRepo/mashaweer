@@ -1,5 +1,5 @@
 import { getSupabase, logError, useLoad } from '@mashaweer/mobile';
-import { type ReceiptCustomer, type ReceiptDiffer, type ReceiptShop, errorMessageAr, mergeReads, normalizeEgyptPhone, readReceipt } from '@mashaweer/shared';
+import { type ReceiptCustomer, type ReceiptDiffer, type ReceiptShop, errorMessageAr, mergeReads, normalizeEgyptPhone, readReceipt, tr } from '@mashaweer/shared';
 import { useEffect, useRef, useState } from 'react';
 import { getReceiptPhoto } from './receipt-photo';
 
@@ -7,9 +7,9 @@ const EVERY_MS = 2000;
 /** The reader gives its model a minute and a half; the shop isn't kept longer than that and the first part. */
 const GIVE_UP_MS = 2 * 60_000;
 
-const NOTHING = 'مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.';
-const NOT_READ = 'مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.';
-const NOT_ALL_READ = 'مقدرناش نقرا الاسم والعنوان. اكتبهم بنفسك، وراجع الموبايل والمبلغ.';
+const NOTHING = tr('مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.');
+const NOT_READ = tr('مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.');
+const NOT_ALL_READ = tr('مقدرناش نقرا الاسم والعنوان. اكتبهم بنفسك، وراجع الموبايل والمبلغ.');
 
 async function loadReady(): Promise<boolean> {
   const { data } = await getSupabase().rpc('receipt_reader_ready');
@@ -76,9 +76,9 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
       photo = await getReceiptPhoto();
     } catch (e) {
       logError('error.receipt_photo', e, undefined, 'warn');
-      return setError('مقدرناش نفتح الصورة. جرّب تاني.');
+      return setError(tr('مقدرناش نفتح الصورة. جرّب تاني.'));
     }
-    if (photo === 'denied') return setError('محتاجين إذن الكاميرا عشان تصوّر الريسيت.');
+    if (photo === 'denied') return setError(tr('محتاجين إذن الكاميرا عشان تصوّر الريسيت.'));
     if (!photo) return;
     onPhoto();
     setBusy(true);

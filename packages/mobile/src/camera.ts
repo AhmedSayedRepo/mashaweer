@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import { askSheet } from './AskSheet';
 import { allowOnPress } from './permission-step';
+import { tr } from '@mashaweer/shared';
 
 type Picker = {
   getCameraPermissionsAsync: () => Promise<{ granted: boolean; canAskAgain: boolean }>;
@@ -16,9 +17,9 @@ export async function allowCamera(picker: Picker): Promise<boolean> {
     settings: async () => {
       const yes = await askSheet({
         icon: 'camera-off',
-        title: 'الكاميرا مقفولة لمشاوير',
-        lines: ['الموبايل مابقاش بيسأل عن الإذن، فلازم تفتحه بنفسك.', 'من إعدادات التطبيق افتح «الأذونات»، وبعدها «الكاميرا»، واختار «السماح»، وارجع هنا.'],
-        ok: 'افتح الإعدادات',
+        title: tr('الكاميرا مقفولة لمشاوير'),
+        lines: [tr('الموبايل مابقاش بيسأل عن الإذن، فلازم تفتحه بنفسك.'), tr('من إعدادات التطبيق افتح «الأذونات»، وبعدها «الكاميرا»، واختار «السماح»، وارجع هنا.')],
+        ok: tr('افتح الإعدادات'),
       });
       if (yes) await Linking.openSettings();
     },

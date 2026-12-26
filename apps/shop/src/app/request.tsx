@@ -15,8 +15,7 @@ import {
   parseMoney,
   searchCustomers,
   suggestPlaces,
-  toLocalEgyptPhone,
-} from '@mashaweer/shared';
+  toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useCustomerLocation } from '../lib/customer-location';
@@ -41,7 +40,7 @@ const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', f
 const SETTLED_MS = 700;
 const spot = (p: Point | null) => (p ? `${p.lat},${p.lng}` : '');
 
-const NO_PLACE = 'اكتب عنوان التوصيل، أو حط مكان العميل على الخريطة.';
+const NO_PLACE = tr('اكتب عنوان التوصيل، أو حط مكان العميل على الخريطة.');
 
 export default function Request() {
   useHoldUpdate();
@@ -185,9 +184,9 @@ export default function Request() {
     const fee = parseMoney(form.fee);
     // A receipt sold on credit leaves the field empty: the courier collects the fee only.
     const value = receipt.found?.credit === 'all' && !form.orderValue.trim() ? 0 : parseMoney(form.orderValue);
-    if (!phone) return setError('رقم موبايل العميل مش صحيح.');
-    if (fee == null) return setError('اكتب رسوم التوصيل بالأرقام.');
-    if (value == null) return setError('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.');
+    if (!phone) return setError(tr('رقم موبايل العميل مش صحيح.'));
+    if (fee == null) return setError(tr('اكتب رسوم التوصيل بالأرقام.'));
+    if (value == null) return setError(tr('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.'));
     let address = form.address.trim();
     // The pin says where the door is. Without one, or a customer who may be sending it, the words have to.
     if (address.length < 5 && !pin && !asked) return setError(NO_PLACE);
@@ -203,7 +202,7 @@ export default function Request() {
     const words = !door && spot(located) !== refused ? locate(address) : null;
     const point = door ?? words;
     // Couriers read this before they accept, when they don't see the pin yet.
-    if (door && !address) address = (await describePoint(door)) || 'المكان متحدد على الخريطة';
+    if (door && !address) address = (await describePoint(door)) || tr('المكان متحدد على الخريطة');
     const { error: err } = await getSupabase().rpc('request_courier', {
       p_dropoff_address: address,
       p_customer_phone: phone,

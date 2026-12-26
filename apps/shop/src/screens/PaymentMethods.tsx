@@ -1,5 +1,5 @@
 import { Body, ErrorText, Icon, Panel, Screen, StatusNote, colors, font, fontSize, logged, space } from '@mashaweer/mobile';
-import { ACCEPTS_OPTIONS, type PayMethod, acceptsAr } from '@mashaweer/shared';
+import { ACCEPTS_OPTIONS, type PayMethod, acceptsAr, tr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 type Props = {
@@ -14,8 +14,8 @@ type Props = {
 /** How the shop's customers may pay. The courier picks from these at the door. */
 export function PaymentMethods({ accepts, busy, saved, error, onChoose, onBack }: Props) {
   return (
-    <Screen sign={{ title: 'طرق الدفع', onBack }}>
-      <Panel title="العميل يقدر يدفعلك بإيه؟">
+    <Screen sign={{ title: tr('طرق الدفع'), onBack }}>
+      <Panel title={tr('العميل يقدر يدفعلك بإيه؟')}>
         <View accessibilityRole="radiogroup">
           {ACCEPTS_OPTIONS.map((option, i) => {
             const key = option.join('-');
@@ -38,8 +38,8 @@ export function PaymentMethods({ accepts, busy, saved, error, onChoose, onBack }
         </View>
       </Panel>
       <ErrorText>{error}</ErrorText>
-      {saved ? <StatusNote testID="accepts-saved" tone="success" title="اتحفظت" /> : null}
-      <Body muted>الطيار بيختار منهم وهو بيسلّم. لو محفظة أو إنستاباي، بيصوّر التحويل ويوصلك تأكده. لو كاش، بياخد الفلوس ويرجّعهالك.</Body>
+      {saved ? <StatusNote testID="accepts-saved" tone="success" title={tr('اتحفظت')} /> : null}
+      <Body muted>{tr('الطيار بيختار منهم وهو بيسلّم. لو محفظة أو إنستاباي، بيصوّر التحويل ويوصلك تأكده. لو كاش، بياخد الفلوس ويرجّعهالك.')}</Body>
     </Screen>
   );
 }

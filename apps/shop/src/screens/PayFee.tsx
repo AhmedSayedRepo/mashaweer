@@ -1,5 +1,5 @@
 import { Body, Button, PayByTransfer, Screen, StatusNote, formatDate } from '@mashaweer/mobile';
-import { cairoToday, subscriptionPlanAr, transferReasonAr, transferStanding } from '@mashaweer/shared';
+import { cairoToday, subscriptionPlanAr, transferReasonAr, transferStanding, tr } from '@mashaweer/shared';
 import { type ShopFee, feeByTransfer, feeChecking } from '../lib/fee';
 
 type Props = {
@@ -20,44 +20,38 @@ export function PayFee({ fee, loaded, failed, busy, error, renewed, onPick, onBa
   const standing = fee?.state ? transferStanding({ state: fee.state }) : null;
   const reason = fee?.state ? transferReasonAr({ state: fee.state, amount_egp: Number(fee.amount_egp), amount_found: fee.amount_found }) : '';
   return (
-    <Screen sign={{ title: 'تجديد الاشتراك', onBack }} onRefresh={onRefresh}>
-      {!loaded ? <Body muted>{failed ? 'مش قادرين نوصل للسيرفر. اتأكد من النت.' : 'بنحمّل…'}</Body> : null}
+    <Screen sign={{ title: tr('تجديد الاشتراك'), onBack }} onRefresh={onRefresh}>
+      {!loaded ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {renewed ? (
         <>
-          <StatusNote testID="fee-paid" tone="success" title="التحويل اتأكد، واشتراكك اتجدد">
-            {fee?.ends_on ? `ساري لحد ${formatDate(fee.ends_on)}.` : null}
+          <StatusNote testID="fee-paid" tone="success" title={tr('التحويل اتأكد، واشتراكك اتجدد')}>
+            {fee?.ends_on ? tr('ساري لحد {0}.', formatDate(fee.ends_on)) : null}
           </StatusNote>
-          <Button title="تمام" onPress={onBack} />
+          <Button title={tr('تمام')} onPress={onBack} />
         </>
       ) : null}
       {fee && !renewed && feeChecking(fee) ? (
         <>
-          <StatusNote testID="fee-checking" tone="info" title="بنتأكد من التحويل">
-            بنطابق الصورة مع رسالة البنك. أول ما يتأكد، اشتراكك هيتجدد لوحده.
-          </StatusNote>
-          <Body muted>لو ما اتأكدش لوحده، الإدارة هتراجعه، وهيوصلك إشعار بالنتيجة.</Body>
+          <StatusNote testID="fee-checking" tone="info" title={tr('بنتأكد من التحويل')}>{tr('بنطابق الصورة مع رسالة البنك. أول ما يتأكد، اشتراكك هيتجدد لوحده.')}</StatusNote>
+          <Body muted>{tr('لو ما اتأكدش لوحده، الإدارة هتراجعه، وهيوصلك إشعار بالنتيجة.')}</Body>
         </>
       ) : null}
       {fee && !renewed && !feeChecking(fee) ? (
         feeByTransfer(fee) ? (
           <>
             {standing === 'waiting' ? (
-              <StatusNote testID="fee-review" tone="warning" title="لسه ما اتأكدش">
-                الإدارة هتراجعه. لو بعتّ صورة غلط، ابعت الصح.
-              </StatusNote>
+              <StatusNote testID="fee-review" tone="warning" title={tr('لسه ما اتأكدش')}>{tr('الإدارة هتراجعه. لو بعتّ صورة غلط، ابعت الصح.')}</StatusNote>
             ) : null}
             {standing === 'rejected' ? (
-              <StatusNote testID="fee-rejected" tone="danger" title="التحويل ما اتقبلش">
+              <StatusNote testID="fee-rejected" tone="danger" title={tr('التحويل ما اتقبلش')}>
                 {reason}
               </StatusNote>
             ) : null}
-            <Body muted>{`${subscriptionPlanAr(fee.with_relay)}، شهر من ${fee.ends_on && fee.ends_on >= cairoToday() ? `بعد ${formatDate(fee.ends_on)}` : 'النهارده'}.`}</Body>
+            <Body muted>{tr('{0}، شهر من {1}.', subscriptionPlanAr(fee.with_relay), fee.ends_on && fee.ends_on >= cairoToday() ? tr('بعد {0}', formatDate(fee.ends_on)) : tr('النهارده'))}</Body>
             <PayByTransfer amount={Number(fee.fee_egp)} number={fee.pay_number} link={fee.pay_link} busy={busy} error={error} onPick={onPick} />
           </>
         ) : (
-          <StatusNote tone="info" title="الدفع من التطبيق مش متاح لمحلك دلوقتي">
-            كلّم الإدارة عشان تجدّد.
-          </StatusNote>
+          <StatusNote tone="info" title={tr('الدفع من التطبيق مش متاح لمحلك دلوقتي')}>{tr('كلّم الإدارة عشان تجدّد.')}</StatusNote>
         )
       ) : null}
     </Screen>

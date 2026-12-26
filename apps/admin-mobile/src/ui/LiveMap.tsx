@@ -2,6 +2,7 @@ import { StreetMap, colors, type MapLine, type MapMark } from '@mashaweer/mobile
 import type { ReactNode } from 'react';
 import type { MapCourier, MapOrder } from '../lib/data';
 import { courierKind, KIND_COLOR, ORDER_PIN, type MapFocus } from './mapModel';
+import { tr } from '@mashaweer/shared';
 
 type Props = {
   couriers: MapCourier[];
@@ -17,7 +18,7 @@ type Props = {
 };
 
 /** Couriers and moving orders, drawn as on the dashboard's map. A name opens its page. */
-export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, legend, height = 420, label = 'خريطة الطيارين والأوردرات', testID = 'live-map' }: Props) {
+export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, legend, height = 420, label = tr('خريطة الطيارين والأوردرات'), testID = 'live-map' }: Props) {
   const placed = couriers.filter((c) => c.lat != null && c.lng != null);
   const byId = new Map(placed.map((c) => [c.courier_id, { lat: c.lat!, lng: c.lng! }]));
   const marks: MapMark[] = [];
@@ -44,7 +45,7 @@ export function LiveMap({ couriers, orders, focus, now, onCourier, onOrder, lege
     marks.push({
       id: `courier:${c.courier_id}`,
       kind: 'name',
-      text: (c.full_name || '').trim().split(/\s+/)[0] || c.plate_number || 'طيار',
+      text: (c.full_name || '').trim().split(/\s+/)[0] || c.plate_number || tr('طيار'),
       color: KIND_COLOR[k.kind],
       faded: k.stale,
       above: true,

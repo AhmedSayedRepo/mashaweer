@@ -1,10 +1,11 @@
+import { tr } from './i18n';
 /** Kinds of messages to Mashaweer (support_tickets.kind). */
 export const TICKET_KIND_AR = {
-  complaint: 'شكوى',
-  payment: 'الدفع والاشتراك',
-  app: 'مشكلة في التطبيق',
-  other: 'سؤال أو حاجة تانية',
-  delete_account: 'مسح الحساب',
+  complaint: tr('شكوى'),
+  payment: tr('الدفع والاشتراك'),
+  app: tr('مشكلة في التطبيق'),
+  other: tr('سؤال أو حاجة تانية'),
+  delete_account: tr('مسح الحساب'),
 } as const;
 export type TicketKind = keyof typeof TICKET_KIND_AR;
 
@@ -13,7 +14,7 @@ export const SITE_URL = 'https://mashaweer-landing.vercel.app';
 
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
 
-const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const MONTHS = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'), tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر')];
 
 /** 2026-12-01 -> "ديسمبر 2026". */
 export function monthAr(day: string): string {

@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
-import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone } from '@mashaweer/shared';
+import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Customer } from '../lib/customers';
@@ -33,57 +33,55 @@ export function CustomerBook(p: Props) {
   const [importOpen, setImportOpen] = useState(false);
   const shown = p.customers ? (query.trim() ? searchCustomers(p.customers, query, 100) : p.customers.slice(0, 100)) : [];
   return (
-    <Screen tabbed sign={{ title: 'العملاء والعناوين' }}>
-      <Body muted>عميلك بيتحفظ هنا لوحده بعنوانه. المرة الجاية اكتب أول الرقم واختاره.</Body>
-      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title="ضيف عميل" onPress={() => p.onForm({ id: null, phone: '', name: '', address: '' })} />}
-      <Field label="دوّر" placeholder="رقم، اسم، أو عنوان" value={query} onChangeText={setQuery} />
+    <Screen tabbed sign={{ title: tr('العملاء والعناوين') }}>
+      <Body muted>{tr('عميلك بيتحفظ هنا لوحده بعنوانه. المرة الجاية اكتب أول الرقم واختاره.')}</Body>
+      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '' })} />}
+      <Field label={tr('دوّر')} placeholder={tr('رقم، اسم، أو عنوان')} value={query} onChangeText={setQuery} />
 
       {!importOpen && !p.preview && p.imported == null ? (
         <Menu>
-          <MenuRow testID="import-open" icon="file-upload-outline" title="استيراد عملاء من ملف" detail="من برنامج الكاشير أو Excel (CSV)" onPress={() => setImportOpen(true)} />
+          <MenuRow testID="import-open" icon="file-upload-outline" title={tr('استيراد عملاء من ملف')} detail={tr('من برنامج الكاشير أو Excel (CSV)')} onPress={() => setImportOpen(true)} />
         </Menu>
       ) : (
-      <Panel title="استيراد من ملف">
-        <Body muted>
-          طلّع قائمة العملاء من برنامج الكاشير أو من Excel كملف CSV (Save as CSV). لازم يبقى فيه عمود للموبايل، والاسم والعنوان لو موجودين.
-        </Body>
+      <Panel title={tr('استيراد من ملف')}>
+        <Body muted>{tr('طلّع قائمة العملاء من برنامج الكاشير أو من Excel كملف CSV (Save as CSV). لازم يبقى فيه عمود للموبايل، والاسم والعنوان لو موجودين.')}</Body>
         {p.preview ? (
           <>
-            <StatusNote tone={p.preview.count ? 'success' : 'warning'} title={p.preview.count ? `لقينا ${p.preview.count} عميل` : 'مالقيناش أرقام موبايل في الملف'}>
-              {p.preview.skipped ? `${p.preview.skipped} سطر من غير رقم موبايل صحيح هيتسابوا.` : undefined}
+            <StatusNote tone={p.preview.count ? 'success' : 'warning'} title={p.preview.count ? tr('لقينا {0} عميل', p.preview.count) : tr('مالقيناش أرقام موبايل في الملف')}>
+              {p.preview.skipped ? tr('{0} سطر من غير رقم موبايل صحيح هيتسابوا.', p.preview.skipped) : undefined}
             </StatusNote>
-            {p.preview.count ? <Button testID="import-confirm" title="استورد" onPress={p.onConfirmImport} loading={p.importing} /> : null}
-            <Button variant="quiet" title="إلغاء" onPress={() => { p.onCancelImport(); setImportOpen(false); }} />
+            {p.preview.count ? <Button testID="import-confirm" title={tr('استورد')} onPress={p.onConfirmImport} loading={p.importing} /> : null}
+            <Button variant="quiet" title={tr('إلغاء')} onPress={() => { p.onCancelImport(); setImportOpen(false); }} />
           </>
         ) : (
-          <Button testID="import-pick" variant="secondary" icon="file-document-outline" title="اختار ملف CSV" onPress={p.onPickFile} />
+          <Button testID="import-pick" variant="secondary" icon="file-document-outline" title={tr('اختار ملف CSV')} onPress={p.onPickFile} />
         )}
-        {p.imported != null ? <StatusNote tone="success" title={`اتحفظ ${p.imported} عميل`} /> : null}
+        {p.imported != null ? <StatusNote tone="success" title={tr('اتحفظ {0} عميل', p.imported)} /> : null}
         <ErrorText>{p.error}</ErrorText>
       </Panel>
       )}
       {!importOpen && !p.form ? <ErrorText>{p.error}</ErrorText> : null}
-      {p.customers === null ? <Body muted>بنحمّل…</Body> : null}
-      {p.customers?.length === 0 ? <Body muted>لسه مفيش عملاء محفوظين.</Body> : null}
+      {p.customers === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
+      {p.customers?.length === 0 ? <Body muted>{tr('لسه مفيش عملاء محفوظين.')}</Body> : null}
       {p.customers && p.customers.length > 0 ? (
         <Body muted>
           {customersCountAr(p.customers.length)}
-          {shown.length === 100 ? '. بيظهر أول 100، دوّر عشان تلاقي الباقي.' : ''}
+          {shown.length === 100 ? tr('. بيظهر أول 100، دوّر عشان تلاقي الباقي.') : ''}
         </Body>
       ) : null}
       {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
         <View key={c.id} style={styles.card} testID={`book-${c.phone}`}>
           <View style={styles.cardHead}>
             <Text style={styles.name} numberOfLines={1}>
-              {c.name || 'من غير اسم'}
+              {c.name || tr('من غير اسم')}
             </Text>
             {c.orders_count && p.onOrders ? (
               <Pressable testID={`customer-orders-${c.phone}`} accessibilityRole="button" onPress={logged('أوردرات العميل', () => p.onOrders!(c))} hitSlop={10} style={styles.count}>
                 <Pill label={ordersCountAr(c.orders_count)} tone="info" />
-                <Icon name="chevron-left" size={20} color={colors.accent} />
+                <Icon name={currentLang() === 'en' ? 'chevron-right' : 'chevron-left'} size={20} color={colors.accent} />
               </Pressable>
             ) : (
-              <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : 'مستورد'} tone={c.orders_count ? 'info' : 'neutral'} />
+              <Pill label={c.orders_count ? ordersCountAr(c.orders_count) : tr('مستورد')} tone={c.orders_count ? 'info' : 'neutral'} />
             )}
           </View>
           <View style={styles.cardBody}>
@@ -95,7 +93,7 @@ export function CustomerBook(p: Props) {
               {c.lat != null ? (
                 <>
                   <Icon name="map-marker-check-outline" size={18} color={colors.success} />
-                  <Text style={styles.savedText}>مكانه محفوظ</Text>
+                  <Text style={styles.savedText}>{tr('مكانه محفوظ')}</Text>
                 </>
               ) : null}
             </View>
@@ -109,7 +107,7 @@ export function CustomerBook(p: Props) {
                     p.onDelete(c);
                   })}
                 >
-                  <Text style={styles.danger}>{p.deleting === c.id ? 'بنمسح…' : 'متأكد؟ امسح'}</Text>
+                  <Text style={styles.danger}>{p.deleting === c.id ? tr('بنمسح…') : tr('متأكد؟ امسح')}</Text>
                 </Pressable>
               ) : (
                 <>
@@ -119,10 +117,10 @@ export function CustomerBook(p: Props) {
                     style={styles.act}
                     onPress={logged('عدّل العميل', () => p.onForm({ id: c.id, phone: toLocalEgyptPhone(c.phone), name: c.name, address: c.address }))}
                   >
-                    <Text style={styles.link}>عدّل</Text>
+                    <Text style={styles.link}>{tr('عدّل')}</Text>
                   </Pressable>
                   <Pressable accessibilityRole="button" style={[styles.act, styles.actDanger]} onPress={() => setConfirm(c.id)}>
-                    <Text style={styles.danger}>امسح</Text>
+                    <Text style={styles.danger}>{tr('امسح')}</Text>
                   </Pressable>
                 </>
               )}
@@ -137,13 +135,13 @@ export function CustomerBook(p: Props) {
 function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'onForm' | 'onSave' | 'saving' | 'error'> & { form: CustomerForm }) {
   const set = (patch: Partial<CustomerForm>) => onForm({ ...form, ...patch });
   return (
-    <Panel title={form.id ? 'تعديل العميل' : 'عميل جديد'}>
-      <Field testID="customer-phone" label="رقم الموبايل" value={form.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" ltr />
-      <Field testID="customer-name" label="الاسم" value={form.name} onChangeText={(name) => set({ name })} />
-      <Field testID="customer-address" label="العنوان" value={form.address} onChangeText={(address) => set({ address })} hint={form.id ? 'لو غيّرت العنوان، مكانه المحفوظ على الخريطة بيتمسح وتحدده مع أول أوردر.' : undefined} />
+    <Panel title={form.id ? tr('تعديل العميل') : tr('عميل جديد')}>
+      <Field testID="customer-phone" label={tr('رقم الموبايل')} value={form.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" ltr />
+      <Field testID="customer-name" label={tr('الاسم')} value={form.name} onChangeText={(name) => set({ name })} />
+      <Field testID="customer-address" label={tr('العنوان')} value={form.address} onChangeText={(address) => set({ address })} hint={form.id ? tr('لو غيّرت العنوان، مكانه المحفوظ على الخريطة بيتمسح وتحدده مع أول أوردر.') : undefined} />
       <ErrorText>{error}</ErrorText>
-      <Button testID="customer-save" title="احفظ" onPress={onSave} loading={saving} />
-      <Button variant="quiet" title="إلغاء" onPress={() => onForm(null)} />
+      <Button testID="customer-save" title={tr('احفظ')} onPress={onSave} loading={saving} />
+      <Button variant="quiet" title={tr('إلغاء')} onPress={() => onForm(null)} />
     </Panel>
   );
 }

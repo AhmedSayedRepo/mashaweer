@@ -1,10 +1,11 @@
 import { Body, Button, ErrorText, Panel, Pill, colors, font, space } from '@mashaweer/mobile';
 import { Text, View } from 'react-native';
 import type { DocKind, DocSource } from '../lib/docs';
+import { tr } from '@mashaweer/shared';
 
 const DOCS: { kind: DocKind; title: string }[] = [
-  { kind: 'national_id', title: 'البطاقة (الوش)' },
-  { kind: 'license', title: 'رخصة الموتوسيكل' },
+  { kind: 'national_id', title: tr('البطاقة (الوش)') },
+  { kind: 'license', title: tr('رخصة الموتوسيكل') },
 ];
 
 type Props = {
@@ -18,9 +19,9 @@ type Props = {
 export function CourierDocs({ uploaded, busy, error, onPick }: Props) {
   const done = uploaded.national_id && uploaded.license;
   return (
-    <Panel title="أوراقك" aside={<Pill label={done ? 'وصلت' : 'ناقصة'} tone={done ? 'success' : 'warning'} />}>
+    <Panel title={tr('أوراقك')} aside={<Pill label={done ? tr('وصلت') : tr('ناقصة')} tone={done ? 'success' : 'warning'} />}>
       <Body muted>
-        {done ? 'الإدارة استلمت الصور. عايز تغيّر واحدة؟ صوّرها تاني.' : 'صوّر في مكان منوّر، والكلام يبان واضح.'}
+        {done ? tr('الإدارة استلمت الصور. عايز تغيّر واحدة؟ صوّرها تاني.') : tr('صوّر في مكان منوّر، والكلام يبان واضح.')}
       </Body>
       {DOCS.map(({ kind, title }) => (
         <View key={kind} style={{ gap: space[2], paddingTop: space[2] }}>
@@ -30,21 +31,21 @@ export function CourierDocs({ uploaded, busy, error, onPick }: Props) {
               testID={`doc-${kind}-state`}
               style={{ fontFamily: font.medium, fontSize: 13, color: uploaded[kind] ? colors.success : colors.warning }}
             >
-              {uploaded[kind] ? 'اترفعت ✓' : 'لسه'}
+              {uploaded[kind] ? tr('اترفعت ✓') : tr('لسه')}
             </Text>
           </View>
           <View style={{ flexDirection: 'row', gap: space[2] }}>
             <View style={{ flex: 1 }}>
               <Button
                 testID={`doc-${kind}-camera`}
-                title={uploaded[kind] ? 'صوّر تاني' : 'صوّر'}
+                title={uploaded[kind] ? tr('صوّر تاني') : tr('صوّر')}
                 variant={uploaded[kind] ? 'secondary' : 'primary'}
                 loading={busy === kind}
                 onPress={() => onPick(kind, 'camera')}
               />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="من الصور" variant="quiet" disabled={busy !== null} onPress={() => onPick(kind, 'library')} />
+              <Button title={tr('من الصور')} variant="quiet" disabled={busy !== null} onPress={() => onPick(kind, 'library')} />
             </View>
           </View>
         </View>

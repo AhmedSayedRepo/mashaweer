@@ -1,5 +1,5 @@
 import { colors, font, fontSize, space, type ScreenScroll, glass } from '@mashaweer/mobile';
-import { minutesAgoAr } from '@mashaweer/shared';
+import { minutesAgoAr, tr } from '@mashaweer/shared';
 import { useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { MapData } from '../lib/data';
@@ -50,7 +50,7 @@ export function MapScreen({
   if (!data) {
     return (
       <View style={{ flex: 1, ...glass.page }}>
-        <AppHeader title="الخريطة" />
+        <AppHeader title={tr('الخريطة')} />
         {error ? <LoadError show /> : <Spinner />}
       </View>
     );
@@ -66,8 +66,8 @@ export function MapScreen({
   return (
     <View style={{ flex: 1, ...glass.page }}>
       <AppHeader
-        title="الخريطة"
-        meta={`${counts.free} متاح، ${counts.busy} في أوردر، ${data.orders.length} أوردر شغال`}
+        title={tr('الخريطة')}
+        meta={tr('{0} متاح، {1} في أوردر، {2} أوردر شغال', counts.free, counts.busy, data.orders.length)}
       />
       <Page scroller={page} refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
@@ -80,29 +80,29 @@ export function MapScreen({
           onOrder={onOpenOrder}
           legend={
             <View style={s.legend}>
-              <Key color={KIND_COLOR.free} label="طيار متاح" round />
-              <Key color={KIND_COLOR.busy} label="طيار في أوردر" round />
-              <Key color={KIND_COLOR.off} label="مش متاح" round />
-              <Key color={ORDER_PIN.shop} label="محل" />
-              <Key color={ORDER_PIN.waiting} label="مكان العميل" round />
+              <Key color={KIND_COLOR.free} label={tr('طيار متاح')} round />
+              <Key color={KIND_COLOR.busy} label={tr('طيار في أوردر')} round />
+              <Key color={KIND_COLOR.off} label={tr('مش متاح')} round />
+              <Key color={ORDER_PIN.shop} label={tr('محل')} />
+              <Key color={ORDER_PIN.waiting} label={tr('مكان العميل')} round />
             </View>
           }
         />
 
         {waiting.length > 0 ? (
-          <Section title="أوردرات مستنية طيار" count={waiting.length} tone="warn">
+          <Section title={tr('أوردرات مستنية طيار')} count={waiting.length} tone="warn">
             {waiting.map((o) => (
               <Row
                 key={o.order_id}
                 title={o.shop_name}
-                lines={[o.dropoff_address, `اتطلب ${minutesAgoAr(o.requested_at, now)}`]}
+                lines={[o.dropoff_address, tr('اتطلب {0}', minutesAgoAr(o.requested_at, now))]}
                 onPress={() => onOpenOrder(o.order_id)}
                 actions={
                   <Btn
                     small
                     variant="quiet"
                     icon="locate-outline"
-                    title="وريني على الخريطة"
+                    title={tr('وريني على الخريطة')}
                     onPress={() => show(o.shop_lat, o.shop_lng)}
                   />
                 }
@@ -111,22 +111,22 @@ export function MapScreen({
           </Section>
         ) : null}
 
-        <Section title="الطيارين" count={data.couriers.length}>
-          {data.couriers.length === 0 ? <Empty icon="bicycle" title="مفيش طيارين متوافق عليهم لسه" /> : null}
+        <Section title={tr('الطيارين')} count={data.couriers.length}>
+          {data.couriers.length === 0 ? <Empty icon="bicycle" title={tr('مفيش طيارين متوافق عليهم لسه')} /> : null}
           {couriers.map((c) => {
             const k = courierKind(c, now);
             return (
               <Row
                 key={c.courier_id}
-                title={c.full_name || `طيار ${c.plate_number}`}
+                title={c.full_name || tr('طيار {0}', c.plate_number)}
                 badge={
                   <Badge tone={k.silent ? 'bad' : k.stale && k.kind !== 'off' ? 'warn' : KIND_TONE[k.kind]}>
-                    {k.silent ? `${KIND_AR[k.kind]}، ومكانه مش واصل` : KIND_AR[k.kind]}
+                    {k.silent ? tr('{0}، ومكانه مش واصل', KIND_AR[k.kind]) : KIND_AR[k.kind]}
                   </Badge>
                 }
                 lines={[
-                  c.seen_at ? `آخر مكان ${minutesAgoAr(c.seen_at, now)}` : 'لسه مبعتش مكانه',
-                  c.has_day_pass ? null : 'لسه ما دفعش رسوم النهارده',
+                  c.seen_at ? tr('آخر مكان {0}', minutesAgoAr(c.seen_at, now)) : tr('لسه مبعتش مكانه'),
+                  c.has_day_pass ? null : tr('لسه ما دفعش رسوم النهارده'),
                 ]}
                 meta={
                   <>
@@ -142,7 +142,7 @@ export function MapScreen({
                         small
                         variant="quiet"
                         icon="locate-outline"
-                        title="وريني على الخريطة"
+                        title={tr('وريني على الخريطة')}
                         onPress={() => show(c.lat!, c.lng!)}
                       />
                     </View>

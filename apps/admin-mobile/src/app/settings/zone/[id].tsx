@@ -5,6 +5,7 @@ import { loadSettings } from '../../../lib/data';
 import { useLive } from '../../../lib/live';
 import { ZoneScreen } from '../../../screens/ZoneScreen';
 import { AppHeader, Note, Spinner } from '../../../ui/kit';
+import { tr } from '@mashaweer/shared';
 
 /** One zone, or a new one. The form keeps what is being drawn, whatever a later load brings. */
 export default function ZonePage() {
@@ -15,8 +16,8 @@ export default function ZonePage() {
   if (id !== 'new' && !zone) {
     return (
       <View style={{ flex: 1, ...glass.page }}>
-        <AppHeader title="منطقة" onBack={back} />
-        {!data && !error ? <Spinner /> : <Note tone="warn">{error ? 'مقدرناش نجيب المنطقة.' : 'المنطقة دي مش موجودة.'}</Note>}
+        <AppHeader title={tr('منطقة')} onBack={back} />
+        {!data && !error ? <Spinner /> : <Note tone="warn">{error ? tr('مقدرناش نجيب المنطقة.') : tr('المنطقة دي مش موجودة.')}</Note>}
       </View>
     );
   }

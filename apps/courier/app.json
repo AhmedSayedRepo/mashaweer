@@ -49,8 +49,7 @@
       [
         "expo-localization",
         {
-          "supportsRTL": true,
-          "forcesRTL": true
+          "supportsRTL": true
         }
       ],
       [

@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { I18nManager, Image, Keyboard, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderSwitches } from './HeaderSwitches';
 import { colors, font, fontSize, glass, radius, space } from './theme';
 import { Label } from './ui';
+import { tr } from '@mashaweer/shared';
 
 export type SignInRole = 'shop' | 'courier' | 'admin';
 
 /** Each app signs in under the picture on its own icon. */
 const SIGN = {
-  shop: { sub: 'للمحلات', tagline: 'اطلب طيار لأوردراتك من غير مكالمات.', glyph: require('../assets/sign-in/shop.png') },
-  courier: { sub: 'للطيارين', tagline: 'استلم مشاوير المحلات اللي حواليك.', glyph: require('../assets/sign-in/courier.png') },
-  admin: { sub: 'الإدارة', tagline: 'تابع الأوردرات والطيارين والمحلات.', glyph: require('../assets/sign-in/admin.png') },
+  shop: { sub: tr('للمحلات'), tagline: tr('اطلب طيار لأوردراتك من غير مكالمات.'), glyph: require('../assets/sign-in/shop.png') },
+  courier: { sub: tr('للطيارين'), tagline: tr('استلم مشاوير المحلات اللي حواليك.'), glyph: require('../assets/sign-in/courier.png') },
+  admin: { sub: tr('الإدارة'), tagline: tr('تابع الأوردرات والطيارين والمحلات.'), glyph: require('../assets/sign-in/admin.png') },
 } as const;
 
 const STREETS = require('../assets/sign-in/streets.png');
@@ -40,16 +42,22 @@ export function SignInHero({ role, compact }: { role: SignInRole; compact?: bool
     <View style={styles.hero}>
       <Image source={STREETS} resizeMode="cover" style={styles.streets} />
       <SafeAreaView edges={['top']}>
+        {/* Out of the way while the keyboard is up. */}
+        {keyboard ? null : (
+          <View style={styles.switches}>
+            <HeaderSwitches />
+          </View>
+        )}
         <View style={[styles.sign, small && styles.signSmall]} accessibilityRole="header">
           <Image source={glyph} resizeMode="contain" style={small ? styles.glyphSmall : styles.glyph} />
           {small ? (
             <View style={styles.words}>
-              <Label style={styles.wordSmall}>مشاوير</Label>
+              <Label style={styles.wordSmall}>{tr('مشاوير')}</Label>
               <Label style={styles.subSmall}>{sub}</Label>
             </View>
           ) : (
             <>
-              <Label style={styles.word}>مشاوير</Label>
+              <Label style={styles.word}>{tr('مشاوير')}</Label>
               <View style={styles.plate}>
                 <Label style={styles.plateText}>{sub}</Label>
               </View>
@@ -100,6 +108,7 @@ export function CodeBoxes({ value, label, ...props }: TextInputProps & { value: 
 }
 
 const styles = StyleSheet.create({
+  switches: { alignSelf: 'flex-end', paddingHorizontal: space[3], paddingTop: space[2] },
   hero: { ...glass.header, overflow: 'hidden' },
   streets: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, width: '100%', height: '100%' },
   sign: {

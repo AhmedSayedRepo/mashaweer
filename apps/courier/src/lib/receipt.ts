@@ -1,5 +1,5 @@
 import { RECEIPTS, getSupabase, receiptFile, transferFile } from '@mashaweer/mobile';
-import { errorMessageAr } from '@mashaweer/shared';
+import { errorMessageAr, tr } from '@mashaweer/shared';
 import { getPhoto } from './photo';
 
 /**
@@ -9,12 +9,12 @@ import { getPhoto } from './photo';
 export async function photographReceipt(orderId: string): Promise<string | null> {
   // The camera only: a photo from the gallery could be of any receipt. Small enough for a phone's data, and still readable.
   const photo = await getPhoto('camera', 0.4);
-  if (photo === 'denied') return 'محتاجين إذن الكاميرا عشان تصوّر الريسيت.';
+  if (photo === 'denied') return tr('محتاجين إذن الكاميرا عشان تصوّر الريسيت.');
   if (!photo) return null;
 
   const supabase = getSupabase();
   const { error: upErr } = await supabase.storage.from(RECEIPTS).upload(receiptFile(orderId), photo.bytes, { contentType: photo.type, upsert: true });
-  if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+  if (upErr) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
 
   const { error } = await supabase.rpc('attach_order_receipt', { p_order: orderId });
   return error ? errorMessageAr(error) : null;
@@ -26,12 +26,12 @@ export async function photographReceipt(orderId: string): Promise<string | null>
  */
 export async function photographTransfer(orderId: string): Promise<string | null> {
   const photo = await getPhoto('camera', 0.7);
-  if (photo === 'denied') return 'محتاجين إذن الكاميرا عشان تصوّر التحويل.';
+  if (photo === 'denied') return tr('محتاجين إذن الكاميرا عشان تصوّر التحويل.');
   if (!photo) return null;
 
   const supabase = getSupabase();
   const { error: upErr } = await supabase.storage.from(RECEIPTS).upload(transferFile(orderId), photo.bytes, { contentType: photo.type, upsert: true });
-  if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+  if (upErr) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
 
   const { error } = await supabase.rpc('attach_order_transfer', { p_order: orderId });
   return error ? errorMessageAr(error) : null;

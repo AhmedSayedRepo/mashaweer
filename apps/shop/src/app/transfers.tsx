@@ -1,5 +1,5 @@
 import { askSheet, getSupabase } from '@mashaweer/mobile';
-import { errorMessageAr, formatEgp } from '@mashaweer/shared';
+import { errorMessageAr, formatEgp, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { type ShopTransfer, useShopTransfers } from '../lib/transfers';
@@ -20,12 +20,12 @@ export default function Transfers() {
   }
 
   async function receive(row: ShopTransfer) {
-    const sure = await askSheet({ icon: 'cash-check', title: `${formatEgp(Number(row.amount_egp))} وصلت حسابك؟`, lines: ['اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.'], ok: 'أيوه، وصلت', later: 'لسه' });
+    const sure = await askSheet({ icon: 'cash-check', title: tr('{0} وصلت حسابك؟', formatEgp(Number(row.amount_egp))), lines: [tr('اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.')], ok: tr('أيوه، وصلت'), later: tr('لسه') });
     if (sure) await decide(row, () => getSupabase().rpc('shop_receive_cash', { p_orders: [row.order_id] }));
   }
 
   async function refuse(row: ShopTransfer) {
-    const sure = await askSheet({ icon: 'cash-remove', title: 'التحويل ما وصلش حسابك؟', lines: [`المبلغ هيرجع يتحسب على ${row.courier_name || 'الطيار'}، وهيوصله إشعار.`], ok: 'أيوه، ما وصلش', later: 'هراجع تاني' });
+    const sure = await askSheet({ icon: 'cash-remove', title: tr('التحويل ما وصلش حسابك؟'), lines: [tr('المبلغ هيرجع يتحسب على {0}، وهيوصله إشعار.', row.courier_name || tr('الطيار'))], ok: tr('أيوه، ما وصلش'), later: tr('هراجع تاني') });
     if (sure) await decide(row, () => getSupabase().rpc('shop_refuse_transfer', { p_order: row.order_id }));
   }
 

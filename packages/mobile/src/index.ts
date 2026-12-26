@@ -26,7 +26,7 @@ export * from './shift-watch';
 export * from './permission-step';
 export * from './camera';
 export * from './UpdateBar';
-export * from './LookChoice';
+export * from './HeaderSwitches';
 export * from './WhatsNew';
 export { useHoldUpdate } from './updates';
 export * from './Support';

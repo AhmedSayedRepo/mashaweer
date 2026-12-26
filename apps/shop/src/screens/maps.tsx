@@ -1,5 +1,5 @@
 import { MapKey, StreetMap, type MapKeyItem, type MapLine, type MapMark, type Point } from '@mashaweer/mobile';
-import { color } from '@mashaweer/shared';
+import { color, tr } from '@mashaweer/shared';
 import { useMemo, useState } from 'react';
 
 export type { Point };
@@ -25,14 +25,14 @@ export function DropoffPicker({ shop, pin, look, onPick }: { shop: Point; pin: P
   return (
     <StreetMap
       testID="dropoff-map"
-      label="خريطة مكان العميل"
+      label={tr('خريطة مكان العميل')}
       height={260}
       marks={marks}
       fitKey="shop"
       focus={focus}
       onPress={onPick}
       onMoved={(_, p) => onPick(p)}
-      legend={<MapKey items={[['shop', 'المحل'], ['customer', 'العميل']]} />}
+      legend={<MapKey items={[['shop', tr('المحل')], ['customer', tr('العميل')]]} />}
     />
   );
 }
@@ -42,20 +42,20 @@ type TrackProps = { shop: Point; dropoff: Point | null; courier: Point | null; t
 /** Shop, customer and (while the order is live) the moving courier with the road behind them. */
 export function TrackMap({ shop, dropoff, courier, trail = [] }: TrackProps) {
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', ...shop }];
-  const key: MapKeyItem[] = [['shop', 'المحل']];
+  const key: MapKeyItem[] = [['shop', tr('المحل')]];
   if (dropoff) {
     marks.push({ id: 'customer', kind: 'customer', ...dropoff });
-    key.push(['customer', 'العميل']);
+    key.push(['customer', tr('العميل')]);
   }
   if (courier) {
     marks.push({ id: 'rider', kind: 'rider', ...courier });
-    key.push(['rider', 'الطيار']);
+    key.push(['rider', tr('الطيار')]);
   }
   const lines: MapLine[] = trail.length > 1 ? [{ points: trail, color: color.sign, weight: 5 }] : [];
   return (
     <StreetMap
       testID="track-map"
-      label="خريطة الأوردر"
+      label={tr('خريطة الأوردر')}
       height={420}
       marks={marks}
       lines={lines}

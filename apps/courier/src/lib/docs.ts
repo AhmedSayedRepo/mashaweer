@@ -1,5 +1,5 @@
 import { getSupabase } from '@mashaweer/mobile';
-import { errorMessageAr } from '@mashaweer/shared';
+import { errorMessageAr, tr } from '@mashaweer/shared';
 import { type PhotoSource, getPhoto } from './photo';
 
 export type DocKind = 'national_id' | 'license';
@@ -11,7 +11,7 @@ export type DocSource = PhotoSource;
  */
 export async function pickAndUploadDoc(kind: DocKind, source: DocSource): Promise<string | null> {
   const photo = await getPhoto(source, 0.6);
-  if (photo === 'denied') return 'محتاجين إذن الكاميرا عشان تصوّر الورقة.';
+  if (photo === 'denied') return tr('محتاجين إذن الكاميرا عشان تصوّر الورقة.');
   if (!photo) return null;
 
   const supabase = getSupabase();
@@ -20,7 +20,7 @@ export async function pickAndUploadDoc(kind: DocKind, source: DocSource): Promis
 
   const path = `${auth.user.id}/${kind}-${Date.now()}.${photo.type === 'image/png' ? 'png' : 'jpg'}`;
   const { error: upErr } = await supabase.storage.from('courier-docs').upload(path, photo.bytes, { contentType: photo.type, upsert: false });
-  if (upErr) return 'الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.';
+  if (upErr) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
 
   const { error } = await supabase.rpc('set_my_courier_doc', { p_kind: kind, p_path: path });
   return error ? errorMessageAr(error) : null;

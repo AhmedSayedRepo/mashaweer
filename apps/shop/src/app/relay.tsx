@@ -1,5 +1,5 @@
 import { askSheet, getSupabase, useAutoRefresh, useLoad, useRelayPairing } from '@mashaweer/mobile';
-import { errorMessageAr } from '@mashaweer/shared';
+import { errorMessageAr, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { type Link, RelayLink } from '../screens/RelayLink';
@@ -24,7 +24,7 @@ export default function Relay() {
   const [error, setError] = useState('');
 
   async function remove() {
-    if (!(await askSheet({ icon: 'link-variant-off', title: 'تفصل Relay؟', lines: ['هتأكد التحويلات بنفسك من دلوقتي.'], ok: 'أيوه، افصله', later: 'لأ' }))) return;
+    if (!(await askSheet({ icon: 'link-variant-off', title: tr('تفصل Relay؟'), lines: [tr('هتأكد التحويلات بنفسك من دلوقتي.')], ok: tr('أيوه، افصله'), later: tr('لأ') }))) return;
     setRemoving(true);
     setError('');
     const { error: err } = await getSupabase().rpc('remove_relay_key');

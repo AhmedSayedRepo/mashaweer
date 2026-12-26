@@ -1,3 +1,4 @@
+export * from './i18n';
 export * from './phone';
 export * from './errors';
 export * from './subscription';

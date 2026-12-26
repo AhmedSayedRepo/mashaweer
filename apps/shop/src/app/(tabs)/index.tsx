@@ -1,5 +1,5 @@
 import { Body, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
-import { byDeadline, cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView } from '@mashaweer/shared';
+import { byDeadline, cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -58,8 +58,8 @@ export default function Home() {
     <View style={{ gap: space[3] }}>
       {error ? <StatusNote tone="danger" title={error} /> : null}
       <PushHelp why={PUSH_WHY} canHide />
-      {current === null ? <Body muted>بنحمّل…</Body> : null}
-      {current?.length === 0 ? <Body muted>مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.</Body> : null}
+      {current === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
+      {current?.length === 0 ? <Body muted>{tr('مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.')}</Body> : null}
       {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
       {current?.map((o) => (
         <ShopOrderCard

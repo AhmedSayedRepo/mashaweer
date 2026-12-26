@@ -1,6 +1,6 @@
 import { SlaBar, slaInk, slaTint, colors, font, fontSize, glass, space } from '@mashaweer/mobile';
 export { SlaSummary } from '@mashaweer/mobile';
-import { ORDER_STATUS_AR, slaMinutes, slaView, toWesternDigits, type Sla } from '@mashaweer/shared';
+import { ORDER_STATUS_AR, slaMinutes, slaView, toWesternDigits, type Sla, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { saveShopSla, type Order } from '../lib/data';
@@ -24,15 +24,15 @@ export function SlaOrderRow({ o, sla, now, onPress }: { o: Order; sla: Sla; now:
     >
       <View style={s.line}>
         <Text style={s.name} numberOfLines={1}>
-          {o.shops?.name ?? 'محل'}
+          {o.shops?.name ?? tr('محل')}
         </Text>
-        <Text style={s.small}>اتطلب {formatTime(o.requested_at)}</Text>
+        <Text style={s.small}>{tr('اتطلب {0}', formatTime(o.requested_at))}</Text>
       </View>
       <Text style={s.address} numberOfLines={2}>
         {o.dropoff_address}
       </Text>
       <Text style={s.courier} numberOfLines={1}>
-        {o.unserved ? 'مفيش طيار متاح' : [ORDER_STATUS_AR[o.status], courier].filter(Boolean).join(' · ')}
+        {o.unserved ? tr('مفيش طيار متاح') : [ORDER_STATUS_AR[o.status], courier].filter(Boolean).join(' · ')}
       </Text>
       <View style={s.bar}>
         <SlaBar sla={sla} />
@@ -54,29 +54,29 @@ export function ShopSla({ shop, own, standard, onSaved }: { shop: string; own: n
 
   async function submit() {
     const n = Number(toWesternDigits(minutes));
-    if (mode === 'own' && !(Number.isInteger(n) && n > 0)) return setResult({ tone: 'bad', text: 'اكتب المهلة بالدقايق.' });
+    if (mode === 'own' && !(Number.isInteger(n) && n > 0)) return setResult({ tone: 'bad', text: tr('اكتب المهلة بالدقايق.') });
     setBusy(true);
     setResult(null);
     const error = await saveShopSla(shop, mode === 'own' ? n : null);
     setBusy(false);
-    setResult(error ? { tone: 'bad', text: error } : { tone: 'ok', text: 'اتحفظ، واشتغل من دلوقتي.' });
+    setResult(error ? { tone: 'bad', text: error } : { tone: 'ok', text: tr('اتحفظ، واشتغل من دلوقتي.') });
     if (!error) onSaved();
   }
 
   return (
-    <Section title="مهلة التوصيل" hint="الأوردر يبقى متأخر لو ما اتسلّمش في المهلة دي، من وقت ما المحل طلب طيار.">
+    <Section title={tr('مهلة التوصيل')} hint={tr('الأوردر يبقى متأخر لو ما اتسلّمش في المهلة دي، من وقت ما المحل طلب طيار.')}>
       <View style={{ padding: space[4], gap: space[3] }}>
         <Segmented
           value={mode}
           onChange={setMode}
           options={[
-            { value: 'standard', label: `العادية (${standard})` },
-            { value: 'own', label: 'مهلة للمحل ده' },
+            { value: 'standard', label: tr('العادية ({0})', standard) },
+            { value: 'own', label: tr('مهلة للمحل ده') },
           ]}
         />
-        {mode === 'own' ? <Input label="المهلة (دقيقة)" value={minutes} onChange={setMinutes} keyboardType="number-pad" max={3} /> : null}
+        {mode === 'own' ? <Input label={tr('المهلة (دقيقة)')} value={minutes} onChange={setMinutes} keyboardType="number-pad" max={3} /> : null}
         {result ? <Note tone={result.tone}>{result.text}</Note> : null}
-        <Btn title="حفظ المهلة" busy={busy} onPress={() => void submit()} />
+        <Btn title={tr('حفظ المهلة')} busy={busy} onPress={() => void submit()} />
       </View>
     </Section>
   );

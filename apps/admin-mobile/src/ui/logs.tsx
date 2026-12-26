@@ -1,5 +1,5 @@
 import { colors, font, fontSize, radius, space } from '@mashaweer/mobile';
-import { eventReport, LOG_APP_AR, LOG_LEVEL_AR, logEventAr, logMessageAr, splitData, whoIs, type LogApp, type LogLevel } from '@mashaweer/shared';
+import { eventReport, LOG_APP_AR, LOG_LEVEL_AR, logEventAr, logMessageAr, splitData, whoIs, type LogApp, type LogLevel, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import type { LogRow } from '../lib/data';
@@ -43,8 +43,8 @@ export function LogItem({ row, inSession, onSession }: { row: LogRow; inSession?
       {!inSession ? <Text style={s.meta}>{[appName(row.app), whoIs(row), row.screen].filter(Boolean).join(' · ')}</Text> : null}
       {hasDetails || (session && onSession) ? (
         <View style={kit.inline}>
-          {hasDetails ? <Btn small variant="quiet" icon={open ? 'chevron-up' : 'chevron-down'} title="التفاصيل" onPress={() => setOpen(!open)} /> : null}
-          {session && onSession ? <Btn small variant="quiet" icon="footsteps-outline" title="شوف عمل إيه قبلها" onPress={() => onSession(session)} /> : null}
+          {hasDetails ? <Btn small variant="quiet" icon={open ? 'chevron-up' : 'chevron-down'} title={tr('التفاصيل')} onPress={() => setOpen(!open)} /> : null}
+          {session && onSession ? <Btn small variant="quiet" icon="footsteps-outline" title={tr('شوف عمل إيه قبلها')} onPress={() => onSession(session)} /> : null}
         </View>
       ) : null}
       {open && hasDetails ? (
@@ -52,14 +52,14 @@ export function LogItem({ row, inSession, onSession }: { row: LogRow; inSession?
           {hint ? <Raw>{row.message}</Raw> : null}
           {steps.length > 0 ? (
             <>
-              <Text style={s.sub}>آخر خطوات قبلها</Text>
+              <Text style={s.sub}>{tr('آخر خطوات قبلها')}</Text>
               <Raw>{steps.map((x) => `${formatClock(x.at)}  ${x.what}`).join('\n')}</Raw>
             </>
           ) : null}
           {Object.keys(rest).length > 0 ? <Raw>{JSON.stringify(rest, null, 1)}</Raw> : null}
           {stack ? <Raw>{stack}</Raw> : null}
           <Text style={s.meta}>{[row.device, row.app_version ? `v${row.app_version}` : null].filter(Boolean).join(' · ')}</Text>
-          {problem ? <Btn small variant="quiet" icon="share-outline" title="ابعت التفاصيل" onPress={() => void Share.share({ message: eventReport(row) })} /> : null}
+          {problem ? <Btn small variant="quiet" icon="share-outline" title={tr('ابعت التفاصيل')} onPress={() => void Share.share({ message: eventReport(row) })} /> : null}
         </View>
       ) : null}
     </View>

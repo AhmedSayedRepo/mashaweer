@@ -1,5 +1,5 @@
 import { askSheet, getSupabase, logEvent } from '@mashaweer/mobile';
-import { errorMessageAr, trackMessageAr, whatsAppLink } from '@mashaweer/shared';
+import { errorMessageAr, trackMessageAr, whatsAppLink, tr } from '@mashaweer/shared';
 import { Linking } from 'react-native';
 import { loadOrders } from './orders';
 
@@ -9,14 +9,14 @@ export async function shareWithCustomer(id: string): Promise<string | null> {
     const [{ data, error }, orders] = await Promise.all([getSupabase().rpc('shop_order_share', { p_order: id }), loadOrders()]);
     if (error) return errorMessageAr(error);
     const row = data?.[0];
-    if (!row?.customer_phone) return 'مفيش رقم للعميل في الأوردر ده.';
+    if (!row?.customer_phone) return tr('مفيش رقم للعميل في الأوردر ده.');
     const code = orders.find((o) => o.id === id)?.delivery_code;
     await Linking.openURL(whatsAppLink(row.customer_phone, trackMessageAr({ ...row, delivery_code: code }))).catch(() => {
       throw new Error('no_whatsapp');
     });
     return null;
   } catch (e) {
-    return e instanceof Error && e.message === 'no_whatsapp' ? 'واتساب مش متسطّب على الموبايل ده.' : errorMessageAr(e as Error);
+    return e instanceof Error && e.message === 'no_whatsapp' ? tr('واتساب مش متسطّب على الموبايل ده.') : errorMessageAr(e as Error);
   }
 }
 
@@ -28,6 +28,6 @@ export async function shareFromNotification(data: Record<string, unknown>) {
     const problem = await shareWithCustomer(data.order_id);
     if (!problem) return;
     logEvent('warn', 'share.failed', problem);
-    if (!(await askSheet({ icon: 'whatsapp', title: 'رسالة العميل ما اتفتحتش', lines: [problem], ok: 'حاول تاني' }))) return;
+    if (!(await askSheet({ icon: 'whatsapp', title: tr('رسالة العميل ما اتفتحتش'), lines: [problem], ok: tr('حاول تاني') }))) return;
   }
 }

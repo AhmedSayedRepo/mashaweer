@@ -1,5 +1,5 @@
 import { colors, font, fontSize, space, glass } from '@mashaweer/mobile';
-import { minutesAgoAr, TICKET_KIND_AR, type TicketKind } from '@mashaweer/shared';
+import { minutesAgoAr, TICKET_KIND_AR, type TicketKind, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { answerTicket, type Network, type Ticket } from '../lib/data';
@@ -34,8 +34,8 @@ export function SupportScreen({
 
   const who = (t: Ticket) => {
     const shop = net.shops.find((s) => s.owner_id === t.user_id || s.id === net.employees.get(t.user_id));
-    if (shop) return { name: shop.owner_id === t.user_id ? shop.name : `موظف في ${shop.name}`, go: () => onOpenShop(shop.id) };
-    const name = t.profiles?.full_name || 'من غير اسم';
+    if (shop) return { name: shop.owner_id === t.user_id ? shop.name : tr('موظف في {0}', shop.name), go: () => onOpenShop(shop.id) };
+    const name = t.profiles?.full_name || tr('من غير اسم');
     return { name, go: net.couriers.some((c) => c.id === t.user_id) ? () => onOpenCourier(t.user_id) : undefined };
   };
 
@@ -50,15 +50,15 @@ export function SupportScreen({
           <Text style={s.time}>{minutesAgoAr(t.created_at, now)}</Text>
         </View>
         <Text style={s.body}>{t.body}</Text>
-        {t.orders ? <Text style={s.about}>{`بخصوص أوردر ${t.orders.shops?.name ?? ''} لـ ${t.orders.dropoff_address}${courier ? `، مع الطيار ${courier}` : ''}`}</Text> : null}
-        {t.reply ? <Note tone="info">{`ردّك: ${t.reply}`}</Note> : null}
+        {t.orders ? <Text style={s.about}>{tr('بخصوص أوردر {0} لـ {1}{2}', t.orders.shops?.name ?? '', t.orders.dropoff_address, courier ? tr('، مع الطيار {0}', courier) : '')}</Text> : null}
+        {t.reply ? <Note tone="info">{tr('ردّك: {0}', t.reply)}</Note> : null}
         <View style={kit.inline}>
           <PhoneLink value={t.profiles?.phone} />
-          {go ? <Btn small variant="quiet" icon="person-outline" title="افتح الحساب" onPress={go} /> : null}
+          {go ? <Btn small variant="quiet" icon="person-outline" title={tr('افتح الحساب')} onPress={go} /> : null}
         </View>
         {t.status === 'open' ? <Answer id={t.id} onDone={onChanged} /> : null}
         {t.status === 'open' && t.kind === 'delete_account' ? (
-          <Btn variant="danger" icon="trash-outline" title="امسح الحساب نهائيًا" onPress={() => setErasing({ id: t.user_id, name })} />
+          <Btn variant="danger" icon="trash-outline" title={tr('امسح الحساب نهائيًا')} onPress={() => setErasing({ id: t.user_id, name })} />
         ) : null}
       </View>
     );
@@ -66,18 +66,18 @@ export function SupportScreen({
 
   return (
     <View style={{ flex: 1, ...glass.page }}>
-      <AppHeader title="الشكاوى والدعم" meta={!tickets ? undefined : open.length ? `${open.length} مستنيين رد` : 'مفيش حاجة مستنية رد'} />
+      <AppHeader title={tr('الشكاوى والدعم')} meta={!tickets ? undefined : open.length ? tr('{0} مستنيين رد', open.length) : tr('مفيش حاجة مستنية رد')} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
         {!tickets ? (
           error ? null : <Spinner />
         ) : (
           <>
-            <Section title="مفتوحة" count={open.length}>
-              {open.length ? open.map(item) : <Empty title="مفيش رسايل مستنية">لما محل أو طيار يبعت شكوى أو سؤال من التطبيق هيظهر هنا.</Empty>}
+            <Section title={tr('مفتوحة')} count={open.length}>
+              {open.length ? open.map(item) : <Empty title={tr('مفيش رسايل مستنية')}>{tr('لما محل أو طيار يبعت شكوى أو سؤال من التطبيق هيظهر هنا.')}</Empty>}
             </Section>
             {closed.length ? (
-              <Section title="اتقفلت" count={closed.length}>
+              <Section title={tr('اتقفلت')} count={closed.length}>
                 {closed.map(item)}
               </Section>
             ) : null}
@@ -101,17 +101,17 @@ function Answer({ id, onDone }: { id: string; onDone: () => void }) {
     setBusy(null);
     if (error) return setResult({ tone: 'bad', text: error });
     setReply('');
-    setResult({ tone: 'ok', text: 'الرد اتبعت.' });
+    setResult({ tone: 'ok', text: tr('الرد اتبعت.') });
     onDone();
   }
 
   return (
     <View style={{ gap: space[2] }}>
-      <Input label="الرد" value={reply} onChange={setReply} multiline max={2000} placeholder="هيظهرله في التطبيق ويوصله إشعار" />
+      <Input label={tr('الرد')} value={reply} onChange={setReply} multiline max={2000} placeholder={tr('هيظهرله في التطبيق ويوصله إشعار')} />
       {result ? <Note tone={result.tone}>{result.text}</Note> : null}
       <View style={kit.inline}>
-        <Btn small grow title="ابعت واقفل" busy={busy === true} disabled={busy !== null} onPress={() => send(true)} />
-        <Btn small grow variant="quiet" title="ابعت وسيبها مفتوحة" busy={busy === false} disabled={busy !== null} onPress={() => send(false)} />
+        <Btn small grow title={tr('ابعت واقفل')} busy={busy === true} disabled={busy !== null} onPress={() => send(true)} />
+        <Btn small grow variant="quiet" title={tr('ابعت وسيبها مفتوحة')} busy={busy === false} disabled={busy !== null} onPress={() => send(false)} />
       </View>
     </View>
   );

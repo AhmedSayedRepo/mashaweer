@@ -1,4 +1,5 @@
 import { durationAr } from './eta';
+import { tr } from './i18n';
 
 /** The standard time for an order, until the admin changes it. From the shop asking until delivery. */
 export const DEFAULT_SLA_MINUTES = 45;
@@ -7,7 +8,7 @@ export const SLA_NEAR_MINUTES = 10;
 
 export type SlaState = 'late' | 'near' | 'ok';
 
-export const SLA_STATE_AR: Record<SlaState, string> = { late: 'متأخر', near: 'قرّب', ok: 'في الميعاد' };
+export const SLA_STATE_AR: Record<SlaState, string> = { late: tr('متأخر'), near: tr('قرّب'), ok: tr('في الميعاد') };
 
 /** `ink` is for lettering, `bar` a gradient from the start to the end, `tint` washes the card from its start side. */
 export const SLA_COLORS: Record<SlaState, { ink: string; bar: [string, string]; tint: string; clear: string }> = {
@@ -53,8 +54,8 @@ export function slaView(requestedAt: string, minutes: number, now: number = Date
     state,
     deadline,
     used: Math.min(1, Math.max(0, (now - from) / (minutes * 60_000))),
-    text: state !== 'late' ? `فاضل ${durationAr(Math.ceil(left / 60_000))}` : over < 1 ? 'المهلة خلصت' : `متأخر ${durationAr(over)}`,
-    of: `${elapsed} من ${minutes} دقيقة`,
+    text: state !== 'late' ? tr('فاضل {0}', durationAr(Math.ceil(left / 60_000))) : over < 1 ? tr('المهلة خلصت') : tr('متأخر {0}', durationAr(over)),
+    of: tr('{0} من {1} دقيقة', elapsed, minutes),
   };
 }
 

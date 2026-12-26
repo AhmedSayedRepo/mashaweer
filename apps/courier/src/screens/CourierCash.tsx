@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, Panel, colors, font, fontSize, space } from '@mashaweer/mobile';
-import { formatEgp, groupCash, isTransfer, minutesAgoAr, ordersCountAr, transferStateAr } from '@mashaweer/shared';
+import { formatEgp, groupCash, isTransfer, minutesAgoAr, ordersCountAr, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CourierCashRow } from '../lib/cash';
@@ -20,16 +20,16 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
   const cash = groupCash(rows.filter((r) => !isTransfer(r.transfer_state)), (r) => r.shop_id);
   const transfers = rows.filter((r) => isTransfer(r.transfer_state));
   return (
-    <Panel title="فلوس المحلات" tone="warning">
+    <Panel title={tr('فلوس المحلات')} tone="warning">
       {cash.length ? (
         <>
           <Pressable accessibilityRole="button" onPress={() => setOpen(open === 'all' ? null : 'all')} style={styles.head}>
-            <Text style={styles.name}>معاك دلوقتي</Text>
+            <Text style={styles.name}>{tr('معاك دلوقتي')}</Text>
             <Text testID="cash-total" style={styles.total}>
               {formatEgp(cash.reduce((n, g) => n + g.total, 0))}
             </Text>
           </Pressable>
-          <Body muted>سلّمها للمحل، وخليه يدوس «استلمت الفلوس» عشان تتشال من عليك.</Body>
+          <Body muted>{tr('سلّمها للمحل، وخليه يدوس «استلمت الفلوس» عشان تتشال من عليك.')}</Body>
         </>
       ) : null}
       {cash.map((g) => {
@@ -55,16 +55,16 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
                       </Text>
                       <Text style={styles.meta}>{formatEgp(r.amount_egp)}</Text>
                     </View>
-                    {r.transfer_state === 'refused' ? <Text style={styles.refused}>المحل قال إن التحويل ما وصلش.</Text> : null}
+                    {r.transfer_state === 'refused' ? <Text style={styles.refused}>{tr('المحل قال إن التحويل ما وصلش.')}</Text> : null}
                     {r.paid_by === 'cash' ? null : (
-                      <Button testID={`late-transfer-${r.order_id}`} variant="secondary" icon="camera" title={r.paid_by ? 'صوّر التحويل' : 'العميل حوّلها؟ صوّر التحويل'} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
+                      <Button testID={`late-transfer-${r.order_id}`} variant="secondary" icon="camera" title={r.paid_by ? tr('صوّر التحويل') : tr('العميل حوّلها؟ صوّر التحويل')} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
                     )}
                   </View>
                 ))}
-                <Button variant="quiet" icon="phone-outline" title="اتصل بالمحل" onPress={() => onCall(shop.shop_phone)} />
+                <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالمحل')} onPress={() => onCall(shop.shop_phone)} />
               </>
             ) : (
-              <Button testID={`owed-open-${g.key}`} variant="quiet" title="التفاصيل" onPress={() => setOpen(g.key)} />
+              <Button testID={`owed-open-${g.key}`} variant="quiet" title={tr('التفاصيل')} onPress={() => setOpen(g.key)} />
             )}
           </View>
         );
@@ -73,12 +73,12 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
         <View key={r.order_id} style={styles.shop} testID={`sent-${r.order_id}`}>
           <View style={styles.head}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.name}>تحويل لـ {r.shop_name}</Text>
+              <Text style={styles.name}>{tr('تحويل لـ {0}', r.shop_name)}</Text>
               <Text style={styles.meta}>{transferStateAr(r.transfer_state)}</Text>
             </View>
             <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>
           </View>
-          <Button variant="quiet" icon="camera" title="صوّر التحويل تاني" onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
+          <Button variant="quiet" icon="camera" title={tr('صوّر التحويل تاني')} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
         </View>
       ))}
       <ErrorText>{error}</ErrorText>

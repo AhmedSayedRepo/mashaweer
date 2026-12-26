@@ -1,7 +1,8 @@
+import { tr } from './i18n';
 /** How a customer pays the shop's money (orders.paid_by). */
 export type PayMethod = 'cash' | 'wallet' | 'instapay';
 
-export const PAID_BY_AR: Record<PayMethod, string> = { cash: 'كاش', wallet: 'محفظة', instapay: 'إنستاباي' };
+export const PAID_BY_AR: Record<PayMethod, string> = { cash: tr('كاش'), wallet: tr('محفظة'), instapay: tr('إنستاباي') };
 
 /** What a shop can choose to take (shops.accepts). Cash is always one of them. */
 export const ACCEPTS_OPTIONS: PayMethod[][] = [
@@ -14,7 +15,7 @@ const known = (m: string): m is PayMethod => m in PAID_BY_AR;
 
 /** كاش ومحفظة وإنستاباي */
 export function acceptsAr(accepts: string[]): string {
-  return accepts.filter(known).map((m) => PAID_BY_AR[m]).join(' و');
+  return accepts.filter(known).map((m) => PAID_BY_AR[m]).join(tr(' و'));
 }
 
 /** What the courier picks from. What was already chosen stays, even if the shop stopped taking it since. */

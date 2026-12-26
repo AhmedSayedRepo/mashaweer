@@ -1,6 +1,6 @@
 // Transfers that pay Mashaweer, customers' transfers to shops, and what each shop pays a month.
 import { getSupabase } from '@mashaweer/mobile';
-import { type Database, errorMessageAr, toWesternDigits } from '@mashaweer/shared';
+import { type Database, errorMessageAr, toWesternDigits, tr } from '@mashaweer/shared';
 
 export type FeeTransfer = Database['public']['Functions']['admin_fee_transfers']['Returns'][number];
 export type CustomerTransfer = Database['public']['Functions']['admin_shop_transfers']['Returns'][number];
@@ -54,7 +54,7 @@ export type ShopWithFee = ShopFeesData['shops'][number];
 
 /** A null amount removes the shop's. */
 export async function setShopFee(shopId: string, amount: number | null, withRelay: boolean): Result {
-  if (amount !== null && !(amount > 0)) return 'اكتب المبلغ الشهري.';
+  if (amount !== null && !(amount > 0)) return tr('اكتب المبلغ الشهري.');
   // The database takes null: the generated type doesn't say so.
   const { error } = await getSupabase().rpc('admin_set_shop_fee', { p_shop: shopId, p_amount: amount as number, p_with_relay: withRelay });
   return fail(error);
@@ -66,7 +66,7 @@ export async function saveShopPayTo(number: string, link: string): Result {
 }
 
 export async function saveCourierPayTo(fee: number, number: string, link: string): Result {
-  if (!(fee >= 0)) return 'اكتب رسوم اليوم.';
+  if (!(fee >= 0)) return tr('اكتب رسوم اليوم.');
   const { error } = await getSupabase().rpc('admin_save_transfer_settings', { p_fee: fee, p_number: toWesternDigits(number), p_link: link });
   return fail(error);
 }

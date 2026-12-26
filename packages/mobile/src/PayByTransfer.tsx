@@ -1,6 +1,6 @@
 // Paying Mashaweer by transfer: the amount and where to send it, then the screenshot. Used by the courier's
 // day fee and the shop's month.
-import { formatEgp } from '@mashaweer/shared';
+import { formatEgp, tr } from '@mashaweer/shared';
 import { Linking, Share, StyleSheet, Text, View } from 'react-native';
 import { RECEIPTS } from './Receipt';
 import { getSupabase } from './supabase';
@@ -44,21 +44,21 @@ export function PayByTransfer({
 }) {
   return (
     <View style={{ gap: space[4] }}>
-      <Panel title="1. حوّل المبلغ">
+      <Panel title={tr('1. حوّل المبلغ')}>
         <Text testID="fee-amount" style={styles.amount}>
           {formatEgp(amount)}
         </Text>
-        <Body muted>محفظة أو إنستا باي على الرقم</Body>
+        <Body muted>{tr('محفظة أو إنستا باي على الرقم')}</Body>
         <Text testID="fee-number" selectable style={styles.number}>
           {number}
         </Text>
-        <Button variant="secondary" icon="content-copy" title="انسخ الرقم" onPress={() => void Share.share({ message: number }).catch(() => {})} />
-        {link ? <Button variant="secondary" icon="open-in-new" title="افتح إنستا باي" onPress={() => void Linking.openURL(link).catch(() => {})} /> : null}
+        <Button variant="secondary" icon="content-copy" title={tr('انسخ الرقم')} onPress={() => void Share.share({ message: number }).catch(() => {})} />
+        {link ? <Button variant="secondary" icon="open-in-new" title={tr('افتح إنستا باي')} onPress={() => void Linking.openURL(link).catch(() => {})} /> : null}
       </Panel>
-      <Panel title="2. ارفع صورة التحويل">
-        <Body>سكرين شوت لرسالة النجاح، والمبلغ والوقت ظاهرين فيها.</Body>
+      <Panel title={tr('2. ارفع صورة التحويل')}>
+        <Body>{tr('سكرين شوت لرسالة النجاح، والمبلغ والوقت ظاهرين فيها.')}</Body>
         <ErrorText>{error}</ErrorText>
-        <Button testID="fee-pick" icon="image-outline" title="اختار السكرين شوت" loading={busy} onPress={onPick} />
+        <Button testID="fee-pick" icon="image-outline" title={tr('اختار السكرين شوت')} loading={busy} onPress={onPick} />
       </Panel>
     </View>
   );

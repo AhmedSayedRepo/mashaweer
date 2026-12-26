@@ -1,4 +1,4 @@
-import { inCairoDays, isDay } from '@mashaweer/shared';
+import { inCairoDays, isDay, tr } from '@mashaweer/shared';
 import { router, useLocalSearchParams } from 'expo-router';
 import { loadOrdersBetween } from '../../lib/data';
 import { useLive } from '../../lib/live';
@@ -26,9 +26,9 @@ export default function Orders() {
   const clear = () => router.setParams({ filter: '' as Filter, from: '', to: '', on: '', at: String(Date.now()) });
   const loaded = data?.key === key ? data : null;
   const period = days
-    ? { title: periodTitle('الأوردرات اللي اتطلبت', days.from, days.to), orders: loaded?.rows ?? null, cut: loaded?.cut, error: periodError, onClear: clear }
+    ? { title: periodTitle(tr('الأوردرات اللي اتطلبت'), days.from, days.to), orders: loaded?.rows ?? null, cut: loaded?.cut, error: periodError, onClear: clear }
     : isDay(on)
-      ? { title: periodTitle('الأوردرات اللي اتسلّمت يوم', on, on), orders: net.orders.filter((o) => inCairoDays(o.delivered_at, on, on)), onClear: clear }
+      ? { title: periodTitle(tr('الأوردرات اللي اتسلّمت يوم'), on, on), orders: net.orders.filter((o) => inCairoDays(o.delivered_at, on, on)), onClear: clear }
       : undefined;
   return (
     <OrdersScreen

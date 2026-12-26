@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, fontSize, radius, space, glass } from '@mashaweer/mobile';
-import { toWesternDigits } from '@mashaweer/shared';
+import { toWesternDigits, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { deleteInvite, type Courier, type Network, type Shop } from '../lib/data';
@@ -21,14 +21,14 @@ import {
 } from '../ui/kit';
 
 export const SHOP_STATUS: Record<Shop['status'], [string, Tone]> = {
-  pending: ['مستني موافقة', 'warn'],
-  active: ['مفعّل', 'ok'],
-  suspended: ['موقوف', 'bad'],
+  pending: [tr('مستني موافقة'), 'warn'],
+  active: [tr('مفعّل'), 'ok'],
+  suspended: [tr('موقوف'), 'bad'],
 };
 export const COURIER_STATUS: Record<Courier['status'], [string, Tone]> = {
-  pending: ['مستني موافقة', 'warn'],
-  approved: ['متوافق عليه', 'ok'],
-  suspended: ['موقوف', 'bad'],
+  pending: [tr('مستني موافقة'), 'warn'],
+  approved: [tr('متوافق عليه'), 'ok'],
+  suspended: [tr('موقوف'), 'bad'],
 };
 
 type Kind = 'shops' | 'couriers';
@@ -99,9 +99,9 @@ export function AccountsScreen({
   return (
     <View style={{ flex: 1, ...glass.page }}>
       <AppHeader
-        title="الحسابات"
-        meta="المحلات والطيارين"
-        action={{ icon: 'add', label: kind === 'shops' ? 'ضيف محل' : 'ضيف طيار', onPress: () => setAdding(true) }}
+        title={tr('الحسابات')}
+        meta={tr('المحلات والطيارين')}
+        action={{ icon: 'add', label: kind === 'shops' ? tr('ضيف محل') : tr('ضيف طيار'), onPress: () => setAdding(true) }}
       />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
         <LoadError show={!!error} />
@@ -112,15 +112,15 @@ export function AccountsScreen({
             setStatus('all');
           }}
           options={[
-            { value: 'shops', label: 'المحلات', count: net.shops.length },
-            { value: 'couriers', label: 'الطيارين', count: net.couriers.length },
+            { value: 'shops', label: tr('المحلات'), count: net.shops.length },
+            { value: 'couriers', label: tr('الطيارين'), count: net.couriers.length },
           ]}
         />
         <View style={s.search}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
-            accessibilityLabel="دوّر"
-            placeholder={kind === 'shops' ? 'دوّر باسم المحل أو الرقم' : 'دوّر باسم الطيار أو اللوحة أو الرقم'}
+            accessibilityLabel={tr('دوّر')}
+            placeholder={kind === 'shops' ? tr('دوّر باسم المحل أو الرقم') : tr('دوّر باسم الطيار أو اللوحة أو الرقم')}
             placeholderTextColor={colors.muted}
             value={query}
             onChangeText={setQuery}
@@ -131,16 +131,16 @@ export function AccountsScreen({
           value={status}
           onChange={setStatus}
           options={[
-            { value: 'all', label: 'الكل', count: n('all') },
-            { value: 'pending', label: 'مستني موافقة', count: n('pending') },
-            { value: 'on', label: kind === 'shops' ? 'مفعّل' : 'متوافق عليه', count: n('on') },
-            { value: 'suspended', label: 'موقوف', count: n('suspended') },
+            { value: 'all', label: tr('الكل'), count: n('all') },
+            { value: 'pending', label: tr('مستني موافقة'), count: n('pending') },
+            { value: 'on', label: kind === 'shops' ? tr('مفعّل') : tr('متوافق عليه'), count: n('on') },
+            { value: 'suspended', label: tr('موقوف'), count: n('suspended') },
           ]}
         />
 
         {kind === 'shops' ? (
-          <Section title="المحلات" count={shops.length}>
-            {shops.length === 0 ? <Empty icon="storefront-outline" title="مفيش محلات هنا" /> : null}
+          <Section title={tr('المحلات')} count={shops.length}>
+            {shops.length === 0 ? <Empty icon="storefront-outline" title={tr('مفيش محلات هنا')} /> : null}
             {shops.map((sh) => {
               const [label, tone] = SHOP_STATUS[sh.status];
               const sub =
@@ -150,7 +150,7 @@ export function AccountsScreen({
                   key={sh.id}
                   title={sh.name}
                   badge={<Badge tone={tone}>{label}</Badge>}
-                  lines={[sh.category, sub ? `الاشتراك: ${sub.label}${net.relayPlan.has(sh.id) ? ' (مع Relay)' : ''}` : null]}
+                  lines={[sh.category, sub ? tr('الاشتراك: {0}{1}', sub.label, net.relayPlan.has(sh.id) ? tr(' (مع Relay)') : '') : null]}
                   meta={
                     <>
                       <ZoneTag name={sh.zones?.name} />
@@ -163,8 +163,8 @@ export function AccountsScreen({
             })}
           </Section>
         ) : (
-          <Section title="الطيارين" count={couriers.length}>
-            {couriers.length === 0 ? <Empty icon="bicycle" title="مفيش طيارين هنا" /> : null}
+          <Section title={tr('الطيارين')} count={couriers.length}>
+            {couriers.length === 0 ? <Empty icon="bicycle" title={tr('مفيش طيارين هنا')} /> : null}
             {couriers.map((c) => {
               const [label, tone] = COURIER_STATUS[c.status];
               const approved = c.status === 'approved';
@@ -175,15 +175,15 @@ export function AccountsScreen({
                   badge={<Badge tone={tone}>{label}</Badge>}
                   lines={[
                     [
-                      c.plate_number ? `لوحة ${c.plate_number}` : null,
-                      approved ? (c.is_available ? 'متاح دلوقتي' : 'مش متاح') : null,
+                      c.plate_number ? tr('لوحة {0}', c.plate_number) : null,
+                      approved ? (c.is_available ? tr('متاح دلوقتي') : tr('مش متاح')) : null,
                     ]
                       .filter(Boolean)
-                      .join('، '),
+                      .join(tr('، ')),
                     approved
                       ? net.paidToday.has(c.id)
-                        ? 'دفع رسوم النهارده'
-                        : 'لسه ما دفعش رسوم النهارده'
+                        ? tr('دفع رسوم النهارده')
+                        : tr('لسه ما دفعش رسوم النهارده')
                       : null,
                   ]}
                   meta={
@@ -199,12 +199,12 @@ export function AccountsScreen({
           </Section>
         )}
         {waiting.length ? (
-          <Section title="مستنيين أول دخول" count={waiting.length}>
+          <Section title={tr('مستنيين أول دخول')} count={waiting.length}>
             {waiting.map((i) => (
               <Row
                 key={i.id}
                 title={i.name}
-                lines={['دوس عليه لو ضفته بالغلط']}
+                lines={[tr('دوس عليه لو ضفته بالغلط')]}
                 meta={
                   <>
                     <ZoneTag name={i.zones?.name} />
@@ -220,8 +220,8 @@ export function AccountsScreen({
       {adding ? <AccountSheet role={role} onClose={() => setAdding(false)} onDone={() => onRefresh?.()} /> : null}
       {removing ? (
         <DeleteSheet
-          title={`شيل ${removing.name}؟`}
-          lines="الرقم ده مش هيبقى متضاف. تقدر تضيفه تاني في أي وقت."
+          title={tr('شيل {0}؟', removing.name)}
+          lines={tr('الرقم ده مش هيبقى متضاف. تقدر تضيفه تاني في أي وقت.')}
           run={() => deleteInvite(removing.id)}
           onClose={() => setRemoving(null)}
           onDone={() => onRefresh?.()}

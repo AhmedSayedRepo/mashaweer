@@ -1,10 +1,11 @@
 import type { Release, ReleaseApp } from '@mashaweer/shared';
+import { tr } from '@mashaweer/shared';
 
 /** What the person already knows about: the newest release, and the version that was running. */
 export type Seen = { n: number; updateId: string | null };
 
 /** For an update with no notes of its own for this app. */
-export const SMALL_FIXES = 'تصليحات وتحسينات صغيرة.';
+export const SMALL_FIXES = tr('تصليحات وتحسينات صغيرة.');
 
 /** The releases that have something for this app. */
 export function releaseNotes(app: ReleaseApp, releases: Release[]) {

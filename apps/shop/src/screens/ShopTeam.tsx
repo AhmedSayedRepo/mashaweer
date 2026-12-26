@@ -1,5 +1,5 @@
 import { Actions, Action, Body, Button, ErrorText, Field, Panel, Pill, Screen, SectionTitle, StatusNote, colors, font, fontSize } from '@mashaweer/mobile';
-import { type Tables, toLocalEgyptPhone } from '@mashaweer/shared';
+import { type Tables, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
@@ -23,33 +23,31 @@ type Props = {
 export function ShopTeam({ staff, name, phone, onName, onPhone, onAdd, onRemove, error, busy, onBack, onRefresh }: Props) {
   const [removing, setRemoving] = useState<string | null>(null);
   return (
-    <Screen sign={{ title: 'الموظفين', onBack }} onRefresh={onRefresh}>
-      <Panel title="ضيف موظف">
-        <Body muted>يطلب طيارين ويشوف الأوردرات والعملاء. الدفعات وإجمالي الشهور ليك إنت بس.</Body>
-        <Field testID="staff-name" label="الاسم" value={name} onChangeText={onName} maxLength={60} />
-        <Field testID="staff-phone" label="رقم الموبايل" hint="الرقم اللي هيدخل بيه على التطبيق." keyboardType="phone-pad" ltr value={phone} onChangeText={onPhone} />
+    <Screen sign={{ title: tr('الموظفين'), onBack }} onRefresh={onRefresh}>
+      <Panel title={tr('ضيف موظف')}>
+        <Body muted>{tr('يطلب طيارين ويشوف الأوردرات والعملاء. الدفعات وإجمالي الشهور ليك إنت بس.')}</Body>
+        <Field testID="staff-name" label={tr('الاسم')} value={name} onChangeText={onName} maxLength={60} />
+        <Field testID="staff-phone" label={tr('رقم الموبايل')} hint={tr('الرقم اللي هيدخل بيه على التطبيق.')} keyboardType="phone-pad" ltr value={phone} onChangeText={onPhone} />
         <ErrorText>{error}</ErrorText>
-        <Button testID="staff-add" title="ضيف" onPress={onAdd} loading={busy} />
+        <Button testID="staff-add" title={tr('ضيف')} onPress={onAdd} loading={busy} />
       </Panel>
 
-      {staff?.length ? <SectionTitle>موظفين المحل</SectionTitle> : null}
+      {staff?.length ? <SectionTitle>{tr('موظفين المحل')}</SectionTitle> : null}
       {staff?.map((e) => (
-        <Panel key={e.id} title={e.name} aside={<Pill label={e.user_id ? 'شغال معاك' : 'لسه مدخلش'} tone={e.user_id ? 'success' : 'warning'} />}>
+        <Panel key={e.id} title={e.name} aside={<Pill label={e.user_id ? tr('شغال معاك') : tr('لسه مدخلش')} tone={e.user_id ? 'success' : 'warning'} />}>
           <Text testID={`staff-${e.phone}`} style={styles.phone}>{`\u2066${toLocalEgyptPhone(e.phone)}\u2069`}</Text>
-          {e.user_id ? null : <Body muted>ينزّل تطبيق المحل ويدخل بالرقم ده، وهيلاقي محلك.</Body>}
+          {e.user_id ? null : <Body muted>{tr('ينزّل تطبيق المحل ويدخل بالرقم ده، وهيلاقي محلك.')}</Body>}
           {removing === e.id ? (
-            <StatusNote tone="danger" title={`تشيل ${e.name}؟`}>
-              مش هيشوف أي حاجة في المحل من دلوقتي.
-            </StatusNote>
+            <StatusNote tone="danger" title={tr('تشيل {0}؟', e.name)}>{tr('مش هيشوف أي حاجة في المحل من دلوقتي.')}</StatusNote>
           ) : null}
           <Actions>
             {removing === e.id ? (
               <>
-                <Action testID="staff-remove-confirm" icon="check" label="أيوه، شيله" tone="danger" onPress={() => onRemove(e.id)} />
-                <Action icon="close" label="لأ" onPress={() => setRemoving(null)} />
+                <Action testID="staff-remove-confirm" icon="check" label={tr('أيوه، شيله')} tone="danger" onPress={() => onRemove(e.id)} />
+                <Action icon="close" label={tr('لأ')} onPress={() => setRemoving(null)} />
               </>
             ) : (
-              <Action testID={`staff-remove-${e.phone}`} icon="account-remove-outline" label="شيله" tone="danger" onPress={() => setRemoving(e.id)} />
+              <Action testID={`staff-remove-${e.phone}`} icon="account-remove-outline" label={tr('شيله')} tone="danger" onPress={() => setRemoving(e.id)} />
             )}
           </Actions>
         </Panel>

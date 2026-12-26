@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, StatusNote } from '@mashaweer/mobile';
-import { type ReceiptCustomer, type ReceiptDiffer, formatEgp, toLocalEgyptPhone } from '@mashaweer/shared';
+import { type ReceiptCustomer, type ReceiptDiffer, formatEgp, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { ReceiptReading } from './ReceiptReading';
 
 type Props = {
@@ -23,19 +23,19 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
   const said = found && [
     found.credit
       ? found.credit === 'all'
-        ? 'ريسيت أجل: سيبنا المبلغ فاضي، والطيار يحصّل التوصيل بس.'
-        : 'الريسيت فيه أجل، ومش متأكدين إنه المبلغ كله. اكتب اللي الطيار يحصّله.'
+        ? tr('ريسيت أجل: سيبنا المبلغ فاضي، والطيار يحصّل التوصيل بس.')
+        : tr('الريسيت فيه أجل، ومش متأكدين إنه المبلغ كله. اكتب اللي الطيار يحصّله.')
       : found.amount
       ? found.delivery
-        ? `قيمة الأوردر ${formatEgp(found.amount)}، والتوصيل ${formatEgp(found.delivery)}.`
-        : `الإجمالي ${formatEgp(found.amount)}.`
+        ? tr('قيمة الأوردر {0}، والتوصيل {1}.', formatEgp(found.amount), formatEgp(found.delivery))
+        : tr('الإجمالي {0}.', formatEgp(found.amount))
       : early
         ? ''
-        : 'المبلغ مش واضح في الصورة، اكتبه بنفسك.',
-    differ.amount ? `المبلغ اتقرا مرتين مختلفين: ${formatEgp(differ.amount[0])} و${formatEgp(differ.amount[1])}. كتبنا الأول، راجعه من الوصل.` : '',
-    differ.phone ? `راجع الموبايل من الوصل: ${toLocalEgyptPhone(differ.phone[0])} ولا ${toLocalEgyptPhone(differ.phone[1])}؟` : '',
-    early ? 'لسه بنقرا الاسم والعنوان. مش لازم تستنى: اكتبهم بنفسك لو تعرفهم.' : found.address ? (used ? '' : found.address) : 'مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.',
-    found.fixed ? 'قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.' : used ? 'ممكن رقم أو كلمة تتقري غلط.' : '',
+        : tr('المبلغ مش واضح في الصورة، اكتبه بنفسك.'),
+    differ.amount ? tr('المبلغ اتقرا مرتين مختلفين: {0} و{1}. كتبنا الأول، راجعه من الوصل.', formatEgp(differ.amount[0]), formatEgp(differ.amount[1])) : '',
+    differ.phone ? tr('راجع الموبايل من الوصل: {0} ولا {1}؟', toLocalEgyptPhone(differ.phone[0]), toLocalEgyptPhone(differ.phone[1])) : '',
+    early ? tr('لسه بنقرا الاسم والعنوان. مش لازم تستنى: اكتبهم بنفسك لو تعرفهم.') : found.address ? (used ? '' : found.address) : tr('مش لاقيين عنوان العميل في الريسيت، اكتبه بنفسك.'),
+    found.fixed ? tr('قرينا حرف أ على إنه رقم 1 وصلّحناه. راجع رقم العمارة.') : used ? tr('ممكن رقم أو كلمة تتقري غلط.') : '',
   ];
   return (
     <>
@@ -43,15 +43,15 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
         <ReceiptReading early={early} />
       ) : (
         <>
-          <Button testID="read-receipt" variant="secondary" icon="camera-outline" title={found ? 'صوّر ريسيت تاني' : 'صوّر الريسيت'} onPress={start} />
-          {found ? null : <Body muted>العنوان والمبلغ هيتكتبوا من الصورة.</Body>}
+          <Button testID="read-receipt" variant="secondary" icon="camera-outline" title={found ? tr('صوّر ريسيت تاني') : tr('صوّر الريسيت')} onPress={start} />
+          {found ? null : <Body muted>{tr('العنوان والمبلغ هيتكتبوا من الصورة.')}</Body>}
         </>
       )}
       {found ? (
         <StatusNote
           testID="receipt-found"
           tone={used ? 'warning' : 'info'}
-          title={used ? 'كتبنا اللي في الريسيت. راجعه' : 'المكتوب في الريسيت'}
+          title={used ? tr('كتبنا اللي في الريسيت. راجعه') : tr('المكتوب في الريسيت')}
         >
           {said!.filter(Boolean).join('\n')}
         </StatusNote>
@@ -61,7 +61,7 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
           testID="use-receipt-address"
           variant="quiet"
           icon="content-copy"
-          title="استخدم عنوان الريسيت"
+          title={tr('استخدم عنوان الريسيت')}
           onPress={() => onUse(found.address)}
         />
       ) : null}

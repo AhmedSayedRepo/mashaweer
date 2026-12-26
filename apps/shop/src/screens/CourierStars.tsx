@@ -1,5 +1,5 @@
 import { Icon, colors, font, fontSize, space } from '@mashaweer/mobile';
-import { ratingAr } from '@mashaweer/shared';
+import { ratingAr, tr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import type { CourierRating } from '../lib/rating';
 
@@ -9,7 +9,7 @@ export function CourierStars({ rating }: { rating?: CourierRating }) {
   return (
     <View testID={`courier-rating-${rating.order_id}`} style={styles.row}>
       <Icon name={rating.ratings ? 'star' : 'star-outline'} size={16} color={rating.ratings ? colors.warning : colors.muted} />
-      <Text style={styles.text}>تقييم العملاء: {ratingAr(rating.average, rating.ratings)}</Text>
+      <Text style={styles.text}>{tr('تقييم العملاء: {0}', ratingAr(rating.average, rating.ratings))}</Text>
     </View>
   );
 }

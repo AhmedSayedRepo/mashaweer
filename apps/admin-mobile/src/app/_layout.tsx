@@ -21,6 +21,7 @@ import { StatusBar } from 'expo-status-bar';
 import { NetworkProvider } from '../lib/network';
 import { CodeScreen } from '../screens/CodeScreen';
 import { BiometricLock } from '../ui/BiometricLock';
+import { tr } from '@mashaweer/shared';
 
 startAppLog('admin_mobile');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
@@ -40,11 +41,9 @@ function RootStack() {
   // Only admin accounts get past sign-in; the server checks is_admin() on every call anyway.
   if (session && profile?.role !== 'admin') {
     return (
-      <Screen sign={{ title: 'مشاوير', sub: 'الإدارة' }}>
-        <StatusNote tone="danger" title="الحساب ده مش أدمن">
-          التطبيق ده للإدارة بس. المحلات والطيارين ليهم تطبيقاتهم.
-        </StatusNote>
-        <Button title="خروج" onPress={signOut} />
+      <Screen sign={{ title: tr('مشاوير'), sub: tr('الإدارة') }}>
+        <StatusNote tone="danger" title={tr('الحساب ده مش أدمن')}>{tr('التطبيق ده للإدارة بس. المحلات والطيارين ليهم تطبيقاتهم.')}</StatusNote>
+        <Button title={tr('خروج')} onPress={signOut} />
       </Screen>
     );
   }

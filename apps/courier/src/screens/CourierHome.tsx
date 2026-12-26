@@ -1,18 +1,19 @@
-import { LookChoice, Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
+import { Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
+import { tr } from '@mashaweer/shared';
 
 const STATUS = {
   pending: {
     tone: 'warning',
-    title: 'طلبك بيتراجع',
-    text: 'بياناتك وصلت للإدارة. صوّر البطاقة والرخصة تحت، وهنراجعها ونكلمك قريب.',
+    title: tr('طلبك بيتراجع'),
+    text: tr('بياناتك وصلت للإدارة. صوّر البطاقة والرخصة تحت، وهنراجعها ونكلمك قريب.'),
   },
   suspended: {
     tone: 'danger',
-    title: 'حسابك موقوف',
-    text: 'كلّم الإدارة عشان تعرف السبب وترجّع الحساب.',
+    title: tr('حسابك موقوف'),
+    text: tr('كلّم الإدارة عشان تعرف السبب وترجّع الحساب.'),
   },
 } as const;
 
@@ -30,9 +31,9 @@ export function CourierHome({ courier, onRefresh, onSignOut, onSupport, nameProm
   const name = courier.profile?.full_name?.trim();
   const status = courier.status === 'approved' ? null : STATUS[courier.status];
   return (
-    <Screen sign={{ title: 'مشاوير', sub: 'للطيارين', action: { label: 'خروج', onPress: onSignOut } }} onRefresh={onRefresh}>
+    <Screen sign={{ title: tr('مشاوير'), sub: tr('للطيارين'), action: { label: tr('خروج'), onPress: onSignOut } }} onRefresh={onRefresh}>
       <View style={{ gap: space[3] }}>
-        <Title>{name ? `أهلاً يا ${name.split(' ')[0]}` : 'أهلاً بيك'}</Title>
+        <Title>{name ? tr('أهلاً يا {0}', name.split(' ')[0]) : tr('أهلاً بيك')}</Title>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2] }}>
           <Plate value={courier.plate_number} />
           {courier.zone ? <ZoneSign name={courier.zone.name} /> : null}
@@ -52,9 +53,8 @@ export function CourierHome({ courier, onRefresh, onSignOut, onSupport, nameProm
         work
       )}
       <Menu>
-        <MenuRow testID="open-support" icon="lifebuoy" title="المساعدة والشكاوى" detail="اكتب للإدارة وشوف الرد" onPress={onSupport} />
+        <MenuRow testID="open-support" icon="lifebuoy" title={tr('المساعدة والشكاوى')} detail={tr('اكتب للإدارة وشوف الرد')} onPress={onSupport} />
       </Menu>
-      <LookChoice />
       <VersionLine />
     </Screen>
   );

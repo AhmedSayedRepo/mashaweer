@@ -8,6 +8,7 @@ import { colors, font, fontSize, glass, radius, scheme, schemeNow, space, touch 
 import { cameBack, lookForUpdate, markOpened, restartIfFree, startUpdate, startUpdateIfFree } from './updates';
 import { Label } from './ui';
 import { WhatsNew } from './WhatsNew';
+import { tr } from '@mashaweer/shared';
 
 /**
  * Wraps the whole app. A downloaded version starts by itself while the app is being opened, unless a
@@ -61,7 +62,7 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
     <SafeAreaView edges={['top']} style={styles.bar}>
       <View style={styles.row}>
         <Text accessibilityRole="alert" style={styles.text}>
-          {state === 'failed' ? 'ما اشتغلش. اقفل التطبيق خالص وافتحه تاني.' : 'فيه نسخة جديدة من التطبيق'}
+          {state === 'failed' ? tr('ما اشتغلش. اقفل التطبيق خالص وافتحه تاني.') : tr('فيه نسخة جديدة من التطبيق')}
         </Text>
         <Pressable
           testID="start-update"
@@ -71,7 +72,7 @@ export function UpdateNotice({ onStart }: { onStart: () => Promise<boolean> }) {
           onPress={logged('حدّث دلوقتي', start)}
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}
         >
-          {state === 'starting' ? <ActivityIndicator color={colors.accent} /> : <Label style={styles.buttonText}>حدّث دلوقتي</Label>}
+          {state === 'starting' ? <ActivityIndicator color={colors.accent} /> : <Label style={styles.buttonText}>{tr('حدّث دلوقتي')}</Label>}
         </Pressable>
       </View>
     </SafeAreaView>

@@ -1,4 +1,4 @@
-import { codeFromText, errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr } from '@mashaweer/shared';
+import { codeFromText, errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr, tr } from '@mashaweer/shared';
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -34,7 +34,7 @@ export function PhoneLogin({ role }: Props) {
   async function sendCode() {
     const normalized = normalizeEgyptPhone(phoneInput);
     if (!normalized) {
-      setError('اكتب رقم موبايل مصري صحيح، زي 01012345678');
+      setError(tr('اكتب رقم موبايل مصري صحيح، زي 01012345678'));
       return;
     }
     setBusy(true);
@@ -47,9 +47,9 @@ export function PhoneLogin({ role }: Props) {
     if (error) {
       setError(
         error.status === 429
-          ? 'استنى دقيقة قبل ما تطلب كود جديد.'
+          ? tr('استنى دقيقة قبل ما تطلب كود جديد.')
           : error.code === 'sms_send_failed' || error.code === 'sms_provider_disabled'
-            ? 'مقدرناش نبعت رسالة الكود للرقم ده دلوقتي. التجربة شغالة بأرقام الاختبار بس لحد ما نفعّل خدمة الرسايل.'
+            ? tr('مقدرناش نبعت رسالة الكود للرقم ده دلوقتي. التجربة شغالة بأرقام الاختبار بس لحد ما نفعّل خدمة الرسايل.')
             : errorMessageAr(error),
       );
       return;
@@ -69,7 +69,7 @@ export function PhoneLogin({ role }: Props) {
     Linking.openURL(whatsAppLink(whatsApp.send_to, whatsAppLoginMessageAr(whatsApp.word))).catch((e) => {
       logError('error.open_whatsapp', e);
       setWaiting(false);
-      setError('مقدرناش نفتح واتساب. استنى الكود من الإدارة.');
+      setError(tr('مقدرناش نفتح واتساب. استنى الكود من الإدارة.'));
     });
   }
 
@@ -88,7 +88,7 @@ export function PhoneLogin({ role }: Props) {
         const { error } = await getSupabase().auth.verifyOtp({ phone, token, type: 'sms' });
         if (error) {
           setWaiting(false);
-          setError('الكود انتهى. دوس «غيّر الرقم» واطلب كود جديد.');
+          setError(tr('الكود انتهى. دوس «غيّر الرقم» واطلب كود جديد.'));
         }
       }
       asking = false;
@@ -106,7 +106,7 @@ export function PhoneLogin({ role }: Props) {
 
   async function verify() {
     if (!isValidOtp(code)) {
-      setError('الكود 6 أرقام.');
+      setError(tr('الكود 6 أرقام.'));
       return;
     }
     setBusy(true);
@@ -117,7 +117,7 @@ export function PhoneLogin({ role }: Props) {
       type: 'sms',
     });
     setBusy(false);
-    if (error) setError('الكود غلط أو انتهى. جرّب تاني أو اطلب كود جديد.');
+    if (error) setError(tr('الكود غلط أو انتهى. جرّب تاني أو اطلب كود جديد.'));
   }
 
   if (step === 'phone') {
@@ -152,10 +152,10 @@ type StepProps = { role: Role; value: string; onChange: (v: string) => void; err
 export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: StepProps) {
   return (
     <Screen header={<SignInHero role={role} />}>
-      <Title>ادخل برقم موبايلك</Title>
+      <Title>{tr('ادخل برقم موبايلك')}</Title>
       <Field
         testID="phone-input"
-        label="رقم الموبايل"
+        label={tr('رقم الموبايل')}
         placeholder="01012345678"
         keyboardType="phone-pad"
         autoComplete="tel"
@@ -166,11 +166,11 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: Step
         maxLength={16}
       />
       <ErrorText>{error}</ErrorText>
-      <Button testID="send-code" title="ابعت الكود" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>هيوصلك كود من 6 أرقام على إيميلك المتسجّل. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.</Text>
+      <Button testID="send-code" title={tr('ابعت الكود')} onPress={onSubmit} loading={busy} />
+      <Text style={styles.under}>{tr('هيوصلك كود من 6 أرقام على إيميلك المتسجّل. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.')}</Text>
       <View style={styles.zoneLine}>
-        <Text style={styles.zoneLabel}>شغّالين دلوقتي في</Text>
-        <ZoneSign name="حدائق الأهرام" />
+        <Text style={styles.zoneLabel}>{tr('شغّالين دلوقتي في')}</Text>
+        <ZoneSign name={tr('حدائق الأهرام')} />
       </View>
     </Screen>
   );
@@ -200,35 +200,34 @@ export function CodeStep({
     const copied = await Clipboard!.getStringAsync().catch(() => '');
     const found = codeFromText(copied);
     if (found) type(found);
-    else setPasteError('مفيش كود منسوخ. انسخ الكود من الميل الأول، أو اكتبه.');
+    else setPasteError(tr('مفيش كود منسوخ. انسخ الكود من الميل الأول، أو اكتبه.'));
   }
 
   return (
     <Screen header={<SignInHero role={role} compact />}>
-      <Title>اكتب الكود</Title>
+      <Title>{tr('اكتب الكود')}</Title>
       <View style={styles.sentTo}>
-        <Text style={styles.sentToText}>
-          هيوصلك على إيميلك المتسجّل لرقم <Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
+        <Text style={styles.sentToText}>{tr('هيوصلك على إيميلك المتسجّل لرقم') + ' '}<Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>
         </Text>
         <Pressable accessibilityRole="button" onPress={logged('غيّر الرقم', onChangeNumber)} hitSlop={12}>
-          <Text style={styles.link}>غيّر الرقم</Text>
+          <Text style={styles.link}>{tr('غيّر الرقم')}</Text>
         </Pressable>
       </View>
       {/* Only there once the business number is set up (the whatsapp_login_number setting). */}
       {onWhatsApp ? (
         <>
-          <Button testID="whatsapp-login" icon="whatsapp" title={waiting ? 'افتح واتساب تاني' : 'ادخل بواتساب'} onPress={onWhatsApp} />
+          <Button testID="whatsapp-login" icon="whatsapp" title={waiting ? tr('افتح واتساب تاني') : tr('ادخل بواتساب')} onPress={onWhatsApp} />
           <Text style={styles.under}>
-            {waiting ? 'مستنيين رسالتك. ابعتها وارجع هنا، وهتدخل لوحدك.' : 'ابعت الرسالة الجاهزة من نفس الرقم وتدخل.'}
+            {waiting ? tr('مستنيين رسالتك. ابعتها وارجع هنا، وهتدخل لوحدك.') : tr('ابعت الرسالة الجاهزة من نفس الرقم وتدخل.')}
           </Text>
-          <Text style={styles.under}>أو اكتب الكود</Text>
+          <Text style={styles.under}>{tr('أو اكتب الكود')}</Text>
         </>
       ) : null}
-      <CodeBoxes testID="code-input" label="الكود" value={value} onChangeText={type} />
-      {Clipboard ? <Button testID="paste-code" variant="secondary" icon="content-paste" title="لصق الكود" onPress={paste} /> : null}
+      <CodeBoxes testID="code-input" label={tr('الكود')} value={value} onChangeText={type} />
+      {Clipboard ? <Button testID="paste-code" variant="secondary" icon="content-paste" title={tr('لصق الكود')} onPress={paste} /> : null}
       <ErrorText>{pasteError || error}</ErrorText>
-      <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title="دخول" onPress={onSubmit} loading={busy} />
-      <Text style={styles.under}>الكود ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.</Text>
+      <Button testID="verify-code" variant={onWhatsApp ? 'secondary' : 'primary'} title={tr('دخول')} onPress={onSubmit} loading={busy} />
+      <Text style={styles.under}>{tr('الكود ممكن ياخد كام دقيقة، سيب الشاشة دي مفتوحة. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.')}</Text>
     </Screen>
   );
 }

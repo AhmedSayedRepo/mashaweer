@@ -1,8 +1,9 @@
 import type { Json } from './database.types';
+import { tr } from './i18n';
 
 /** How the admin reads the log, on the dashboard and in the admin app. */
 
-export const LOG_RANGES = { day: { label: 'آخر 24 ساعة', hours: 24 }, week: { label: 'آخر 7 أيام', hours: 24 * 7 }, month: { label: 'آخر 30 يوم', hours: 24 * 30 } };
+export const LOG_RANGES = { day: { label: tr('آخر 24 ساعة'), hours: 24 }, week: { label: tr('آخر 7 أيام'), hours: 24 * 7 }, month: { label: tr('آخر 30 يوم'), hours: 24 * 30 } };
 export type LogRange = keyof typeof LOG_RANGES;
 
 export function sinceFor(range: LogRange) {
@@ -31,9 +32,9 @@ export type LogEventRow = {
 
 export function whoIs(row: Pick<LogEventRow, 'profiles'>) {
   const p = row.profiles;
-  if (!p) return 'من غير تسجيل دخول';
+  if (!p) return tr('من غير تسجيل دخول');
   const shop = Array.isArray(p.shops) ? p.shops[0] : p.shops;
-  return shop?.name || p.full_name || (p.role === 'admin' ? 'الأدمن' : 'من غير اسم');
+  return shop?.name || p.full_name || (p.role === 'admin' ? tr('الأدمن') : tr('من غير اسم'));
 }
 
 type Step = { at?: string; what?: string };

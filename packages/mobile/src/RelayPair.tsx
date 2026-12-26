@@ -1,4 +1,4 @@
-import { qrModules, RELAY_PORTAL_URL, relayPairLink } from '@mashaweer/shared';
+import { qrModules, RELAY_PORTAL_URL, relayPairLink, tr } from '@mashaweer/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { I18nManager, Linking, Platform, useWindowDimensions, View } from 'react-native';
 import { useHoldUpdate } from './updates';
@@ -88,7 +88,7 @@ export function useRelayPairing(make: () => Promise<Ticket>, linkedAt: string | 
       const link = await address();
       if (!link) return;
       setQr(null);
-      await Linking.openURL(link).catch(() => setError('المتصفح ما فتحش. جرّب «اعرض QR».'));
+      await Linking.openURL(link).catch(() => setError(tr('المتصفح ما فتحش. جرّب «اعرض QR».')));
     },
     async show() {
       const link = await address();

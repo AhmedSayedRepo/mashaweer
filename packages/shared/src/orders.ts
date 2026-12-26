@@ -1,15 +1,16 @@
 import type { Enums } from './database.types';
 import { durationAr } from './eta';
+import { currentLang, tr } from './i18n';
 
 export type OrderStatus = Enums<'order_status'>;
 
 /** How each order status reads in the apps and the dashboard. */
 export const ORDER_STATUS_AR: Record<OrderStatus, string> = {
-  requested: 'مستني طيار',
-  accepted: 'الطيار جاي يستلم',
-  picked_up: 'في الطريق للعميل',
-  delivered: 'اتسلّم',
-  cancelled: 'اتلغى',
+  requested: tr('مستني طيار'),
+  accepted: tr('الطيار جاي يستلم'),
+  picked_up: tr('في الطريق للعميل'),
+  delivered: tr('اتسلّم'),
+  cancelled: tr('اتلغى'),
 };
 
 /** An order that nobody accepted for this long is flagged to the admin. */
@@ -46,21 +47,22 @@ export function isSilentCourier(
 /** "350 م" under a kilometre, otherwise "2.4 كم". */
 export function formatDistanceAr(meters: number | null | undefined): string {
   if (meters == null || !Number.isFinite(meters)) return '';
-  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} م`;
-  return `${(meters / 1000).toFixed(1)} كم`;
+  if (meters < 1000) return tr('{0} م', Math.max(10, Math.round(meters / 10) * 10));
+  return tr('{0} كم', (meters / 1000).toFixed(1));
 }
 
 /** 25 -> "25 جنيه", 12.5 -> "12.5 جنيه". */
 export function formatEgp(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);
-  return `${Number.isInteger(n) ? n : n.toFixed(2).replace(/0$/, '')} جنيه`;
+  return tr('{0} جنيه', Number.isInteger(n) ? n : n.toFixed(2).replace(/0$/, ''));
 }
 
 /** Minutes since a time, in Egyptian Arabic: "دلوقتي", "من دقيقة", "من 5 دقايق", "من ساعة و 10 دقايق". */
 export function minutesAgoAr(iso: string, now: number = Date.now()): string {
   const mins = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
-  if (mins < 1) return 'دلوقتي';
-  return `من ${durationAr(mins)}`;
+  if (mins < 1) return tr('دلوقتي');
+  // Not tr('من {0}'): elsewhere those words mean "from".
+  return currentLang() === 'en' ? `${durationAr(mins)} ago` : `من ${durationAr(mins)}`;
 }
 
 /**
@@ -150,7 +152,7 @@ export function splitOrderNote(note: string | null | undefined): { roughPin: boo
 
 /** 1 -> "عميل واحد", 2 -> "عميلين", 4 -> "4 عملاء", 25 -> "25 عميل". */
 export function customersCountAr(n: number): string {
-  if (n === 1) return 'عميل واحد';
-  if (n === 2) return 'عميلين';
-  return n >= 3 && n <= 10 ? `${n} عملاء` : `${n} عميل`;
+  if (n === 1) return tr('عميل واحد');
+  if (n === 2) return tr('عميلين');
+  return n >= 3 && n <= 10 ? tr('{0} عملاء', n) : tr('{0} عميل', n);
 }

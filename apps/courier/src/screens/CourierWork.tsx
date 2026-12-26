@@ -1,5 +1,5 @@
 import { Body, Button, ErrorText, Field, Panel, PushHelp, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
-import { type PayMethod, formatEgp, shiftHoldAr } from '@mashaweer/shared';
+import { type PayMethod, formatEgp, shiftHoldAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
@@ -13,7 +13,7 @@ import { CourierCash } from './CourierCash';
 import { LocationHelp } from './LocationHelp';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
 
-export const PUSH_WHY = 'الإشعار بيرن أول ما محل قريب منك يطلب طيار. من غيره مش هتعرف بالأوردر الجديد إلا والتطبيق مفتوح قدامك.';
+export const PUSH_WHY = tr('الإشعار بيرن أول ما محل قريب منك يطلب طيار. من غيره مش هتعرف بالأوردر الجديد إلا والتطبيق مفتوح قدامك.');
 
 type Props = {
   onShift: boolean;
@@ -61,28 +61,26 @@ export function CourierWork(p: Props) {
   const payable = !!p.onPayFee && p.unpaid && !p.fee?.paid && feeByTransfer(p.fee ?? null) ? p.fee! : null;
   return (
     <View style={{ gap: space[4] }}>
-      <Panel title="ورديتك">
+      <Panel title={tr('ورديتك')}>
         <View style={styles.shiftRow}>
           <View style={[styles.dot, { backgroundColor: p.onShift ? colors.success : colors.muted }]} />
           <Text testID="shift-state" style={styles.shiftText}>
-            {p.onShift ? 'إنت في الوردية' : 'إنت خارج الوردية'}
+            {p.onShift ? tr('إنت في الوردية') : tr('إنت خارج الوردية')}
           </Text>
         </View>
         {p.onShift && p.tracking === 'foreground' && !canTrackInBackground ? (
-          <Body muted>سيب التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة شغال في نسخة الـ APK.</Body>
+          <Body muted>{tr('سيب التطبيق مفتوح عشان مكانك يوصل للمحلات. التتبع والشاشة مقفولة شغال في نسخة الـ APK.')}</Body>
         ) : null}
-        {p.onShift && push === 'unavailable' ? <Body muted>الإشعارات مش شغالة هنا. سيب الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.</Body> : null}
+        {p.onShift && push === 'unavailable' ? <Body muted>{tr('الإشعارات مش شغالة هنا. سيب الشاشة دي مفتوحة عشان تشوف الأوردرات الجديدة.')}</Body> : null}
         {p.day ? (
           <Text testID="day-summary" style={styles.day}>
             {p.day.delivered
-              ? `النهارده: وصّلت ${p.day.delivered} أوردر، وتوصيلهم ${formatEgp(p.day.fees_egp)}`
-              : 'النهارده: لسه ما وصّلتش أوردرات'}
+              ? tr('النهارده: وصّلت {0} أوردر، وتوصيلهم {1}', p.day.delivered, formatEgp(p.day.fees_egp))
+              : tr('النهارده: لسه ما وصّلتش أوردرات')}
           </Text>
         ) : null}
         {p.rating?.ratings ? (
-          <Text testID="my-rating" style={styles.day}>
-            تقييمك من المحلات: {p.rating.average} من 5 ({p.rating.ratings})
-          </Text>
+          <Text testID="my-rating" style={styles.day}>{tr('تقييمك من المحلات: {0} من 5 ({1})', p.rating.average, p.rating.ratings)}</Text>
         ) : null}
         {hold ? (
           <Text testID="shift-hold" style={styles.hold}>
@@ -91,25 +89,21 @@ export function CourierWork(p: Props) {
         ) : null}
         {payable && feeChecking(payable) ? (
           <>
-            <StatusNote testID="fee-checking" tone="info" title="بنتأكد من التحويل">
-              أول ما يتأكد، ورديتك هتبدأ لوحدها.
-            </StatusNote>
-            <Button testID="fee-open" variant="secondary" title="تفاصيل الدفع" onPress={p.onPayFee!} />
+            <StatusNote testID="fee-checking" tone="info" title={tr('بنتأكد من التحويل')}>{tr('أول ما يتأكد، ورديتك هتبدأ لوحدها.')}</StatusNote>
+            <Button testID="fee-open" variant="secondary" title={tr('تفاصيل الدفع')} onPress={p.onPayFee!} />
           </>
         ) : null}
         {payable && !feeChecking(payable) ? (
           <>
-            <StatusNote testID="fee-unpaid" tone="danger" title="رسوم النهارده لسه ما اتدفعتش">
-              ادفعها من هنا، وورديتك تبدأ أول ما التحويل يتأكد.
-            </StatusNote>
-            <Button testID="fee-pay" title={`ادفع ${formatEgp(Number(payable.fee_egp))} وابدأ الوردية`} onPress={p.onPayFee!} />
+            <StatusNote testID="fee-unpaid" tone="danger" title={tr('رسوم النهارده لسه ما اتدفعتش')}>{tr('ادفعها من هنا، وورديتك تبدأ أول ما التحويل يتأكد.')}</StatusNote>
+            <Button testID="fee-pay" title={tr('ادفع {0} وابدأ الوردية', formatEgp(Number(payable.fee_egp)))} onPress={p.onPayFee!} />
           </>
         ) : null}
         {!payable || p.onShift ? (
           <Button
             testID="toggle-shift"
             variant={p.onShift ? 'secondary' : 'primary'}
-            title={p.onShift ? 'إنهاء الوردية' : 'ابدأ الوردية'}
+            title={p.onShift ? tr('إنهاء الوردية') : tr('ابدأ الوردية')}
             onPress={p.onToggleShift}
             loading={p.shiftBusy}
           />
@@ -117,9 +111,7 @@ export function CourierWork(p: Props) {
       </Panel>
 
       {p.onShift && p.unpaid && !payable ? (
-        <StatusNote testID="unpaid-today" tone="danger" title="رسوم النهارده لسه ما اتسجّلتش">
-          ادفع الرسوم للإدارة عشان تقبل أوردرات ويوصلك إشعارها.
-        </StatusNote>
+        <StatusNote testID="unpaid-today" tone="danger" title={tr('رسوم النهارده لسه ما اتسجّلتش')}>{tr('ادفع الرسوم للإدارة عشان تقبل أوردرات ويوصلك إشعارها.')}</StatusNote>
       ) : null}
 
       {p.onShift && (p.tracking === 'denied' || (p.tracking === 'foreground' && canTrackInBackground)) ? (
@@ -165,23 +157,17 @@ export function CourierWork(p: Props) {
 
       {p.onShift ? (
         <View style={{ gap: space[3] }}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            أوردرات مستنية طيار {open.length ? `(${open.length})` : ''}
-          </Text>
-          {p.board === null ? <Body muted>بنحمّل…</Body> : null}
+          <Text accessibilityRole="header" style={styles.heading}>{tr('أوردرات مستنية طيار {0}', open.length ? `(${open.length})` : '')}</Text>
+          {p.board === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
           {p.board !== null && open.length === 0 ? (
-            <StatusNote tone="info" title="مفيش أوردرات دلوقتي">
-              أول ما محل في منطقتك يطلب طيار هيظهر هنا.
-            </StatusNote>
+            <StatusNote tone="info" title={tr('مفيش أوردرات دلوقتي')}>{tr('أول ما محل في منطقتك يطلب طيار هيظهر هنا.')}</StatusNote>
           ) : null}
           {open.map((o) => (
             <OpenOrderCard key={o.id} order={o} busy={p.busyOrder === o.id} onAccept={() => p.onAccept(o.id)} />
           ))}
         </View>
       ) : mine.length === 0 ? (
-        <StatusNote tone="info" title="ابدأ الوردية عشان تشوف الأوردرات">
-          ادفع رسوم النهارده الأول.
-        </StatusNote>
+        <StatusNote tone="info" title={tr('ابدأ الوردية عشان تشوف الأوردرات')}>{tr('ادفع رسوم النهارده الأول.')}</StatusNote>
       ) : null}
     </View>
   );
@@ -194,14 +180,14 @@ export function NamePrompt({ onSave }: { onSave: (name: string) => Promise<strin
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <Panel title="اكتب اسمك">
-      <Field testID="name-input" label="اسمك بالكامل" placeholder="زي: محمود سيد" value={name} onChangeText={setName} hint="المحل هيشوفه لما تقبل أوردر منه." />
+    <Panel title={tr('اكتب اسمك')}>
+      <Field testID="name-input" label={tr('اسمك بالكامل')} placeholder={tr('زي: محمود سيد')} value={name} onChangeText={setName} hint={tr('المحل هيشوفه لما تقبل أوردر منه.')} />
       <ErrorText>{error}</ErrorText>
       <Button
-        title="احفظ الاسم"
+        title={tr('احفظ الاسم')}
         loading={busy}
         onPress={async () => {
-          if (name.trim().length < 2) return setError('اكتب اسمك.');
+          if (name.trim().length < 2) return setError(tr('اكتب اسمك.'));
           setBusy(true);
           const err = await onSave(name.trim());
           setBusy(false);

@@ -2,6 +2,7 @@ import { Button, colors, ErrorText, font, fontSize, Icon, Loading, radius, Scree
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Modal, StyleSheet, Text, View } from 'react-native';
 import { askBiometric, biometricOn, biometricState, setProven, useProven } from '../lib/biometric';
+import { tr } from '@mashaweer/shared';
 
 /** A short trip (a phone call, copying an address) does not lock the app again. */
 const LOCK_AFTER_MS = 2 * 60_000;
@@ -72,8 +73,8 @@ function LockScreen() {
     asking.current = true;
     setProblem('');
     const state = await biometricState();
-    if (state !== 'ready') setProblem('البصمة مش متاحة على الموبايل دلوقتي. ادخل بكلمة السر.');
-    else if (await askBiometric('افتح مشاوير أدمن')) setProven(true);
+    if (state !== 'ready') setProblem(tr('البصمة مش متاحة على الموبايل دلوقتي. ادخل بكلمة السر.'));
+    else if (await askBiometric(tr('افتح مشاوير أدمن'))) setProven(true);
     asking.current = false;
   }
 
@@ -88,14 +89,12 @@ function LockScreen() {
         <View style={styles.finger}>
           <Icon name="fingerprint" size={56} />
         </View>
-        <Text accessibilityRole="header" style={styles.title}>
-          التطبيق مقفول
-        </Text>
-        <Text style={styles.how}>افتحه ببصمتك أو بوشك.</Text>
+        <Text accessibilityRole="header" style={styles.title}>{tr('التطبيق مقفول')}</Text>
+        <Text style={styles.how}>{tr('افتحه ببصمتك أو بوشك.')}</Text>
       </View>
       <ErrorText>{problem}</ErrorText>
-      <Button testID="unlock" icon="fingerprint" title="افتح بالبصمة" onPress={() => void unlock()} />
-      <Button testID="use-password" variant="quiet" title="ادخل بكلمة السر" onPress={() => void signOutHere()} />
+      <Button testID="unlock" icon="fingerprint" title={tr('افتح بالبصمة')} onPress={() => void unlock()} />
+      <Button testID="use-password" variant="quiet" title={tr('ادخل بكلمة السر')} onPress={() => void signOutHere()} />
     </Screen>
   );
 }

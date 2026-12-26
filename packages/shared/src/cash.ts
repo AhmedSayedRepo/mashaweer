@@ -1,4 +1,5 @@
 import { formatEgp, minutesAgoAr } from './orders';
+import { tr } from './i18n';
 
 type Cash = { amount_egp: number; delivered_at: string };
 
@@ -26,14 +27,14 @@ export function groupCash<T extends Cash>(rows: T[], keyOf: (row: T) => string):
 
 /** أوردر واحد / أوردرين / 3 أوردرات / 11 أوردر. */
 export function ordersCountAr(n: number): string {
-  if (n === 1) return 'أوردر واحد';
-  if (n === 2) return 'أوردرين';
-  return n >= 3 && n <= 10 ? `${n} أوردرات` : `${n} أوردر`;
+  if (n === 1) return tr('أوردر واحد');
+  if (n === 2) return tr('أوردرين');
+  return n >= 3 && n <= 10 ? tr('{0} أوردرات', n) : tr('{0} أوردر', n);
 }
 
 /** What a courier holds for one shop: how much, of how many orders, and since when. */
 export function cashLineAr(shop: CashGroup<Cash & { shop_name: string }>, now?: number): string {
-  return `${shop.rows[0]!.shop_name}: ${formatEgp(shop.total)}، ${ordersCountAr(shop.rows.length)}، ${minutesAgoAr(shop.since, now)}`;
+  return tr('{0}: {1}، {2}، {3}', shop.rows[0]!.shop_name, formatEgp(shop.total), ordersCountAr(shop.rows.length), minutesAgoAr(shop.since, now));
 }
 
 /** The customer sent the money to the shop, so the courier doesn't hold it. A transfer the shop did not find is cash again. */
@@ -45,19 +46,19 @@ export function isTransfer(state: string | null | undefined): boolean {
 export function shiftHoldAr(orders: number, cash: { amount_egp: number; transfer_state: string | null }[]): string {
   const money = cash.filter((c) => !isTransfer(c.transfer_state)).reduce((n, c) => n + Number(c.amount_egp), 0);
   const todo = [
-    orders ? `سلّم ${ordersCountAr(orders)} لسه معاك` : null,
-    money ? `سلّم ${formatEgp(money)} للمحل ويدوس «استلمت الفلوس»` : null,
+    orders ? tr('سلّم {0} لسه معاك', ordersCountAr(orders)) : null,
+    money ? tr('سلّم {0} للمحل ويدوس «استلمت الفلوس»', formatEgp(money)) : null,
   ].filter(Boolean);
-  return todo.length ? `عشان تنهي الوردية: ${todo.join('، و')}.` : '';
+  return todo.length ? tr('عشان تنهي الوردية: {0}.', todo.join(tr('، و'))) : '';
 }
 
 const TRANSFER_STATE_AR: Record<string, string> = {
-  waiting: 'مستني تأكيد',
-  checking: 'Relay مستني رسالة البنك',
-  no_sms: 'رسالة البنك ما جتش',
-  mismatch: 'المبلغ مش مطابق',
-  duplicate: 'الصورة دي اتبعتت قبل كده',
-  confirmed: 'اتأكد',
+  waiting: tr('مستني تأكيد'),
+  checking: tr('Relay مستني رسالة البنك'),
+  no_sms: tr('رسالة البنك ما جتش'),
+  mismatch: tr('المبلغ مش مطابق'),
+  duplicate: tr('الصورة دي اتبعتت قبل كده'),
+  confirmed: tr('اتأكد'),
 };
 
 /** Where the photo of a transfer stands (order_transfers.state). */
