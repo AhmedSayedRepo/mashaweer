@@ -1,10 +1,11 @@
 // Registers the background location task before anything can fire it.
 import '../lib/tracking';
-import { colors, AuthProvider, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
+import { colors, AuthProvider, AutoLogout, ExitGuard, Loading, LogScreens, startAppLog, UpdateBar, useAppFonts, useAuth } from '@mashaweer/mobile';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { orderAlert } from '../../modules/order-alert';
+import { courierWorking } from '../lib/working';
 
 startAppLog('courier');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
@@ -43,7 +44,9 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <UpdateBar>{fontsReady ? (
         <>
-          <RootStack />
+          <AutoLogout who="courier" busy={courierWorking}>
+            <RootStack />
+          </AutoLogout>
           <ExitGuard />
         </>
       ) : <Loading />}</UpdateBar>

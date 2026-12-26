@@ -1,9 +1,9 @@
 import { colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing, glass } from '@mashaweer/mobile';
-import { cairoToday, minutesAgoAr, toWesternDigits, tr } from '@mashaweer/shared';
+import { cairoToday, minutesAgoAr, toWesternDigits, tr, type AutoLogout } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { amountOf, makeAdminRelayTicket, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
-import { clearMail, deleteZone, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
+import { clearMail, deleteZone, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
 
@@ -41,6 +41,7 @@ export function SettingsScreen({
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
             <DeliverySla key={data.sla} saved={data.sla} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
+            {data.autoLogout ? <AutoLogoutSettings key={JSON.stringify(data.autoLogout)} saved={data.autoLogout} onSaved={onChanged} /> : null}
             {data.transfer ? <FeeTransferSettings key={`${data.transfer.fee}|${data.transfer.number}|${data.transfer.link}`} saved={data.transfer} onSaved={onChanged} /> : null}
             {data.transfer ? <AdminRelay link={data.transfer.relay} onChanged={onChanged} /> : null}
             {data.mail ? <Mail key={JSON.stringify(data.mail)} saved={data.mail} onSaved={onChanged} /> : null}
@@ -256,6 +257,37 @@ function Automations({ saved, onSaved }: { saved: SettingsData['automations']; o
         <Input label={tr('متأخر لو ما وصلش بعد (دقيقة)')} value={v.delivery} onChange={set('delivery')} keyboardType="number-pad" max={3} />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn title={tr('احفظ اللي بيحصل لوحده')} busy={form.busy} onPress={submit} />
+      </View>
+    </Section>
+  );
+}
+
+function AutoLogoutSettings({ saved, onSaved }: { saved: AutoLogout; onSaved: () => void }) {
+  const [on, setOn] = useState({ shop: saved.shop, courier: saved.courier, admin: saved.admin });
+  const [v, setV] = useState({ idle: String(saved.idleMin), from: String(saved.from), to: String(saved.to) });
+  const set = (k: keyof typeof v) => (x: string) => setV((old) => ({ ...old, [k]: x }));
+  const flip = (k: keyof typeof on) => (x: boolean) => setOn((old) => ({ ...old, [k]: x }));
+  const form = useSave(onSaved);
+
+  function submit() {
+    const p = { ...on, idleMin: Math.round(num(v.idle)), from: num(v.from), to: num(v.to) };
+    if (!(p.idleMin >= 5 && p.idleMin <= 720) || ![p.from, p.to].every((h) => Number.isInteger(h) && h >= 0 && h <= 23)) {
+      return form.fail(tr('المدة من 5 لـ 720 دقيقة، والساعة من 0 لـ 23.'));
+    }
+    form.save(() => saveAutoLogout(p));
+  }
+
+  return (
+    <Section title={tr('الخروج التلقائي')} hint={tr('اللي ما لمسش التطبيق المدة دي، في الساعات دي، بيخرج ويدخل تاني. الطيار في الوردية أو معاه أوردر، والمحل اللي عنده أوردر شغال، ما بيخرجوش.')}>
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <SwitchRow title={tr('تطبيق المحل')} value={on.shop} onChange={flip('shop')} />
+        <SwitchRow title={tr('تطبيق الطيار')} value={on.courier} onChange={flip('courier')} />
+        <SwitchRow title={tr('الإدارة (التطبيق واللوحة)')} value={on.admin} onChange={flip('admin')} />
+        <Input label={tr('مدة من غير استخدام (دقيقة)')} value={v.idle} onChange={set('idle')} keyboardType="number-pad" max={3} />
+        <Input label={tr('من الساعة (0 لـ 23)')} value={v.from} onChange={set('from')} keyboardType="number-pad" max={2} />
+        <Input label={tr('لحد الساعة (0 لـ 23)')} hint={tr('0 يعني 12 بالليل. لو الساعتين زي بعض، بيشتغل طول اليوم.')} value={v.to} onChange={set('to')} keyboardType="number-pad" max={2} />
+        {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
+        <Btn testID="save-auto-logout" title={tr('احفظ الخروج التلقائي')} busy={form.busy} onPress={submit} />
       </View>
     </Section>
   );

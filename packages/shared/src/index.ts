@@ -7,6 +7,7 @@ export * from './tokens';
 export * from './orders';
 export * from './eta';
 export * from './sla';
+export * from './auto-logout';
 export * from './rating';
 export * from './history';
 export * from './cash';

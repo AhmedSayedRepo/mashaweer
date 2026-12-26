@@ -1,8 +1,9 @@
 'use client';
 
 import { useActionState, useId, useState, useTransition } from 'react';
-import { clearMail, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
+import { clearMail, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
+import type { AutoLogout } from '@mashaweer/shared';
 
 export type Settings = { radius: number; wide: number; wait: number; code: boolean };
 
@@ -39,6 +40,38 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ'}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+const AUTO_LOGOUT_WHO = [
+  ['shop', 'تطبيق المحل'],
+  ['courier', 'تطبيق الطيار'],
+  ['admin', 'الإدارة (التطبيق واللوحة)'],
+] as const;
+
+export function AutoLogoutForm({ saved }: { saved: AutoLogout }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveAutoLogout, {});
+  const v = state.values;
+  return (
+    <form action={action} className="record-form" key={JSON.stringify([saved, v])}>
+      {AUTO_LOGOUT_WHO.map(([name, label]) => (
+        <label className="check-row" key={name}>
+          <input type="checkbox" name={name} defaultChecked={v ? v[name] === 'on' : saved[name]} />
+          <span>
+            <strong>{label}</strong>
+          </span>
+        </label>
+      ))}
+      <NumberField name="idle" label="مدة من غير استخدام" unit="دقيقة" value={v?.idle ?? saved.idleMin} min={5} max={720} step={1} />
+      <NumberField name="from" label="من الساعة" unit="0 لـ 23" value={v?.from ?? saved.from} min={0} max={23} step={1} />
+      <NumberField name="to" label="لحد الساعة" unit="0 لـ 23" value={v?.to ?? saved.to} min={0} max={23} step={1} />
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيحفظ…' : 'احفظ الخروج التلقائي'}
         </button>
         <Feedback state={state} />
       </div>

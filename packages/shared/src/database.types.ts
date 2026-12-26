@@ -2093,6 +2093,17 @@ export type Database = {
       };
       admin_remove: { Args: { p_user: string }; Returns: undefined };
       admin_report: { Args: { p_from: string; p_to: string }; Returns: Json };
+      admin_save_auto_logout: {
+        Args: {
+          p_admin: boolean;
+          p_courier: boolean;
+          p_from: number;
+          p_idle_min: number;
+          p_shop: boolean;
+          p_to: number;
+        };
+        Returns: undefined;
+      };
       admin_save_delivery_sla: {
         Args: { p_minutes: number };
         Returns: undefined;

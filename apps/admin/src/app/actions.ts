@@ -20,6 +20,13 @@ export async function signIn(_prev: ActionState, form: FormData): Promise<Action
   redirect('/');
 }
 
+/** Signs out this browser only: left alone too long (see AutoLogout). */
+export async function signOutIdle() {
+  const supabase = await getSupabase();
+  await supabase.auth.signOut({ scope: 'local' });
+  redirect('/login');
+}
+
 export async function signOut() {
   const supabase = await getSupabase();
   await supabase.auth.signOut();
@@ -216,6 +223,23 @@ export async function saveAutomations(_prev: ActionState, form: FormData): Promi
     p_late_pickup_min: Math.round(Number(values.pickup)),
     p_late_delivery_min: Math.round(Number(values.delivery)),
     p_day_summary: values.summary === 'on',
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
+}
+
+/** Who is signed out after being away, and when. */
+export async function saveAutoLogout(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['shop', 'courier', 'admin', 'idle', 'from', 'to'].map((k) => [k, String(form.get(k) ?? '')]));
+  const { error } = await supabase.rpc('admin_save_auto_logout', {
+    p_shop: values.shop === 'on',
+    p_courier: values.courier === 'on',
+    p_admin: values.admin === 'on',
+    p_idle_min: Math.round(Number(values.idle)),
+    p_from: Math.round(Number(values.from)),
+    p_to: Math.round(Number(values.to)),
   });
   if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/', 'layout');

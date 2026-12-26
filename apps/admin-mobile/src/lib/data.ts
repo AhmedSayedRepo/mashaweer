@@ -1,5 +1,5 @@
 import { formatDate, getSupabase } from '@mashaweer/mobile';
-import {
+import { autoLogoutSetting, type AutoLogout,
   addDays,
   adminAddedAr,
   cairoToday,
@@ -639,6 +639,7 @@ export async function loadSettings() {
       delivery: number('late_delivery_min'),
       summary: number('day_summary') === 1,
     },
+    autoLogout: autoLogoutSetting(rows.data?.find((r) => r.key === 'auto_logout')?.value),
     /** The standard delivery time in minutes. */
     sla: slaMinutes(null, rows.data?.find((r) => r.key === 'delivery_sla_min')?.value),
     zones: zones.data ?? [],
@@ -701,6 +702,18 @@ export async function saveAutomations(p: SettingsData['automations']): Result {
 
 export async function saveDeliverySla(minutes: number): Result {
   const { error } = await getSupabase().rpc('admin_save_delivery_sla', { p_minutes: minutes });
+  return fail(error);
+}
+
+export async function saveAutoLogout(p: AutoLogout): Result {
+  const { error } = await getSupabase().rpc('admin_save_auto_logout', {
+    p_shop: p.shop,
+    p_courier: p.courier,
+    p_admin: p.admin,
+    p_idle_min: p.idleMin,
+    p_from: p.from,
+    p_to: p.to,
+  });
   return fail(error);
 }
 
