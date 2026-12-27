@@ -17,7 +17,7 @@ select 'order-receipts', tests.id(k)::text || '/' || f, now() - interval '40 day
   from (values ('old', 'receipt'), ('old', 'transfer'), ('unpaid', 'receipt'), ('unpaid', 'transfer'), ('open', 'receipt')) v(k, f);
 insert into storage.objects (bucket_id, name) values ('order-receipts', tests.id('new')::text || '/receipt');
 
-select is((select value::text from public.app_settings where key = 'receipt_keep_days'), '30', 'photos are kept for a month');
+select is((select value::text from public.app_settings where key = 'receipt_keep_days'), '10', 'photos are kept for ten days');
 update public.app_settings set value = '0' where key = 'receipt_keep_days';
 select is((select count(*)::int from public.expired_photos()), 0, 'and for ever when the owner says 0');
 select tests.login_as(tests.id('admin'));
