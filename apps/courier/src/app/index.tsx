@@ -27,7 +27,7 @@ export default function Home() {
   if (profile && profile.role !== 'courier') {
     return (
       <Screen sign={{ title: tr('مشاوير'), sub: tr('للطيارين') }}>
-        <StatusNote tone="danger" title={tr('الرقم ده مسجّل كمحل')}>{tr('استخدم تطبيق مشاوير للمحلات، أو ادخل برقم تاني.')}</StatusNote>
+        <StatusNote tone="danger" title={tr('انت مش متسجل بالرقم ده على تطبيق الطيار')}>{tr('ادخل برقم تاني، أو كلّم إدارة مشاوير.')}</StatusNote>
         <Button title={tr('خروج')} onPress={signOut} />
       </Screen>
     );

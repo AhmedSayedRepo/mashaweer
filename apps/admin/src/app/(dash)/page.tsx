@@ -7,6 +7,7 @@ import {
   Store,
 } from 'lucide-react';
 import { cairoToday, formatEgp, isSilentCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
+import { CopyButton } from '@/components/copy-button';
 import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
@@ -211,8 +212,9 @@ export default async function Dashboard() {
                               الكود <bdi dir="ltr" className="num">{l.code}</bdi>
                             </span>
                           </div>
-                          <div className="item-action">
-                            <a className="btn btn-primary btn-sm" href={whatsAppLink(l.phone, loginCodeMessageAr(l.code))} target="_blank" rel="noreferrer">
+                          <div className="item-action item-action-pair">
+                            <CopyButton text={l.code} label="انسخ الكود" />
+                            <a className="btn btn-primary btn-sm" href={whatsAppLink(l.phone, loginCodeMessageAr(l.code, l.name))} target="_blank" rel="noreferrer">
                               <MessageCircle aria-hidden="true" size={16} />
                               ابعته واتساب
                             </a>

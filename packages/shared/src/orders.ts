@@ -116,8 +116,13 @@ export function locationMessageAr(o: { customer_name?: string | null; shop_name:
 }
 
 /** What the admin sends to someone signing in, while there is no SMS provider. */
-export function loginCodeMessageAr(code: string): string {
-  return `كود الدخول لتطبيق مشاوير: ${code}\nصالح 10 دقايق. لو مش إنت اللي طلبته، متديهوش لحد.`;
+export function loginCodeMessageAr(code: string, name?: string | null): string {
+  const hello = name?.trim() ? `أهلاً ${name.trim()}،` : 'أهلاً بحضرتك،';
+  return [
+    `${hello}\nده كود الدخول لتطبيق ${bold('مشاوير')}.`,
+    `كود الدخول: ${bold(code)}\nصالح 10 دقايق. اكتبه في التطبيق، أو انسخ الرسالة ودوس «لصق الكود».`,
+    'لو مش إنت اللي طلبته، متديهوش لحد.',
+  ].join('\n\n');
 }
 
 /** What someone signing in sends to Mashaweer's WhatsApp. `word` ties the message to the phone that is waiting. */

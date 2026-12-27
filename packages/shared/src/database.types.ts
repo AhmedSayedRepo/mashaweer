@@ -2709,6 +2709,7 @@ export type Database = {
       owns_shop: { Args: { p_shop: string }; Returns: boolean };
       phone_digits: { Args: { p_phone: string }; Returns: string };
       phone_is_taken: { Args: { p_except?: string; p_phone: string }; Returns: boolean };
+      phone_registered_for: { Args: { p_app: string; p_phone: string }; Returns: boolean };
       public_location_request: {
         Args: { p_token: string };
         Returns: {
