@@ -31,5 +31,5 @@ async function loadPayments(): Promise<OrderPayment[]> {
  */
 export function useOrderPayments(enabled: boolean, carrying: boolean) {
   const pollMs = carrying ? 15000 : 60000;
-  return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders'], channel: 'courier-payments', pollMs, onScreenOnly: true });
+  return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders', 'order_transfers'], channel: 'courier-payments', pollMs, onScreenOnly: true });
 }

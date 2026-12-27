@@ -24,5 +24,5 @@ async function loadTransfers(): Promise<ShopTransfer[]> {
 
 /** The customers' transfers of the last 7 days. */
 export function useShopTransfers() {
-  return useLiveList<ShopTransfer>(loadTransfers, { tables: ['orders'], channel: 'shop-transfers', pollMs: 20000, onScreenOnly: true });
+  return useLiveList<ShopTransfer>(loadTransfers, { tables: ['orders', 'order_transfers'], channel: 'shop-transfers', pollMs: 20000, onScreenOnly: true });
 }

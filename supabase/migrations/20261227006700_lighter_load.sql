@@ -1,10 +1,20 @@
--- Room for more couriers and shops on the same server: old photos can be removed by themselves, and
--- the courier's list no longer reads every order ever made.
+-- Room for more couriers and shops on the same server: old photos can be removed by themselves, the
+-- courier's list no longer reads every order ever made, and a transfer's photo and answer arrive live, so
+-- the apps need not keep asking for them.
 
 -- ------------------------------------------------------ the courier's list
 -- courier_board asks for the waiting orders of a zone (orders_open_idx) or the ones this courier
 -- carries. Without an index for the second, both halves were read from the whole table.
 create index orders_carried_idx on public.orders (courier_id) where status in ('accepted', 'picked_up');
+
+-- ------------------------------------------------------ transfers, live
+-- Who may read a row is unchanged (order_transfers_of_the_order): the shop, the courier and the admin.
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    alter publication supabase_realtime add table public.order_transfers;
+  end if;
+end $$;
 
 -- ------------------------------------------------------ old photos
 -- Photos of receipts and transfers fill the file space. The owner chooses for how many days they are
