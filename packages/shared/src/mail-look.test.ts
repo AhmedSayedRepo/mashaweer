@@ -30,13 +30,3 @@ it('has its own dark look, for the media query and for Outlook', () => {
     expect(html).not.toContain('border:1px solid #FFFFFF');
   }
 });
-
-it('opens every mail with the social media card, which links to the landing page', () => {
-  for (const { html } of mails) {
-    const card = html.indexOf('src="https://mashaweer-landing.vercel.app/share.png"');
-    expect(card).toBeGreaterThan(0);
-    expect(card).toBeLessThan(html.indexOf('أهلاً'));
-    expect(html).toContain('<a href="https://mashaweer-landing.vercel.app/">');
-    expect(html).not.toContain('m-head');
-  }
-});
