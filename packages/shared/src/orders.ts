@@ -1,6 +1,7 @@
 import type { Enums } from './database.types';
 import { durationAr } from './eta';
 import { currentLang, tr } from './i18n';
+import { SITE_URL } from './support';
 
 export type OrderStatus = Enums<'order_status'>;
 
@@ -115,13 +116,17 @@ export function locationMessageAr(o: { customer_name?: string | null; shop_name:
   return `${hello}، معاك ${o.shop_name}. عشان الطيار يوصلك من غير ما يتوه، افتح اللينك ده ودوس «شارك موقعي»:\n${LOCATION_BASE_URL}${o.token}`;
 }
 
-/** What the admin sends to someone signing in, while there is no SMS provider. */
+/**
+ * What the admin sends to someone signing in, while there is no SMS provider. Laid out like the customer's message,
+ * and it ends with the site's address, which WhatsApp shows with the site's picture. No other six digits in it:
+ * the app's paste button takes the code from the whole message.
+ */
 export function loginCodeMessageAr(code: string, name?: string | null): string {
   const hello = name?.trim() ? `أهلاً ${name.trim()}،` : 'أهلاً بحضرتك،';
   return [
     `${hello}\nده كود الدخول لتطبيق ${bold('مشاوير')}.`,
-    `كود الدخول: ${bold(code)}\nصالح 10 دقايق. اكتبه في التطبيق، أو انسخ الرسالة ودوس «لصق الكود».`,
-    'لو مش إنت اللي طلبته، متديهوش لحد.',
+    `كود الدخول: ${bold(code)}\nصالح 10 دقايق. اكتبه في التطبيق، أو انسخ الرسالة ودوس «لصق الكود».\nلو مش إنت اللي طلبته، متديهوش لحد.`,
+    `اعرف أكتر عن مشاوير:\n${SITE_URL}`,
   ].join('\n\n');
 }
 
