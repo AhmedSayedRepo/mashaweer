@@ -1,4 +1,4 @@
-import { codeFromText, errorMessageAr, isValidOtp, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr, tr } from '@mashaweer/shared';
+import { codeFromText, errorMessageAr, isValidOtp, joinUrl, normalizeEgyptPhone, toLocalEgyptPhone, toWesternDigits, whatsAppLink, whatsAppLoginMessageAr, tr } from '@mashaweer/shared';
 import { requireOptionalNativeModule } from 'expo';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,10 +28,12 @@ export function PhoneLogin({ role }: Props) {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [unregistered, setUnregistered] = useState(false);
   const [whatsApp, setWhatsApp] = useState<WhatsAppLogin | null>(null);
   const [waiting, setWaiting] = useState(false);
 
   async function sendCode() {
+    setUnregistered(false);
     const normalized = normalizeEgyptPhone(phoneInput);
     if (!normalized) {
       setError(tr('اكتب رقم موبايل مصري صحيح، زي 01012345678'));
@@ -43,11 +45,12 @@ export function PhoneLogin({ role }: Props) {
     const { data: registered } = await getSupabase().rpc('phone_registered_for', { p_app: role, p_phone: normalized });
     if (registered === false) {
       setBusy(false);
+      setUnregistered(true);
       // Only that it isn't registered here, never what else the number may be.
       setError(
         role === 'shop'
-          ? tr('انت مش متسجل بالرقم ده على تطبيق المحل. علشان تنضم، كلّم إدارة مشاوير.')
-          : tr('انت مش متسجل بالرقم ده على تطبيق الطيار. علشان تنضم، كلّم إدارة مشاوير.'),
+          ? tr('انت مش متسجل بالرقم ده على تطبيق المحل. علشان تنضم، ابعت طلب انضمام.')
+          : tr('انت مش متسجل بالرقم ده على تطبيق الطيار. علشان تنضم، ابعت طلب انضمام.'),
       );
       return;
     }
@@ -134,7 +137,15 @@ export function PhoneLogin({ role }: Props) {
 
   if (step === 'phone') {
     return (
-      <PhoneStep role={role} value={phoneInput} onChange={setPhoneInput} error={error} busy={busy} onSubmit={sendCode} />
+      <PhoneStep
+        role={role}
+        value={phoneInput}
+        onChange={setPhoneInput}
+        error={error}
+        busy={busy}
+        onSubmit={sendCode}
+        onJoin={unregistered ? () => Linking.openURL(joinUrl(role)).catch(() => setError(tr('مقدرناش نفتح الصفحة.'))) : undefined}
+      />
     );
   }
   return (
@@ -161,7 +172,7 @@ export function PhoneLogin({ role }: Props) {
 
 type StepProps = { role: Role; value: string; onChange: (v: string) => void; error: string; busy: boolean; onSubmit: () => void };
 
-export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: StepProps) {
+export function PhoneStep({ role, value, onChange, error, busy, onSubmit, onJoin }: StepProps & { onJoin?: () => void }) {
   return (
     <Screen header={<SignInHero role={role} />}>
       <Title>{tr('ادخل برقم موبايلك')}</Title>
@@ -178,6 +189,7 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit }: Step
         maxLength={16}
       />
       <ErrorText>{error}</ErrorText>
+      {onJoin ? <Button testID="join-request" variant="secondary" icon="account-plus-outline" title={tr('ابعت طلب انضمام')} onPress={onJoin} /> : null}
       <Button testID="send-code" title={tr('ابعت الكود')} onPress={onSubmit} loading={busy} />
       <Text style={styles.under}>{tr('هيوصلك كود من 6 أرقام على إيميلك المتسجّل. لو مفيش إيميل متسجّل، اطلبه من إدارة مشاوير.')}</Text>
       <View style={styles.zoneLine}>

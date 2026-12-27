@@ -12,6 +12,9 @@ export type TicketKind = keyof typeof TICKET_KIND_AR;
 /** The public page about the service. */
 export const SITE_URL = 'https://mashaweer-landing.vercel.app';
 
+/** The site's form for asking to join, with the kind of account already picked. The admin app lists what it sends. */
+export const joinUrl = (role: 'shop' | 'courier') => `${SITE_URL}/?role=${role}#join`;
+
 export const PRIVACY_URL = `${SITE_URL}/privacy`;
 
 const MONTHS = [tr('يناير'), tr('فبراير'), tr('مارس'), tr('أبريل'), tr('مايو'), tr('يونيو'), tr('يوليو'), tr('أغسطس'), tr('سبتمبر'), tr('أكتوبر'), tr('نوفمبر'), tr('ديسمبر')];

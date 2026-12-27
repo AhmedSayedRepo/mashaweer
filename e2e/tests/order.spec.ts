@@ -156,6 +156,7 @@ test('a number the app does not know gets no code, and hears nothing about other
     await page.getByTestId('phone-input').fill('01099999999');
     await page.getByTestId('send-code').click();
     await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByTestId('join-request')).toBeVisible();
     await expect(page.getByTestId('code-input')).toHaveCount(0);
   }
   // A courier's number in the shop app, and the other way round.

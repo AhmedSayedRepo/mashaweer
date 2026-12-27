@@ -570,9 +570,11 @@ footer p{flex-basis:100%}
   }).catch(function(){});
 
   var form=document.getElementById('join-form'),msg=form.querySelector('.join-msg'),btn=form.querySelector('button');
-  form.addEventListener('change',function(e){
-    if(e.target.name==='role')document.getElementById('name-label').textContent=e.target.value==='shop'?'اسم المحل':'اسمك';
-  });
+  function nameLabel(role){document.getElementById('name-label').textContent=role==='shop'?'اسم المحل':'اسمك'}
+  form.addEventListener('change',function(e){if(e.target.name==='role')nameLabel(e.target.value)});
+  // The apps open the form with ?role=shop or ?role=courier.
+  var asked=(location.search.match(/[?&]role=(shop|courier)(&|$)/)||[])[1];
+  if(asked){form.querySelector('input[name=role][value='+asked+']').checked=true;nameLabel(asked)}
   /** 01012345678, with Arabic digits, spaces or the country code, to +201012345678. */
   function phone(v){
     v=v.replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[^0-9]/g,'').replace(/^0020|^20(?=1)/,'0').replace(/^00/,'0');
