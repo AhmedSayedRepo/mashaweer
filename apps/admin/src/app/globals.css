@@ -507,6 +507,13 @@ td,
   justify-self: end;
 }
 
+.item-action-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 /* An order on the way, coloured by the time its shop's delivery still has (--sla-* come from the row). */
 .item-sla {
   background-image: linear-gradient(to left, var(--sla-tint), var(--sla-clear) 65%);

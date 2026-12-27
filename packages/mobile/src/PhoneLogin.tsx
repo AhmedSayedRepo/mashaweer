@@ -19,7 +19,7 @@ type Props = { role: Role };
 /** Signing in by sending Mashaweer a message: the ticket stays here, the word goes in the message. */
 type WhatsAppLogin = { ticket: string; word: string; send_to: string };
 
-/** Two steps: phone number -> 6-digit code, by SMS or WhatsApp. New numbers are signed up with the given role. */
+/** Two steps: phone number -> 6-digit code, by SMS or WhatsApp. A number that isn't registered for this app gets no code. */
 export function PhoneLogin({ role }: Props) {
   useHoldUpdate();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
@@ -39,6 +39,18 @@ export function PhoneLogin({ role }: Props) {
     }
     setBusy(true);
     setError('');
+    // No answer (no network, or a server that was asked too often) changes nothing: the code is asked for as usual.
+    const { data: registered } = await getSupabase().rpc('phone_registered_for', { p_app: role, p_phone: normalized });
+    if (registered === false) {
+      setBusy(false);
+      // Only that it isn't registered here, never what else the number may be.
+      setError(
+        role === 'shop'
+          ? tr('انت مش متسجل بالرقم ده على تطبيق المحل. علشان تنضم، كلّم إدارة مشاوير.')
+          : tr('انت مش متسجل بالرقم ده على تطبيق الطيار. علشان تنضم، كلّم إدارة مشاوير.'),
+      );
+      return;
+    }
     const { error } = await getSupabase().auth.signInWithOtp({
       phone: normalized,
       options: { data: { role } },

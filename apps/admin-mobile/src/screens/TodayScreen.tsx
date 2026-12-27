@@ -1,7 +1,8 @@
 import { callPhone, colors, formatDate, VersionLine, glass } from '@mashaweer/mobile';
 import { cashLineAr, formatEgp, groupCash, loginCodeMessageAr, minutesAgoAr, whatsAppLink, tr } from '@mashaweer/shared';
+import { requireOptionalNativeModule } from 'expo';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import {
   deleteSignup,
   setCourierStatus,
@@ -34,6 +35,11 @@ import {
   Stats,
   ZoneTag,
 } from '../ui/kit';
+
+// An app installed before the clipboard was added gets this file in an update but not the module: there
+// the copy button is left out.
+const Clipboard =
+  Platform.OS === 'web' || requireOptionalNativeModule('ExpoClipboard') ? (require('expo-clipboard') as typeof import('expo-clipboard')) : null;
 
 export type TodayProps = {
   net: Network;
@@ -86,6 +92,7 @@ export function TodayScreen({
   const [accepting, setAccepting] = useState<Network['signups'][number] | null>(null);
   const [refusing, setRefusing] = useState<Network['signups'][number] | null>(null);
   const [actionError, setActionError] = useState('');
+  const [copied, setCopied] = useState('');
 
   async function run(key: string, fn: () => Promise<string | null>) {
     setBusy(key);
@@ -260,16 +267,33 @@ export function TodayScreen({
                 lines={[tr('الكود {0}', l.code), tr('اتطلب {0}', minutesAgoAr(l.created_at, now))]}
                 meta={<PhoneLink value={l.phone} />}
                 actions={
-                  <Btn
-                    small
-                    icon="logo-whatsapp"
-                    title={tr('ابعته واتساب')}
-                    onPress={() => {
-                      Linking.openURL(whatsAppLink(l.phone, loginCodeMessageAr(l.code))).catch(() =>
-                        setActionError(tr('واتساب مش متسطّب على الموبايل ده.')),
-                      );
-                    }}
-                  />
+                  <>
+                    {Clipboard ? (
+                      <Btn
+                        small
+                        variant="quiet"
+                        testID="copy-code"
+                        icon={copied === l.code ? 'checkmark' : 'copy-outline'}
+                        title={copied === l.code ? tr('اتنسخ') : tr('انسخ الكود')}
+                        onPress={() => {
+                          Clipboard.setStringAsync(l.code).then(
+                            () => setCopied(l.code),
+                            () => setActionError(tr('الكود ما اتنسخش.')),
+                          );
+                        }}
+                      />
+                    ) : null}
+                    <Btn
+                      small
+                      icon="logo-whatsapp"
+                      title={tr('ابعته واتساب')}
+                      onPress={() => {
+                        Linking.openURL(whatsAppLink(l.phone, loginCodeMessageAr(l.code, l.name))).catch(() =>
+                          setActionError(tr('واتساب مش متسطّب على الموبايل ده.')),
+                        );
+                      }}
+                    />
+                  </>
                 }
               />
             ))}

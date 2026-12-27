@@ -19,7 +19,7 @@ function ShopTabs() {
   if (profile.profile && profile.profile.role !== 'shop') {
     return (
       <Screen sign={{ title: tr('مشاوير'), sub: tr('للمحلات') }}>
-        <StatusNote tone="danger" title={tr('الرقم ده مسجّل كطيار')}>{tr('استخدم تطبيق مشاوير للطيارين، أو ادخل برقم تاني.')}</StatusNote>
+        <StatusNote tone="danger" title={tr('انت مش متسجل بالرقم ده على تطبيق المحل')}>{tr('ادخل برقم تاني، أو كلّم إدارة مشاوير.')}</StatusNote>
         <Button title={tr('خروج')} onPress={signOut} />
       </Screen>
     );

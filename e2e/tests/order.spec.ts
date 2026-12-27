@@ -119,6 +119,12 @@ async function pasteCode(page: Page, url: string, number: string) {
   await shot(page, 'paste-code');
 }
 
+/** What the admin does before someone's first sign-in: only a number the app knows gets a code. */
+async function addAccount(role: 'shop' | 'courier', number: string, name: string, rest: Record<string, unknown> = {}) {
+  const [zone] = await asServer('/rest/v1/zones?select=id&name=eq.حدائق الأهرام');
+  await asServer('/rest/v1/account_invites', { method: 'POST', body: JSON.stringify({ role, phone: `2${number}`, name, zone_id: zone.id, approved: false, ...rest }) });
+}
+
 async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
@@ -141,25 +147,50 @@ test('an updated app says what is new, once', async () => {
   await expect(shop.getByTestId('whats-new')).toHaveCount(0);
 });
 
-test('who will not register now goes back to signing in, even with no network', async () => {
-  for (const [page, url, number, field, name] of [
-    [shop, SHOP, '01000000012', 'shop-name', 'shop-register'],
-    [courier, COURIER, '01000000015', 'plate-input', 'courier-register'],
+test('a number the app does not know gets no code, and hears nothing about other accounts', async () => {
+  for (const [page, url, words] of [
+    [shop, SHOP, 'انت مش متسجل بالرقم ده على تطبيق المحل.'],
+    [courier, COURIER, 'انت مش متسجل بالرقم ده على تطبيق الطيار.'],
   ] as const) {
-    await signIn(page, url, number);
-    await expect(page.getByTestId(field)).toBeVisible();
-    await shot(page, name);
-    await page.context().setOffline(true);
-    await page.getByRole('button', { name: 'رجوع' }).click();
-    await expect(page.getByTestId('phone-input')).toBeVisible();
-    await page.context().setOffline(false);
-    // It stays signed out when the app opens again.
     await page.goto(url);
-    await expect(page.getByTestId('phone-input')).toBeVisible();
+    await page.getByTestId('phone-input').fill('01099999999');
+    await page.getByTestId('send-code').click();
+    await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByTestId('code-input')).toHaveCount(0);
   }
+  // A courier's number in the shop app, and the other way round.
+  await addAccount('courier', '01000000021', 'طيار');
+  await addAccount('shop', '01000000022', 'محل');
+  for (const [page, url, number] of [
+    [shop, SHOP, '01000000021'],
+    [courier, COURIER, '01000000022'],
+  ] as const) {
+    await page.goto(url);
+    await page.getByTestId('phone-input').fill(number);
+    await page.getByTestId('send-code').click();
+    await expect(page.getByText('انت مش متسجل بالرقم ده على تطبيق')).toBeVisible();
+    await expect(page.getByTestId('code-input')).toHaveCount(0);
+  }
+  await asServer('/rest/v1/account_invites?phone=in.(201000000021,201000000022)', { method: 'DELETE' });
+});
+
+test('who will not register now goes back to signing in, even with no network', async () => {
+  await addAccount('shop', '01000000012', 'محل لسه');
+  await signIn(shop, SHOP, '01000000012');
+  await expect(shop.getByTestId('shop-name')).toBeVisible();
+  await shot(shop, 'shop-register');
+  await shop.context().setOffline(true);
+  await shop.getByRole('button', { name: 'رجوع' }).click();
+  await expect(shop.getByTestId('phone-input')).toBeVisible();
+  await shop.context().setOffline(false);
+  // It stays signed out when the app opens again.
+  await shop.goto(SHOP);
+  await expect(shop.getByTestId('phone-input')).toBeVisible();
+  await asServer('/rest/v1/account_invites?phone=eq.201000000012', { method: 'DELETE' });
 });
 
 test('a shop and a courier register', async () => {
+  await addAccount('shop', '01000000002', 'صيدلية');
   await signIn(shop, SHOP, '01000000002');
   await shop.getByTestId('shop-name').fill('صيدلية الاختبار');
   // The point is enough. What the shop types stays, and it can type nothing.
@@ -176,11 +207,9 @@ test('a shop and a courier register', async () => {
   }).toPass();
   await expect(shop.getByText('مستنيين تفعيل المحل')).toBeVisible();
 
+  // The admin wrote the courier's name and plate: the first code opens their account.
+  await addAccount('courier', '01000000011', 'محمود الطيار', { plate_number: 'م ط 123' });
   await signIn(courier, COURIER, '01000000011');
-  await courier.getByTestId('name-input').fill('محمود الطيار');
-  await courier.getByTestId('plate-input').fill('م ط 123');
-  await courier.getByTestId('zone-حدائق الأهرام').click();
-  await courier.getByTestId('register-submit').click();
   await expect(courier.getByTestId('courier-status')).toBeVisible();
 });
 
@@ -1157,6 +1186,7 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
 test('a number without a test code gets it from the admin', async ({ browser }) => {
   const page = await browser.newPage(phone);
   page.on('pageerror', (e) => errors.push(e.message));
+  await addAccount('shop', '01234567890', 'محل جديد');
   await page.goto(SHOP);
   await page.getByTestId('phone-input').fill('01234567890');
   await page.getByTestId('send-code').click();
@@ -1196,6 +1226,7 @@ test('someone signs in by sending a WhatsApp message, and the code by hand still
   await page.addInitScript(() => {
     window.open = (url) => ((window as unknown as { opened: string }).opened = String(url), null);
   });
+  await addAccount('shop', '01234567892', 'محل واتساب');
   await page.goto(SHOP);
   await page.getByTestId('phone-input').fill('01234567892');
   await page.getByTestId('send-code').click();

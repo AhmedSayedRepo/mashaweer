@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { customersCountAr, splitOrderNote, formatDistanceAr, formatEgp, isLostCourier, isSilentCourier, isStaleOrder, locationMessageAr, loginCodeMessageAr, minutesAgoAr, parseLatLng, trackMessageAr, whatsAppLink } from './orders';
+import { codeFromText } from './phone';
 
 const now = Date.parse('2026-12-21T12:00:00Z');
 
@@ -66,7 +67,10 @@ describe('trackMessageAr', () => {
     expect(trackMessageAr({ ...base, shop_name: 'سوبر * ستار*', status: 'requested' })).toContain('*سوبر  ستار* بيتجهّز');
   });
   it('tells someone signing in their code', () => {
-    expect(loginCodeMessageAr('482913')).toContain('كود الدخول لتطبيق مشاوير: 482913\n');
+    expect(loginCodeMessageAr('482913')).toContain('أهلاً بحضرتك،\nده كود الدخول لتطبيق *مشاوير*.\n\nكود الدخول: *482913*\n');
+    expect(loginCodeMessageAr('482913', ' منى ')).toContain('أهلاً منى،\n');
+    // The whole message pasted in the app gives the code, not the minutes.
+    expect(codeFromText(loginCodeMessageAr('482913', 'منى'))).toBe('482913');
   });
   it('builds a wa.me link without the plus', () => {
     expect(whatsAppLink('+201234567890', 'a b')).toBe('https://wa.me/201234567890?text=a%20b');
