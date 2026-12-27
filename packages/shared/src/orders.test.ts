@@ -69,6 +69,8 @@ describe('trackMessageAr', () => {
   it('tells someone signing in their code', () => {
     expect(loginCodeMessageAr('482913')).toContain('أهلاً بحضرتك،\nده كود الدخول لتطبيق *مشاوير*.\n\nكود الدخول: *482913*\n');
     expect(loginCodeMessageAr('482913', ' منى ')).toContain('أهلاً منى،\n');
+    // It ends with the site's address, which WhatsApp shows with its picture.
+    expect(loginCodeMessageAr('482913').endsWith('\nhttps://mashaweer-landing.vercel.app')).toBe(true);
     // The whole message pasted in the app gives the code, not the minutes.
     expect(codeFromText(loginCodeMessageAr('482913', 'منى'))).toBe('482913');
   });
