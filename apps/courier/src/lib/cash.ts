@@ -13,7 +13,7 @@ async function loadCash(): Promise<CourierCashRow[]> {
 
 /** What the courier collected and no shop confirmed yet. */
 export function useCourierCash(enabled: boolean) {
-  return useLiveList<CourierCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'courier-cash', pollMs: 30000, onScreenOnly: true });
+  return useLiveList<CourierCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'courier-cash', pollMs: 20000, onScreenOnly: true });
 }
 
 export type OrderPayment = Database['public']['Functions']['courier_payments']['Returns'][number];

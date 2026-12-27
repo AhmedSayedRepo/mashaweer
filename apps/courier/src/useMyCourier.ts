@@ -17,6 +17,6 @@ async function loadCourier(userId: string): Promise<MyCourier | null> {
 export function useMyCourier() {
   const { latest, refresh } = useLoad(loadCourier);
   // The admin's approval or suspension shows without anyone pressing anything. Waiting for approval, sooner.
-  useAutoRefresh(refresh, latest?.status === 'approved' ? 30_000 : 10_000);
+  useAutoRefresh(refresh, latest?.status === 'approved' ? 20_000 : 10_000);
   return { courier: latest, loading: latest === undefined, refresh };
 }
