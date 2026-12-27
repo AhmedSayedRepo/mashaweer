@@ -1,7 +1,7 @@
 import { Body, Button, ErrorText, InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
-import { acceptsAr, subscriptionState, tr } from '@mashaweer/shared';
+import { SITE_URL, acceptsAr, subscriptionState, tr } from '@mashaweer/shared';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
 type Props = {
@@ -24,6 +24,7 @@ type Props = {
 
 export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPayments, onRelay, onTransfers, onLeave, error, onSupport, onSignOut, today }: Props) {
   const [leaving, setLeaving] = useState(false);
+  const [siteError, setSiteError] = useState('');
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const subDetail =
     sub.kind === 'none' ? tr('مفيش اشتراك لسه') : sub.kind === 'expired' ? tr('خلص') : tr('ساري لحد {0}', formatDate(subscription!.ends_on));
@@ -43,6 +44,12 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
         {onTransfers ? <MenuRow testID="open-transfers" icon="bank-transfer" title={tr('التحويلات')} detail={tr('اللي اتقبل واللي اترفض وسببه')} onPress={onTransfers} /> : null}
         {onRelay ? <MenuRow testID="open-relay" icon="link-variant" title={tr('ربط Relay')} detail={tr('تحويلات العملاء تتأكد لوحدها')} onPress={onRelay} /> : null}
         <MenuRow testID="open-support" icon="lifebuoy" title={tr('المساعدة والشكاوى')} detail={tr('اكتب للإدارة وشوف الرد')} onPress={onSupport} />
+        <MenuRow
+          testID="open-site"
+          icon="web"
+          title={tr('صفحة الموقع')}
+          onPress={() => Linking.openURL(SITE_URL).then(() => setSiteError(''), () => setSiteError(tr('مقدرناش نفتح الصفحة.')))}
+        />
       </Menu>
 
       <Panel title={tr('بيانات المحل')}>
@@ -58,7 +65,7 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
           <Button variant="secondary" title={tr('لأ، خليني')} onPress={() => setLeaving(false)} />
         </Panel>
       ) : null}
-      <ErrorText>{error}</ErrorText>
+      <ErrorText>{error || siteError}</ErrorText>
 
       <Menu>
         {onLeave ? <MenuRow testID="leave-shop" icon="store-remove-outline" title={tr('سيب المحل')} tone="danger" onPress={() => setLeaving(true)} /> : null}

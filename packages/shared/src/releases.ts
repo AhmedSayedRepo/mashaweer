@@ -12,6 +12,12 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 54,
+    date: '2026-12-27',
+    shop: ['«صفحة الموقع» بقت في «حسابي»: بتفتح صفحة مشاوير.'],
+    courier: ['«صفحة الموقع» بقت تحت في الشاشة الرئيسية: بتفتح صفحة مشاوير.'],
+  },
+  {
     n: 53,
     date: '2026-12-27',
     admin_mobile: ['رسالة كود الدخول على واتساب بقت زي رسالة العميل، ومعاها صورة مشاوير.'],

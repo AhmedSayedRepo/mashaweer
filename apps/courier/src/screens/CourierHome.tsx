@@ -1,8 +1,8 @@
-import { Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { ErrorText, Menu, MenuRow, Plate, Screen, StatusNote, Title, VersionLine, ZoneSign, space } from '@mashaweer/mobile';
+import { type ReactNode, useState } from 'react';
+import { Linking, View } from 'react-native';
 import type { MyCourier } from '../useMyCourier';
-import { tr } from '@mashaweer/shared';
+import { SITE_URL, tr } from '@mashaweer/shared';
 
 const STATUS = {
   pending: {
@@ -28,6 +28,7 @@ type Props = {
 };
 
 export function CourierHome({ courier, onRefresh, onSignOut, onSupport, namePrompt, work, docs }: Props) {
+  const [siteError, setSiteError] = useState('');
   const name = courier.profile?.full_name?.trim();
   const status = courier.status === 'approved' ? null : STATUS[courier.status];
   return (
@@ -54,7 +55,14 @@ export function CourierHome({ courier, onRefresh, onSignOut, onSupport, nameProm
       )}
       <Menu>
         <MenuRow testID="open-support" icon="lifebuoy" title={tr('المساعدة والشكاوى')} detail={tr('اكتب للإدارة وشوف الرد')} onPress={onSupport} />
+        <MenuRow
+          testID="open-site"
+          icon="web"
+          title={tr('صفحة الموقع')}
+          onPress={() => Linking.openURL(SITE_URL).then(() => setSiteError(''), () => setSiteError(tr('مقدرناش نفتح الصفحة.')))}
+        />
       </Menu>
+      <ErrorText>{siteError}</ErrorText>
       <VersionLine />
     </Screen>
   );
