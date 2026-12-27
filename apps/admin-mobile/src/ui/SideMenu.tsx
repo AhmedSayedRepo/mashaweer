@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, getSupabase, logged, radius, signOut, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
+import { colors, font, fontSize, getSupabase, logged, radius, signOut, signOutKeeping, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
 import { SITE_URL, tr } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Animated, I18nManager, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { biometricOn, canStayAfterLogout, keepSession } from '../lib/biometric';
 import { useNetwork } from '../lib/network';
 import { todayView } from '../lib/today';
 import { useNow } from '../lib/useNow';
@@ -124,6 +125,14 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
     Animated.timing(slide, { toValue: 1, duration: 200, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [slide]);
 
+  /** With the fingerprint switched on, the session is kept behind it; without the finger it is an ordinary sign-out. */
+  async function leave() {
+    const userId = session?.user.id;
+    if (!userId || !canStayAfterLogout() || !(await biometricOn(userId))) return signOut();
+    onClose();
+    await signOutKeeping(keepSession);
+  }
+
   function go(item: Item) {
     if (!item.path) {
       Linking.openURL(SITE_URL).then(onClose, () => setError(tr('مقدرناش نفتح الصفحة.')));
@@ -189,7 +198,7 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
               <Text style={s.email} numberOfLines={1}>
                 {`\u2066${session?.user.email ?? ''}\u2069`}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr('خروج')} onPress={logged('خروج', signOut)} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.dangerBg }]}>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('خروج')} onPress={logged('خروج', leave)} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.dangerBg }]}>
                 <Ionicons name="log-out-outline" size={22} color={colors.danger} />
                 <Text style={[s.label, { color: colors.danger }]}>{tr('خروج')}</Text>
               </Pressable>

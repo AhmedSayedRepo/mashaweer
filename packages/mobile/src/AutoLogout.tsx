@@ -40,6 +40,11 @@ async function askSetting(): Promise<Setting | null | undefined> {
 type Work = { userId: string; at: number };
 let work: Work | null | undefined;
 
+/** The person is here now, for a session that was just brought back. */
+export async function noteTouch(userId: string): Promise<void> {
+  await AsyncStorage.setItem(seenKey(userId), String(Date.now())).catch(() => {});
+}
+
 /** The app says whether this person is at work, so that a phone with no network doesn't stop them in the middle of it. */
 export async function noteWorking(userId: string, working: boolean): Promise<void> {
   work = working ? { userId, at: Date.now() } : null;
@@ -57,7 +62,18 @@ async function notedWorking(userId: string): Promise<boolean> {
  * work; when it can't tell, it says so by throwing. Until there is an answer the screens are covered
  * and touches don't count as using the app.
  */
-export function AutoLogout({ who, busy, children }: { who: AutoLogoutWho; busy?: (userId: string) => Promise<boolean>; children: ReactNode }) {
+export function AutoLogout({
+  who,
+  busy,
+  instead,
+  children,
+}: {
+  who: AutoLogoutWho;
+  busy?: (userId: string) => Promise<boolean>;
+  /** True when it has put something else in the way of the screens, so there is no signing out. */
+  instead?: (userId: string) => Promise<boolean>;
+  children: ReactNode;
+}) {
   const user = useAuth().session?.user;
   const userId = user?.id;
   const signedInAt = Date.parse(user?.last_sign_in_at ?? '') || 0;
@@ -69,6 +85,8 @@ export function AutoLogout({ who, busy, children }: { who: AutoLogoutWho; busy?:
   const again = useRef<() => void>(() => {});
   const isBusy = useRef(busy);
   isBusy.current = busy;
+  const other = useRef(instead);
+  other.current = instead;
 
   function keep(userKey: string, at: number) {
     written.current = at;
@@ -134,6 +152,16 @@ export function AutoLogout({ who, busy, children }: { who: AutoLogoutWho; busy?:
         if (answer === 'unknown') {
           looking.current = true;
           setCover('unknown');
+          return;
+        }
+        if (answer === 'out' && other.current && (await other.current(userId!))) {
+          answer = 'in';
+          if (old()) return;
+          // What stands in the way now has its own clock.
+          touched.current = Date.now();
+          keep(userId!, touched.current);
+          looking.current = false;
+          setCover(null);
           return;
         }
         if (answer === 'out') {

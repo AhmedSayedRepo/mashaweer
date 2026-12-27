@@ -1,6 +1,6 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { clearNotifications, endSession } from './end-session';
+import { clearNotifications, dropSession, endSession } from './end-session';
 import { flushLog, logEvent, logStep, setLogUser } from './log';
 import { forgetPushToken } from './push-token';
 import { getSupabase } from './supabase';
@@ -50,4 +50,18 @@ export async function signOut() {
 export async function signOutHere() {
   await lastWords();
   await endSession('local');
+}
+
+/**
+ * Signs this phone out while the session stays good on the server, after `keep` has put it somewhere
+ * safe. When `keep` says no, it is an ordinary sign-out.
+ */
+export async function signOutKeeping(keep: (session: Session) => Promise<boolean>) {
+  await lastWords();
+  const { auth } = getSupabase();
+  await auth.stopAutoRefresh();
+  const { data } = await auth.getSession();
+  if (data.session && (await keep(data.session))) await dropSession();
+  else await endSession('global');
+  await auth.startAutoRefresh();
 }
