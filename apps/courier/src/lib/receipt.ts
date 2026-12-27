@@ -7,8 +7,9 @@ import { getPhoto } from './photo';
  * Returns an error message, or null when it worked or was cancelled.
  */
 export async function photographReceipt(orderId: string): Promise<string | null> {
-  // The camera only: a photo from the gallery could be of any receipt. Small enough for a phone's data, and still readable.
-  const photo = await getPhoto('camera', 0.4);
+  // The camera only: a photo from the gallery could be of any receipt. People read it, no program does: at
+  // 1600 pixels the print stays clear and a month of receipts takes a fraction of the space.
+  const photo = await getPhoto('camera', 0.4, 1600);
   if (photo === 'denied') return tr('محتاجين إذن الكاميرا عشان تصوّر الريسيت.');
   if (!photo) return null;
 
