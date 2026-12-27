@@ -12,7 +12,6 @@ const MONO = "Consolas,Menlo,'Courier New',monospace";
 // program draws them (Gmail does). Each has a plain colour under it for the ones that don't (Outlook).
 const glass = (colour: string, gradient: string) => `background-color:${colour};background-image:${gradient};`;
 const GROUND = glass('#EEF4F6', 'linear-gradient(160deg,#D6EEF7 0%,#F1F3F5 38%,#FBEFDC 68%,#DDF4EC 100%)');
-const HEADER = glass('#0A5677', 'linear-gradient(225deg,#0F7C9C 0%,#0A5677 60%,#073F58 100%)');
 const CARD = glass('#FFFFFF', 'linear-gradient(180deg,#FFFFFF 0%,#F4F9FA 100%)');
 const BOX = glass('#EFF6F8', 'linear-gradient(225deg,#E3F1F6 0%,#F8FBFC 70%)');
 const BUTTON = glass('#0A5677', 'linear-gradient(225deg,#137D9D 0%,#0A5677 55%,#084A68 100%)');
@@ -27,7 +26,6 @@ const DARK_FILLS: [string, string][] = [
   ['.m-ground', 'background-color:#0B161E;background-image:linear-gradient(160deg,#0A1B27 0%,#0B141B 45%,#132029 100%);'],
   ['.m-card', 'background-color:#122B38;background-image:linear-gradient(180deg,#153242 0%,#102632 100%);border-color:#2A5266;'],
   ['.m-box', 'background-color:#193A4C;background-image:linear-gradient(225deg,#1F475C 0%,#173545 100%);border-color:#33637A;'],
-  ['.m-head', 'background-color:#0A5677;background-image:linear-gradient(225deg,#0F708E 0%,#0A5677 60%,#084560 100%);'],
   ['.m-button', 'background-color:#14789A;background-image:linear-gradient(225deg,#1C93B5 0%,#14789A 55%,#0F6482 100%);'],
 ];
 const DARK_TEXT: [string, string][] = [
@@ -54,15 +52,14 @@ export function directed(text: string): string {
   return first && first > 'z' ? `\u202B${text}\u202C` : text;
 }
 
-const header = (audience: string) => `<tr><td class="m-head" bgcolor="#0A5677" style="${HEADER}border-radius:20px;padding:10px;${SHADOW}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1px solid #5E98B0;border-radius:14px;padding:18px 16px;">
-<div class="m-light" style="font-size:28px;line-height:1.2;font-weight:bold;color:#FFFFFF;">مشاوير</div>
-<div class="m-light" style="font-size:13px;line-height:1.5;color:#D3E8F0;">${escape(audience)}</div>
-</td></tr></table>
+/** The card the landing page shows when its link is shared on social media: it opens every mail. */
+const SHARE_CARD = { src: 'https://mashaweer-landing.vercel.app/share.png', href: 'https://mashaweer-landing.vercel.app/', alt: 'مشاوير: طلبك جاي وشايفه. عندك محل؟ اشتراك ثابت، من غير عمولة' };
+const shareCard = `<tr><td style="border-radius:20px;${SHADOW}font-size:0;line-height:0;">
+<a href="${SHARE_CARD.href}"><img src="${SHARE_CARD.src}" width="520" alt="${escape(SHARE_CARD.alt)}" style="display:block;width:100%;height:auto;border:0;border-radius:20px;font-size:14px;line-height:1.7;color:#073F58;"></a>
 </td></tr>`;
 
-/** The apps' petrol header over a see-through looking card, on their pale ground. `top` takes the header's place. */
-function page(title: string, preview: string, body: string, audience = 'لوحة الإدارة', top = header(audience)): string {
+/** The social card over a see-through looking card, on the apps' pale ground. `audience` says who the mail is for. */
+function page(title: string, preview: string, body: string, audience = ''): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escape(title)}</title>
@@ -74,10 +71,10 @@ ${DARK}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td class="m-ground" align="center" bgcolor="#EEF4F6" style="${GROUND}padding:16px 8px 22px;border-radius:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
-${top}
+${shareCard}
 <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
 <tr><td class="m-card" bgcolor="#FFFFFF" style="${CARD}${EDGE}border-radius:20px;padding:26px 18px 12px;${SHADOW}">
-${body}
+${audience ? `<div class="m-strong" style="font-size:13px;line-height:1.5;font-weight:bold;color:#073F58;margin:0 0 6px;">مشاوير · ${escape(audience)}</div>\n` : ''}${body}
 </td></tr>
 </table>
 </td></tr>
@@ -100,7 +97,7 @@ export function signInMail(p: { name: string; email: string; password: string; p
   const intro = 'اتعمل لك حساب أدمن. ادخل بالبيانات دي على لوحة الإدارة أو على تطبيق الأدمن.';
   const change = 'أول ما تدخل، غيّر كلمة السر من «الأمان»، وبعدها امسح الميل ده.';
   const stranger = 'لو مش مستني الحساب ده، ما تعملش حاجة وكلّم اللي ضافك.';
-  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;">
+  const box = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;${SHADOW}">
 <tr><td style="padding:16px 18px 12px;">${value('الإيميل', p.email, FONT)}</td></tr>
 <tr><td style="padding:12px 18px 16px;border-top:1px solid rgba(10,86,119,0.18);">${value('كلمة السر المؤقتة', p.password, MONO)}</td></tr>
 </table>`;
@@ -109,7 +106,7 @@ export function signInMail(p: { name: string; email: string; password: string; p
 </td></tr></table>`;
   return {
     subject: title,
-    html: page(title, intro, [heading(`أهلاً ${p.name}`), line(intro), box, button, line(change), line(stranger)].join('\n')),
+    html: page(title, intro, [heading(`أهلاً ${p.name}`), line(intro), box, button, line(change), line(stranger)].join('\n'), 'لوحة الإدارة'),
     text: [`أهلاً ${p.name}`, intro, `الإيميل: ${p.email}`, `كلمة السر المؤقتة: ${p.password}`, `لوحة الإدارة: ${p.panel}`, change, stranger].join('\n\n'),
   };
 }
@@ -124,7 +121,7 @@ type Audience = 'shop' | 'courier';
 const audienceAr = { shop: 'للمحلات', courier: 'للطيارين' } as const;
 
 /** One framed box around what has to be read or typed. */
-const framed = (inside: string, extra = '') => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;${extra}">
+const framed = (inside: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="m-box" style="${BOX}${EDGE}border-radius:16px;margin:0 0 18px;${SHADOW}">
 ${inside}
 </table>`;
 
@@ -157,12 +154,6 @@ export function welcomeMail(p: { name: string; phone: string; role: Audience }):
   };
 }
 
-/** The card the landing page shows when its link is shared on social media: it opens the customer's mail, as an advertisement. */
-const SHARE_CARD = { src: 'https://mashaweer-landing.vercel.app/share.png', href: 'https://mashaweer-landing.vercel.app/', alt: 'مشاوير: طلبك جاي وشايفه. عندك محل؟ اشتراك ثابت، من غير عمولة' };
-const shareCard = `<tr><td style="border-radius:20px;${SHADOW}font-size:0;line-height:0;">
-<a href="${SHARE_CARD.href}"><img src="${SHARE_CARD.src}" width="520" alt="${escape(SHARE_CARD.alt)}" style="display:block;width:100%;height:auto;border:0;border-radius:20px;font-size:14px;line-height:1.7;color:#073F58;"></a>
-</td></tr>`;
-
 /** To a shop's customer when the courier picks up: the delivery code, when the order has one, and the tracking link. */
 export function pickupMail(p: { name: string; shop: string; courier: string; code: string | null; link: string }): Mail {
   const title = `طلبك من ${p.shop} في الطريق`;
@@ -170,14 +161,14 @@ export function pickupMail(p: { name: string; shop: string; courier: string; cod
   const codeHint = 'قوله للطيار لما تستلم الطلب، مش قبل كده.';
   const stranger = 'لو مش إنت اللي طالب، تجاهل الإيميل ده.';
   const box = p.code
-    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div class="m-text" style="font-size:14px;color:#31454D;">كود التسليم</div><div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div class="m-text" style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`, SHADOW)
+    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div class="m-text" style="font-size:14px;color:#31454D;">كود التسليم</div><div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div class="m-text" style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`)
     : '';
   const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-button" align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
 <a class="m-light" href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">تابع طلبك على الخريطة</a>
 </td></tr></table>`;
   return {
     subject: title,
-    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n'), 'متابعة طلبك', shareCard),
+    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n')),
     text: [hello(p.name), intro, p.code ? `كود التسليم: ${p.code}\n${codeHint}` : '', `تابع طلبك على الخريطة:\n${p.link}`, stranger].filter(Boolean).join('\n\n'),
   };
 }
