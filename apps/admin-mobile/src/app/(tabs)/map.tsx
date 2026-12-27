@@ -5,11 +5,12 @@ import { useNow } from '../../lib/useNow';
 import { MapScreen } from '../../screens/MapScreen';
 
 export default function Map() {
-  // Courier positions change every few seconds; realtime on the locations table keeps the map moving.
+  // Realtime on the locations table keeps the map moving; couriers send their place every 15 seconds.
   const { data, error, refresh, refreshing } = useLive(loadMap, {
-    tables: ['courier_locations', 'orders', 'couriers'],
+    tables: ['courier_locations', 'orders'],
     channel: 'admin-map',
-    pollMs: 10000,
+    pollMs: 30000,
+    gapMs: 10000,
   });
   const now = useNow(15000);
   return (

@@ -24,7 +24,7 @@ async function loadShop(userId: string): Promise<{ shop: MyShop; subscription: M
 
 export function useMyShop() {
   const { latest, refresh } = useLoad(loadShop);
-  // The admin's approval or a new subscription shows without anyone pressing anything.
-  useAutoRefresh(refresh);
+  // The admin's approval or a new subscription shows without anyone pressing anything. Waiting for approval, sooner.
+  useAutoRefresh(refresh, latest?.shop.status === 'active' ? 60_000 : 10_000);
   return { shop: latest === undefined ? undefined : (latest?.shop ?? null), subscription: latest?.subscription ?? null, owner: latest?.owner ?? false, loading: latest === undefined, refresh };
 }

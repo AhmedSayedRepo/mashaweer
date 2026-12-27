@@ -139,14 +139,21 @@ def try_one():
     print(f'--- {time.monotonic() - started:.0f} seconds')
 
 
+def pause(idle_for):
+    """Seconds before asking again: often while shops are sending receipts, less often after ten quiet minutes."""
+    return 3 if idle_for < 600 else 8
+
+
 def main():
     wait = 3
+    read_at = time.monotonic()
     while True:
         try:
             if once():
                 wait = 3
+                read_at = time.monotonic()
                 continue
-            wait = 3
+            wait = pause(time.monotonic() - read_at)
         except Exception as e:
             # The network, or the database during an update. The key isn't in the message.
             print('the database did not answer, or does not know this key:', type(e).__name__, getattr(e, 'code', ''), flush=True)

@@ -14,7 +14,7 @@ async function loadFee(): Promise<CourierFee[]> {
 
 /** Today's fee: what it is, where to send it, and what became of the screenshot. Null until known. */
 export function useCourierFee(enabled: boolean) {
-  const { items, error, reload } = useLiveList<CourierFee>(enabled ? loadFee : async () => [], { tables: ['fee_transfers'], channel: 'courier-fee', pollMs: 10000, onScreenOnly: true });
+  const { items, error, reload } = useLiveList<CourierFee>(enabled ? loadFee : async () => [], { tables: ['fee_transfers'], channel: 'courier-fee', pollMs: 30000, onScreenOnly: true });
   return { fee: items?.[0] ?? null, loaded: items !== null, failed: error, reload };
 }
 

@@ -17,7 +17,7 @@ async function loadFee(): Promise<ShopFee[]> {
 
 /** The shop's monthly amount and what became of the last screenshot. The owner's only. Null until known. */
 export function useShopFee(owner: boolean) {
-  const { items, error, reload } = useLiveList<ShopFee>(owner ? loadFee : async () => [], { tables: ['fee_transfers'], channel: 'shop-fee', pollMs: 10000, onScreenOnly: true });
+  const { items, error, reload } = useLiveList<ShopFee>(owner ? loadFee : async () => [], { tables: ['fee_transfers'], channel: 'shop-fee', pollMs: 30000, onScreenOnly: true });
   return { fee: items?.[0] ?? null, loaded: items !== null, failed: error, reload };
 }
 

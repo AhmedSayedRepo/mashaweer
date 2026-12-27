@@ -13,7 +13,7 @@ async function loadCash(): Promise<ShopCashRow[]> {
 
 /** The money of delivered orders: what is still out, and what came in during the last week. */
 export function useShopCash(enabled = true) {
-  return useLiveList<ShopCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'shop-cash', pollMs: 10000 });
+  return useLiveList<ShopCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'shop-cash', pollMs: 30000, onScreenOnly: true });
 }
 
 /** Still out: with a courier, or a transfer that nobody confirmed. */

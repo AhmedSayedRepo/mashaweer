@@ -13,7 +13,7 @@ async function loadCash(): Promise<CourierCashRow[]> {
 
 /** What the courier collected and no shop confirmed yet. */
 export function useCourierCash(enabled: boolean) {
-  return useLiveList<CourierCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'courier-cash', pollMs: 15000, onScreenOnly: true });
+  return useLiveList<CourierCashRow>(enabled ? loadCash : async () => [], { tables: ['orders'], channel: 'courier-cash', pollMs: 30000, onScreenOnly: true });
 }
 
 export type OrderPayment = Database['public']['Functions']['courier_payments']['Returns'][number];
@@ -25,7 +25,11 @@ async function loadPayments(): Promise<OrderPayment[]> {
   return data ?? [];
 }
 
-/** For the orders in hand with money to collect: what the shop takes, how the customer pays, and the transfer's state. */
-export function useOrderPayments(enabled: boolean) {
-  return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders'], channel: 'courier-payments', pollMs: 15000, onScreenOnly: true });
+/**
+ * For the orders in hand with money to collect: what the shop takes, how the customer pays, and the transfer's
+ * state. With an order in hand it is asked often: the courier may be waiting at the door for a transfer.
+ */
+export function useOrderPayments(enabled: boolean, carrying: boolean) {
+  const pollMs = carrying ? 15000 : 60000;
+  return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders'], channel: 'courier-payments', pollMs, onScreenOnly: true });
 }

@@ -8,7 +8,7 @@ import { Spinner } from '../ui/kit';
 
 export default function Support() {
   const { net, reload: reloadNetwork } = useNetwork();
-  const { data, error, reload, refresh, refreshing } = useLive(loadTickets, { tables: ['support_tickets'], channel: 'admin-support', pollMs: 15000 });
+  const { data, error, reload, refresh, refreshing } = useLive(loadTickets, { tables: [], channel: 'admin-support', pollMs: 15000 });
   const now = useNow();
   if (!net) return <Spinner />;
   return (

@@ -1,4 +1,4 @@
-import { getSupabase, liveTopic, logChannel, logLoadError, useAuth } from '@mashaweer/mobile';
+import { coalesce, getSupabase, liveTopic, logChannel, logLoadError, useAuth } from '@mashaweer/mobile';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -9,7 +9,8 @@ import { AppState } from 'react-native';
  */
 export function useLive<T>(
   loader: () => Promise<T>,
-  opts: { tables: string[]; channel: string; pollMs?: number; key?: string },
+  /** `gapMs`: live changes reload no more often than this; the first one at once. */
+  opts: { tables: string[]; channel: string; pollMs?: number; key?: string; gapMs?: number },
 ) {
   const { session } = useAuth();
   const userId = session?.user.id ?? null;
@@ -48,10 +49,9 @@ export function useLive<T>(
     reload();
     const supabase = getSupabase();
     let channel = supabase.channel(liveTopic(opts.channel, userId, opts.key ?? ''));
+    const changed = coalesce(() => void reload(), opts.gapMs ?? 3000);
     for (const table of tablesKey.split(',').filter(Boolean)) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-        reload();
-      });
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, changed.call);
     }
     channel.subscribe((status, error) => logChannel(opts.channel, status, error));
     const timer = setInterval(() => {
@@ -63,10 +63,11 @@ export function useLive<T>(
     });
     return () => {
       clearInterval(timer);
+      changed.stop();
       sub.remove();
       supabase.removeChannel(channel);
     };
-  }, [userId, tablesKey, opts.channel, opts.pollMs, opts.key, reload]);
+  }, [userId, tablesKey, opts.channel, opts.pollMs, opts.key, opts.gapMs, reload]);
 
   return { data, error, reload, refresh, refreshing };
 }

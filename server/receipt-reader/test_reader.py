@@ -340,6 +340,11 @@ class Once(unittest.TestCase):
         with mock.patch.object(reader, 'post', return_value=[]):
             self.assertFalse(reader.once())
 
+    def test_asks_less_often_when_quiet(self):
+        self.assertEqual(reader.pause(0), 3)
+        self.assertEqual(reader.pause(599), 3)
+        self.assertEqual(reader.pause(600), 8)
+
 
 if __name__ == '__main__':
     unittest.main()

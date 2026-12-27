@@ -15,7 +15,7 @@ export default function Payments() {
     return reportRanges(today).find((r) => r.key === params.range) ?? reportRanges(today)[1]!;
   });
   const { data, error, refresh, refreshing } = useLive(async () => ({ from: range.from, to: range.to, rows: await loadPayments(range.from, range.to) }), {
-    tables: ['subscriptions', 'courier_day_passes'],
+    tables: [],
     channel: 'admin-payments',
     key: `${range.from}:${range.to}`,
   });

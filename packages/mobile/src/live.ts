@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { useAuth } from './auth';
+import { coalesce } from './coalesce';
 import { logError, logEvent, logStep } from './log';
 import { getSupabase } from './supabase';
 
@@ -71,10 +72,9 @@ export function useLiveList<T>(
     reload();
     const supabase = getSupabase();
     let channel = supabase.channel(`${opts.channel}:${userId}:${instance}`);
+    const changed = coalesce(() => void reload(), 3000);
     for (const table of tablesKey.split(',')) {
-      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-        reload();
-      });
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, changed.call);
     }
     channel.subscribe((status, error) => logChannel(opts.channel, status, error));
     const timer = setInterval(() => {
@@ -87,6 +87,7 @@ export function useLiveList<T>(
     });
     return () => {
       clearInterval(timer);
+      changed.stop();
       sub.remove();
       supabase.removeChannel(channel);
     };

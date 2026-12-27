@@ -10,7 +10,7 @@ export default function ShopPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { reload: reloadNetwork } = useNetwork();
   const { data, error, reload } = useLive(() => loadShop(id), {
-    tables: ['shops', 'subscriptions', 'shop_staff'],
+    tables: [],
     channel: 'admin-shop',
     key: id,
   });

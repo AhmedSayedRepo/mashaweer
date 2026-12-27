@@ -25,6 +25,7 @@ export function useShopOrders(enabled: boolean) {
   return useLiveList<ShopOrder>(enabled ? loadOrders : async () => [], {
     tables: ['orders'],
     channel: 'shop-orders',
-    pollMs: 10000,
+    // Status changes arrive live; asking again is for the courier's distance and time.
+    pollMs: 20000,
   });
 }

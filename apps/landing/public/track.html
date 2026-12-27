@@ -477,7 +477,8 @@ function turnTo(last                     , lat        , lng        )          {
 
   (async function loop() {
     const again = await load();
-    if (again) setTimeout(loop, POLL_MS);
+    // A page nobody is looking at waits until it is opened again.
+    if (again) setTimeout(() => (document.hidden ? document.addEventListener('visibilitychange', loop, { once: true }) : loop()), POLL_MS);
   })();
 })();
 </script>

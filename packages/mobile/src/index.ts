@@ -16,6 +16,7 @@ export * from './ZonePicker';
 export * from './useMyProfile';
 export * from './useLoad';
 export * from './live';
+export * from './coalesce';
 export * from './push';
 export * from './PushHelp';
 export * from './AskSheet';

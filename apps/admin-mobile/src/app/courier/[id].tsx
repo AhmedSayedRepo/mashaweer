@@ -10,7 +10,7 @@ export default function CourierPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { reload: reloadNetwork } = useNetwork();
   const { data, error, reload } = useLive(() => loadCourier(id), {
-    tables: ['couriers', 'courier_day_passes'],
+    tables: [],
     channel: 'admin-courier',
     key: id,
     pollMs: 15000, // the courier's place on the map

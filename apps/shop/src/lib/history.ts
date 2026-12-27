@@ -11,7 +11,7 @@ export function useOrderHistory() {
       if (error) throw error;
       return (data ?? []).map((o) => ({ ...o, courier_rating: ratings.get(o.id) }));
     },
-    { tables: ['orders'], channel: 'shop-history', pollMs: 10000 },
+    { tables: ['orders'], channel: 'shop-history', pollMs: 60000, onScreenOnly: true },
   );
 }
 

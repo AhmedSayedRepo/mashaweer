@@ -60,7 +60,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     if (fee?.paid) refresh();
   }, [fee?.paid, refresh]);
   const { items: cash, reload: reloadCash } = useCourierCash(approved);
-  const { items: payments, reload: reloadPayments } = useOrderPayments(approved);
+  const { items: payments, reload: reloadPayments } = useOrderPayments(approved, hasActive);
   const [choosing, setChoosing] = useState<{ id: string; method: PayMethod } | null>(null);
   const [payError, setPayError] = useState<{ id: string; text: string } | null>(null);
   const [transferBusy, setTransferBusy] = useState<string | null>(null);
