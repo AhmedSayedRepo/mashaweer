@@ -1,7 +1,7 @@
 import { Body, Button, ErrorText, Field, getSupabase, Screen, SignInHero, Title } from '@mashaweer/mobile';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
-import { setProven } from '../lib/biometric';
+import { canStayAfterLogout, forgetKept, keptUser, setProven, signInWithKept } from '../lib/biometric';
 import { tr } from '@mashaweer/shared';
 
 /** The dashboard sends the email and takes the new password; it works for this app too. */
@@ -13,6 +13,25 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [kept, setKept] = useState(false);
+  const [opening, setOpening] = useState(false);
+
+  useEffect(() => {
+    void keptUser().then((userId) => setKept(!!userId && canStayAfterLogout()));
+  }, []);
+
+  async function withBiometric() {
+    setOpening(true);
+    setError('');
+    const result = await signInWithKept();
+    if (result === 'in') return;
+    setOpening(false);
+    if (result === 'offline') setError(tr('مفيش نت أو السيرفر ما ردّش. جرّب تاني.'));
+    if (result === 'gone') {
+      setKept(false);
+      setError(tr('الدخول بالبصمة انتهى. ادخل بكلمة السر.'));
+    }
+  }
 
   async function signIn() {
     if (!email.trim() || !password) return setError(tr('اكتب الإيميل وكلمة السر.'));
@@ -22,8 +41,10 @@ export default function Login() {
     setProven(true);
     const { error: err } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
-    if (err) setProven(false);
-    if (err) setError(tr('الإيميل أو كلمة السر غلط.'));
+    if (err) {
+      setProven(false);
+      setError(tr('الإيميل أو كلمة السر غلط.'));
+    } else void forgetKept();
   }
 
   return (
@@ -32,6 +53,7 @@ export default function Login() {
         <Title>{tr('دخول الأدمن')}</Title>
         <Body muted>{tr('نفس حساب لوحة الويب.')}</Body>
       </View>
+      {kept ? <Button testID="sign-in-biometric" variant="secondary" icon="fingerprint" title={tr('ادخل بالبصمة')} onPress={() => void withBiometric()} loading={opening} /> : null}
       <Field
         testID="email-input"
         label={tr('الإيميل')}

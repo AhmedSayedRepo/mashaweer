@@ -1,7 +1,7 @@
 import { colors, space, useAuth } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
-import { askBiometric, biometricOn, biometricState, setBiometricOn, setProven, type BiometricState } from '../lib/biometric';
+import { askBiometric, biometricOn, biometricState, canStayAfterLogout, forgetKept, setBiometricOn, setProven, type BiometricState } from '../lib/biometric';
 import { Muted, Note, Section, SwitchRow } from './kit';
 import { tr } from '@mashaweer/shared';
 
@@ -33,6 +33,7 @@ export function BiometricSetting() {
     if (value && !(await askBiometric(tr('أكّد ببصمتك')))) return setError(tr('البصمة ما اتأكدتش. جرّب تاني.'));
     setProven(true);
     await setBiometricOn(userId, value);
+    if (!value) await forgetKept();
     setOn(value);
   }
 
@@ -40,7 +41,16 @@ export function BiometricSetting() {
     <Section title={tr('الدخول بالبصمة')}>
       <View style={{ padding: space[4], gap: space[3] }}>
         {state === 'ready' ? (
-          <SwitchRow title={tr('افتح التطبيق بالبصمة أو الوش')} hint={tr('على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر.')} value={on} onChange={(v) => void change(v)} />
+          <SwitchRow
+            title={tr('افتح التطبيق بالبصمة أو الوش')}
+            hint={
+              canStayAfterLogout()
+                ? tr('على الموبايل ده بس. بعد الخروج كمان تدخل بالبصمة، من غير كلمة سر ولا كود.')
+                : tr('على الموبايل ده بس. لو خرجت من الحساب هتدخل بكلمة السر.')
+            }
+            value={on}
+            onChange={(v) => void change(v)}
+          />
         ) : (
           <Muted>{state === 'update' ? tr('محتاجة نسخة جديدة من التطبيق تتسطّب على الموبايل.') : tr('سجّل بصمتك أو وشك في إعدادات الموبايل الأول.')}</Muted>
         )}

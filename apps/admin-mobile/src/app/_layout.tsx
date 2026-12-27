@@ -21,6 +21,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { NetworkProvider } from '../lib/network';
 import { CodeScreen } from '../screens/CodeScreen';
+import { lockInsteadOfLogout } from '../lib/biometric';
 import { BiometricLock } from '../ui/BiometricLock';
 import { tr } from '@mashaweer/shared';
 
@@ -87,7 +88,7 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <UpdateBar>{fontsReady ? (
         <>
-          <AutoLogout who="admin">
+          <AutoLogout who="admin" instead={lockInsteadOfLogout}>
             <BiometricLock>
               <RootStack />
             </BiometricLock>

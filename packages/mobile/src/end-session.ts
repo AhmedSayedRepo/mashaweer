@@ -14,8 +14,14 @@ export async function endSession(scope: 'global' | 'local'): Promise<void> {
   const { auth } = getSupabase();
   const { error } = await auth.signOut({ scope }).catch((e: unknown) => ({ error: e }));
   if (!error) return;
+  await dropSession();
+}
+
+/** Takes the session off this phone without telling the server. */
+export async function dropSession(): Promise<void> {
   await AsyncStorage.multiRemove((await AsyncStorage.getAllKeys()).filter(isSessionKey));
-  await auth.signOut({ scope: 'local' }).catch(() => {});
+  // Nothing is stored any more, so this asks the server nothing and tells the app.
+  await getSupabase().auth.signOut({ scope: 'local' }).catch(() => {});
 }
 
 /** The notifications already on the phone belong to the account that left. */
