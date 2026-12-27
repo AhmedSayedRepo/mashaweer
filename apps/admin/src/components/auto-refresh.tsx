@@ -4,10 +4,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
 /**
- * Every load reads the whole network from the database, so pages are read again only as often as they need:
- * the ones someone watches every 20 seconds, the rest every minute. Left alone, every minute too.
+ * Every load reads the whole network from the database. While someone is using the page it is read every
+ * 20 seconds, and once a minute when it is left open and alone. Reports add up every order, and each load
+ * of a courier's page signs new links for the ID photos: once a minute for those.
  */
-const seconds = (path: string) => (path === '/' || path === '/map' || path.startsWith('/orders') ? 20 : 60);
+const seconds = (path: string) => (path === '/reports' || path.startsWith('/couriers/') ? 60 : 20);
 const IDLE_MS = 5 * 60_000;
 
 /** Someone is filling in a form (the search box is not one): leave the page alone until they are done. */
