@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(12);
 select tests.seed_world();
 insert into tests.ids values ('old', tests.place_order()), ('unpaid', tests.place_order()), ('open', tests.place_order()), ('new', tests.place_order());
 
@@ -17,7 +17,9 @@ select 'order-receipts', tests.id(k)::text || '/' || f, now() - interval '40 day
   from (values ('old', 'receipt'), ('old', 'transfer'), ('unpaid', 'receipt'), ('unpaid', 'transfer'), ('open', 'receipt')) v(k, f);
 insert into storage.objects (bucket_id, name) values ('order-receipts', tests.id('new')::text || '/receipt');
 
-select is((select count(*)::int from public.expired_photos()), 0, 'photos are kept for ever until the owner chooses');
+select is((select value::text from public.app_settings where key = 'receipt_keep_days'), '30', 'photos are kept for a month');
+update public.app_settings set value = '0' where key = 'receipt_keep_days';
+select is((select count(*)::int from public.expired_photos()), 0, 'and for ever when the owner says 0');
 select tests.login_as(tests.id('admin'));
 select throws_ok('select public.expired_photos()', '42501', null, 'an account cannot ask for the list');
 select throws_ok($$ select public.forget_photos(array['x']) $$, '42501', null, 'nor forget a photo');
@@ -37,6 +39,8 @@ select public.forget_photos(array[tests.id('old') || '/receipt']);
 select is((select receipt_at from public.orders where id = tests.id('old')), null, 'a removed receipt is no longer offered');
 select isnt((select receipt_at from public.orders where id = tests.id('new')), null, 'the others stay');
 
+select is((select count(*)::int from public.orders where id in (tests.id('old'), tests.id('unpaid'))), 2, 'the orders stay');
+select is((select count(*)::int from public.order_cash where order_id = tests.id('unpaid')), 1, 'and so does the money owed');
 select has_index('public', 'orders', 'orders_carried_idx', 'the carried orders are found by an index');
 select * from finish();
 rollback;

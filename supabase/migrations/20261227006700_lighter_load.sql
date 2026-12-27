@@ -17,9 +17,10 @@ begin
 end $$;
 
 -- ------------------------------------------------------ old photos
--- Photos of receipts and transfers fill the file space. The owner chooses for how many days they are
--- kept: app_settings 'receipt_keep_days'. 0, as it starts, keeps them for ever; under 7 counts as 7.
-insert into public.app_settings (key, value) values ('receipt_keep_days', '0') on conflict (key) do nothing;
+-- Photos of receipts and transfers fill the file space. They are kept for a month, the owner's choice:
+-- app_settings 'receipt_keep_days'. 0 keeps them for ever; under 7 counts as 7. Only the photos go: the
+-- orders, the money and the transfers stay recorded.
+insert into public.app_settings (key, value) values ('receipt_keep_days', '30') on conflict (key) do nothing;
 
 -- The photos whose time is over. Never one of an order on its way, never a customer's transfer while its
 -- money is still open, and never the screenshot of a fee that nobody decided about yet.
