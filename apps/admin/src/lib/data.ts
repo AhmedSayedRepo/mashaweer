@@ -238,16 +238,19 @@ export async function loadLoginEmail(phone: string): Promise<string | undefined>
 
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
-  const [shop, subs, orders, customers, staff, sla] = await Promise.all([
+  const [shop, subs, orders, customers, staff, sla, own] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
     supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at').eq('shop_id', id).order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
     supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
     supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
+    supabase.rpc('super_admin_shop_row'),
   ]);
   return {
     shop: shop.data,
+    // Refused for every admin but the super admin, who alone is shown the section.
+    own: own.error ? null : { row: own.data?.[0] ?? null },
     slaStandard: slaMinutes(null, sla.data?.value),
     subs: subs.data ?? [],
     orders: orders.data ?? [],

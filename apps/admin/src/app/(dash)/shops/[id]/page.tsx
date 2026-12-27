@@ -8,6 +8,7 @@ import { InlineDisclosure } from '@/components/disclosure';
 import { ConfirmDelete } from '@/components/confirm-delete';
 import { EraseForm } from '@/components/erase-form';
 import { OrderItem } from '@/components/orders';
+import { OwnShopForm } from './own-shop-form';
 import { ShopSlaForm } from './sla-form';
 import { Badge, LoadError, PageHeader, Phone, SHOP_STATUS, ZoneSign } from '@/components/ui';
 import { loadShop } from '@/lib/data';
@@ -16,7 +17,7 @@ import { cairoToday } from '@mashaweer/shared';
 
 export default async function ShopPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { shop: s, subs, orders, customers, staff, slaStandard, error } = await loadShop(id);
+  const { shop: s, subs, orders, customers, staff, slaStandard, own, error } = await loadShop(id);
   if (!s && !error) notFound();
   if (!s) return <LoadError show />;
   const st = SHOP_STATUS[s.status];
@@ -132,6 +133,16 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
           <ShopSlaForm shop={s.id} own={s.sla_minutes} standard={slaStandard} />
         </div>
       </section>
+
+      {own && (
+        <section className="panel" aria-labelledby="own-h">
+          <h2 id="own-h">دخولك على المحل</h2>
+          <div className="security-body">
+            <p className="muted">تطلب طيارين وتشوف الأوردرات والعملاء من تطبيق المحل، زي أي موظف. الفلوس والموظفين لصاحب المحل بس.</p>
+            <OwnShopForm shop={s.id} row={own.row} />
+          </div>
+        </section>
+      )}
 
       {staff.length > 0 && (
         <section className="panel" aria-labelledby="staff-h">

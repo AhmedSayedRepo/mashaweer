@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { deletePayment, deleteStaff, setShopStatus, type ShopDetail } from '../lib/data';
 import { subscriptionView } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
+import { OwnShop } from '../ui/own-shop';
 import { SubscriptionSheet } from '../ui/forms';
 import {
   AppHeader,
@@ -135,6 +136,8 @@ export function ShopDetailScreen({
             />
           ))}
         </Section>
+
+        {data.own ? <OwnShop key={data.own.row?.shop_id ?? 'none'} shop={shop.id} own={data.own} onChanged={onChanged} /> : null}
 
         {data.staff.length ? (
           <Section title={tr('الموظفين')} count={data.staff.length}>

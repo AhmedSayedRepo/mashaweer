@@ -62,6 +62,8 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   invalid_staff: tr('اكتب اسم الموظف ورقم موبايل مصري صح.'),
   staff_exists: tr('الرقم ده متضاف في المحل خلاص.'),
   too_many_staff: tr('أقصى عدد 10 موظفين للمحل.'),
+  invalid_own_number: tr('اكتب رقم موبايل مصري صح.'),
+  own_number_unusable: tr('الرقم ده ما ينفعش يتضاف. اكتب رقم تاني.'),
   staff_not_found: tr('الموظف ده مش موجود في المحل.'),
   invite_not_found: tr('صاحب المحل شال رقمك. كلّمه يضيفك تاني.'),
   already_in_a_shop: tr('إنت شغال في محل خلاص. سيبه الأول من «حسابي».'),
