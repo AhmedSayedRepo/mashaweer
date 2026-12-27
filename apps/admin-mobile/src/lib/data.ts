@@ -162,7 +162,7 @@ export async function loadOrder(id: string): Promise<Order | null> {
 /** One shop with its subscriptions and latest orders. */
 export async function loadShop(id: string) {
   const supabase = getSupabase();
-  const [shop, subs, orders, customers, staff, sla] = await Promise.all([
+  const [shop, subs, orders, customers, staff, sla, own] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)')
@@ -182,6 +182,7 @@ export async function loadShop(id: string) {
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
     supabase.from('shop_staff').select('id, name, phone, user_id').eq('shop_id', id).order('created_at'),
     supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
+    supabase.rpc('super_admin_shop_row'),
   ]);
   const error = shop.error ?? subs.error ?? orders.error ?? staff.error;
   if (error) throw error;
@@ -192,6 +193,8 @@ export async function loadShop(id: string) {
     orders: orders.data ?? [],
     customers: customers.data ?? 0,
     staff: staff.data ?? [],
+    // Refused for every admin but the super admin, who alone is shown the section.
+    own: own.error ? null : { row: own.data?.[0] ?? null },
   };
 }
 export type ShopDetail = Awaited<ReturnType<typeof loadShop>>;
@@ -462,6 +465,16 @@ export async function eraseAccount(userId: string): Result {
 
 export async function deleteStaff(id: string): Result {
   const { error } = await getSupabase().rpc('remove_shop_staff', { p_staff: id });
+  return fail(error);
+}
+
+export async function joinOwnShop(shopId: string, phone: string): Result {
+  const { error } = await getSupabase().rpc('super_admin_join_shop', { p_shop: shopId, p_phone: phone });
+  return fail(error);
+}
+
+export async function leaveOwnShop(shopId: string): Result {
+  const { error } = await getSupabase().rpc('super_admin_leave_shop', { p_shop: shopId });
   return fail(error);
 }
 

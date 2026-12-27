@@ -1528,6 +1528,7 @@ export type Database = {
       };
       shop_staff: {
         Row: {
+          admin_id: string | null;
           created_at: string;
           id: string;
           name: string;
@@ -1537,6 +1538,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          admin_id?: string | null;
           created_at?: string;
           id?: string;
           name: string;
@@ -1545,6 +1547,7 @@ export type Database = {
           user_id?: string | null;
         };
         Update: {
+          admin_id?: string | null;
           created_at?: string;
           id?: string;
           name?: string;
@@ -1553,6 +1556,13 @@ export type Database = {
           user_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'shop_staff_admin_id_fkey';
+            columns: ['admin_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'shop_staff_shop_id_fkey';
             columns: ['shop_id'];
@@ -3205,6 +3215,17 @@ export type Database = {
           send_to: string;
           ticket: string;
           word: string;
+        }[];
+      };
+      super_admin_join_shop: { Args: { p_phone: string; p_shop: string }; Returns: undefined };
+      super_admin_leave_shop: { Args: { p_shop: string }; Returns: undefined };
+      super_admin_shop_row: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          joined: boolean;
+          phone: string;
+          shop_id: string;
+          shop_name: string;
         }[];
       };
       take_receipt: {

@@ -257,6 +257,22 @@ export async function saveDeliverySla(_prev: ActionState, form: FormData): Promi
 }
 
 /** An empty field puts the shop back on the standard time. */
+/** The super admin adds their own shop-app number to a shop, or takes themself off it. */
+export async function ownShop(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const shop = String(form.get('shop'));
+  const values = { phone: String(form.get('phone') ?? '').trim() };
+  const leaving = form.get('do') === 'leave';
+  const phone = normalizeEgyptPhone(values.phone);
+  if (!leaving && !phone) return { error: 'اكتب رقم موبايل مصري صح.', values };
+  const { error } = leaving
+    ? await supabase.rpc('super_admin_leave_shop', { p_shop: shop })
+    : await supabase.rpc('super_admin_join_shop', { p_shop: shop, p_phone: phone! });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: leaving ? 'اتشلت من المحل.' : 'اتضفت.' };
+}
+
 export async function saveShopSla(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
   const values = { sla: String(form.get('sla') ?? '').trim() };

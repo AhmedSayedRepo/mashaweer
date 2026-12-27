@@ -15,6 +15,7 @@ const DELETED: Record<string, (d: Record<string, Change | undefined>) => string>
   courier_day_passes: (d) => tr('مسح رسوم يوم {0}', formatEgp(Number(d.amount_egp?.[0]))),
   zones: (d) => tr('مسح منطقة {0}', String(d.name?.[0] ?? '')),
   shop_fees: () => tr('شال المبلغ الشهري لمحل'),
+  shop_staff: (d) => (d.admin_id?.[0] ? tr('شال نفسه من محل') : tr('شال موظف من محل')),
 };
 
 /** What an admin did, in words. `details` is {"column": [before, after]} (see log_admin_action). */
@@ -23,6 +24,7 @@ export function describeAction(action: string, details: Json): string {
   const d = (details ?? {}) as Record<string, Change | undefined>;
   const after = (c: string) => d[c]?.[1];
   if (table === 'account_invites') return tr('{0} {1} بالرقم قبل ما يدخل', op === 'insert' ? tr('ضاف') : tr('شال'), (op === 'insert' ? after('role') : d.role?.[0]) === 'courier' ? tr('طيار') : tr('محل'));
+  if (table === 'shop_staff' && op === 'insert') return tr('ضاف نفسه على محل');
   if (table === 'signup_requests') return tr('قفل طلب انضمام من صفحة الموقع');
   if (table === 'mail_settings') return op === 'delete' ? tr('شال ميل الإرسال') : tr('غيّر ميل الإرسال');
   if (table === 'login_codes') return tr('شاف كود دخول لرقم آخره {0}', String(after('number') ?? ''));
