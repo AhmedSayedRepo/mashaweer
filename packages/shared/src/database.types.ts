@@ -1071,6 +1071,7 @@ export type Database = {
           paid_by: string | null;
           picked_up_at: string | null;
           receipt_at: string | null;
+          request_ref: string | null;
           requested_at: string;
           shop_id: string;
           status: Database['public']['Enums']['order_status'];
@@ -1097,6 +1098,7 @@ export type Database = {
           paid_by?: string | null;
           picked_up_at?: string | null;
           receipt_at?: string | null;
+          request_ref?: string | null;
           requested_at?: string;
           shop_id: string;
           status?: Database['public']['Enums']['order_status'];
@@ -1122,6 +1124,7 @@ export type Database = {
           paid_by?: string | null;
           picked_up_at?: string | null;
           receipt_at?: string | null;
+          request_ref?: string | null;
           requested_at?: string;
           shop_id?: string;
           status?: Database['public']['Enums']['order_status'];
@@ -2946,6 +2949,7 @@ export type Database = {
           p_dropoff_rough?: boolean;
           p_note?: string;
           p_order_value?: number;
+          p_request_ref?: string;
         };
         Returns: {
           accepted_at: string | null;

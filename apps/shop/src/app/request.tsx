@@ -43,6 +43,9 @@ const spot = (p: Point | null) => (p ? `${p.lat},${p.lng}` : '');
 
 const NO_PLACE = tr('اكتب عنوان التوصيل، أو حط مكان العميل على الخريطة.');
 
+/** A uuid for one order: it only has to differ from the shop's other ones. */
+const newRequestRef = () => 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+
 export default function Request() {
   useHoldUpdate();
   const [form, setForm] = useState(EMPTY);
@@ -141,6 +144,7 @@ export default function Request() {
   // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
   const fromReceipt = useRef(false);
   const feeFromReceipt = useRef(false);
+  const sent = useRef<{ form: string; ref: string } | null>(null);
   // The sum that a reading wrote: the full reading may correct it, or find that it was on credit.
   const sumFromReceipt = useRef('');
   function forgetReceipt() {
@@ -212,7 +216,11 @@ export default function Request() {
     const point = door ?? words;
     // Couriers read this before they accept, when they don't see the pin yet.
     if (door && !address) address = (await describePoint(door)) || tr('المكان متحدد على الخريطة');
+    // Sent again unchanged, after an answer that never came, it is the same order.
+    const asked_for = JSON.stringify([phone, fee, value, form.customerName.trim(), form.note.trim(), form.address.trim()]);
+    if (sent.current?.form !== asked_for) sent.current = { form: asked_for, ref: newRequestRef() };
     const { error: err } = await getSupabase().rpc('request_courier', {
+      p_request_ref: sent.current.ref,
       p_dropoff_address: address,
       p_customer_phone: phone,
       p_delivery_fee: fee,
@@ -226,6 +234,7 @@ export default function Request() {
       setBusy(false);
       return setError(errorMessageAr(err));
     }
+    sent.current = null;
     // The order has put the customer in the book; the email goes on them. Nothing to do when the box is as the book filled it.
     const emailError = email !== filledEmail ? (await getSupabase().rpc('set_shop_customer_email', { p_phone: phone, p_email: email })).error : null;
     setBusy(false);
