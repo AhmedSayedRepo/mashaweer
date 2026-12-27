@@ -117,6 +117,22 @@ export function testMail(p: { email: string; panel: string }): Mail {
   return { ...mail, subject: `تجربة: ${mail.subject}` };
 }
 
+/** To an admin who forgot their password: the link that sets a new one. */
+export function resetMail(p: { name: string; link: string }): Mail {
+  const title = 'كلمة سر جديدة على مشاوير';
+  const intro = 'وصلنا طلب تغيير كلمة السر لحساب الأدمن بتاعك.';
+  const once = 'اللينك بيشتغل مرة واحدة ولوقت محدود، وافتحه من نفس المتصفح اللي طلبته منه.';
+  const stranger = 'لو مش إنت اللي طلبت، تجاهل الإيميل ده وكلمة السر هتفضل زي ما هي.';
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-button" align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
+<a class="m-light" href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">اختار كلمة سر جديدة</a>
+</td></tr></table>`;
+  return {
+    subject: title,
+    html: page(title, intro, [heading(hello(p.name)), line(intro), button, line(once), line(stranger)].join('\n'), 'لوحة الإدارة'),
+    text: [hello(p.name), intro, `اختار كلمة سر جديدة:\n${p.link}`, once, stranger].join('\n\n'),
+  };
+}
+
 type Audience = 'shop' | 'courier';
 const audienceAr = { shop: 'للمحلات', courier: 'للطيارين' } as const;
 
