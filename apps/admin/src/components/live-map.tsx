@@ -12,6 +12,36 @@ import { Badge, Phone } from './ui';
 
 /** A position older than this is shown as stale: the app may be closed or offline. */
 const STALE_MS = 5 * 60_000;
+/** How long a courier takes to glide from the old position to the new one. */
+const GLIDE_MS = 800;
+/** A jump longer than this is a phone that was away, not a ride: the mark just moves. */
+const FAR_M = 1500;
+
+/** One courier's mark, kept from refresh to refresh so that it can move instead of being drawn again. */
+type Mark = { marker: Leaflet.Marker; html: string; heading: Heading; deg: number; road?: Leaflet.Polyline; frame: number };
+
+/** Moves a mark, its road line and the way it faces to the new position, over GLIDE_MS. */
+function glide(mark: Mark, to: Leaflet.LatLng, drop?: Leaflet.LatLng) {
+  cancelAnimationFrame(mark.frame);
+  const from = mark.marker.getLatLng();
+  const fromDeg = mark.deg;
+  const toDeg = mark.heading.deg;
+  const jump = document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches || distanceMeters(from, to) > FAR_M;
+  const began = performance.now();
+  const step = (at: number) => {
+    const u = jump ? 1 : Math.min(1, Math.max(0, (at - began) / GLIDE_MS));
+    const e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+    const here: [number, number] = [from.lat + (to.lat - from.lat) * e, from.lng + (to.lng - from.lng) * e];
+    mark.marker.setLatLng(here);
+    if (drop) mark.road?.setLatLngs([here, drop]);
+    // The turn is over in the first quarter of the way, as a motorcycle turns and then goes.
+    mark.deg = fromDeg + (toDeg - fromDeg) * Math.min(1, u * 4);
+    const moto = mark.marker.getElement()?.querySelector<HTMLElement>('.pin-moto');
+    if (moto) moto.style.transform = `rotate(${Math.round(mark.deg)}deg)`;
+    if (u < 1) mark.frame = requestAnimationFrame(step);
+  };
+  step(began);
+}
 
 type Kind = 'busy' | 'free' | 'off';
 const KIND_AR: Record<Kind, string> = { busy: 'في أوردر', free: 'متاح', off: 'مش متاح' };
@@ -40,10 +70,10 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
   const L = useRef<typeof Leaflet | null>(null);
   const map = useRef<Leaflet.Map | null>(null);
   const layer = useRef<Leaflet.LayerGroup | null>(null);
-  const markers = useRef(new Map<string, Leaflet.Marker>());
+  // The couriers have their own layer: the rest of the map is drawn again on each refresh, they are moved.
+  const riders = useRef<Leaflet.LayerGroup | null>(null);
+  const marks = useRef(new Map<string, Mark>());
   const fitted = useRef(false);
-  // Which way each courier's motorcycle faces: kept, because the marks are drawn again each time.
-  const turns = useRef(new Map<string, Heading>());
   const [ready, setReady] = useState(false);
   const full = useFullMap(map);
 
@@ -55,11 +85,15 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
       const m = mod.map(box.current, { zoomControl: true, attributionControl: true }).setView(HOME, 14);
       streets(mod, m);
       layer.current = mod.layerGroup().addTo(m);
+      riders.current = mod.layerGroup().addTo(m);
       map.current = m;
       setReady(true);
     });
+    const kept = marks.current;
     return () => {
       cancelled = true;
+      for (const mark of kept.values()) cancelAnimationFrame(mark.frame);
+      kept.clear();
       map.current?.remove();
       map.current = null;
     };
@@ -71,7 +105,7 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
     const g = layer.current;
     if (!ready || !mod || !m || !g) return;
     g.clearLayers();
-    markers.current.clear();
+    const roads = new Map<string, { line: Leaflet.Polyline; drop: Leaflet.LatLng }>();
     const points: [number, number][] = [];
     const byId = new Map(couriers.map((c) => [c.courier_id, c]));
 
@@ -81,7 +115,10 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
       points.push(shop, drop);
       const courier = o.courier_id ? byId.get(o.courier_id) : undefined;
       if (courier && hasPoint(courier)) {
-        mod.polyline([[courier.lat!, courier.lng!], drop], { color: '#0A5677', weight: 3, opacity: 0.8 }).addTo(g);
+        // From where the mark is now, so that the line and the motorcycle leave together.
+        const from = marks.current.get(courier.courier_id)?.marker.getLatLng() ?? mod.latLng(courier.lat!, courier.lng!);
+        const line = mod.polyline([from, drop], { color: '#0A5677', weight: 3, opacity: 0.8 }).addTo(g);
+        roads.set(courier.courier_id, { line, drop: mod.latLng(drop) });
       } else {
         mod.polyline([shop, drop], { color: '#9A5B00', weight: 2, dashArray: '6 6', opacity: 0.9 }).addTo(g);
       }
@@ -95,28 +132,40 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
         .addTo(g);
     }
 
+    const seen = new Set<string>();
     for (const c of couriers) {
-      if (!hasPoint(c)) continue;
+      if (!hasPoint(c) || !riders.current) continue;
+      seen.add(c.courier_id);
       const stale = !c.seen_at || now - Date.parse(c.seen_at) > STALE_MS;
       const kind = kindOf(c);
-      const at: [number, number] = [c.lat!, c.lng!];
-      points.push(at);
-      const turn = turnTo(turns.current.get(c.courier_id), c.lat!, c.lng!);
-      turns.current.set(c.courier_id, turn);
-      const mk = mod
-        .marker(at, {
-          zIndexOffset: 1000,
-          icon: mod.divIcon({
-            className: 'pin-wrap',
-            iconSize: [0, 0],
-            html:
-              `<span class="pin-moto pin-moto-${kind}${stale ? ' pin-stale' : ''}" style="transform:rotate(${Math.round(turn.deg)}deg)">${RIDER_SVG}</span>` +
-              `<span class="pin pin-courier pin-${kind}${stale ? ' pin-stale' : ''}">${esc(firstName(c))}</span>`,
-          }),
-        })
-        .bindTooltip(`${esc(c.full_name || 'طيار')} · ${KIND_AR[kind]}${c.seen_at ? ` · ${esc(minutesAgoAr(c.seen_at, now))}` : ''}`)
-        .addTo(g);
-      markers.current.set(c.courier_id, mk);
+      const at = mod.latLng(c.lat!, c.lng!);
+      points.push([at.lat, at.lng]);
+      let mark = marks.current.get(c.courier_id);
+      const heading = turnTo(mark?.heading, at.lat, at.lng);
+      const html =
+        `<span class="pin-moto pin-moto-${kind}${stale ? ' pin-stale' : ''}">${RIDER_SVG}</span>` +
+        `<span class="pin pin-courier pin-${kind}${stale ? ' pin-stale' : ''}">${esc(firstName(c))}</span>`;
+      const icon = () => mod.divIcon({ className: 'pin-wrap', iconSize: [0, 0], html });
+      const tip = `${esc(c.full_name || 'طيار')} · ${KIND_AR[kind]}${c.seen_at ? ` · ${esc(minutesAgoAr(c.seen_at, now))}` : ''}`;
+      if (!mark) {
+        const marker = mod.marker(at, { zIndexOffset: 1000, icon: icon() }).bindTooltip(tip).addTo(riders.current);
+        mark = { marker, html, heading, deg: heading.deg, frame: 0 };
+        marks.current.set(c.courier_id, mark);
+      } else {
+        if (mark.html !== html) mark.marker.setIcon(icon());
+        mark.marker.setTooltipContent(tip);
+        mark.html = html;
+        mark.heading = heading;
+      }
+      const road = roads.get(c.courier_id);
+      mark.road = road?.line;
+      glide(mark, at, road?.drop);
+    }
+    for (const [id, mark] of marks.current) {
+      if (seen.has(id)) continue;
+      cancelAnimationFrame(mark.frame);
+      mark.marker.remove();
+      marks.current.delete(id);
     }
 
     if (!fitted.current && points.length) {
@@ -131,7 +180,7 @@ export function LiveMap({ couriers, orders, now, start }: { couriers: MapCourier
   function focus(c: MapCourier) {
     if (!hasPoint(c) || !map.current) return;
     map.current.flyTo([c.lat!, c.lng!], 16, { duration: 0.6 });
-    markers.current.get(c.courier_id)?.openTooltip();
+    marks.current.get(c.courier_id)?.marker.openTooltip();
     box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 

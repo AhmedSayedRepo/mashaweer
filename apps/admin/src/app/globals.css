@@ -3103,3 +3103,91 @@ body {
     padding-top: var(--space-5);
   }
 }
+
+/* ---------- Small movements: what a refresh or a new period changed ---------- */
+
+.bump {
+  display: inline-block;
+}
+
+.dash {
+  position: relative;
+}
+
+.motion-new {
+  animation: motion-lit 1.8s ease-out;
+}
+
+@keyframes motion-lit {
+  0%,
+  45% {
+    background-color: var(--color-sign-tint);
+    box-shadow: inset 0 0 0 2px var(--color-accent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+
+/* The copy of a finished row, on its way out. Solid, so the rows moving up don't show through it. */
+.motion-ghost {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  list-style: none;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-surface-solid);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.motion-tick {
+  position: absolute;
+  inset-inline-end: var(--space-5);
+  inset-block-start: calc(50% - 18px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-sign);
+  background-image: var(--glass-button);
+  color: var(--color-on-sign);
+  box-shadow: var(--shadow-button);
+}
+
+.motion-tick path {
+  stroke-dasharray: 1;
+  animation: motion-draw 0.22s ease-out both;
+}
+
+@keyframes motion-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.bars .bar {
+  transform-origin: right center;
+  animation: bar-grow 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bars .bar:dir(ltr) {
+  transform-origin: left center;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-new,
+  .motion-tick path,
+  .bars .bar {
+    animation: none;
+  }
+}
