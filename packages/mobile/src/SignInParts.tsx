@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react';
 import { I18nManager, Image, Keyboard, Platform, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderSwitches } from './HeaderSwitches';
+import { SignInLogo } from './SignInLogo';
 import { colors, font, fontSize, glass, radius, space } from './theme';
 import { Label } from './ui';
 import { tr } from '@mashaweer/shared';
 
 export type SignInRole = 'shop' | 'courier' | 'admin';
 
-/** Each app signs in under the picture on its own icon. */
+/** Each app signs in under the picture on its own icon, which moves (SignInLogo). */
 const SIGN = {
-  shop: { sub: tr('للمحلات'), tagline: tr('اطلب طيار لأوردراتك من غير مكالمات.'), glyph: require('../assets/sign-in/shop.png') },
-  courier: { sub: tr('للطيارين'), tagline: tr('استلم مشاوير المحلات اللي حواليك.'), glyph: require('../assets/sign-in/courier.png') },
-  admin: { sub: tr('الإدارة'), tagline: tr('تابع الأوردرات والطيارين والمحلات.'), glyph: require('../assets/sign-in/admin.png') },
+  shop: { sub: tr('للمحلات'), tagline: tr('اطلب طيار لأوردراتك من غير مكالمات.') },
+  courier: { sub: tr('للطيارين'), tagline: tr('استلم مشاوير المحلات اللي حواليك.') },
+  admin: { sub: tr('الإدارة'), tagline: tr('تابع الأوردرات والطيارين والمحلات.') },
 } as const;
 
 const STREETS = require('../assets/sign-in/streets.png');
@@ -37,7 +38,7 @@ function useKeyboardShown() {
 export function SignInHero({ role, compact }: { role: SignInRole; compact?: boolean }) {
   const keyboard = useKeyboardShown();
   const small = compact || keyboard;
-  const { sub, tagline, glyph } = SIGN[role];
+  const { sub, tagline } = SIGN[role];
   return (
     <View style={styles.hero}>
       <Image source={STREETS} resizeMode="cover" style={styles.streets} />
@@ -49,7 +50,7 @@ export function SignInHero({ role, compact }: { role: SignInRole; compact?: bool
           </View>
         )}
         <View style={[styles.sign, small && styles.signSmall]} accessibilityRole="header">
-          <Image source={glyph} resizeMode="contain" style={small ? styles.glyphSmall : styles.glyph} />
+          <SignInLogo role={role} small={small} />
           {small ? (
             <View style={styles.words}>
               <Label style={styles.wordSmall}>{tr('مشاوير')}</Label>
@@ -122,8 +123,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
   },
   signSmall: { flexDirection: 'row', paddingVertical: space[2], gap: space[3] },
-  glyph: { width: 110, height: 92 },
-  glyphSmall: { width: 44, height: 40 },
   words: { alignItems: 'flex-start' },
   word: { fontFamily: font.heavy, fontSize: 44, lineHeight: 62, color: colors.onSign },
   wordSmall: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 34, color: colors.onSign },

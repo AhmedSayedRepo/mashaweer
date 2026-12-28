@@ -147,6 +147,29 @@ test('an updated app says what is new, once', async () => {
   await expect(shop.getByTestId('whats-new')).toHaveCount(0);
 });
 
+test("each app's picture moves on its sign-in screen", async ({ browser }) => {
+  for (const [app, url] of [['shop', SHOP], ['courier', COURIER], ['admin', ADMIN_APP]] as const) {
+    const page = await browser.newPage(phone);
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(url);
+    const moving = page.getByTestId('sign-in-logo-move');
+    const at = async () => JSON.stringify(await moving.boundingBox());
+    const first = await at();
+    await expect.poll(at).not.toBe(first);
+    if (app === 'courier') {
+      // The turning spokes sit on the two wheels of the drawing, also with the screen read from the right.
+      const room = (await page.getByTestId('sign-in-logo').boundingBox())!;
+      const wheels = await Promise.all((await page.getByTestId('sign-in-logo-wheel').all()).map((w) => w.boundingBox()));
+      const centres = wheels.map((w) => w!.x + w!.width / 2 - room.x).sort((a, b) => a - b);
+      expect(centres).toHaveLength(2);
+      expect(centres[0]).toBeCloseTo(17.5, 0);
+      expect(centres[1]).toBeCloseTo(92.5, 0);
+    }
+    await shot(page, `sign-in-${app}`);
+    await page.close();
+  }
+});
+
 test('a number the app does not know gets no code, and hears nothing about other accounts', async () => {
   for (const [page, url, words] of [
     [shop, SHOP, 'انت مش متسجل بالرقم ده على تطبيق المحل.'],
