@@ -905,7 +905,11 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await expect(next.getByTestId('toggle-shift')).toBeVisible();
   await next.close();
 
-  // A payment recorded by mistake.
+  // A payment recorded by mistake, once their two free weeks are over.
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  const [{ id: karim }] = await asServer(`/rest/v1/profiles?full_name=eq.${encodeURIComponent('كريم سعيد')}&select=id`);
+  await asServer(`/rest/v1/couriers?id=eq.${karim}`, { method: 'PATCH', body: JSON.stringify({ free_until: '2026-01-01' }) });
+  await admin.reload();
   await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
   await admin.getByRole('button', { name: /^امسح رسوم/ }).click();
   await admin.getByRole('button', { name: 'أيوه، امسح' }).click();
