@@ -105,6 +105,8 @@ test('the shop works on a computer', async ({ browser }) => {
       const typed = (await shop.getByTestId('address-input').boundingBox())!;
       const map = (await shop.getByTestId('dropoff-map').boundingBox())!;
       expect(map.x + map.width).toBeLessThan(typed.x);
+      // The map moves to the street that was typed, and draws it again.
+      if (process.env.SHOTS) await shop.waitForTimeout(3000);
       await shot(shop, picture);
     }
     await shop.getByTestId('request-submit').click();
