@@ -1145,6 +1145,7 @@ export const EN: Record<string, string> = {
   "لو مختلف عن رقم موبايلك.": "If different from your mobile number.",
   "لو معاه فلوس لمحل، هتفضل مكتوبة عليه لحد ما المحل يأكّد إنه استلمها.": "If they're holding a shop's money, it stays recorded against them until the shop confirms receiving it.",
   "لو موبايلك شاومي أو أوبو أو ريلمي أو فيفو: افتح إعدادات التطبيق وشغّل كمان «التشغيل التلقائي».": "On Xiaomi, Oppo, Realme or Vivo: open the app settings and also turn on \"Autostart\".",
+  "لوجو شاشة الدخول بقى بيتحرك.": "The picture on the sign-in screen now moves.",
   "لوحة {0}": "Plate {0}",
   "لوحة الإدارة": "Admin panel",
   "ليك إنت الأول": "Yours first",
