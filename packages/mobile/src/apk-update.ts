@@ -117,7 +117,7 @@ async function install(interactive: boolean) {
   if (!state || !selfUpdate) return;
   const { apk } = state;
   step('installing');
-  logEvent('info', 'app.apk_update', { build: apk.build, by_press: interactive });
+  logEvent('info', 'app.apk_update', '', { build: apk.build, by_press: interactive });
   // Android closes the app to replace it: that is not a crash.
   await pauseLog();
   try {
