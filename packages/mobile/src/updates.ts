@@ -73,6 +73,19 @@ export function holdUpdate() {
   };
 }
 
+/** False while a screen holds the app (useHoldUpdate) or a restart is already under way. */
+export const nothingAtStake = () => holds === 0 && !starting;
+
+/** Holds the app while something outside it is open, like the camera or the file list. */
+export async function whileHeld<T>(run: () => Promise<T>): Promise<T> {
+  const release = holdUpdate();
+  try {
+    return await run();
+  } finally {
+    release();
+  }
+}
+
 /** For a screen with something to lose: a form, a delivery, an upload. */
 export function useHoldUpdate(on = true) {
   useEffect(() => (on ? holdUpdate() : undefined), [on]);

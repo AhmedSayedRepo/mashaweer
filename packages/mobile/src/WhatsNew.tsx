@@ -65,6 +65,11 @@ export function WhatsNew() {
   );
 }
 
+/** Which version is running, where there is nothing to open: the sign-in screens. */
+export function AppVersion() {
+  return <Text style={styles.version}>{tr('نسخة {0}', appVersion())}</Text>;
+}
+
 /** Which version is running; tapping it lists what changed in each one. */
 export function VersionLine() {
   const [open, setOpen] = useState(false);

@@ -1,4 +1,4 @@
-import { allowCamera, logError } from '@mashaweer/mobile';
+import { allowCamera, logError, whileHeld } from '@mashaweer/mobile';
 import { requireOptionalNativeModule } from 'expo';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
@@ -33,7 +33,7 @@ export async function getPhoto(source: PhotoSource, quality: number, longSide?: 
   // Picking from the gallery uses the system photo picker, which needs no permission.
   if (source === 'camera' && !(await allowCamera(ImagePicker))) return 'denied';
   const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality, allowsEditing: false };
-  const result = source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const result = await whileHeld(() => (source === 'camera' ? ImagePicker.launchCameraAsync(options) : ImagePicker.launchImageLibraryAsync(options)));
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
   const small = longSide && Math.max(asset.width, asset.height) > longSide ? await shrunk(asset, longSide) : null;

@@ -30,7 +30,7 @@ export * from './camera';
 export * from './UpdateBar';
 export * from './HeaderSwitches';
 export * from './WhatsNew';
-export { useHoldUpdate } from './updates';
+export { useHoldUpdate, whileHeld } from './updates';
 export * from './Support';
 export * from './Receipt';
 export * from './ExitGuard';

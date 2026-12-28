@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "@mashaweer/crash-log": "workspace:*",
+    "@mashaweer/self-update": "workspace:*",
     "@mashaweer/shared": "workspace:*"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, getSupabase, Screen, SignInHero, Title } from '@mashaweer/mobile';
+import { AppVersion, Body, Button, ErrorText, Field, getSupabase, Screen, SignInHero, Title } from '@mashaweer/mobile';
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 import { canStayAfterLogout, forgetKept, keptUser, setProven, signInWithKept } from '../lib/biometric';
@@ -78,6 +78,7 @@ export default function Login() {
       <ErrorText>{error}</ErrorText>
       <Button testID="sign-in" title={tr('دخول')} onPress={signIn} loading={busy} />
       <Button testID="forgot-password" variant="quiet" title={tr('نسيت كلمة السر؟')} onPress={() => void Linking.openURL(FORGOT_URL).catch(() => {})} />
+      <AppVersion />
     </Screen>
   );
 }

@@ -45,4 +45,5 @@ for app in shop courier; do
   maestro test --debug-output "$out/$app-language" -e APP="$id" emulator/language.yaml
   if adb logcat -d -b crash | grep -q "$id"; then echo "$app crashed"; adb logcat -d -b crash; exit 1; fi
   echo "ok - $app"
+  [ "$app" != shop ] || bash emulator/self-update.sh
 done

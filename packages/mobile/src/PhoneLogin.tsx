@@ -8,6 +8,7 @@ import { CodeBoxes, SignInHero } from './SignInParts';
 import { colors, font, fontSize, space } from './theme';
 import { Button, ErrorText, Field, Screen, Title, ZoneSign } from './ui';
 import { useHoldUpdate } from './updates';
+import { AppVersion } from './WhatsNew';
 
 // An app installed before the clipboard was added gets this file in an update but not the module: there
 // the paste button is left out. Importing it at the top would stop such an app from opening.
@@ -196,6 +197,7 @@ export function PhoneStep({ role, value, onChange, error, busy, onSubmit, onJoin
         <Text style={styles.zoneLabel}>{tr('شغّالين دلوقتي في')}</Text>
         <ZoneSign name={tr('حدائق الأهرام')} />
       </View>
+      <AppVersion />
     </Screen>
   );
 }

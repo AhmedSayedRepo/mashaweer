@@ -1,4 +1,4 @@
-import { getSupabase, uploadFeeScreenshot, useLiveList } from '@mashaweer/mobile';
+import { getSupabase, uploadFeeScreenshot, useLiveList, whileHeld } from '@mashaweer/mobile';
 import { type Database, errorMessageAr, isMissingFunction, tr } from '@mashaweer/shared';
 import { requireOptionalNativeModule } from 'expo';
 import * as DocumentPicker from 'expo-document-picker';
@@ -29,12 +29,12 @@ export const feeChecking = (fee: ShopFee | null): boolean => fee?.state === 'wai
 async function pickScreenshot() {
   // The app installed before the photo picker was added to it (1.1.0) picks the file instead.
   if (Platform.OS !== 'web' && !requireOptionalNativeModule('ExponentImagePicker')) {
-    const res = await DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true });
+    const res = await whileHeld(() => DocumentPicker.getDocumentAsync({ type: 'image/*', copyToCacheDirectory: true }));
     return res.assets?.[0] ?? null;
   }
   // Loaded only here: importing it without its native part stops the app.
   const ImagePicker = await import('expo-image-picker');
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
+  const res = await whileHeld(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 }));
   return res.assets?.[0] ?? null;
 }
 

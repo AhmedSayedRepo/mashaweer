@@ -15,6 +15,13 @@ for app in shop courier; do
   grep -q 'expo.modules.updates.ENABLED" android:value="false"' "$manifest"
   (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q)
   cp android/app/build/outputs/apk/release/app-release.apk "../../e2e/.work/apk/$app.apk"
+  # The same shop app with the next build number, for the app to update itself to (self-update.sh).
+  if [ "$app" = shop ]; then
+    sed -i 's/versionCode 1$/versionCode 2/' android/app/build.gradle
+    grep -q 'versionCode 2$' android/app/build.gradle
+    (cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q)
+    cp android/app/build/outputs/apk/release/app-release.apk "../../e2e/.work/apk/shop-next.apk"
+  fi
   # One app's native build takes several GB, and the runner has no room for two.
   rm -rf android
   find -L node_modules -maxdepth 4 -type d \( -path '*/android/build' -o -path '*/android/.cxx' \) -prune -exec rm -rf {} +
