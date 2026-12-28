@@ -72,7 +72,7 @@ function Shell({ children }: { children: ReactNode }) {
 /** With the menu folded, the name stays on top of the page, with the look and language switches. */
 function TopBar() {
   return (
-    <View testID="top-bar" style={styles.top}>
+    <View testID="top-bar" style={[styles.top, currentLang() === 'ar' ? { marginLeft: space[3] } : { marginRight: space[3] }]}>
       <Text style={styles.topWord}>{tr('مشاوير')}</Text>
       <Text style={styles.topSub}>{tr('للمحلات')}</Text>
       <View style={{ flex: 1 }} />
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   main: { flex: 1, minWidth: 0 },
   content: { flex: 1, minHeight: 0 },
   // The same enamel as the menu, level with its top.
-  top: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56, marginTop: space[3], marginEnd: space[3], paddingHorizontal: space[4], borderRadius: 18, borderWidth: 1.5, borderColor: white(0.4), ...glass.header, boxShadow: '0px 10px 24px rgba(7, 63, 88, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.25)' },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56, marginTop: space[3], paddingHorizontal: space[4], borderRadius: 18, borderWidth: 1.5, borderColor: white(0.4), ...glass.header, boxShadow: '0px 10px 24px rgba(7, 63, 88, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.25)' },
   topWord: { fontFamily: font.heavy, fontSize: fontSize.xl, color: colors.onSign },
   topSub: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted },
   // The enamel sign: petrol, a white keyline, lifted off the page.
