@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, PushHelp, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Panel, PulseRings, PushHelp, SlideIn, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
 import { type PayMethod, formatEgp, shiftHoldAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -63,7 +63,10 @@ export function CourierWork(p: Props) {
     <View style={{ gap: space[4] }}>
       <Panel title={tr('ورديتك')}>
         <View style={styles.shiftRow}>
-          <View style={[styles.dot, { backgroundColor: p.onShift ? colors.success : colors.muted }]} />
+          <View style={styles.dotBox}>
+            {p.onShift ? <PulseRings size={12} color={colors.success} period={2400} /> : null}
+            <View style={[styles.dot, { backgroundColor: p.onShift ? colors.success : colors.muted }]} />
+          </View>
           <Text testID="shift-state" style={styles.shiftText}>
             {p.onShift ? tr('إنت في الوردية') : tr('إنت خارج الوردية')}
           </Text>
@@ -156,7 +159,7 @@ export function CourierWork(p: Props) {
       />
 
       {p.onShift ? (
-        <View style={{ gap: space[3] }}>
+        <SlideIn style={{ gap: space[3] }}>
           <Text accessibilityRole="header" style={styles.heading}>{tr('أوردرات مستنية طيار {0}', open.length ? `(${open.length})` : '')}</Text>
           {p.board === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
           {p.board !== null && open.length === 0 ? (
@@ -165,7 +168,7 @@ export function CourierWork(p: Props) {
           {open.map((o) => (
             <OpenOrderCard key={o.id} order={o} busy={p.busyOrder === o.id} onAccept={() => p.onAccept(o.id)} />
           ))}
-        </View>
+        </SlideIn>
       ) : mine.length === 0 ? (
         <StatusNote tone="info" title={tr('ابدأ الوردية عشان تشوف الأوردرات')}>{tr('ادفع رسوم النهارده الأول.')}</StatusNote>
       ) : null}
@@ -201,6 +204,7 @@ export function NamePrompt({ onSave }: { onSave: (name: string) => Promise<strin
 const styles = StyleSheet.create({
   shiftRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   dot: { width: 12, height: 12, borderRadius: 6 },
+  dotBox: { width: 12, height: 12, alignItems: 'center', justifyContent: 'center' },
   shiftText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   day: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.inkSoft },
   hold: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.warning },

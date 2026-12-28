@@ -22,7 +22,8 @@ export type MapMark = Point & { id: string } & (
     | { kind: 'dot'; color: string; draggable?: boolean }
   );
 
-export type MapLine = { points: Point[]; color: string; dashed?: boolean; weight?: number };
+/** `grow`: drawn from its first point to its second the first time it shows. */
+export type MapLine = { points: Point[]; color: string; dashed?: boolean; weight?: number; grow?: boolean };
 
 export type MapView = Point & { zoom: number };
 

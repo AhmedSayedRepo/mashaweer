@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderSwitches } from './HeaderSwitches';
 import { logEvent, logged } from './log';
+import { Rolling } from './Rolling';
 import { colors, font, fontSize, glass, radius, space, touch, shadow } from './theme';
 import { useHoldUpdate } from './updates';
 import { tr } from '@mashaweer/shared';
@@ -557,7 +558,7 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 }
 
 /** One number on the dashboard. With `onPress` it opens what the number counts, and shows a chevron. */
-export function Stat({ label, value, tone = 'ink', onPress, testID }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning'; onPress?: () => void; testID?: string }) {
+export function Stat({ label, value, tone = 'ink', onPress, testID, rolls }: { label: string; value: string | number; tone?: 'ink' | 'sign' | 'success' | 'warning'; onPress?: () => void; testID?: string; rolls?: boolean }) {
   const fg = tone === 'sign' ? colors.accent : tone === 'success' ? colors.success : tone === 'warning' ? colors.warning : colors.ink;
   return (
     <Pressable
@@ -572,7 +573,10 @@ export function Stat({ label, value, tone = 'ink', onPress, testID }: { label: s
           <Icon name={FORWARD_ICON} color={colors.lineStrong} size={18} />
         </View>
       ) : null}
-      <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
+      {/* With `rolls`, a number that changes while it is watched rolls into place. */}
+      <Rolling value={rolls ? value : ''}>
+        <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
+      </Rolling>
       <Text numberOfLines={1} style={styles.statLabel}>
         {label}
       </Text>

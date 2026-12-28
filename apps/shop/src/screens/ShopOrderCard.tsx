@@ -1,5 +1,6 @@
-import { Action, Actions, Icon, Label, Money, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Label, Money, OrderSteps, Seal, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla, tr } from '@mashaweer/shared';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
 import type { ShopOrder } from '../lib/orders';
@@ -34,6 +35,18 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
   const unserved = order.status === 'requested' && !!order.unserved;
   const cancellable = order.status === 'requested' || order.status === 'accepted';
   const fg = BAND[order.status];
+  // Taken by a courier while the shop was watching: a tick for a moment.
+  const [was, setWas] = useState(order.status);
+  const [justTaken, setJustTaken] = useState(false);
+  if (was !== order.status) {
+    setWas(order.status);
+    setJustTaken(was === 'requested' && order.status === 'accepted');
+  }
+  useEffect(() => {
+    if (!justTaken) return;
+    const timer = setTimeout(() => setJustTaken(false), 2000);
+    return () => clearTimeout(timer);
+  }, [justTaken]);
   return (
     <View style={[styles.card, slaTint(sla)]}>
       <Pressable onPress={onTrack} style={styles.head}>
@@ -52,6 +65,11 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           <Text style={styles.meta}>{sla.of}</Text>
         </View>
       </View>
+      {live ? (
+        <View style={styles.steps}>
+          <OrderSteps step={order.status === 'picked_up' ? 1 : 0} />
+        </View>
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel={tr('افتح الخريطة')} onPress={onTrack} style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.well }]}>
         <Text style={styles.address} numberOfLines={2}>
           {order.dropoff_address}
@@ -59,7 +77,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         {customer ? <Text style={styles.meta}>{customer}</Text> : null}
         {order.courier_name || order.courier_phone ? (
           <View style={styles.courier}>
-            <Icon name="moped" size={18} color={colors.accent} />
+            {justTaken ? <Seal icon="moped" tick /> : <Icon name="moped" size={18} color={colors.accent} />}
             <View style={{ flex: 1 }}>
               <Text style={styles.courierText} numberOfLines={1}>
                 {[order.courier_name || tr('الطيار'), order.courier_plate].filter(Boolean).join(' · ')}
@@ -71,7 +89,10 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         ) : unserved ? (
           <Text testID={`unserved-${order.id}`} style={styles.meta}>{tr('أول طيار متاح هيشوفه. مستعجل؟ كلّم الإدارة.')}</Text>
         ) : order.status === 'requested' ? (
-          <Text style={styles.meta}>{tr('مستنيين طيار يقبل…')}</Text>
+          <View style={styles.waiting}>
+            <Seal icon="moped" waiting />
+            <Text style={styles.courierText}>{tr('مستنيين طيار يقبل…')}</Text>
+          </View>
         ) : null}
         {etaLines(order).map((line) => (
           <View key={line} style={styles.eta}>
@@ -117,6 +138,9 @@ const styles = StyleSheet.create({
   card: { ...glass.card, overflow: 'hidden' },
   body: { padding: space[4], gap: space[2] },
   sla: { paddingHorizontal: space[4], gap: space[1] },
+  steps: { paddingHorizontal: space[4], paddingTop: space[2] },
+  // Room for the rings, which spread to twice the seal.
+  waiting: { flexDirection: 'row', alignItems: 'center', gap: space[5], backgroundColor: colors.signTint, borderRadius: radius.md, paddingHorizontal: space[5], paddingVertical: space[4] },
   slaLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] },
   slaTime: { fontFamily: font.bold, fontSize: fontSize.lg },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[2] },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliveryMinutes, groupOrdersByDay, isActiveOrder, relativeDayAr, stepMinutes } from './history';
+import { deliveryMinutes, groupOrdersByDay, isActiveOrder, relativeDayAr, stepMinutes, deliveredSince } from './history';
 
 const o = (status: string, at: string, fee = 25, value = 0) => ({
   status,
@@ -62,4 +62,21 @@ describe('delivery time', () => {
     // A step that never happened is passed over.
     expect(stepMinutes([at('16:55:00'), null, at('17:11:00')])).toEqual([null, null, 16]);
   });
+});
+
+it('knows which orders were delivered since the last look', () => {
+  const before = [
+    { id: 'a', status: 'picked_up' },
+    { id: 'b', status: 'requested' },
+    { id: 'c', status: 'delivered' },
+  ];
+  const now = [
+    { id: 'a', status: 'delivered' },
+    { id: 'b', status: 'accepted' },
+    { id: 'c', status: 'delivered' },
+    { id: 'd', status: 'delivered' },
+  ];
+  expect(deliveredSince(before, now).map((o) => o.id)).toEqual(['a']);
+  // The first look shows nothing as just delivered.
+  expect(deliveredSince([], now)).toEqual([]);
 });

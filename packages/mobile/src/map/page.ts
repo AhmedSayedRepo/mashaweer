@@ -40,7 +40,7 @@ const SCRIPT = `
   // The app's own buttons are at the top.
   var zoom = L.control.zoom({ position: 'bottomleft' }).addTo(map);
   L.tileLayer(TILES.url, TILES.options).addTo(map);
-  var lines = L.layerGroup().addTo(map), marks = {}, fitKey = null, started = false;
+  var lines = L.layerGroup().addTo(map), marks = {}, fitKey = null, started = false, grown = false;
 
   function icon(m) {
     if (m.kind === 'name' || m.kind === 'dot') {
@@ -67,6 +67,17 @@ const SCRIPT = `
       var p = ms ? Math.min(1, (Date.now() - now) / ms) : 1;
       k.marker.setLatLng([from.lat + (to.lat - from.lat) * p, from.lng + (to.lng - from.lng) * p]);
       if (p < 1) k.frame = requestAnimationFrame(step);
+    })();
+  }
+
+  // A straight line that reaches from one end to the other, once.
+  function grow(line, a, b) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var t0 = Date.now();
+    (function step() {
+      var p = Math.min(1, (Date.now() - t0) / 600);
+      line.setLatLngs([[a.lat, a.lng], [a.lat + (b.lat - a.lat) * p, a.lng + (b.lng - a.lng) * p]]);
+      if (p < 1) requestAnimationFrame(step);
     })();
   }
 
@@ -109,7 +120,8 @@ const SCRIPT = `
       });
       lines.clearLayers();
       c.lines.forEach(function (l) {
-        L.polyline(l.points.map(function (p) { return [p.lat, p.lng]; }), { color: l.color, weight: l.weight || 3, opacity: .85, dashArray: l.dashed ? '6 6' : null, interactive: false }).addTo(lines);
+        var drawn = L.polyline(l.points.map(function (p) { return [p.lat, p.lng]; }), { color: l.color, weight: l.weight || 3, opacity: .85, dashArray: l.dashed ? '6 6' : null, interactive: false }).addTo(lines);
+        if (l.grow && !grown && l.points.length === 2) { grown = true; grow(drawn, l.points[0], l.points[1]); }
       });
       // Everything is framed when what is on the map changes, not on every step of the courier.
       if (fitKey !== c.fitKey && !(fitKey === null && started)) fit();

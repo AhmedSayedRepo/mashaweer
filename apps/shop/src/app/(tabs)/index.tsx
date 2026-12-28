@@ -1,14 +1,15 @@
 import { Body, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
-import { byDeadline, cairoToday, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView, tr } from '@mashaweer/shared';
+import { byDeadline, cairoToday, deliveredSince, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { splitCash, useShopCash } from '../../lib/cash';
 import { feeByTransfer, feeChecking, useShopFee } from '../../lib/fee';
-import { useShopOrders } from '../../lib/orders';
+import { type ShopOrder, useShopOrders } from '../../lib/orders';
 import { PUSH_WHY } from '../../lib/push';
 import { shareWithCustomer } from '../../lib/share';
 import { useShop } from '../../lib/shop';
+import { DeliveredCard } from '../../screens/DeliveredCard';
 import { ShopHome } from '../../screens/ShopHome';
 import { ShopOrderCard } from '../../screens/ShopOrderCard';
 
@@ -25,6 +26,14 @@ export default function Home() {
   const [busy, setBusy] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
   const [error, setError] = useState('');
+  // Delivered while the shop was watching: each stays a moment before it leaves the list.
+  const [last, setLast] = useState<ShopOrder[] | null>(null);
+  const [delivered, setDelivered] = useState<ShopOrder[]>([]);
+  if (orders !== last) {
+    setLast(orders);
+    const fresh = deliveredSince(last ?? [], orders ?? []);
+    if (fresh.length) setDelivered((d) => [...d.filter((o) => !fresh.some((f) => f.id === o.id)), ...fresh]);
+  }
   if (!shop) return null;
 
   async function cancel(id: string) {
@@ -59,7 +68,10 @@ export default function Home() {
       {error ? <StatusNote tone="danger" title={error} /> : null}
       <PushHelp why={PUSH_WHY} canHide />
       {current === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
-      {current?.length === 0 ? <Body muted>{tr('مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.')}</Body> : null}
+      {delivered.map((o) => (
+        <DeliveredCard key={o.id} id={o.id} address={o.dropoff_address} onGone={(id) => setDelivered((d) => d.filter((x) => x.id !== id))} />
+      ))}
+      {current?.length === 0 && !delivered.length ? <Body muted>{tr('مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.')}</Body> : null}
       {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
       {current?.map((o) => (
         <ShopOrderCard

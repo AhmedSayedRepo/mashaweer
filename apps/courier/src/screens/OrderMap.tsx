@@ -1,8 +1,8 @@
-import { MapKey, StreetMap, type MapKeyItem, type MapMark } from '@mashaweer/mobile';
+import { MapKey, StreetMap, type MapKeyItem, type MapLine, type MapMark } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
 import type { BoardOrder } from '../lib/board';
 import { useMyPosition } from '../lib/tracking';
-import { tr } from '@mashaweer/shared';
+import { color, tr } from '@mashaweer/shared';
 
 /** The order in hand on a map: the shop, the customer and the courier. The buttons for the road open Google Maps. */
 /** `still`: a picture of the map only, for the new order's alert. */
@@ -22,6 +22,9 @@ export function OrderMap({ order, height = 280, still, startFull, fullAction }: 
     marks.push({ id: 'rider', kind: 'rider', ...me });
     key.push(['rider', tr('إنت')]);
   }
+  // On the way to the shop: a straight dashed line to it. It is the direction, not the road.
+  const lines: MapLine[] =
+    me && order.status === 'accepted' && !still ? [{ points: [me, { lat: order.shop_lat, lng: order.shop_lng }], color: color.sign, weight: 4, dashed: true, grow: true }] : [];
   return (
     <StreetMap
       testID="order-map"
@@ -30,6 +33,7 @@ export function OrderMap({ order, height = 280, still, startFull, fullAction }: 
       label={tr('خريطة الأوردر')}
       height={height}
       marks={marks}
+      lines={lines}
       fitKey={marks.map((m) => m.id).join()}
       still={still}
       legend={still ? undefined : <MapKey items={key} />}

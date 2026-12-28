@@ -100,9 +100,9 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
         <>
           <SectionTitle>{tr('النهارده')}</SectionTitle>
           <Stats>
-            <Stat testID="stat-active" label={tr('شغالة')} value={numbers ? numbers.active : '–'} tone="sign" onPress={showList} />
-            <Stat testID="stat-delivered" label={tr('اتسلّموا')} value={numbers ? numbers.delivered : '–'} tone="success" onPress={onToday} />
-            <Stat testID="stat-fees" label={tr('جنيه رسوم')} value={numbers ? numbers.fees : '–'} onPress={onToday} />
+            <Stat rolls testID="stat-active" label={tr('شغالة')} value={numbers ? numbers.active : '–'} tone="sign" onPress={showList} />
+            <Stat rolls testID="stat-delivered" label={tr('اتسلّموا')} value={numbers ? numbers.delivered : '–'} tone="success" onPress={onToday} />
+            <Stat rolls testID="stat-fees" label={tr('جنيه رسوم')} value={numbers ? numbers.fees : '–'} onPress={onToday} />
           </Stats>
           {cash && onCash ? (
             <Menu>

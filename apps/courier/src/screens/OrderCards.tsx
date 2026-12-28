@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, DoneChip, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, areaText, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -69,6 +69,8 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
   useEffect(() => {
     if (mapFirst) openPickupMap(null);
   }, [mapFirst]);
+  // Said once, over that first map.
+  const [sayAccepted, setSayAccepted] = useState(mapFirst);
   return (
     <View style={{ gap: space[3] }}>
       <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
@@ -78,7 +80,14 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
       <OrderMap
         order={order}
         startFull={mapFirst}
-        fullAction={pickingUp ? <Button testID="map-directions" icon="directions" title={tr('الطريق للمحل')} onPress={onDirectionsShop} /> : null}
+        fullAction={
+          pickingUp ? (
+            <View style={{ gap: space[2] }}>
+              {sayAccepted ? <DoneChip text={tr('قبلت الأوردر')} onGone={() => setSayAccepted(false)} /> : null}
+              <Button testID="map-directions" icon="directions" title={tr('الطريق للمحل')} onPress={onDirectionsShop} />
+            </View>
+          ) : null
+        }
       />
 
       <Panel title={pickingUp ? tr('1. الاستلام من المحل') : tr('المحل')}>

@@ -97,3 +97,9 @@ export function cairoTimeAr(iso: string): string {
     return iso.slice(11, 16);
   }
 }
+
+/** The orders that were on their way a moment ago and are delivered now. */
+export function deliveredSince<T extends { id: string; status: string }>(before: readonly T[], now: readonly T[]): T[] {
+  const onTheWay = new Set(before.filter((o) => isActiveOrder(o.status)).map((o) => o.id));
+  return now.filter((o) => o.status === 'delivered' && onTheWay.has(o.id));
+}
