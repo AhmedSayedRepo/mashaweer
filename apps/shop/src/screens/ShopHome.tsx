@@ -102,7 +102,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
       ) : null}
     </>
   );
-  const today = (
+  const figures = (
     <>
       {active ? (
         <>
@@ -168,7 +168,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
       </View>
       {request}
       {notes}
-      {today}
+      {figures}
       {road}
     </Screen>
   );

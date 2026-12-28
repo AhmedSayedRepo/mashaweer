@@ -1,7 +1,7 @@
 // The shop app on a computer: a side menu, like the sign over the shop, that stays on every page and
 // folds into a narrow strip. Phones, and the installed apps, get their screens as they are.
-import { HeaderSwitches, Icon, ShellContext, colors, font, fontSize, glass, logged, radius, shadow, signOut, space, useAuth, useWide, type IconName } from '@mashaweer/mobile';
-import { formatDate, subscriptionState, tr, currentLang } from '@mashaweer/shared';
+import { HeaderSwitches, Icon, ShellContext, colors, font, fontSize, glass, logged, radius, shadow, signOut, space, useAuth, useWide, formatDate, type IconName } from '@mashaweer/mobile';
+import { subscriptionState, tr, currentLang } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
