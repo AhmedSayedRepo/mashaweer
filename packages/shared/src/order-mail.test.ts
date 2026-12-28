@@ -42,3 +42,10 @@ it('opens with the social media card, which links to the landing page', () => {
   expect(card).toBeLessThan(html.indexOf('أهلاً منى'));
   expect(html).toContain('<a href="https://mashaweer-landing.vercel.app/">');
 });
+
+it('writes the card in white on teal, and lets one press take the code alone', () => {
+  const { html } = pickupMail({ name: 'منى', shop: 'صيدلية الهرم', courier: 'محمود', code: '4821', link });
+  const card = html.slice(html.indexOf('class="m-deep" bgcolor'));
+  expect(card).not.toMatch(/[^-]color:#(10232B|31454D|073F58)/);
+  expect(card).toMatch(/user-select:all;">4821<\/div>/);
+});

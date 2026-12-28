@@ -16,6 +16,11 @@ const CARD = glass('#FFFFFF', 'linear-gradient(180deg,#FFFFFF 0%,#F4F9FA 100%)')
 const BOX = glass('#EFF6F8', 'linear-gradient(225deg,#E3F1F6 0%,#F8FBFC 70%)');
 const BUTTON = glass('#0A5677', 'linear-gradient(225deg,#137D9D 0%,#0A5677 55%,#084A68 100%)');
 const SHADOW = 'box-shadow:0 8px 24px rgba(11,42,58,0.14);';
+// The pickup mail's card is the banner's teal with white text. A phone's dark mode can turn a mail's fills dark
+// and leave its text colours as they were, so dark text on white can become unreadable; white on teal can't.
+const DEEP = 'background-color:#0A5677;';
+const DEEP_BOX = 'background-color:#084A68;';
+const DEEP_EDGE = 'border:1px solid #5F9CB5;';
 // A see-through border, quiet on white and on black alike: a mail app's dark mode turns the fills dark and
 // leaves borders as they are. The plain colour first is for the ones that can't draw it (Outlook on Windows).
 const EDGE = 'border:1px solid #D3E5EC;border-color:rgba(10,86,119,0.18);';
@@ -27,6 +32,8 @@ const DARK_FILLS: [string, string][] = [
   ['.m-card', 'background-color:#122B38;background-image:linear-gradient(180deg,#153242 0%,#102632 100%);border-color:#2A5266;'],
   ['.m-box', 'background-color:#193A4C;background-image:linear-gradient(225deg,#1F475C 0%,#173545 100%);border-color:#33637A;'],
   ['.m-button', 'background-color:#14789A;background-image:linear-gradient(225deg,#1C93B5 0%,#14789A 55%,#0F6482 100%);'],
+  ['.m-deep', 'background-color:#123F55;border-color:#3A7088;'],
+  ['.m-deep-box', 'background-color:#0C3143;border-color:#3A7088;'],
 ];
 const DARK_TEXT: [string, string][] = [
   ['.m-title', 'color:#F0F8FB;'],
@@ -59,7 +66,7 @@ const shareCard = `<tr><td style="border-radius:20px;${SHADOW}font-size:0;line-h
 </td></tr>`;
 
 /** The social card over a see-through looking card, on the apps' pale ground. `audience` says who the mail is for. */
-function page(title: string, preview: string, body: string, audience = ''): string {
+function page(title: string, preview: string, body: string, audience = '', deep = false): string {
   return `<!doctype html>
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escape(title)}</title>
@@ -73,7 +80,7 @@ ${DARK}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="max-width:520px;font-family:${FONT};color:#10232B;text-align:right;">
 ${shareCard}
 <tr><td style="height:12px;line-height:12px;font-size:0;">&nbsp;</td></tr>
-<tr><td class="m-card" bgcolor="#FFFFFF" style="${CARD}${EDGE}border-radius:20px;padding:26px 18px 12px;${SHADOW}">
+<tr><td class="${deep ? 'm-deep' : 'm-card'}" bgcolor="${deep ? '#0A5677' : '#FFFFFF'}" style="${deep ? DEEP + DEEP_EDGE : CARD + EDGE}border-radius:20px;padding:26px 18px 12px;${SHADOW}">
 ${audience ? `<div class="m-strong" style="font-size:13px;line-height:1.5;font-weight:bold;color:#073F58;margin:0 0 6px;">مشاوير · ${escape(audience)}</div>\n` : ''}${body}
 </td></tr>
 </table>
@@ -176,15 +183,26 @@ export function pickupMail(p: { name: string; shop: string; courier: string; cod
   const intro = `طلبك من ${p.shop} خرج مع ${p.courier ? `الطيار ${p.courier}` : 'الطيار'} وفي الطريق ليك.`;
   const codeHint = 'قوله للطيار لما تستلم الطلب، مش قبل كده.';
   const stranger = 'لو مش إنت اللي طالب، تجاهل الإيميل ده.';
+  // One long press on the number takes the number alone, where the mail app honours user-select.
   const box = p.code
-    ? framed(`<tr><td align="center" style="padding:14px 18px 16px;"><div class="m-text" style="font-size:14px;color:#31454D;">كود التسليم</div><div class="m-strong" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#073F58;">${escape(p.code)}</div><div class="m-text" style="font-size:13px;line-height:1.7;color:#31454D;">${codeHint}</div></td></tr>`)
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;">
+<tr><td class="m-deep-box" align="center" bgcolor="#084A68" style="${DEEP_BOX}${DEEP_EDGE}border-radius:16px;padding:14px 18px 16px;"><div class="m-light" style="font-size:14px;color:#FFFFFF;">كود التسليم</div><div class="m-light" dir="ltr" style="direction:ltr;unicode-bidi:embed;font-family:${MONO};font-size:44px;line-height:1.4;font-weight:bold;letter-spacing:8px;color:#FFFFFF;-webkit-user-select:all;user-select:all;">${escape(p.code)}</div><div class="m-light" style="font-size:13px;line-height:1.7;color:#FFFFFF;">${codeHint}</div></td></tr>
+</table>`
     : '';
-  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-button" align="center" bgcolor="#0A5677" style="${BUTTON}border-radius:12px;box-shadow:0 4px 12px rgba(7,63,88,0.28);">
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto 18px;"><tr><td class="m-deep-box" align="center" bgcolor="#084A68" style="${DEEP_BOX}${DEEP_EDGE}border-radius:12px;">
 <a class="m-light" href="${escape(p.link)}" style="display:inline-block;padding:13px 30px;font-size:15px;font-weight:bold;color:#FFFFFF;text-decoration:none;">تابع طلبك على الخريطة</a>
 </td></tr></table>`;
+  const white = (tag: 'h1' | 'p', style: string, text: string) => `<${tag} class="m-light" style="${style}color:#FFFFFF;">${escape(text)}</${tag}>`;
+  const body = [
+    white('h1', 'margin:0 0 10px;font-size:20px;line-height:1.45;', hello(p.name)),
+    white('p', 'margin:0 0 14px;font-size:15px;line-height:1.75;', intro),
+    box,
+    button,
+    white('p', 'margin:0 0 14px;font-size:13px;line-height:1.75;', stranger),
+  ];
   return {
     subject: title,
-    html: page(title, intro, [heading(hello(p.name)), line(intro), box, button, line(stranger)].filter(Boolean).join('\n')),
+    html: page(title, intro, body.filter(Boolean).join('\n'), '', true),
     text: [hello(p.name), intro, p.code ? `كود التسليم: ${p.code}\n${codeHint}` : '', `تابع طلبك على الخريطة:\n${p.link}`, stranger].filter(Boolean).join('\n\n'),
   };
 }

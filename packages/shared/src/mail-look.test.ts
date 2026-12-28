@@ -26,7 +26,7 @@ it('has its own dark look, for the media query and for Outlook', () => {
     expect(html).toContain('@media (prefers-color-scheme:dark)');
     expect(html).toContain('[data-ogsb] .m-card,.m-card[data-ogsb]{');
     expect(html).toContain('[data-ogsc] .m-text,.m-text[data-ogsc]{color:#C3D9E3 !important;}');
-    expect(html).toContain('class="m-card"');
+    expect(html).toMatch(/class="m-(card|deep)"/);
     expect(html).not.toContain('border:1px solid #FFFFFF');
   }
 });
