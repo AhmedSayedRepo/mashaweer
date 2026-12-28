@@ -26,6 +26,8 @@ export type StreetMapProps = {
   onMoved?: (id: string, p: Point) => void;
   /** What the marks mean: under the map, and under it in full screen too. */
   legend?: ReactNode;
+  /** For a small map: the legend is left to the full screen. */
+  legendOnFullOnly?: boolean;
   testID?: string;
   /** Only to look at: no buttons, and a touch passes it by. */
   still?: boolean;
@@ -49,7 +51,7 @@ export function StreetMap(given: StreetMapProps) {
       <View testID={testID} style={[styles.frame, { height }]} pointerEvents={props.still ? 'none' : 'auto'}>
         <MapPane {...props} view={full ? null : view} onView={(v) => !full && (seen.current = v)} full={false} onFull={() => toggle(true)} />
       </View>
-      {legend}
+      {props.legendOnFullOnly ? null : legend}
       <Modal visible={full} animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => toggle(false)}>
         <SafeAreaProvider>
           <SafeAreaView style={styles.page} testID="map-full" accessibilityLabel={label}>

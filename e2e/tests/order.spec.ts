@@ -1497,6 +1497,46 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await shop.goto(SHOP);
 });
 
+test('a courier with two orders works them one card at a time', async () => {
+  const one = await carryOrder('شارع 21، عمارة 1', '100');
+  const two = await carryOrder('شارع 22، عمارة 2', '200');
+  await expect(courier.getByTestId('orders-in-hand')).toHaveText('معاك أوردرين');
+  // Only the one just accepted is open, and its button says what is missing.
+  const advance = courier.getByTestId('advance-order');
+  await expect(advance).toHaveCount(1);
+  await expect(advance).toContainText('اختار طريقة الدفع الأول');
+  await expect(advance).toBeDisabled();
+  await courier.getByTestId(`order-head-${two}`).scrollIntoViewIfNeeded();
+  await shot(courier, 'two-orders');
+  await advance.scrollIntoViewIfNeeded();
+  await shot(courier, 'two-orders-pay');
+
+  await courier.getByTestId(`order-head-${one}`).click();
+  await courier.getByTestId('pay-cash').click();
+  await expect(courier.getByTestId('pay-cash')).toBeChecked();
+  await expect(advance).toContainText('اكتب كود التسليم');
+  await advance.scrollIntoViewIfNeeded();
+  await shot(courier, 'two-orders-code');
+  const [{ code }] = await asServer(`/rest/v1/order_codes?order_id=eq.${one}&select=code`);
+  await courier.getByTestId('delivery-code').fill(code);
+  await expect(advance).toContainText('سلّمت الأوردر للعميل');
+  await advance.scrollIntoViewIfNeeded();
+  await shot(courier, 'two-orders-ready');
+  // What was typed stays on the card while the other one is looked at.
+  await courier.getByTestId(`order-head-${two}`).click();
+  await courier.getByTestId(`order-head-${one}`).click();
+  await expect(courier.getByTestId('delivery-code')).toHaveValue(code);
+  await advance.click();
+  await expect(courier.getByTestId(`order-card-${one}`)).toHaveCount(0);
+  await deliverOrder(two, 'cash');
+
+  await shop.goto(`${SHOP}/cash`);
+  await shop.getByTestId(/^cash-receive-/).click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId('cash-clear')).toBeVisible();
+  await shop.goto(SHOP);
+});
+
 test('a courier asks for their account to be erased, and it is', async () => {
   await courier.getByTestId('toggle-shift').click();
   await courier.getByTestId('open-support').click();

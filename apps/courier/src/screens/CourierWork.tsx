@@ -27,9 +27,9 @@ type Props = {
   busyOrder: string | null;
   onAccept: (id: string) => void;
   onAdvance: (o: BoardOrder, code?: string) => void;
-  codeError: string;
+  codeError: { id: string; text: string } | null;
   receiptBusy: string | null;
-  receiptError: string;
+  receiptError: { id: string; text: string } | null;
   onReceipt: (id: string) => void;
   cash: CourierCashRow[];
   /** For the orders in hand with money to collect. */
@@ -55,6 +55,9 @@ type Props = {
 export function CourierWork(p: Props) {
   const mine = (p.board ?? []).filter((o) => o.mine);
   const push = usePushState();
+  // One order is open at a time: the first, until another is tapped. Null when the courier closed it.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const openId = picked === null ? null : mine.some((o) => o.id === picked) ? picked : mine[0]?.id;
   const open = (p.board ?? []).filter((o) => !o.mine);
   const hold = p.onShift ? shiftHoldAr(mine.length, p.cash) : '';
   // Unpaid, and paying from the app is on: the button to pay takes the place of starting the shift.
@@ -126,15 +129,23 @@ export function CourierWork(p: Props) {
 
       <ErrorText>{p.error}</ErrorText>
 
-      {mine.map((o) => (
+      {mine.length > 1 ? (
+        <Text testID="orders-in-hand" accessibilityRole="header" style={styles.heading}>{mine.length === 2 ? tr('معاك أوردرين') : tr('معاك {0} أوردرات', mine.length)}</Text>
+      ) : null}
+      {mine.map((o, i) => (
         <ActiveOrderCard
           key={o.id}
           order={o}
+          index={i + 1}
+          count={mine.length}
+          open={mine.length === 1 || o.id === openId}
+          onToggle={() => setPicked(o.id === openId ? null : o.id)}
+          onOpen={() => setPicked(o.id)}
           busy={p.busyOrder === o.id}
           onAdvance={(code) => p.onAdvance(o, code)}
-          codeError={p.codeError}
+          codeError={p.codeError?.id === o.id ? p.codeError.text : ''}
           receiptBusy={p.receiptBusy === o.id}
-          receiptError={p.receiptError}
+          receiptError={p.receiptError?.id === o.id ? p.receiptError.text : ''}
           onReceipt={() => p.onReceipt(o.id)}
           payment={p.payments.find((x) => x.order_id === o.id) ?? null}
           choosing={p.choosing?.id === o.id ? p.choosing.method : null}

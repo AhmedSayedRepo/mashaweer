@@ -1,6 +1,6 @@
-import { Action, Actions, Body, Button, DoneChip, ErrorText, Field, Figures, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, CodeBoxes, DoneChip, ErrorText, Icon, InfoRow, Money, Panel, Route, StatusNote, colors, font, fontSize, glass, logged, radius, space, useHoldUpdate, shadow } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, PAID_BY_AR, type PayMethod, areaText, formatDistanceAr, formatEgp, latinDigits, minutesAgoAr, paidByTransfer, payChoices, splitOrderNote, toLocalEgyptPhone, tr } from '@mashaweer/shared';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { OrderPayment } from '../lib/cash';
@@ -30,6 +30,13 @@ export function OpenOrderCard({ order, onAccept, busy }: { order: BoardOrder; on
 
 type ActiveProps = {
   order: BoardOrder;
+  /** Its number among the orders in hand, and how many there are. */
+  index: number;
+  count: number;
+  /** Only the open card shows its steps and button; the others are one line each. */
+  open: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
   busy: boolean;
   /** The customer's code, when the order needs one. */
   onAdvance: (code?: string) => void;
@@ -53,8 +60,8 @@ type ActiveProps = {
   onDirectionsCustomer: () => void;
 };
 
-/** The order the courier is carrying, with the one next step as the main button. */
-export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payment, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
+/** One order in hand: everything about it on one card, ending in the one next step. */
+export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payment, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
   const pickingUp = order.status === 'accepted';
   // The photo comes first but never holds an order back: the shop may have no receipt, or the net may be down.
   const needsPhoto = pickingUp && !order.has_receipt;
@@ -64,104 +71,172 @@ export function ActiveOrderCard({ order, busy, onAdvance, codeError, receiptBusy
   const { roughPin, note } = splitOrderNote(order.note);
   const [code, setCode] = useState('');
   useHoldUpdate(code !== '');
-  // Just accepted: the map comes up by itself, and only this once.
+  // What still keeps the order from being handed over: the button says it.
+  const missing = pickingUp ? null : asksPayment && !payment.paid_by && !choosing ? 'payment' : needsCode && code.length !== 4 ? 'code' : null;
+  // Just accepted: its card opens and the map comes up by itself, and only this once.
   const [mapFirst] = useState(() => pickingUp && wantsPickupMap(order.id));
   useEffect(() => {
-    if (mapFirst) openPickupMap(null);
+    if (!mapFirst) return;
+    openPickupMap(null);
+    onOpen();
+    // Once, when the card first appears.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapFirst]);
+  const [mapSeen, setMapSeen] = useState(false);
+  useEffect(() => {
+    if (open) return () => setMapSeen(true);
+  }, [open]);
   // Said once, over that first map.
   const [sayAccepted, setSayAccepted] = useState(mapFirst);
+  const several = count > 1;
+  const collect = Number(order.order_value_egp) > 0;
+
   return (
-    <View style={{ gap: space[3] }}>
-      <StatusNote tone="info" title={ORDER_STATUS_AR[order.status]}>
-        {pickingUp ? tr('روح {0} واستلم الأوردر.', order.shop_name) : tr('وصّل الأوردر للعميل.')}
-      </StatusNote>
-
-      <OrderMap
-        order={order}
-        startFull={mapFirst}
-        fullAction={
-          pickingUp ? (
-            <View style={{ gap: space[2] }}>
-              {sayAccepted ? <DoneChip text={tr('قبلت الأوردر')} onGone={() => setSayAccepted(false)} /> : null}
-              <Button testID="map-directions" icon="directions" title={tr('الطريق للمحل')} onPress={onDirectionsShop} />
-            </View>
-          ) : null
-        }
-      />
-
-      <Panel title={pickingUp ? tr('1. الاستلام من المحل') : tr('المحل')}>
-        <Text style={styles.shop}>{order.shop_name}</Text>
-        {order.shop_address ? <Body muted>{order.shop_address}</Body> : null}
-        <Actions>
-          {order.shop_phone ? <Action icon="phone-outline" label={tr('اتصل بالمحل')} onPress={onCallShop} /> : null}
-          {pickingUp ? <Action icon="directions" label={tr('الطريق للمحل')} onPress={onDirectionsShop} /> : null}
-          {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={order.has_receipt ? tr('صوّر تاني') : tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} /> : null}
-        </Actions>
-        {needsPhoto ? <Body muted>{tr('صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.')}</Body> : null}
-        {order.has_receipt ? (
-          <Text testID="receipt-done" style={styles.done}>{tr('الريسيت اتصوّر ✓')}</Text>
+    <View testID={`order-card-${order.id}`} style={styles.card}>
+      <Pressable
+        testID={`order-head-${order.id}`}
+        disabled={!several}
+        accessibilityRole={several ? 'button' : undefined}
+        accessibilityState={several ? { expanded: open } : undefined}
+        onPress={logged(open ? 'اقفل الأوردر' : 'افتح الأوردر', onToggle)}
+        style={[styles.head, open && glass.band.info]}
+      >
+        {several ? (
+          <View style={[styles.chip, open && styles.chipOn]}>
+            <Text style={[styles.chipText, open && { color: colors.onSign }]}>{index}</Text>
+          </View>
         ) : null}
-        <ErrorText>{receiptError}</ErrorText>
-      </Panel>
-
-      <Panel title={pickingUp ? tr('2. التسليم للعميل') : tr('التسليم للعميل')}>
-        {roughPin ? (
-          <StatusNote tone="warning" title={tr('الدبوس تقريبي')}>{tr('اسأل العميل على المكان بالظبط.')}</StatusNote>
-        ) : null}
-        <View>
-          {order.customer_name ? <Text style={styles.shop}>{order.customer_name}</Text> : null}
-          {order.customer_phone ? <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(order.customer_phone)}\u2069`}</Text> : null}
+        <View style={styles.headText}>
+          <Text accessibilityRole="header" numberOfLines={1} style={styles.name}>
+            {order.customer_name || (several ? tr('أوردر {0}', index) : tr('الأوردر'))}
+          </Text>
+          <Text numberOfLines={1} style={styles.meta}>
+            {pickingUp ? tr('استلام من المحل') : open ? tr('من {0}', order.shop_name) : ORDER_STATUS_AR[order.status]}
+          </Text>
         </View>
-        <Text style={styles.address}>{order.dropoff_address}</Text>
-        {note ? <InfoRow label={tr('ملاحظة المحل')}>{note}</InfoRow> : null}
-        <Figures
-          items={[
-            ...(Number(order.order_value_egp) > 0 ? [{ label: tr('هتحصّل من العميل'), value: formatEgp(order.order_value_egp) }] : []),
-            { label: tr('رسوم التوصيل'), value: formatEgp(order.delivery_fee_egp) },
-          ]}
-        />
-        <Actions>
-          {order.customer_phone ? <Action icon="phone-outline" label={tr('اتصل بالعميل')} onPress={onCallCustomer} /> : null}
-          {!pickingUp ? <Action icon="directions" label={tr('الطريق للعميل')} onPress={onDirectionsCustomer} /> : null}
-        </Actions>
-      </Panel>
+        {collect ? <Money>{formatEgp(order.order_value_egp)}</Money> : null}
+        {several ? <Icon name={open ? 'chevron-up' : 'chevron-down'} size={24} /> : null}
+      </Pressable>
 
-      {asksPayment ? (
-        <PaymentPanel payment={payment} choosing={choosing} error={payError} amount={order.order_value_egp} busy={busy} onChoose={(m) => onChoosePayment(payment, m)} transferBusy={transferBusy} transferError={transferError} onTransfer={onTransfer} />
-      ) : null}
-
-      {needsCode ? (
-        <Panel title={tr('تأكيد التسليم')}>
-          <Field
-            testID="delivery-code"
-            label={tr('كود التسليم')}
-            hint={tr('4 أرقام عند العميل في لينك المتابعة. مش معاه؟ كلّم المحل.')}
-            value={code}
-            onChangeText={(t) => setCode(latinDigits(t))}
-            keyboardType="number-pad"
-            maxLength={4}
-            ltr
+      {!open ? (
+        <Pressable onPress={onToggle} style={styles.peek}>
+          <Icon name="map-marker-outline" size={18} color={colors.muted} />
+          <Text numberOfLines={1} style={styles.peekText}>{pickingUp ? order.shop_name : order.dropoff_address}</Text>
+        </Pressable>
+      ) : (
+        <View style={styles.body}>
+          <OrderMap
+            order={order}
+            height={150}
+            slim
+            startFull={mapFirst && !mapSeen}
+            fullAction={
+              pickingUp ? (
+                <View style={{ gap: space[2] }}>
+                  {sayAccepted ? <DoneChip text={tr('قبلت الأوردر')} onGone={() => setSayAccepted(false)} /> : null}
+                  <Button testID="map-directions" icon="directions" title={tr('الطريق للمحل')} onPress={onDirectionsShop} />
+                </View>
+              ) : null
+            }
           />
-          <ErrorText>{codeError}</ErrorText>
-        </Panel>
-      ) : null}
 
-      {needsPhoto ? <Button testID="receipt" icon="camera" title={tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} disabled={busy} /> : null}
-      <Button
-        testID="advance-order"
-        variant={needsPhoto ? 'secondary' : 'primary'}
-        title={needsPhoto ? tr('استلمت من غير ريسيت') : pickingUp ? tr('استلمت الأوردر من المحل') : tr('سلّمت الأوردر للعميل')}
-        onPress={() => onAdvance(needsCode ? code : undefined)}
-        disabled={receiptBusy || transferBusy || unpaid || (needsCode && code.length !== 4)}
-        loading={busy}
-      />
-      {asksPayment && !payment.paid_by && !choosing ? <Body muted>{tr('اختار طريقة الدفع الأول، وبعدين سلّم.')}</Body> : null}
+          {pickingUp ? (
+            <>
+              <View>
+                <Text style={styles.address}>{order.shop_name}</Text>
+                {order.shop_address ? <Body muted>{order.shop_address}</Body> : null}
+              </View>
+              <Actions>
+                <Action icon="directions" label={tr('الطريق للمحل')} onPress={onDirectionsShop} />
+                {order.shop_phone ? <Action icon="phone-outline" label={tr('اتصل بالمحل')} onPress={onCallShop} /> : null}
+                {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={tr('صوّر تاني')} onPress={onReceipt} loading={receiptBusy} /> : null}
+              </Actions>
+              {needsPhoto ? <Body muted>{tr('صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.')}</Body> : null}
+              {order.has_receipt ? (
+                <Text testID="receipt-done" style={styles.done}>{tr('الريسيت اتصوّر ✓')}</Text>
+              ) : null}
+            </>
+          ) : null}
+
+          <View style={pickingUp ? styles.after : styles.customer}>
+            {pickingUp ? <Text style={styles.meta}>{tr('بعدها توصّل لـ')}</Text> : null}
+            {roughPin ? (
+              <StatusNote tone="warning" title={tr('الدبوس تقريبي')}>{tr('اسأل العميل على المكان بالظبط.')}</StatusNote>
+            ) : null}
+            <Text style={[styles.address, pickingUp && styles.addressSmall]}>{order.dropoff_address}</Text>
+            <View style={styles.contact}>
+              {order.customer_phone ? <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(order.customer_phone)}\u2069`}</Text> : <View />}
+              <Text style={styles.meta}>{tr('رسوم التوصيل {0}', formatEgp(order.delivery_fee_egp))}</Text>
+            </View>
+            {note ? <InfoRow label={tr('ملاحظة المحل')}>{note}</InfoRow> : null}
+            <Actions>
+              {!pickingUp ? <Action icon="directions" label={tr('الطريق للعميل')} onPress={onDirectionsCustomer} /> : null}
+              {order.customer_phone ? <Action icon="phone-outline" label={tr('اتصل بالعميل')} onPress={onCallCustomer} /> : null}
+              {!pickingUp && order.shop_phone ? <Action icon="storefront-outline" label={tr('اتصل بالمحل')} onPress={onCallShop} /> : null}
+            </Actions>
+          </View>
+
+          {!pickingUp ? (
+            <Button testID="receipt" variant="quiet" icon="camera-outline" title={order.has_receipt ? tr('صوّر الريسيت تاني') : tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} />
+          ) : null}
+          <ErrorText>{receiptError}</ErrorText>
+
+          {asksPayment ? (
+            <PaymentStep number={1} current={missing === 'payment'} payment={payment} choosing={choosing} error={payError} amount={order.order_value_egp} busy={busy} onChoose={(m) => onChoosePayment(payment, m)} transferBusy={transferBusy} transferError={transferError} onTransfer={onTransfer} />
+          ) : null}
+
+          {needsCode ? (
+            <Step number={asksPayment ? 2 : 1} title={tr('كود التسليم')} done={code.length === 4} current={missing === 'code'}>
+              <CodeBoxes testID="delivery-code" label={tr('كود التسليم')} length={4} autoComplete="off" textContentType="none" value={code} onChangeText={(t) => setCode(latinDigits(t))} />
+              <Text style={styles.hint}>{tr('4 أرقام عند العميل في لينك المتابعة. مش معاه؟ كلّم المحل.')}</Text>
+              <ErrorText>{codeError}</ErrorText>
+            </Step>
+          ) : null}
+
+          {needsPhoto ? <Button testID="receipt" icon="camera" title={tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} disabled={busy} /> : null}
+          <Button
+            testID="advance-order"
+            variant={needsPhoto ? 'secondary' : missing ? 'waiting' : 'primary'}
+            icon={missing ? 'arrow-up' : pickingUp ? undefined : 'check'}
+            title={
+              needsPhoto
+                ? tr('استلمت من غير ريسيت')
+                : pickingUp
+                  ? tr('استلمت الأوردر من المحل')
+                  : missing === 'payment'
+                    ? tr('اختار طريقة الدفع الأول')
+                    : missing === 'code'
+                      ? tr('اكتب كود التسليم')
+                      : tr('سلّمت الأوردر للعميل')
+            }
+            onPress={() => onAdvance(needsCode ? code : undefined)}
+            disabled={receiptBusy || transferBusy || unpaid || (needsCode && code.length !== 4)}
+            loading={busy}
+          />
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** A numbered thing to do before handing over, ticked once done. The one still missing is outlined. */
+function Step({ number, title, done, current, children }: { number: number; title: string; done: boolean; current: boolean; children: ReactNode }) {
+  return (
+    <View style={[styles.step, current && styles.stepCurrent]}>
+      <View style={styles.stepHead}>
+        <View style={[styles.stepMark, done && styles.chipOn]}>
+          {done ? <Icon name="check" size={15} color={colors.onSign} /> : <Text style={styles.stepNumber}>{number}</Text>}
+        </View>
+        <Text accessibilityRole="header" style={styles.stepTitle}>{title}</Text>
+      </View>
+      {children}
     </View>
   );
 }
 
 type PaymentProps = {
+  number: number;
+  current: boolean;
   payment: OrderPayment;
   choosing: PayMethod | null;
   error: string;
@@ -174,11 +249,11 @@ type PaymentProps = {
 };
 
 /** How the customer pays, from what the shop takes. A wallet or InstaPay brings the button that photographs the transfer. */
-function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transferBusy, transferError, onTransfer }: PaymentProps) {
+function PaymentStep({ number, current, payment, choosing, error, amount, busy, onChoose, transferBusy, transferError, onTransfer }: PaymentProps) {
   const method = choosing ?? payment.paid_by;
   const transfer = payment.transfer_state;
   return (
-    <Panel title={tr('العميل دفع إزاي؟')}>
+    <Step number={number} title={tr('العميل دفع إزاي؟')} done={!!payment.paid_by && !choosing} current={current}>
       <View style={styles.methods} accessibilityRole="radiogroup">
         {payChoices(payment.accepts, payment.paid_by).map((m) => {
           const on = method === m;
@@ -214,15 +289,35 @@ function PaymentPanel({ payment, choosing, error, amount, busy, onChoose, transf
           <ErrorText>{transferError}</ErrorText>
         </>
       ) : null}
-    </Panel>
+    </Step>
   );
 }
 
 const styles = StyleSheet.create({
-  shop: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  card: { ...glass.card, overflow: 'hidden' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 64, paddingHorizontal: space[4], paddingVertical: space[2] },
+  headText: { flex: 1 },
+  chip: { width: 30, height: 30, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  chipOn: { backgroundColor: colors.sign, borderColor: colors.sign },
+  chipText: { fontFamily: font.heavy, fontSize: fontSize.md, color: colors.accent },
+  name: { fontFamily: font.semibold, fontSize: fontSize.lg, lineHeight: 25, color: colors.heading },
   meta: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted },
+  peek: { flexDirection: 'row', alignItems: 'center', gap: space[2], paddingHorizontal: space[4], paddingBottom: space[3] },
+  peekText: { flex: 1, fontFamily: font.medium, fontSize: fontSize.sm, color: colors.inkSoft },
+  body: { padding: space[3], gap: space[3] },
+  customer: { gap: space[2], paddingHorizontal: space[1] },
+  after: { gap: space[2], padding: space[3], borderRadius: radius.md, backgroundColor: colors.well },
+  contact: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] },
   phone: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.accent, fontVariant: ['tabular-nums'] },
   address: { fontFamily: font.semibold, fontSize: fontSize.xl, lineHeight: 30, color: colors.ink },
+  addressSmall: { fontSize: fontSize.lg, lineHeight: 25 },
+  step: { gap: space[3], padding: space[3], borderRadius: radius.md, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, boxShadow: shadow.card },
+  stepCurrent: { borderColor: colors.accent },
+  stepHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  stepMark: { width: 24, height: 24, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  stepNumber: { fontFamily: font.heavy, fontSize: fontSize.xs, color: colors.accent },
+  stepTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
+  hint: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, textAlign: 'center' },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
   methods: { flexDirection: 'row', gap: space[2] },
