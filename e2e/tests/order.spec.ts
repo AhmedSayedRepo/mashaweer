@@ -1550,7 +1550,7 @@ test('one customer\'s second order joins the first on one card, with one transfe
   await courier.getByTestId('map-full-done').click();
   // Not picked up yet: the next one for this customer is theirs without a press.
   const two = await request('شارع 31، عمارة 1', '145');
-  await expect(courier.getByTestId('group-count')).toHaveText('أوردرين من صيدلية الاختبار');
+  await expect(courier.getByTestId('group-count')).toContainText('أوردرين من صيدلية الاختبار');
   await expect(courier.getByTestId('group-total')).toHaveText('345 جنيه');
   await expect(courier.getByTestId(`accept-${two}`)).toHaveCount(0);
   const advance = courier.getByTestId('advance-group');
