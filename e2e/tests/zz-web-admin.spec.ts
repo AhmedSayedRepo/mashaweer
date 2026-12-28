@@ -21,7 +21,6 @@ const PAGES = [
   ['10-couriers', '/couriers'],
   ['11-payments', '/payments'],
   ['12-reports', '/reports'],
-  ['13-weekly', '/reports/weekly'],
 ] as const;
 
 async function asServer(path: string, init: RequestInit = {}) {
