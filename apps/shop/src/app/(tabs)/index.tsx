@@ -73,7 +73,7 @@ export default function Home() {
       ))}
       {current?.length === 0 && !delivered.length ? <Body muted>{tr('مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.')}</Body> : null}
       {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
-      <Grid min={360}>
+      <Grid min={340}>
       {current?.map((o) => (
         <ShopOrderCard
           key={o.id}

@@ -167,7 +167,7 @@ test('the shop works on a computer', async ({ browser }) => {
   await shop.getByTestId('staff-name').fill('محمد');
   await shop.getByTestId('staff-phone').fill('01000000121');
   await shop.getByTestId('staff-add').click();
-  await expect(shop.getByTestId('staff-remove-01000000121')).toBeVisible();
+  await expect(shop.getByTestId('staff-remove-201000000121')).toBeVisible();
   await shot(shop, '09-team');
   await visit('payments', '10-payments', () => expect(shop.getByText('العميل يقدر يدفعلك بإيه؟')).toBeVisible());
   await visit('relay', '11-relay', () => expect(shop.getByTestId('relay-unpaid')).toBeVisible());

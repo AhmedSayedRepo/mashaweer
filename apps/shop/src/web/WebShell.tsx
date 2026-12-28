@@ -3,13 +3,15 @@
 import { HeaderSwitches, Icon, ShellContext, colors, font, fontSize, glass, logged, radius, shadow, signOut, space, useAuth, useWide, formatDate, type IconName } from '@mashaweer/mobile';
 import { subscriptionState, tr, currentLang } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTransfersOn } from '../lib/transfers';
 import { useMyShop } from '../useMyShop';
 
 /** The pages that live in the app's tabs; the others open over them. */
 const TABS = ['/', '/orders', '/customers', '/account'];
+/** What the menu leads to. */
+const MENU = [...TABS, '/cash', '/transfers', '/subscription', '/team', '/payments', '/relay', '/support'];
 
 const KEY = 'mashaweer-rail';
 type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void };
@@ -44,8 +46,10 @@ function Shell({ children }: { children: ReactNode }) {
     refresh();
   }, [path, refresh]);
   const shown = wide && !!session && !!shop;
+  const menuPage = MENU.includes(path);
+  const shell = useMemo(() => (shown ? { menuPage } : null), [shown, menuPage]);
   return (
-    <ShellContext.Provider value={shown}>
+    <ShellContext.Provider value={shell}>
       <View style={styles.page}>
         {shown ? <Rail shop={shop} subscription={subscription} owner={owner} /> : null}
         <View style={styles.main}>{children}</View>

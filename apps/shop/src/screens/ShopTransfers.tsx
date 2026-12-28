@@ -52,7 +52,7 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
       <ErrorText>{error}</ErrorText>
       {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {rows && !shown.length ? <StatusNote tone="info" title={tr('مفيش تحويلات هنا')}>{tr('تحويلات العملاء اللي الطيارين بعتوا صورها بتظهر هنا.')}</StatusNote> : null}
-      <Grid min={340}>
+      <Grid min={340} fill>
       {shown.map((r) => {
         const standing = transferStanding(r);
         const reason = transferReasonAr(r, 'shop');

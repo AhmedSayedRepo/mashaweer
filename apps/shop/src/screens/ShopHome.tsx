@@ -181,7 +181,8 @@ function Tile({ testID, icon, label, value, onPress }: { testID: string; icon: I
       <View style={styles.tileIcon}>
         <Icon name={icon} color={colors.onSign} size={24} />
       </View>
-      <View style={{ flex: 1 }}>
+      {/* Held at the reading side: digits alone would drift to the left. */}
+      <View style={{ flex: 1, alignItems: 'flex-start' }}>
         <Text style={styles.tileValue} numberOfLines={1}>
           {value}
         </Text>

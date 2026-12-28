@@ -68,25 +68,36 @@ const READING = 680;
 /** Keeps a row in the middle of a wide window. */
 const middle = (maxWidth: number): ViewStyle => ({ width: '100%', maxWidth, alignSelf: 'center' });
 
-/** True under a computer's side menu: there the screens hang from a plain page title, and fill the width. */
-export const ShellContext = createContext(false);
-export const useShell = () => useContext(ShellContext);
+/**
+ * Set under a computer's side menu: there the screens hang from a plain page title, and fill the width.
+ * `menuPage`: the menu leads to this page, so it needs no back arrow.
+ */
+export const ShellContext = createContext<{ menuPage: boolean } | null>(null);
+export const useShell = () => !!useContext(ShellContext);
+
+const InGrid = createContext(false);
+/** For a card of its own: in a row of the grid it is as tall as the tallest. */
+export const useCardGrow = () => (useContext(InGrid) ? styles.grow : null);
 
 /** On a computer, cards side by side in as many equal columns as fit, each at least `min` wide. Phones get them as they are. */
-export function Grid({ children, min = 340 }: { children: ReactNode; min?: number }) {
+export function Grid({ children, min = 340, fill }: { children: ReactNode; min?: number; /** Few cards share the whole row. */ fill?: boolean }) {
   const wide = useWide();
   const [width, setWidth] = useState(0);
   if (!wide) return <>{children}</>;
   const gap = space[4];
-  const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const items = Children.toArray(children);
+  const fit = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const columns = fill ? Math.max(1, Math.min(fit, items.length)) : fit;
   const each = width ? (width - gap * (columns - 1)) / columns : '100%';
   return (
     <View style={styles.grid} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
-      {Children.toArray(children).map((child, i) => (
-        <View key={(child as { key?: string }).key ?? i} style={{ width: each }}>
-          {child}
-        </View>
-      ))}
+      <InGrid.Provider value>
+        {items.map((child, i) => (
+          <View key={(child as { key?: string }).key ?? i} style={{ width: each }}>
+            {child}
+          </View>
+        ))}
+      </InGrid.Provider>
     </View>
   );
 }
@@ -220,9 +231,10 @@ export function Screen({
 
 /** A page's title under the side menu, in place of the phone's petrol bar. */
 function PageHead({ title, sub, onBack, action }: SignProps) {
+  const menuPage = !!useContext(ShellContext)?.menuPage;
   return (
     <View style={styles.pageHead}>
-      {onBack ? (
+      {onBack && !menuPage ? (
         <Pressable accessibilityRole="button" accessibilityLabel={tr('رجوع')} onPress={logged('رجوع', onBack)} style={({ pressed }) => [styles.pageBack, pressed && { backgroundColor: colors.signTint }]}>
           <Icon name={BACK_ICON} color={colors.heading} size={22} />
         </Pressable>
@@ -304,8 +316,9 @@ export function Panel({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const grow = useCardGrow();
   return (
-    <View style={[styles.panel, style]}>
+    <View style={[styles.panel, grow, style]}>
       {title ? (
         <View style={[styles.panelHead, glass.band[tone]]}>
           <Text accessibilityRole="header" style={[styles.panelTitle, tone !== 'info' && { color: TONE[tone].fg }]}>
@@ -696,7 +709,8 @@ const styles = StyleSheet.create({
   pageBack: { width: 44, height: 44, ...glass.card, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pageTitle: { fontFamily: font.heavy, fontSize: fontSize['2xl'] + 4, lineHeight: 40, color: colors.ink },
   pageSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.muted },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: space[4] },
+  grow: { flexGrow: 1 },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[5] },
   column: { gap: space[4] },
 
