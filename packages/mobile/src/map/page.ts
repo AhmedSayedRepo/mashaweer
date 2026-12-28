@@ -10,7 +10,9 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 .mk .disc{position:absolute;top:0;left:0;width:36px;height:36px;box-sizing:border-box;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .mk svg{width:18px;height:18px;fill:#fff}
 .mk .tip{position:absolute;left:12px;top:34px;border:6px solid transparent;border-top:8px solid;border-bottom:0}
-.rider{position:relative;width:64px;height:64px;border-radius:50%;background:rgba(10,86,119,.2)}
+.rider{position:relative;width:64px;height:64px}
+.rider::before{content:'';position:absolute;inset:0;border-radius:50%;background:rgba(10,86,119,.22);animation:pulse 2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 .moto{position:absolute;left:16px;top:8px;width:32px;height:48px;color:${color.sign};filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .5s ease}
 .moto.at{left:-16px;top:-24px}
 .pin.up{transform:translate(-50%,calc(-100% - 26px))}
@@ -18,7 +20,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:trans
 .pin i{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-bottom:0;border-top-color:inherit}
 .dot{position:absolute;left:0;top:0;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;box-shadow:0 1px 3px rgba(16,35,43,.4)}
 .dot.corner{width:24px;height:24px}
-@media (prefers-reduced-motion:reduce){.moto{transition:none}}
+@media (prefers-reduced-motion:reduce){.moto{transition:none}.rider::before{animation:none}}
 `;
 
 // Runs inside the page. Plain old JavaScript: nothing compiles it.

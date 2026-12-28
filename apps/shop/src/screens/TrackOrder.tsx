@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Panel, Plate, Screen, StatusNote, Title, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { Action, Actions, Body, OrderSteps, Panel, Plate, Screen, StatusNote, Title, colors, font, fontSize, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, minutesAgoAr, tr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
@@ -45,8 +45,11 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
   // Without a pin the order sits on the shop's own point: don't draw a customer pin on top of the shop.
   const samePlace = dropoff && Math.abs(dropoff.lat - order.shop_lat) < 1e-6 && Math.abs(dropoff.lng - order.shop_lng) < 1e-6;
 
+  const step = order.status === 'accepted' ? 0 : order.status === 'picked_up' ? 1 : order.status === 'delivered' ? 2 : null;
+
   return (
     <Screen sign={sign}>
+      {step === null ? null : <OrderSteps step={step} />}
       <View style={{ gap: space[1] }}>
         <Title>{ORDER_STATUS_AR[order.status]}</Title>
         <Body muted>{LINE[order.status]}</Body>
