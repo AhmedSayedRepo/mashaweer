@@ -32,7 +32,10 @@ async function signIn(page: Page, url: string, number: string) {
   await page.goto(url);
   await page.getByTestId('phone-input').fill(number);
   await page.getByTestId('send-code').click();
-  await page.getByTestId('code-input').fill('123456');
+  await expect(page.getByTestId('code-input')).toBeVisible();
+  // These numbers have no fixed test code (the order's story uses them all): read it where an admin would.
+  const [{ code }] = await asServer(`/rest/v1/login_codes?phone=eq.2${number}&select=code`);
+  await page.getByTestId('code-input').fill(code);
   await page.getByTestId('verify-code').click();
 }
 
@@ -46,7 +49,7 @@ async function shot(page: Page, name: string) {
 }
 
 test('the shop works on a computer', async ({ browser }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(150_000);
   const errors: string[] = [];
   const contexts: BrowserContext[] = [];
   async function open(options: Parameters<typeof browser.newContext>[0]) {
