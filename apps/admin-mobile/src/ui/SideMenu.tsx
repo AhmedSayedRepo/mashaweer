@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, getSupabase, logged, radius, signOut, signOutKeeping, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
+import { colors, font, fontSize, getSupabase, gradient, logged, radius, scheme, shadow, signOut, signOutKeeping, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
 import { SITE_URL, tr } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { Animated, I18nManager, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, I18nManager, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { biometricOn, canStayAfterLogout, keepSession } from '../lib/biometric';
 import { useNetwork } from '../lib/network';
 import { todayView } from '../lib/today';
 import { useNow } from '../lib/useNow';
+import { MenuRider } from './MenuRider';
 
 type Item = {
   label: string;
@@ -117,12 +118,14 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
   const current = usePathname();
   const { session } = useAuth();
   const window = useWindowDimensions();
-  const width = Math.min(320, Math.round(window.width * 0.84));
+  // Wide enough for four squares in a row, with a strip of the screen left to close it by.
+  const width = Math.min(340, Math.round(window.width * 0.88));
   const [slide] = useState(() => new Animated.Value(0));
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Animated.timing(slide, { toValue: 1, duration: 200, useNativeDriver: Platform.OS !== 'web' }).start();
+    // Quick: a slower panel reads as the app still loading.
+    Animated.timing(slide, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== 'web' }).start();
   }, [slide]);
 
   /** With the fingerprint switched on, the session is kept behind it; without the finger it is an ordinary sign-out. */
@@ -165,42 +168,49 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
             {/* The menu is a window of its own, so a swipe here never reaches the screen behind it or pulls it to refresh. */}
             <ScrollView testID="side-menu-list" style={s.scroll} contentContainerStyle={s.list} bounces={false} overScrollMode="never">
               {GROUPS.map((g) => (
-                <View key={g.title}>
+                <View key={g.title} style={s.section}>
                   <Text style={s.group}>{g.title}</Text>
-                  {g.items.filter((item) => isSuper || !item.superOnly).map((item) => {
-                    const on = !item.kind && item.path === current;
-                    const n = item.count ? (counts[item.count] ?? 0) : 0;
-                    return (
-                      <Pressable
-                        key={item.label}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: on }}
-                        accessibilityLabel={item.label}
-                        onPress={logged(item.label, () => go(item))}
-                        style={({ pressed }) => [s.item, (on || pressed) && { backgroundColor: colors.signTint }]}
-                      >
-                        <Ionicons name={item.icon} size={22} color={on ? colors.accent : colors.muted} />
-                        <Text style={[s.label, on && { color: colors.heading, fontFamily: font.bold }]}>{item.label}</Text>
-                        {n > 0 ? (
-                          <View style={s.badge}>
-                            <Text style={s.badgeText}>{n > 99 ? '99+' : n}</Text>
+                  <View style={s.card}>
+                    {g.items.filter((item) => isSuper || !item.superOnly).map((item) => {
+                      const on = !item.kind && item.path === current;
+                      const n = item.count ? (counts[item.count] ?? 0) : 0;
+                      return (
+                        <Pressable
+                          key={item.label}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected: on }}
+                          accessibilityLabel={item.label}
+                          onPress={logged(item.label, () => go(item))}
+                          style={({ pressed }) => [s.tile, pressed && s.pressed]}
+                        >
+                          <View style={[s.chip, on && s.chipOn]}>
+                            <Ionicons name={item.icon} size={23} color={on ? colors.onSign : colors.accent} />
+                            {n > 0 ? (
+                              <View style={s.badge}>
+                                <Text style={s.badgeText} maxFontSizeMultiplier={1.2}>{n > 99 ? '99+' : n}</Text>
+                              </View>
+                            ) : null}
+                            {!item.path ? <Ionicons name="open-outline" size={11} color={colors.muted} style={s.out} /> : null}
                           </View>
-                        ) : null}
-                        {!item.path ? <Ionicons name="open-outline" size={16} color={colors.muted} /> : null}
-                      </Pressable>
-                    );
-                  })}
+                          <Text style={[s.label, on && s.labelOn]} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
+                            {item.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
               ))}
               {error ? <Text style={s.error}>{error}</Text> : null}
             </ScrollView>
             <SafeAreaView edges={['bottom']} style={s.foot}>
+              <MenuRider track={width} rtl={isRtl()} />
               <Text style={s.email} numberOfLines={1}>
                 {`\u2066${session?.user.email ?? ''}\u2069`}
               </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel={tr('خروج')} onPress={logged('خروج', leave)} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.dangerBg }]}>
-                <Ionicons name="log-out-outline" size={22} color={colors.danger} />
-                <Text style={[s.label, { color: colors.danger }]}>{tr('خروج')}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={tr('خروج')} onPress={logged('خروج', leave)} style={({ pressed }) => [s.leave, pressed && s.pressed]}>
+                <Ionicons name="log-out-outline" size={21} color={colors.ink} />
+                <Text style={s.leaveText}>{tr('خروج')}</Text>
               </Pressable>
             </SafeAreaView>
           </Animated.View>
@@ -213,26 +223,81 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
   );
 }
 
+const night = scheme === 'dark';
+const lift = night ? '0px 4px 10px rgba(0, 10, 16, 0.35)' : '0px 4px 10px rgba(11, 42, 58, 0.16)';
+
 const s = StyleSheet.create({
   button: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 4, end: 3, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.dangerFill, borderWidth: 1.5, borderColor: colors.sign },
   // The row starts on the reading side, so the panel comes from the right in Arabic.
   fill: { flex: 1, flexDirection: 'row' },
-  panel: { zIndex: 1, ...glass.sheet },
+  panel: { zIndex: 1, ...glass.page, overflow: 'hidden', borderTopEndRadius: 28, borderBottomEndRadius: 28, boxShadow: '0px 0px 28px rgba(0, 8, 14, 0.35)' },
   scrim: { flex: 1, backgroundColor: 'rgba(16,35,43,0.45)' },
-  brand: { ...glass.header },
-  brandRow: { paddingHorizontal: space[4], paddingVertical: space[3] },
+  // It reaches the top edge, so the phone's white clock and battery stay readable on it.
+  brand: { ...glass.header, borderBottomStartRadius: 22, borderBottomEndRadius: 22, boxShadow: shadow.button },
+  brandRow: { paddingHorizontal: space[5], paddingVertical: space[3] },
   word: { fontFamily: font.heavy, fontSize: fontSize['2xl'], lineHeight: 32, color: colors.onSign },
   sub: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted },
   // A list that runs past the screen must not pass the rest of the swipe on.
   scroll: { flex: 1, overscrollBehavior: 'contain' } as ViewStyle,
-  list: { padding: space[2], gap: space[2] },
-  group: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.muted, paddingHorizontal: space[3], paddingVertical: space[1] },
-  item: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[3], borderRadius: radius.md },
-  label: { flex: 1, fontFamily: font.medium, fontSize: fontSize.lg, color: colors.ink },
-  badge: { minWidth: 22, height: 22, paddingHorizontal: 6, borderRadius: 11, backgroundColor: colors.dangerFill, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontFamily: font.heavy, fontSize: fontSize.xs, color: '#fff' },
+  list: { paddingHorizontal: space[2], paddingTop: space[2], paddingBottom: space[3], gap: space[2] },
+  section: { gap: space[1] },
+  group: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.muted, paddingHorizontal: space[3] },
+  card: { ...glass.card, borderRadius: 22, flexDirection: 'row', flexWrap: 'wrap', padding: space[1] },
+  tile: { width: '25%', minHeight: 84, alignItems: 'center', paddingTop: space[2], paddingBottom: space[1], gap: 5, borderRadius: radius.md },
+  pressed: { backgroundColor: colors.signTint },
+  chip: {
+    width: 46,
+    height: 46,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: night ? 'rgba(255, 255, 255, 0.22)' : '#FFFFFF',
+    boxShadow: lift,
+    ...gradient(
+      night
+        ? 'linear-gradient(to bottom, rgba(255, 255, 255, 0.19) 0%, rgba(255, 255, 255, 0.07) 100%)'
+        : 'linear-gradient(to bottom, rgba(255, 255, 255, 0.95) 0%, rgba(217, 236, 243, 0.9) 100%)',
+    ),
+  },
+  // The screen that is open now.
+  chipOn: { ...glass.button, borderColor: 'rgba(255, 255, 255, 0.35)' },
+  label: { fontFamily: font.medium, fontSize: fontSize.xs, lineHeight: 16, textAlign: 'center', color: colors.ink },
+  labelOn: { fontFamily: font.bold, color: colors.heading },
+  badge: {
+    position: 'absolute',
+    top: -7,
+    end: -8,
+    minWidth: 21,
+    height: 21,
+    paddingHorizontal: 4,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: night ? colors.ground : '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: lift,
+    ...gradient(night ? 'linear-gradient(to bottom, #C4EDF8 0%, #7FCBE0 100%)' : 'linear-gradient(to bottom, #3AA6C4 0%, #0D6183 100%)'),
+    backgroundColor: night ? '#7FCBE0' : '#0D6183',
+  },
+  badgeText: { fontFamily: font.heavy, fontSize: 11, lineHeight: 14, color: night ? '#06222E' : '#FFFFFF' },
+  // The website opens in the browser, outside the app.
+  out: { position: 'absolute', top: -5, end: -12 },
   error: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.danger, paddingHorizontal: space[3] },
-  foot: { borderTopWidth: 1, borderTopColor: colors.line, paddingHorizontal: space[2], paddingTop: space[2] },
-  email: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, paddingHorizontal: space[3] },
+  foot: { paddingHorizontal: space[2], paddingBottom: space[2], gap: space[2] },
+  email: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, textAlign: 'center', paddingHorizontal: space[3] },
+  leave: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[2],
+    minHeight: 48,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: glass.rim,
+    backgroundColor: colors.surface,
+    boxShadow: shadow.card,
+  },
+  leaveText: { fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
 });

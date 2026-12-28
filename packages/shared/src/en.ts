@@ -555,6 +555,7 @@ export const EN: Record<string, string> = {
   "الفلوس مع الطيار": "The courier has the money",
   "الفلوس وصلت": "Money arrived",
   "القايمة": "Menu",
+  "القايمة بشكل جديد: كل الأقسام باينة في مربعات، وتحتها موتوسيكل صغير ماشي.": "A new menu: every section shows as a square, with a small motorcycle riding under them.",
   "الكاميرا ما فتحتش. جرّب تاني.": "The camera didn't open. Try again.",
   "الكاميرا مقفولة لمشاوير": "Camera is blocked for Mashaweer",
   "الكل": "All",

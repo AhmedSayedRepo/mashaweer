@@ -12,6 +12,11 @@ export type Release = { n: number; date: string } & Partial<Record<ReleaseApp, s
  */
 export const RELEASES: Release[] = [
   {
+    n: 57,
+    date: '2026-12-28',
+    admin_mobile: ['القايمة بشكل جديد: كل الأقسام باينة في مربعات، وتحتها موتوسيكل صغير ماشي.'],
+  },
+  {
     n: 56,
     date: '2026-12-28',
     shop: ['التطبيق بقى يحدّث نفسه لما تنزل نسخة جديدة، ورقم النسخة ظاهر في شاشة الدخول. أول مرة هيطلب منك تسمح له.'],
