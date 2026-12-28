@@ -41,6 +41,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - run: pnpm --filter e2e e2e
+        env:
+          SHOTS: '1'
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: e2e/.work/shots
+          include-hidden-files: true
+          retention-days: 1
       - name: Keep the pictures of a failure
         if: failure()
         uses: actions/upload-artifact@v4
