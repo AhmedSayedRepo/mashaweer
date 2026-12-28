@@ -52,7 +52,7 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
         onPress={() => Linking.openURL(SITE_URL).then(() => setSiteError(''), () => setSiteError(tr('مقدرناش نفتح الصفحة.')))}
       />
       {/* The address is there to read, to type it on the shop's computer. */}
-      {Platform.OS !== 'web' ? (
+      {Platform.OS !== 'web' && SHOP_WEB_URL ? (
         <MenuRow
           testID="open-web"
           icon="monitor"
