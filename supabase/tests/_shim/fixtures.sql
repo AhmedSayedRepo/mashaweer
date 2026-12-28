@@ -53,6 +53,9 @@ begin
     ('shop_owner', v_shop_owner), ('shop2_owner', v_shop2_owner),
     ('shop', v_shop), ('shop2', v_shop2),
     ('c1', v_c1), ('c2', v_c2), ('cfar', v_cfar), ('cother', v_cother);
+
+  -- Orders here share one customer. The tests of joining them turn it on themselves (630).
+  update public.app_settings set value = '0' where key = 'join_same_customer';
 end $$;
 
 -- Places an order as the main shop and returns its id (runs with the caller's role reset).

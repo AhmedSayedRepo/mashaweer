@@ -65,9 +65,9 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const [payError, setPayError] = useState<{ id: string; text: string } | null>(null);
   const [transferBusy, setTransferBusy] = useState<string | null>(null);
   const [transferError, setTransferError] = useState<{ id: string; text: string } | null>(null);
-  const [codeError, setCodeError] = useState('');
+  const [codeError, setCodeError] = useState<{ id: string; text: string } | null>(null);
   const [receiptBusy, setReceiptBusy] = useState<string | null>(null);
-  const [receiptError, setReceiptError] = useState('');
+  const [receiptError, setReceiptError] = useState<{ id: string; text: string } | null>(null);
   // Once everything was handed over, the refusal to end the shift is no longer true.
   const held = shiftHoldAr((board ?? []).filter((o) => o.mine).length, cash ?? []) !== '';
   useEffect(() => {
@@ -151,30 +151,33 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     return problem;
   }
 
-  async function advance(o: BoardOrder, code?: string) {
-    setBusyOrder(o.id);
+  /** Picks up or hands over one order after another, and reads the board once at the end. */
+  async function advanceAll(steps: [BoardOrder, string?][]) {
+    setBusyOrder(steps[0]![0].id);
     setError('');
-    setCodeError('');
-    const { data, error: err } =
-      code !== undefined
-        ? await getSupabase().rpc('deliver_order', { p_order: o.id, p_code: code })
-        : await getSupabase().rpc('advance_order', { p_order: o.id, p_status: o.status === 'accepted' ? 'picked_up' : 'delivered' });
+    setCodeError(null);
+    for (const [o, code] of steps) {
+      const { data, error: err } =
+        code !== undefined
+          ? await getSupabase().rpc('deliver_order', { p_order: o.id, p_code: code })
+          : await getSupabase().rpc('advance_order', { p_order: o.id, p_status: o.status === 'accepted' ? 'picked_up' : 'delivered' });
+      if (data === 'wrong') setCodeError({ id: o.id, text: tr('الكود غلط. اسأل العميل عليه تاني.') });
+      if (data === 'locked') setCodeError({ id: o.id, text: tr('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.') });
+      if (err) setError(errorMessageAr(err));
+    }
     setBusyOrder(null);
-    if (data === 'wrong') setCodeError(tr('الكود غلط. اسأل العميل عليه تاني.'));
-    if (data === 'locked') setCodeError(tr('الكود اتكتب غلط 5 مرات. كلّم الإدارة تقفل الأوردر من عندها.'));
-    if (err) setError(errorMessageAr(err));
     reload();
     reloadCash();
   }
 
   async function photograph(id: string) {
     setReceiptBusy(id);
-    setReceiptError('');
+    setReceiptError(null);
     const err = await photographReceipt(id).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
     // Known before the button changes, so the first photo isn't asked for twice.
     await reload();
     setReceiptBusy(null);
-    if (err) setReceiptError(err);
+    if (err) setReceiptError({ id, text: err });
   }
 
   async function choosePayment(p: OrderPayment, method: PayMethod) {
@@ -191,10 +194,10 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     if (err) setPayError({ id: p.order_id, text: errorMessageAr(err) });
   }
 
-  async function sendTransfer(id: string) {
+  async function sendTransfer(id: string, together?: boolean) {
     setTransferBusy(id);
     setTransferError(null);
-    const err = await photographTransfer(id).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
+    const err = await photographTransfer(id, together).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
     await Promise.all([reloadPayments(), reloadCash()]);
     setTransferBusy(null);
     if (err) setTransferError({ id, text: err });
@@ -265,7 +268,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
             day={day}
             busyOrder={busyOrder}
             onAccept={accept}
-            onAdvance={advance}
+            onAdvance={advanceAll}
             codeError={codeError}
             receiptBusy={receiptBusy}
             receiptError={receiptError}
