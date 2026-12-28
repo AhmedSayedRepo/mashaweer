@@ -86,7 +86,8 @@ test('the dashboard, the map, the reports and the site move when something chang
   // The courier glides to the new place: many places on the way, not one jump.
   await page.goto(`${ADMIN}/map`);
   const mark = page.locator('.leaflet-marker-icon', { hasText: 'سريع' });
-  await expect(mark).toBeVisible();
+  // The mark itself has no size: its motorcycle and name hang from it.
+  await expect(mark.locator('.pin-courier')).toBeVisible();
   await page.waitForTimeout(1500);
   await mark.evaluate((el) => {
     const w = window as unknown as { places: Set<string> };
