@@ -41,15 +41,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - run: pnpm --filter e2e e2e
-        env:
-          SHOTS: 1
-      - name: Pictures of the menu (temporary, removed before merging)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: menu-shots
-          path: e2e/.work/shots/app-menu*.png
-          include-hidden-files: true
       - name: Keep the pictures of a failure
         if: failure()
         uses: actions/upload-artifact@v4
