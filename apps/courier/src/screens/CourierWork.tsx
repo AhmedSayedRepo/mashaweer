@@ -11,6 +11,8 @@ import { type CourierFee, feeByTransfer, feeChecking } from '../lib/fee';
 import { BatteryHelp } from './BatteryHelp';
 import { CourierCash } from './CourierCash';
 import { LocationHelp } from './LocationHelp';
+import { GroupCard } from './GroupCard';
+import { cardsOf } from '../lib/cards';
 import { ActiveOrderCard, OpenOrderCard } from './OrderCards';
 
 export const PUSH_WHY = tr('الإشعار بيرن أول ما محل قريب منك يطلب طيار. من غيره مش هتعرف بالأوردر الجديد إلا والتطبيق مفتوح قدامك.');
@@ -26,7 +28,7 @@ type Props = {
   day: DaySummary | null;
   busyOrder: string | null;
   onAccept: (id: string) => void;
-  onAdvance: (o: BoardOrder, code?: string) => void;
+  onAdvance: (steps: [BoardOrder, string?][]) => void;
   codeError: { id: string; text: string } | null;
   receiptBusy: string | null;
   receiptError: { id: string; text: string } | null;
@@ -40,7 +42,8 @@ type Props = {
   onChoosePayment: (payment: OrderPayment, method: PayMethod) => void;
   transferBusy: string | null;
   transferError: { id: string; text: string } | null;
-  onTransfer: (id: string) => void;
+  /** `together`: the photo is of one transfer for all of one customer's orders. */
+  onTransfer: (id: string, together?: boolean) => void;
   rating: MyRating | null;
   /** Today's fees are not recorded, so orders can't be accepted. */
   unpaid: boolean;
@@ -57,7 +60,9 @@ export function CourierWork(p: Props) {
   const push = usePushState();
   // One order is open at a time: the first, until another is tapped. Null when the courier closed it.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const openId = picked === null ? null : mine.some((o) => o.id === picked) ? picked : mine[0]?.id;
+  const cards = cardsOf(mine);
+  // A card is picked by any of its orders, so it stays open when they are joined or one leaves.
+  const openKey = picked === null ? null : (cards.find((c) => c.orders.some((o) => o.id === picked)) ?? cards[0])?.key;
   const open = (p.board ?? []).filter((o) => !o.mine);
   const hold = p.onShift ? shiftHoldAr(mine.length, p.cash) : '';
   // Unpaid, and paying from the app is on: the button to pay takes the place of starting the shift.
@@ -132,34 +137,62 @@ export function CourierWork(p: Props) {
       {mine.length > 1 ? (
         <Text testID="orders-in-hand" accessibilityRole="header" style={styles.heading}>{mine.length === 2 ? tr('معاك أوردرين') : tr('معاك {0} أوردرات', mine.length)}</Text>
       ) : null}
-      {mine.map((o, i) => (
-        <ActiveOrderCard
-          key={o.id}
-          order={o}
-          index={i + 1}
-          count={mine.length}
-          open={mine.length === 1 || o.id === openId}
-          onToggle={() => setPicked(o.id === openId ? null : o.id)}
-          onOpen={() => setPicked(o.id)}
-          busy={p.busyOrder === o.id}
-          onAdvance={(code) => p.onAdvance(o, code)}
-          codeError={p.codeError?.id === o.id ? p.codeError.text : ''}
-          receiptBusy={p.receiptBusy === o.id}
-          receiptError={p.receiptError?.id === o.id ? p.receiptError.text : ''}
-          onReceipt={() => p.onReceipt(o.id)}
-          payment={p.payments.find((x) => x.order_id === o.id) ?? null}
-          choosing={p.choosing?.id === o.id ? p.choosing.method : null}
-          payError={p.payError?.id === o.id ? p.payError.text : ''}
-          onChoosePayment={p.onChoosePayment}
-          transferBusy={p.transferBusy === o.id}
-          transferError={p.transferError?.id === o.id ? p.transferError.text : ''}
-          onTransfer={() => p.onTransfer(o.id)}
-          onCallShop={() => o.shop_phone && p.onCall(o.shop_phone)}
-          onCallCustomer={() => o.customer_phone && p.onCall(o.customer_phone)}
-          onDirectionsShop={() => p.onDirections(o.shop_lat, o.shop_lng)}
-          onDirectionsCustomer={() => p.onDirections(o.dropoff_lat, o.dropoff_lng)}
-        />
-      ))}
+      {cards.map(({ key, orders }, i) => {
+        const o = orders[0]!;
+        const card = {
+          index: i + 1,
+          count: cards.length,
+          open: cards.length === 1 || key === openKey,
+          onToggle: () => setPicked(key === openKey ? null : o.id),
+          onOpen: () => setPicked(o.id),
+          onCallShop: () => o.shop_phone && p.onCall(o.shop_phone),
+          onCallCustomer: () => o.customer_phone && p.onCall(o.customer_phone),
+          onDirectionsShop: () => p.onDirections(o.shop_lat, o.shop_lng),
+          onDirectionsCustomer: () => p.onDirections(o.dropoff_lat, o.dropoff_lng),
+        };
+        if (orders.length > 1) {
+          return (
+            <GroupCard
+              key={key}
+              {...card}
+              orders={orders}
+              busyOrder={p.busyOrder}
+              onAdvance={p.onAdvance}
+              codeError={p.codeError}
+              receiptBusy={p.receiptBusy}
+              receiptError={p.receiptError}
+              onReceipt={p.onReceipt}
+              payments={p.payments}
+              choosing={p.choosing}
+              payError={p.payError}
+              onChoosePayment={p.onChoosePayment}
+              transferBusy={p.transferBusy}
+              transferError={p.transferError}
+              onTransfer={(id) => p.onTransfer(id, true)}
+            />
+          );
+        }
+        return (
+          <ActiveOrderCard
+            key={key}
+            {...card}
+            order={o}
+            busy={p.busyOrder === o.id}
+            onAdvance={(code) => p.onAdvance([[o, code]])}
+            codeError={p.codeError?.id === o.id ? p.codeError.text : ''}
+            receiptBusy={p.receiptBusy === o.id}
+            receiptError={p.receiptError?.id === o.id ? p.receiptError.text : ''}
+            onReceipt={() => p.onReceipt(o.id)}
+            payment={p.payments.find((x) => x.order_id === o.id) ?? null}
+            choosing={p.choosing?.id === o.id ? p.choosing.method : null}
+            payError={p.payError?.id === o.id ? p.payError.text : ''}
+            onChoosePayment={p.onChoosePayment}
+            transferBusy={p.transferBusy === o.id}
+            transferError={p.transferError?.id === o.id ? p.transferError.text : ''}
+            onTransfer={() => p.onTransfer(o.id)}
+          />
+        );
+      })}
 
       <CourierCash
         rows={p.cash}

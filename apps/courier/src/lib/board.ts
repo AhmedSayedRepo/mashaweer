@@ -1,12 +1,18 @@
 import { getSupabase, useLiveList } from '@mashaweer/mobile';
-import type { Database } from '@mashaweer/shared';
+import { type Database, isMissingFunction } from '@mashaweer/shared';
 
-export type BoardOrder = Database['public']['Functions']['courier_board']['Returns'][number];
+/** `group_id`: orders in hand for one customer, taken together. */
+export type BoardOrder = Database['public']['Functions']['courier_board']['Returns'][number] & { group_id?: string };
 
 async function loadBoard(): Promise<BoardOrder[]> {
-  const { data, error } = await getSupabase().rpc('courier_board');
-  if (error) throw error;
-  return data ?? [];
+  const supabase = getSupabase();
+  // Together, so a card never shows alone first and then jumps into its group.
+  const [board, groups] = await Promise.all([supabase.rpc('courier_board'), supabase.rpc('courier_groups')]);
+  if (board.error) throw board.error;
+  // A database that was not updated yet groups nothing.
+  if (groups.error && !isMissingFunction(groups.error)) throw groups.error;
+  const of = new Map((groups.data ?? []).map((g) => [g.order_id, g.group_id]));
+  return (board.data ?? []).map((o) => ({ ...o, group_id: of.get(o.id) }));
 }
 
 /**

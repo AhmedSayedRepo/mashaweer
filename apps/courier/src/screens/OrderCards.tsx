@@ -220,7 +220,7 @@ export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, b
 }
 
 /** A numbered thing to do before handing over, ticked once done. The one still missing is outlined. */
-function Step({ number, title, done, current, children }: { number: number; title: string; done: boolean; current: boolean; children: ReactNode }) {
+export function Step({ number, title, done, current, children }: { number: number; title: string; done: boolean; current: boolean; children: ReactNode }) {
   return (
     <View style={[styles.step, current && styles.stepCurrent]}>
       <View style={styles.stepHead}>
@@ -249,7 +249,7 @@ type PaymentProps = {
 };
 
 /** How the customer pays, from what the shop takes. A wallet or InstaPay brings the button that photographs the transfer. */
-function PaymentStep({ number, current, payment, choosing, error, amount, busy, onChoose, transferBusy, transferError, onTransfer }: PaymentProps) {
+export function PaymentStep({ number, current, payment, choosing, error, amount, busy, onChoose, transferBusy, transferError, onTransfer }: PaymentProps) {
   const method = choosing ?? payment.paid_by;
   const transfer = payment.transfer_state;
   return (
@@ -293,7 +293,7 @@ function PaymentStep({ number, current, payment, choosing, error, amount, busy, 
   );
 }
 
-const styles = StyleSheet.create({
+export const styles = StyleSheet.create({
   card: { ...glass.card, overflow: 'hidden' },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 64, paddingHorizontal: space[4], paddingVertical: space[2] },
   headText: { flex: 1 },
@@ -318,6 +318,9 @@ const styles = StyleSheet.create({
   stepNumber: { fontFamily: font.heavy, fontSize: fontSize.xs, color: colors.accent },
   stepTitle: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.lg, color: colors.ink },
   hint: { fontFamily: font.regular, fontSize: fontSize.sm, color: colors.muted, textAlign: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3], paddingHorizontal: space[3], borderRadius: radius.md, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  lineText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  codeLine: { gap: space[2] },
   done: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.success },
   refused: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.danger },
   methods: { flexDirection: 'row', gap: space[2] },
