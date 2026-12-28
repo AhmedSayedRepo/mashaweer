@@ -2865,6 +2865,7 @@ body {
 
 /* Over the page, nothing may show through. */
 .more-panel,
+.tab-bar,
 .map-tools .btn,
 .map-frame-full {
   background: var(--color-surface-solid);
