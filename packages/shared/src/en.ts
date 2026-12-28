@@ -1536,4 +1536,5 @@ export const EN: Record<string, string> = {
   "الحملة شغالة: أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم الوردية.": "The campaign is on: every courier you approve from now pays no shift fee for the first 14 days.",
   "لسه في مرحلة التجربة: مفيش أيام مجانية، والطيارين بيدفعوا رسوم الوردية عادي.": "Still in the trial phase: no free days, couriers pay the shift fee as usual.",
   "طيارين في الأسبوعين المجانيين دلوقتي: {0}.": "In their free two weeks now: {0} couriers.",
+  "اختار تفعّل الحملة أو توقفها.": "Choose to start or stop the campaign.",
 };
