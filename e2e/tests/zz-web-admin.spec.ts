@@ -36,10 +36,10 @@ async function fits(page: Page) {
 
 async function shot(page: Page, name: string) {
   await fits(page);
+  // Maps draw and move after the page is there; leaving in the middle of that is not what this tests.
+  await page.waitForTimeout(900);
   if (!process.env.SHOTS) return;
   mkdirSync('.work/shots', { recursive: true });
-  // Maps draw their streets after the page is there.
-  await page.waitForTimeout(900);
   await page.screenshot({ path: `.work/shots/admin-${name}.png` });
 }
 
