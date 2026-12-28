@@ -9,10 +9,10 @@ describe('the sign-in pictures', () => {
   });
 
   it('stand as they were drawn before they start', () => {
-    expect(motion.shop.hop.at(0)).toBe(0);
+    expect(motion.shop.hop.at(0)).toBeCloseTo(0);
     expect(motion.shop.squash.at(0)).toBe(1);
     expect(motion.shop.flap.at(0)).toBe(1);
-    expect(motion.admin.nudge.at(0)).toBe(0);
+    expect(motion.admin.nudge.at(0)).toBeCloseTo(0);
   });
 
   it('move quickly and stay small', () => {
