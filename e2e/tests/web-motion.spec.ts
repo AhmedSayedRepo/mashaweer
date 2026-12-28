@@ -45,6 +45,8 @@ test('the dashboard, the map, the reports and the site move when something chang
   const [shop] = await post('shops', { owner_id: (await person('+201099900001', 'صاحب محل', 'shop')).id, name: 'مخبز الحركة', zone_id: zone.id, status: 'active', location: 'SRID=4326;POINT(31.0900 29.9800)' });
   await post('shops', { owner_id: (await person('+201099900002', 'صاحب جديد', 'shop')).id, name: 'صيدلية الموافقة', zone_id: zone.id, location: 'SRID=4326;POINT(31.0880 29.9780)' });
   const rider = await person('+201099900003', 'سريع الحركة', 'courier');
+  // The name in the metadata is written after the profile is made.
+  await asServer(`/rest/v1/profiles?id=eq.${rider.id}`, { method: 'PATCH', body: JSON.stringify({ full_name: 'سريع الحركة' }) });
   await post('couriers', { id: rider.id, plate_number: '123', zone_id: zone.id, status: 'approved', is_available: true });
   const standAt = (lng: number, lat: number) =>
     post('courier_locations?on_conflict=courier_id', { courier_id: rider.id, location: `SRID=4326;POINT(${lng} ${lat})`, updated_at: new Date().toISOString() }, { prefer: 'resolution=merge-duplicates,return=representation' });
