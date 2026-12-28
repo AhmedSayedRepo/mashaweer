@@ -181,26 +181,31 @@ $$;
 
 -- p_together: the photo is of one transfer for all of the group that is out with this courier.
 -- An app that is not updated yet does not send it, and each order has its own photo as before.
+-- A photo taken again stays for every order the one before it was for, also after they are delivered.
 drop function public.attach_order_transfer(uuid);
 create function public.attach_order_transfer(p_order uuid, p_together boolean default false) returns void
 language plpgsql security definer set search_path = '' as $$
-declare v_order public.orders; v_covers uuid[] := '{}'; v_all uuid[];
+declare v_order public.orders; v_covers uuid[] := '{}'; v_was uuid[]; v_all uuid[];
 begin
   select * into v_order from public.orders where id = p_order and courier_id = auth.uid();
   if not found then raise exception 'order_not_found' using errcode = 'P0002'; end if;
+  select coalesce(array_agg(u.id), '{}') into v_was
+    from public.order_transfers t cross join lateral unnest(array_prepend(t.order_id, t.covers)) u(id)
+   where (t.order_id = p_order or p_order = any (t.covers)) and t.state <> 'confirmed' and u.id <> p_order;
   -- All of them, always in the same order.
-  perform 1 from public.orders where id = p_order or (p_together and group_id = v_order.group_id) order by id for update;
+  perform 1 from public.orders
+   where id = p_order or id = any (v_was) or (p_together and group_id = v_order.group_id) order by id for update;
   select * into v_order from public.orders where id = p_order and courier_id = auth.uid();
   if not found or not public.awaits_transfer(p_order) then raise exception 'order_not_found' using errcode = 'P0002'; end if;
   if not exists (select 1 from storage.objects where bucket_id = 'order-receipts' and name = p_order::text || '/transfer') then
     raise exception 'invalid_document' using errcode = 'P0001';
   end if;
-  if p_together and v_order.group_id is not null and v_order.status = 'picked_up' then
-    select coalesce(array_agg(o.id order by o.id), '{}') into v_covers
-      from public.orders o
-     where o.group_id = v_order.group_id and o.id <> p_order and o.courier_id = auth.uid() and o.status = 'picked_up'
-       and public.awaits_transfer(o.id);
-  end if;
+  select coalesce(array_agg(o.id order by o.id), '{}') into v_covers
+    from public.orders o
+   where o.id <> p_order and o.courier_id = auth.uid()
+     and (o.id = any (v_was)
+          or (p_together and v_order.status = 'picked_up' and o.group_id = v_order.group_id and o.status = 'picked_up'))
+     and public.awaits_transfer(o.id);
   v_all := array_prepend(p_order, v_covers);
   -- This photo takes the place of any other that was for one of these.
   delete from public.order_transfers where order_id = any (v_covers) and state <> 'confirmed';

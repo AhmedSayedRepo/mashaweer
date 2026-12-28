@@ -36,12 +36,13 @@ type Props = {
   onCallCustomer: () => void;
   onDirectionsShop: () => void;
   onDirectionsCustomer: () => void;
+  onDirections: (lat: number, lng: number) => void;
 };
 
 const sum = (orders: BoardOrder[], of: (o: BoardOrder) => number) => orders.reduce((n, o) => n + (Number(of(o)) || 0), 0);
 
 /** One customer's orders on one card: one payment, and a code for each. */
-export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOrder, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payments, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: Props) {
+export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOrder, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payments, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer, onDirections }: Props) {
   const first = orders[0]!;
   const pickingUp = first.status === 'accepted';
   const several = count > 1;
@@ -78,6 +79,8 @@ export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOr
   }, [open]);
   const [sayAccepted, setSayAccepted] = useState(mapFirst);
   const { roughPin } = splitOrderNote(first.note);
+  // The same customer can ask for two places: each is shown, with its own way there.
+  const elsewhere = orders.filter((o, i) => i > 0 && orders.findIndex((x) => x.dropoff_address === o.dropoff_address) === i);
 
   const handOver =
     ready.length === orders.length
@@ -152,7 +155,19 @@ export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOr
             {roughPin ? (
               <StatusNote tone="warning" title={tr('الدبوس تقريبي')}>{tr('اسأل العميل على المكان بالظبط.')}</StatusNote>
             ) : null}
+            {elsewhere.length ? <Text style={styles.meta}>{tr('أوردر {0}', 1)}</Text> : null}
             <Text style={[styles.address, pickingUp && styles.addressSmall]}>{first.dropoff_address}</Text>
+            {elsewhere.map((o) => (
+              <View key={o.id} testID="other-address">
+                <Text style={styles.meta}>{tr('أوردر {0}', orders.indexOf(o) + 1)}</Text>
+                <Text style={[styles.address, pickingUp && styles.addressSmall]}>{o.dropoff_address}</Text>
+                {!pickingUp ? (
+                  <Actions>
+                    <Action icon="directions" label={tr('الطريق لأوردر {0}', orders.indexOf(o) + 1)} onPress={() => onDirections(o.dropoff_lat, o.dropoff_lng)} />
+                  </Actions>
+                ) : null}
+              </View>
+            ))}
             <View style={styles.contact}>
               {first.customer_phone ? <Text style={styles.phone}>{`\u2066${toLocalEgyptPhone(first.customer_phone)}\u2069`}</Text> : <View />}
               <Text style={styles.meta}>{tr('رسوم التوصيل {0}', formatEgp(sum(orders, (o) => Number(o.delivery_fee_egp))))}</Text>

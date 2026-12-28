@@ -1542,7 +1542,8 @@ test('one customer\'s second order joins the first on one card, with one transfe
     await shop.getByLabel(/^قيمة الأوردر/).fill(value);
     await shop.getByTestId('request-submit').click();
     await expect(shop.getByTestId('request-submit')).toHaveCount(0);
-    const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent(address)}&select=id`);
+    // Both go to the same address: the newest is the one just asked for.
+    const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent(address)}&select=id&order=requested_at.desc&limit=1`);
     return id as string;
   };
   const one = await request('شارع 31، عمارة 1', '200');

@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(30);
 select tests.seed_world();
 update public.subscriptions set with_relay = true;
 update public.app_settings set value = '1' where key = 'join_same_customer';
@@ -112,10 +112,16 @@ select lives_ok(tests.photo('h'), 'a photo');
 select public.attach_order_transfer(tests.id('h'), true);
 select public.advance_order(tests.id('h'), 'delivered');
 select public.advance_order(tests.id('i'), 'delivered');
+-- Taken again from the list of money still owed: it is still for both.
+select public.attach_order_transfer(tests.id('h'));
+select is(tests.transfer_is('h'), 'waiting 1', 'a photo taken again is still for both');
+select lives_ok(tests.photo('i'), 'a photo from the other one''s line');
+select public.attach_order_transfer(tests.id('i'));
+select is(tests.transfer_is('i'), 'waiting 1', 'whichever of the two it is taken from');
 select tests.login_as(tests.id('shop_owner'));
 select results_eq('select count(*)::integer, count(distinct transfer_id)::integer from public.shop_cash() where transfer_state = ''waiting''',
   $$ values (2, 1) $$, 'the shop sees two orders under one transfer');
-select results_eq('select amount_egp from public.shop_transfers() where order_id = tests.id(''h'')', $$ values (600::numeric) $$,
+select results_eq('select amount_egp from public.shop_transfers() where order_id in (tests.id(''h''), tests.id(''i''))', $$ values (600::numeric) $$,
   'with the total');
 select is(public.shop_receive_cash(array[tests.id('h')]), 600::numeric, 'one yes is for both');
 select tests.logout();

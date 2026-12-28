@@ -521,6 +521,7 @@ export const EN: Record<string, string> = {
   "الصورة ما فتحتش. اتأكد من النت وجرّب تاني.": "The photo didn't open. Check your internet and try again.",
   "الطريق للعميل": "Way to the customer",
   "الطريق للمحل": "Way to the shop",
+  "الطريق لأوردر {0}": "Way to order {0}",
   "الطلب والرقم هيتمسحوا. يقدر يبعت طلب تاني من صفحة الموقع.": "The request and number will be deleted. They can send a new one from the website.",
   "الطيار": "Courier",
   "الطيار استلم": "Courier picked it up",

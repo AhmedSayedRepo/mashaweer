@@ -169,6 +169,7 @@ export function CourierWork(p: Props) {
               transferBusy={p.transferBusy}
               transferError={p.transferError}
               onTransfer={(id) => p.onTransfer(id, true)}
+              onDirections={p.onDirections}
             />
           );
         }
