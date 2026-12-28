@@ -16,6 +16,7 @@ import { formatWeekday, subscriptionView } from '@/lib/format';
 import { Badge, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { CourierCash } from '@/components/courier-cash';
 import { ConfirmDelete } from '@/components/confirm-delete';
+import { Bump, MotionList } from '@/components/motion';
 import { InlineDisclosure } from '@/components/disclosure';
 import { setCourierStatus, setShopStatus, setUserRole } from '../actions';
 import { DayPassForm, SubscriptionForm } from '../forms';
@@ -34,7 +35,9 @@ function KpiCard({ href, label, value, sub, alert }: Kpi) {
       <span className="kpi-label">{label}</span>
       <ChevronLeft className="kpi-open" aria-hidden="true" size={16} />
       <span className="kpi-line">
-        <span className="kpi-value">{value}</span>
+        <span className="kpi-value">
+          <Bump value={value} />
+        </span>
         <span className={alert ? 'kpi-sub kpi-sub-alert' : 'kpi-sub'}>{sub}</span>
       </span>
     </Link>
@@ -122,10 +125,10 @@ export default async function Dashboard() {
         />
       </div>
 
-      <div className="dash">
+      <MotionList className="dash">
         <div className="dash-main">
           {urgent + follow === 0 && (
-            <section className="panel empty">
+            <section className="panel empty" data-motion="clear">
               <CircleCheckBig aria-hidden="true" size={28} />
               <h2>مفيش حاجة مستنياك دلوقتي</h2>
               <p className="muted">
@@ -137,45 +140,45 @@ export default async function Dashboard() {
 
           {urgent > 0 && (
             <>
-              <h2 className="section-title section-title-bad">دلوقتي حالًا</h2>
+              <h2 className="section-title section-title-bad" data-motion="urgent-title">دلوقتي حالًا</h2>
               <div className="attention">
                 {lost.length > 0 && (
-                  <section className="panel panel-bad" aria-labelledby="lost-h">
+                  <section className="panel panel-bad" aria-labelledby="lost-h" data-motion="lost">
                     <h2 id="lost-h">
-                      أوردرات طيارها مختفي من 5 دقايق <span className="count">{lost.length}</span>
+                      أوردرات طيارها مختفي من 5 دقايق <Bump className="count" value={lost.length} />
                     </h2>
                     <p className="muted">كلّمه الأول: موبايله فصل، أو من غير نت.</p>
                     <ul className="items">
                       {lost.map((o) => (
-                        <OrderItem key={o.id} order={o} now={now} assign={assign} />
+                        <OrderItem key={o.id} motion={`lost-${o.id}`} order={o} now={now} assign={assign} />
                       ))}
                     </ul>
                   </section>
                 )}
 
                 {stale.length > 0 && (
-                  <section className="panel panel-bad" aria-labelledby="stale-h">
+                  <section className="panel panel-bad" aria-labelledby="stale-h" data-motion="stale">
                     <h2 id="stale-h">
-                      أوردرات محدش قبلها من 3 دقايق <span className="count">{stale.length}</span>
+                      أوردرات محدش قبلها من 3 دقايق <Bump className="count" value={stale.length} />
                     </h2>
                     <p className="muted">كلّم طيار قريب واديله الأوردر من هنا، أو كلّم المحل.</p>
                     <ul className="items">
                       {stale.map((o) => (
-                        <OrderItem key={o.id} order={o} now={now} assign={assign} />
+                        <OrderItem key={o.id} motion={`stale-${o.id}`} order={o} now={now} assign={assign} />
                       ))}
                     </ul>
                   </section>
                 )}
 
                 {silent.length > 0 && (
-                  <section className="panel panel-bad" aria-labelledby="silent-h">
+                  <section className="panel panel-bad" aria-labelledby="silent-h" data-motion="silent">
                     <h2 id="silent-h">
-                      طيارين في الوردية ومكانهم مش واصل <span className="count">{silent.length}</span>
+                      طيارين في الوردية ومكانهم مش واصل <Bump className="count" value={silent.length} />
                     </h2>
                     <p className="muted">كلّمه يفتح التطبيق، ويتأكد من النت وإذن الموقع.</p>
                     <ul className="items">
                       {silent.map((c) => (
-                        <li key={c.id} className="item">
+                        <li key={c.id} className="item" data-motion={`silent-${c.id}`} data-done="">
                           <div className="item-main">
                             <Link href={`/couriers/${c.id}`}>
                               <strong>{c.profiles?.full_name || 'من غير اسم'}</strong>
@@ -193,14 +196,14 @@ export default async function Dashboard() {
                 )}
 
                 {net.logins.length > 0 && (
-                  <section className="panel" id="logins" aria-labelledby="logins-h">
+                  <section className="panel" id="logins" aria-labelledby="logins-h" data-motion="logins">
                     <h2 id="logins-h">
-                      مستنيين كود الدخول <span className="count">{net.logins.length}</span>
+                      مستنيين كود الدخول <Bump className="count" value={net.logins.length} />
                     </h2>
                     <p className="muted">ابعت الكود للرقم ده بس. أي رقم تاني يطلبه، متديهوش.</p>
                     <ul className="items">
                       {net.logins.map((l) => (
-                        <li key={l.phone} className="item">
+                        <li key={l.phone} className="item" data-motion={`login-${l.phone}`}>
                           <div className="item-main">
                             <span className="item-kind">{l.role === 'shop' ? 'محل' : l.role === 'courier' ? 'طيار' : 'جديد'}</span>
                             <strong>{l.name || 'رقم جديد'}</strong>
@@ -232,8 +235,8 @@ export default async function Dashboard() {
 
           {follow > 0 && (
             <>
-              <h2 className="section-title">متابعة على مهلك</h2>
-              <section className="panel follow" aria-label="متابعة على مهلك">
+              <h2 className="section-title" data-motion="follow-title">متابعة على مهلك</h2>
+              <section className="panel follow" aria-label="متابعة على مهلك" data-motion="follow">
                 <div className="follow-head" aria-hidden="true">
                   <span>المطلوب</span>
                   <span>مين</span>
@@ -242,7 +245,7 @@ export default async function Dashboard() {
                 {net.signups.length > 0 && (
                   <ul className="items" id="signups">
                     {net.signups.map((r) => (
-                      <li key={r.id} className="item">
+                      <li key={r.id} className="item" data-motion={`signup-${r.id}`} data-done="">
                         <span className="follow-what">{r.role === 'shop' ? 'طلب محل من الموقع' : 'طلب طيار من الموقع'}</span>
                         <div className="item-main">
                           <strong>{r.name}</strong>
@@ -269,7 +272,7 @@ export default async function Dashboard() {
                 {joinCount > 0 && (
                   <ul className="items">
                     {pendingShops.map((s) => (
-                      <li key={s.id} className="item">
+                      <li key={s.id} className="item" data-motion={`join-${s.id}`} data-done="">
                         <span className="follow-what">موافقة على محل</span>
                         <div className="item-main">
                           <strong>{s.name}</strong>
@@ -288,7 +291,7 @@ export default async function Dashboard() {
                       </li>
                     ))}
                     {pendingCouriers.map((c) => (
-                      <li key={c.id} className="item">
+                      <li key={c.id} className="item" data-motion={`join-${c.id}`} data-done="">
                         <span className="follow-what">موافقة على طيار</span>
                         <div className="item-main">
                           <Link href={`/couriers/${c.id}`}>
@@ -315,7 +318,7 @@ export default async function Dashboard() {
                 {subsDue.length > 0 && (
                   <ul className="items">
                     {subsDue.map(({ shop: s, sub }) => (
-                      <li key={s.id} className="item">
+                      <li key={s.id} className="item" data-motion={`sub-${s.id}`} data-done="">
                         <span className="follow-what">تجديد اشتراك</span>
                         <div className="item-main">
                           <strong>{s.name}</strong>
@@ -338,7 +341,7 @@ export default async function Dashboard() {
                     {unpaid.map((c) => {
                       const name = c.profiles?.full_name || 'من غير اسم';
                       return (
-                        <li key={c.id} className="item">
+                        <li key={c.id} className="item" data-motion={`fee-${c.id}`} data-done="">
                           <span className="follow-what">رسوم النهارده</span>
                           <div className="item-main">
                             <strong>{name}</strong>
@@ -360,7 +363,7 @@ export default async function Dashboard() {
                 {unregistered.length > 0 && (
                   <ul className="items">
                     {unregistered.map((p) => (
-                      <li key={p.id} className="item">
+                      <li key={p.id} className="item" data-motion={`new-${p.id}`} data-done="">
                         <span className="follow-what">دخل ومسجّلش</span>
                         <div className="item-main">
                           <span className="item-kind">{p.role === 'shop' ? 'محل' : 'طيار'}</span>
@@ -403,7 +406,7 @@ export default async function Dashboard() {
             {latest.length ? (
               <ul className="mini-list">
                 {latest.map((o) => (
-                  <li key={o.id}>
+                  <li key={o.id} data-motion={`latest-${o.id}`}>
                     <div className="mini-main">
                       <strong>{o.shops?.name ?? 'محل'}</strong>
                       <span className="muted">{o.dropoff_address}</span>
@@ -449,7 +452,7 @@ export default async function Dashboard() {
             )}
           </section>
         </aside>
-      </div>
+      </MotionList>
     </>
   );
 }
