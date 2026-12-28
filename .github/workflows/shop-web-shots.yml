@@ -1,0 +1,28 @@
+name: Shop web pictures (temporary)
+on:
+  push:
+    branches: [claude/shop-web-shots]
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter e2e exec playwright install --with-deps chromium
+      - run: pnpm typecheck; pnpm lint; SHOTS=1 pnpm --filter e2e e2e tests/zz-shop-web.spec.ts
+      - name: Push the pictures and the log
+        if: always()
+        run: |
+          mkdir -p /tmp/out && cp e2e/.work/shots/*.png /tmp/out/ 2>/dev/null || true
+          find e2e/.work/results -name '*.png' -exec cp {} /tmp/out/ \; 2>/dev/null || true
+          find e2e/.work/results -name '*.md' -exec cp {} /tmp/out/ \; 2>/dev/null || true
+          cd /tmp/out && git init -q && git add -A && git -c user.name=ci -c user.email=ci@example.invalid commit -qm pictures --allow-empty
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:claude/shop-web-shots-out
