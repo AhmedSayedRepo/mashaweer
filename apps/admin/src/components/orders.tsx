@@ -21,12 +21,12 @@ export function OrderStatus({ order, now }: { order: Order; now: number }) {
 }
 
 /** One order as a row in the attention list or the orders table. */
-export function OrderItem({ order, now, assign, sla }: { order: Order; now: number; assign?: CourierOption[]; sla?: Sla }) {
+export function OrderItem({ order, now, assign, sla, motion }: { order: Order; now: number; assign?: CourierOption[]; sla?: Sla; motion?: string }) {
   const courier = order.couriers;
   const seen = courier?.courier_locations?.updated_at;
   const took = deliveryMinutes(order);
   return (
-    <li className={sla ? 'item item-sla' : 'item'} style={sla && slaStyle(sla)}>
+    <li className={sla ? 'item item-sla' : 'item'} style={sla && slaStyle(sla)} data-motion={motion} data-done={motion ? '' : undefined}>
       <div className="item-main">
         <strong>{order.shops?.name ?? 'محل'}</strong>
         <OrderStatus order={order} now={now} />

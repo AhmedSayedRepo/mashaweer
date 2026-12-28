@@ -25,7 +25,7 @@ export async function photographReceipt(orderId: string): Promise<string | null>
  * Photographs the transfer on the customer's phone and sends it to the shop. Sharper than a receipt:
  * a program reads its small numbers. Returns an error message, or null when it worked or was cancelled.
  */
-export async function photographTransfer(orderId: string): Promise<string | null> {
+export async function photographTransfer(orderId: string, together?: boolean): Promise<string | null> {
   const photo = await getPhoto('camera', 0.7);
   if (photo === 'denied') return tr('محتاجين إذن الكاميرا عشان تصوّر التحويل.');
   if (!photo) return null;
@@ -34,6 +34,7 @@ export async function photographTransfer(orderId: string): Promise<string | null
   const { error: upErr } = await supabase.storage.from(RECEIPTS).upload(transferFile(orderId), photo.bytes, { contentType: photo.type, upsert: true });
   if (upErr) return tr('الصورة ما اترفعتش. اتأكد من النت وجرّب تاني.');
 
-  const { error } = await supabase.rpc('attach_order_transfer', { p_order: orderId });
+  // `together`: one transfer for all of the customer's orders. Left out otherwise, as before.
+  const { error } = await supabase.rpc('attach_order_transfer', { p_order: orderId, ...(together ? { p_together: true } : null) });
   return error ? errorMessageAr(error) : null;
 }

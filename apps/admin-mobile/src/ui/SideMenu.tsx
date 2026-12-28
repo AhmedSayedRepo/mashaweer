@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { colors, font, fontSize, getSupabase, gradient, logged, radius, scheme, shadow, signOut, signOutKeeping, space, useAuth, useLoad, glass } from '@mashaweer/mobile';
-import { SITE_URL, tr } from '@mashaweer/shared';
+import { ADMIN_WEB_URL, SITE_URL, tr } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Animated, Easing, I18nManager, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
@@ -14,8 +14,10 @@ import { MenuRider } from './MenuRider';
 type Item = {
   label: string;
   icon: ComponentProps<typeof Ionicons>['name'];
-  /** A screen of the app, or nothing for the public website, which opens in the browser. */
+  /** A screen of the app, or nothing for a web page. */
   path?: string;
+  /** A web page, which opens in the browser. */
+  url?: string;
   /** Which list the accounts screen opens on. */
   kind?: 'shops' | 'couriers';
   count?: 'home' | 'support' | 'orders' | 'shops' | 'couriers' | 'payments' | 'transfers';
@@ -43,7 +45,8 @@ const GROUPS: { title: string; items: Item[] }[] = [
     items: [
       { label: tr('المحلات'), icon: 'storefront-outline', path: '/accounts', kind: 'shops', count: 'shops' },
       { label: tr('الطيارين'), icon: 'bicycle-outline', path: '/accounts', kind: 'couriers', count: 'couriers' },
-      { label: tr('صفحة الموقع'), icon: 'globe-outline' },
+      { label: tr('صفحة الموقع'), icon: 'globe-outline', url: SITE_URL },
+      { label: tr('لوحة الويب'), icon: 'desktop-outline', url: ADMIN_WEB_URL },
     ],
   },
   {
@@ -138,7 +141,7 @@ function SideMenu({ counts, isSuper, onClose }: { counts: ReturnType<typeof useC
 
   function go(item: Item) {
     if (!item.path) {
-      Linking.openURL(SITE_URL).then(onClose, () => setError(tr('مقدرناش نفتح الصفحة.')));
+      if (item.url) Linking.openURL(item.url).then(onClose, () => setError(tr('مقدرناش نفتح الصفحة.')));
       return;
     }
     onClose();
@@ -282,7 +285,7 @@ const s = StyleSheet.create({
     backgroundColor: night ? '#7FCBE0' : '#0D6183',
   },
   badgeText: { fontFamily: font.heavy, fontSize: 11, lineHeight: 14, color: night ? '#06222E' : '#FFFFFF' },
-  // The website opens in the browser, outside the app.
+  // A web page opens in the browser, outside the app.
   out: { position: 'absolute', top: -5, end: -12 },
   error: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.danger, paddingHorizontal: space[3] },
   foot: { paddingHorizontal: space[2], paddingBottom: space[2], gap: space[2] },

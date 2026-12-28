@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Panel, QrCode, Screen, StatusNote } from '@mashaweer/mobile';
+import { Body, Button, Columns, ErrorText, Panel, QrCode, Screen, StatusNote, useWide } from '@mashaweer/mobile';
 import { minutesAgoAr, tr } from '@mashaweer/shared';
 
 export type Link = { created_at: string; seen_at: string | null } | null;
@@ -23,8 +23,9 @@ type Props = {
 
 /** Links the shop's Relay, which confirms a customer's transfer when the bank's message comes. */
 export function RelayLink({ link, paid, qr, busy, error, onOpen, onShowQr, onHideQr, onRemove, onSupport, onBack, onRefresh }: Props) {
-  return (
-    <Screen sign={{ title: tr('ربط Relay'), onBack }} onRefresh={onRefresh}>
+  const wide = useWide();
+  const state = (
+    <>
       <Panel title={tr('تأكيد تحويلات العملاء')}>
         <Body>{tr('العميل بيحوّل لك إنت. اربط Relay بتاع محلك، والأوردر يتأكد لوحده أول ما رسالة البنك توصل.')}</Body>
       </Panel>
@@ -45,6 +46,10 @@ export function RelayLink({ link, paid, qr, busy, error, onOpen, onShowQr, onHid
       ) : (
         <StatusNote testID="relay-off" tone="warning" title={tr('من غير ربط: إنت بتأكد بإيدك')}>{tr('من «تحصيل الفلوس».')}</StatusNote>
       )}
+    </>
+  );
+  const actions = (
+    <>
       {link === undefined || !paid || link?.seen_at ? null : qr ? (
         <Panel title={tr('اربط من جهاز تاني')}>
           <Body>{tr('افتح كاميرا الموبايل اللي داخل عليه Relay، ووجّهها على الكود.')}</Body>
@@ -59,6 +64,11 @@ export function RelayLink({ link, paid, qr, busy, error, onOpen, onShowQr, onHid
         </>
       )}
       {link ? <Button testID="relay-remove" variant="danger" title={tr('افصل Relay')} onPress={onRemove} disabled={busy} /> : null}
+    </>
+  );
+  return (
+    <Screen sign={{ title: tr('ربط Relay'), onBack }} onRefresh={onRefresh}>
+      {wide ? <Columns first={state} second={actions} /> : <>{state}{actions}</>}
     </Screen>
   );
 }

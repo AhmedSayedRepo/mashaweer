@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, createContext, useContext, useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextInputProps,
   type TextProps,
@@ -47,9 +48,69 @@ export function Icon({ name, size = 22, color = colors.accent }: { name: IconNam
 }
 
 /** Arrow that points "back" in the reading direction. */
-const BACK_ICON: IconName = I18nManager.isRTL ? 'arrow-right' : 'arrow-left';
+// A browser leaves I18nManager as it is: there the page says which way it reads.
+const RTL = Platform.OS === 'web' ? globalThis.document?.documentElement.dir === 'rtl' : I18nManager.isRTL;
+const BACK_ICON: IconName = RTL ? 'arrow-right' : 'arrow-left';
 /** Chevron that points "forward" (into a row) in the reading direction. */
-const FORWARD_ICON: IconName = I18nManager.isRTL ? 'chevron-left' : 'chevron-right';
+const FORWARD_ICON: IconName = RTL ? 'chevron-left' : 'chevron-right';
+
+/* ---------- On a computer ---------- */
+
+/** The browser on a computer's screen: room for a side bar and two columns. Phones keep one column. */
+export function useWide() {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' && width >= 900;
+}
+
+/** How wide a screen's content grows on a computer, unless the screen says otherwise. */
+const READING = 680;
+
+/** Keeps a row in the middle of a wide window. */
+const middle = (maxWidth: number): ViewStyle => ({ width: '100%', maxWidth, alignSelf: 'center' });
+
+/**
+ * Set under a computer's side menu: there the screens hang from a plain page title, and fill the width.
+ * `menuPage`: the menu leads to this page, so it needs no back arrow.
+ */
+export const ShellContext = createContext<{ menuPage: boolean } | null>(null);
+export const useShell = () => !!useContext(ShellContext);
+
+const InGrid = createContext(false);
+/** For a card of its own: in a row of the grid it is as tall as the tallest. */
+export const useCardGrow = () => (useContext(InGrid) ? styles.grow : null);
+
+/** On a computer, cards side by side in as many equal columns as fit, each at least `min` wide. Phones get them as they are. */
+export function Grid({ children, min = 340, fill }: { children: ReactNode; min?: number; /** Few cards share the whole row. */ fill?: boolean }) {
+  const wide = useWide();
+  const [width, setWidth] = useState(0);
+  if (!wide) return <>{children}</>;
+  const gap = space[4];
+  const items = Children.toArray(children);
+  const fit = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const columns = fill ? Math.max(1, Math.min(fit, items.length)) : fit;
+  const each = width ? (width - gap * (columns - 1)) / columns : '100%';
+  return (
+    <View style={styles.grid} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
+      <InGrid.Provider value>
+        {items.map((child, i) => (
+          <View key={(child as { key?: string }).key ?? i} style={{ width: each }}>
+            {child}
+          </View>
+        ))}
+      </InGrid.Provider>
+    </View>
+  );
+}
+
+/** Two columns side by side on a computer. */
+export function Columns({ first, second, firstWidth }: { first: ReactNode; second: ReactNode; firstWidth?: number }) {
+  return (
+    <View style={styles.columns}>
+      <View style={[styles.column, firstWidth ? { width: firstWidth } : { flex: 1 }]}>{first}</View>
+      <View style={[styles.column, { flex: 1 }]}>{second}</View>
+    </View>
+  );
+}
 
 /* ---------- Sign bar: the petrol strip every screen hangs from ---------- */
 
@@ -63,10 +124,11 @@ export type SignProps = {
   action?: { label: string; icon?: IconName; onPress: () => void };
 };
 
-export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
+export function SignHeader({ title, sub, tagline, onBack, action, width = READING }: SignProps & { width?: number }) {
+  const wide = useWide();
   return (
     <SafeAreaView edges={['top']} style={styles.signBar}>
-      <View style={[styles.signRow, tagline && styles.signRowTall]}>
+      <View style={[styles.signRow, tagline && styles.signRowTall, wide && middle(width)]}>
         {onBack ? (
           <Pressable
             accessibilityRole="button"
@@ -119,7 +181,10 @@ export function Screen({
   refreshing,
   onRefresh,
   scrollRef,
+  width = READING,
 }: {
+  /** The widest its content grows on a computer. */
+  width?: number;
   /** For a figure that brings its list into view. */
   scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
@@ -133,6 +198,8 @@ export function Screen({
   onRefresh?: () => unknown;
 }) {
   const [pulled, setPulled] = useState(false);
+  const wide = useWide();
+  const shell = useShell();
   async function pull() {
     setPulled(true);
     // Long enough to see that the pull did something.
@@ -142,21 +209,41 @@ export function Screen({
   const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {header ?? (sign ? <SignHeader {...sign} /> : null)}
+      {header ?? (sign && !shell ? <SignHeader {...sign} width={width} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, wide && !shell && middle(width), shell && styles.contentShell]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
               onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.accent} colors={[colors.accent]} /> : undefined
             }
           >
+            {shell && sign ? <PageHead {...sign} /> : null}
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+/** A page's title under the side menu, in place of the phone's petrol bar. */
+function PageHead({ title, sub, onBack, action }: SignProps) {
+  const menuPage = !!useContext(ShellContext)?.menuPage;
+  return (
+    <View style={styles.pageHead}>
+      {onBack && !menuPage ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('رجوع')} onPress={logged('رجوع', onBack)} style={({ pressed }) => [styles.pageBack, pressed && { backgroundColor: colors.signTint }]}>
+          <Icon name={BACK_ICON} color={colors.heading} size={22} />
+        </Pressable>
+      ) : null}
+      <View style={{ flex: 1 }} accessibilityRole="header">
+        <Text style={styles.pageTitle}>{title}</Text>
+        {sub ? <Text style={styles.pageSub}>{sub}</Text> : null}
+      </View>
+      {action ? <Button variant="secondary" icon={action.icon} title={action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }
@@ -229,8 +316,9 @@ export function Panel({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const grow = useCardGrow();
   return (
-    <View style={[styles.panel, style]}>
+    <View style={[styles.panel, grow, style]}>
       {title ? (
         <View style={[styles.panelHead, glass.band[tone]]}>
           <Text accessibilityRole="header" style={[styles.panelTitle, tone !== 'info' && { color: TONE[tone].fg }]}>
@@ -395,7 +483,7 @@ export function Field({
   );
 }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'waiting';
 
 export function Button({
   title,
@@ -410,14 +498,14 @@ export function Button({
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  /** primary: the one main action on a screen. secondary: soft petrol tint. quiet: text only. danger: quiet red text. */
+  /** primary: the one main action on a screen. secondary: soft petrol tint. quiet: text only. danger: quiet red text. waiting: not yet pressable, its title says what is missing. */
   variant?: ButtonVariant;
   icon?: IconName;
   testID?: string;
 }) {
   const inactive = disabled || loading;
   const primary = variant === 'primary';
-  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : colors.accent;
+  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : variant === 'waiting' ? colors.inkSoft : colors.accent;
   return (
     <Pressable
       testID={testID}
@@ -431,6 +519,8 @@ export function Button({
         (variant === 'quiet' || variant === 'danger') && styles.buttonQuiet,
         pressed && (primary ? { backgroundColor: colors.signDeep, backgroundImage: 'none' } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
         inactive && { opacity: 0.55 },
+        // Its words are the instruction, so they are not faded.
+        variant === 'waiting' && styles.buttonWaiting,
       ]}
     >
       {loading ? (
@@ -616,6 +706,15 @@ export function Loading() {
 const styles = StyleSheet.create({
   page: { flex: 1, ...glass.page },
   content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  contentShell: { width: '100%', maxWidth: 1600, alignSelf: 'center', paddingHorizontal: space[8], paddingVertical: space[6] },
+  pageHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
+  pageBack: { width: 44, height: 44, ...glass.card, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pageTitle: { fontFamily: font.heavy, fontSize: fontSize['2xl'] + 4, lineHeight: 40, color: colors.ink },
+  pageSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.muted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: space[4] },
+  grow: { flexGrow: 1 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[5] },
+  column: { gap: space[4] },
 
   signBar: { ...glass.header },
   signRow: {
@@ -761,6 +860,7 @@ const styles = StyleSheet.create({
   buttonInnerWide: { alignSelf: 'stretch' },
   buttonSecondary: { backgroundColor: colors.signTint, backgroundImage: 'none', borderWidth: 1, borderColor: glass.rim, boxShadow: shadow.card },
   buttonQuiet: { backgroundColor: 'transparent', backgroundImage: 'none', minHeight: touch, boxShadow: 'none' },
+  buttonWaiting: { backgroundColor: colors.well, backgroundImage: 'none', borderWidth: 1, borderColor: colors.lineStrong, boxShadow: 'none', opacity: 1 },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 

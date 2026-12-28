@@ -1,4 +1,4 @@
-import { MapKey, StreetMap, type MapKeyItem, type MapLine, type MapMark, type Point } from '@mashaweer/mobile';
+import { MapKey, StreetMap, useWide, type MapKeyItem, type MapLine, type MapMark, type Point } from '@mashaweer/mobile';
 import { color, tr } from '@mashaweer/shared';
 import { useMemo, useState } from 'react';
 
@@ -20,13 +20,14 @@ export function useTrail(p: Point | null, max = 40): Point[] {
 export function DropoffPicker({ shop, pin, look, onPick }: { shop: Point; pin: Point | null; look?: Point | null; onPick: (p: Point) => void }) {
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', ...shop }];
   if (pin) marks.push({ id: 'customer', kind: 'customer', draggable: true, ...pin });
+  const wide = useWide();
   // A pin that arrives from a link may be off screen: bring it into view. Without one, the street that was chosen.
   const focus = useMemo(() => (pin ? { ...pin } : look ? { ...look } : null), [pin, look]);
   return (
     <StreetMap
       testID="dropoff-map"
       label={tr('خريطة مكان العميل')}
-      height={260}
+      height={wide ? 440 : 260}
       marks={marks}
       fitKey="shop"
       focus={focus}
@@ -41,6 +42,7 @@ type TrackProps = { shop: Point; dropoff: Point | null; courier: Point | null; t
 
 /** Shop, customer and (while the order is live) the moving courier with the road behind them. */
 export function TrackMap({ shop, dropoff, courier, trail = [] }: TrackProps) {
+  const wide = useWide();
   const marks: MapMark[] = [{ id: 'shop', kind: 'shop', ...shop }];
   const key: MapKeyItem[] = [['shop', tr('المحل')]];
   if (dropoff) {
@@ -56,7 +58,7 @@ export function TrackMap({ shop, dropoff, courier, trail = [] }: TrackProps) {
     <StreetMap
       testID="track-map"
       label={tr('خريطة الأوردر')}
-      height={420}
+      height={wide ? 620 : 420}
       marks={marks}
       lines={lines}
       // Frame everything again only when the set of things on the map changes, not on every step.

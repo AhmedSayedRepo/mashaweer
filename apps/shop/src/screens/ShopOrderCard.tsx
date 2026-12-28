@@ -1,4 +1,4 @@
-import { Action, Actions, Icon, Label, Money, OrderSteps, Seal, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Label, Money, OrderSteps, Seal, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass, useCardGrow, useWide } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,6 +35,8 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
   const unserved = order.status === 'requested' && !!order.unserved;
   const cancellable = order.status === 'requested' || order.status === 'accepted';
   const fg = BAND[order.status];
+  const wide = useWide();
+  const grow = useCardGrow();
   // Taken by a courier while the shop was watching: a tick for a moment.
   const [was, setWas] = useState(order.status);
   const [justTaken, setJustTaken] = useState(false);
@@ -48,7 +50,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
     return () => clearTimeout(timer);
   }, [justTaken]);
   return (
-    <View style={[styles.card, slaTint(sla)]}>
+    <View style={[styles.card, grow, slaTint(sla)]}>
       <Pressable onPress={onTrack} style={styles.head}>
         <View style={{ flex: 1 }}>
           <Label testID={`order-status-${order.id}`} style={[styles.status, { color: fg }]}>
@@ -83,6 +85,8 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
                 {[order.courier_name || tr('الطيار'), order.courier_plate].filter(Boolean).join(' · ')}
                 {live && order.courier_seen_at ? <Text style={styles.meta}>{' ' + tr('· آخر مكان {0}', minutesAgoAr(order.courier_seen_at))}</Text> : null}
               </Text>
+              {/* A computer may not dial: the number is there to read. */}
+              {wide && live && order.courier_phone ? <Text style={styles.meta}>{toLocalEgyptPhone(order.courier_phone)}</Text> : null}
               <CourierStars rating={order.courier_rating} />
             </View>
           </View>
@@ -120,7 +124,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
           <ReceiptLink orderId={order.id} />
         </View>
       ) : null}
-      <View style={styles.actions}>
+      <View style={[styles.actions, grow ? styles.actionsLow : null]}>
         <Actions>
           <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? tr('الطيار فين؟') : tr('الخريطة')} onPress={onTrack} />
           {live && order.courier_phone ? <Action icon="phone-outline" label={tr('اتصل بالطيار')} onPress={onCallCourier} /> : null}
@@ -155,5 +159,7 @@ const styles = StyleSheet.create({
   etaText: { flex: 1, fontFamily: font.semibold, fontSize: fontSize.md, color: colors.accent },
   courierText: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   receipt: { paddingHorizontal: space[4], paddingBottom: space[2] },
+  // In a row of cards the buttons line up at the bottom.
+  actionsLow: { marginTop: 'auto' },
   actions: { borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: space[3], paddingHorizontal: space[2] },
 });

@@ -1,5 +1,6 @@
 import { deliveredRate, fillReportDays, formatEgp, minutesAr, type AdminReport, type ReportRange } from '@mashaweer/shared';
 import Link from 'next/link';
+import { CountUp } from './motion';
 
 const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
@@ -18,7 +19,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
         <dl className="summary">
           <div className="tap">
             <dd>
-              <span className="num-plate">{t.orders}</span>
+              <span className="num-plate">
+                <CountUp value={t.orders} />
+              </span>
             </dd>
             <dt>
               <Link className="tap-link" href={orders('everything')}>
@@ -28,7 +31,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
           </div>
           <div className="tap">
             <dd>
-              <span className="num-plate">{t.delivered}</span>
+              <span className="num-plate">
+                <CountUp value={t.delivered} />
+              </span>
               {rate != null && <span className="summary-of">{rate}%</span>}
             </dd>
             <dt>
@@ -39,7 +44,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
           </div>
           <div className="tap">
             <dd>
-              <span className="num-plate">{t.cancelled}</span>
+              <span className="num-plate">
+                <CountUp value={t.cancelled} />
+              </span>
             </dd>
             <dt>
               <Link className="tap-link" href={orders('cancelled')}>
@@ -49,7 +56,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
           </div>
           <div className="tap">
             <dd>
-              <span className="num-plate">{t.open}</span>
+              <span className="num-plate">
+                <CountUp value={t.open} />
+              </span>
             </dd>
             <dt>
               <Link className="tap-link" href={orders('open')}>
@@ -87,7 +96,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
                     اشتراكات المحلات ({report.income.subscriptions_count})
                   </Link>
                 </dt>
-                <dd>{formatEgp(report.income.subscriptions)}</dd>
+                <dd>
+                  <CountUp value={Number(report.income.subscriptions)} egp />
+                </dd>
               </div>
               <div className="tap">
                 <dt>
@@ -95,7 +106,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
                     رسوم الطيارين اليومية ({report.income.day_passes_count})
                   </Link>
                 </dt>
-                <dd>{formatEgp(report.income.day_passes)}</dd>
+                <dd>
+                  <CountUp value={Number(report.income.day_passes)} egp />
+                </dd>
               </div>
               <div className="money-total tap">
                 <dt>
@@ -103,7 +116,9 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
                     الإجمالي
                   </Link>
                 </dt>
-                <dd>{formatEgp(income)}</dd>
+                <dd>
+                  <CountUp value={income} egp />
+                </dd>
               </div>
             </dl>
             <p className="muted">
@@ -125,7 +140,8 @@ export function ReportView({ report, range }: { report: AdminReport | null; rang
                       <th scope="col">اتسلّم</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  {/* A new period is a new body, so its bars grow; a refresh keeps them as they are. */}
+                  <tbody key={`${range.from}:${range.to}`}>
                     {days.map((d) => (
                       <tr key={d.day}>
                         <th scope="row">

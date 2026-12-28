@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, Screen, StatusNote, space } from '@mashaweer/mobile';
+import { Body, Button, Columns, ErrorText, Field, Panel, Screen, StatusNote, space, useWide } from '@mashaweer/mobile';
 import type { Located } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -49,9 +49,9 @@ type Props = {
 };
 
 export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
-  return (
-    <Screen sign={{ title: tr('اطلب طيار'), onBack }}>
-      <Body muted>{tr('أول طيار يقبل من منطقتك هييجي يستلم.')}</Body>
+  const wide = useWide();
+  const who = (
+    <>
       <Panel title={tr('العميل')}>
         {receipt}
         <Field testID="customer-phone-input" label={tr('موبايل العميل')} placeholder="01012345678" hint={tr('لو محفوظ عندك، هيظهر تحت.')} keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
@@ -63,6 +63,10 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
         <Field testID="address-input" label={pin ? tr('عنوان التوصيل (اختياري)') : tr('عنوان التوصيل')} placeholder={tr('الشارع، العمارة، الدور، علامة مميزة')} hint={pin ? tr('المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.') : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}
       </Panel>
+    </>
+  );
+  const where = (
+    <>
       <Panel title={tr('مكان العميل (اختياري)')}>
         {ask.state === 'arrived' ? (
           <StatusNote testID="location-arrived" tone="success" title={tr('العميل بعت مكانه')}>{tr('الدبوس على بابه، واتحفظ عندك للمرة الجاية.')}</StatusNote>
@@ -107,6 +111,10 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
           }
         />
       </Panel>
+    </>
+  );
+  const money = (
+    <>
       <Panel title={currentLang() === 'en' ? 'Amounts' : 'الحساب'}>
         <View style={styles.sums}>
           <View style={styles.sum}>
@@ -121,6 +129,21 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
       </Panel>
       <ErrorText>{error}</ErrorText>
       <Button testID="request-submit" icon="moped" title={tr('اطلب طيار')} onPress={onSubmit} loading={busy} />
+    </>
+  );
+  return (
+    <Screen width={1100} sign={{ title: tr('اطلب طيار'), onBack }}>
+      <Body muted>{tr('أول طيار يقبل من منطقتك هييجي يستلم.')}</Body>
+      {/* On a computer the map stands beside what is typed. */}
+      {wide ? (
+        <Columns first={<>{who}{money}</>} second={where} />
+      ) : (
+        <>
+          {who}
+          {where}
+          {money}
+        </>
+      )}
     </Screen>
   );
 }

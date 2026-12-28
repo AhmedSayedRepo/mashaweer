@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Grid, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, useShell, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -31,34 +31,54 @@ export function CustomerBook(p: Props) {
   const [query, setQuery] = useState('');
   const [confirm, setConfirm] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const shell = useShell();
   const shown = p.customers ? (query.trim() ? searchCustomers(p.customers, query, 100) : p.customers.slice(0, 100)) : [];
+  const importPanel = (
+    <Panel title={tr('استيراد من ملف')}>
+      <Body muted>{tr('طلّع قائمة العملاء من برنامج الكاشير أو من Excel كملف CSV (Save as CSV). لازم يبقى فيه عمود للموبايل، والاسم والعنوان لو موجودين.')}</Body>
+      {p.preview ? (
+        <>
+          <StatusNote tone={p.preview.count ? 'success' : 'warning'} title={p.preview.count ? tr('لقينا {0} عميل', p.preview.count) : tr('مالقيناش أرقام موبايل في الملف')}>
+            {p.preview.skipped ? tr('{0} سطر من غير رقم موبايل صحيح هيتسابوا.', p.preview.skipped) : undefined}
+          </StatusNote>
+          {p.preview.count ? <Button testID="import-confirm" title={tr('استورد')} onPress={p.onConfirmImport} loading={p.importing} /> : null}
+          <Button variant="quiet" title={tr('إلغاء')} onPress={() => { p.onCancelImport(); setImportOpen(false); }} />
+        </>
+      ) : (
+        <Button testID="import-pick" variant="secondary" icon="file-document-outline" title={tr('اختار ملف CSV')} onPress={p.onPickFile} />
+      )}
+      {p.imported != null ? <StatusNote tone="success" title={tr('اتحفظ {0} عميل', p.imported)} /> : null}
+      <ErrorText>{p.error}</ErrorText>
+    </Panel>
+  );
   return (
     <Screen tabbed sign={{ title: tr('العملاء والعناوين') }}>
       <Body muted>{tr('عميلك بيتحفظ هنا لوحده بعنوانه. المرة الجاية اكتب أول الرقم واختاره.')}</Body>
-      {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '', email: '' })} />}
-      <Field label={tr('دوّر')} placeholder={tr('رقم، اسم، أو عنوان')} value={query} onChangeText={setQuery} />
-
-      {!importOpen && !p.preview && p.imported == null ? (
-        <Menu>
-          <MenuRow testID="import-open" icon="file-upload-outline" title={tr('استيراد عملاء من ملف')} detail={tr('من برنامج الكاشير أو Excel (CSV)')} onPress={() => setImportOpen(true)} />
-        </Menu>
+      {shell ? (
+        // Looking someone up, adding and importing on one line.
+        <>
+          <View style={styles.tools}>
+            <View style={{ flex: 1 }}>
+              <Field label={tr('دوّر')} placeholder={tr('رقم، اسم، أو عنوان')} value={query} onChangeText={setQuery} />
+            </View>
+            <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '', email: '' })} />
+            <Button testID="import-open" variant="secondary" icon="file-upload-outline" title={tr('استيراد عملاء من ملف')} onPress={() => setImportOpen(true)} />
+          </View>
+          {p.form?.id === null ? <View style={styles.sheet}><CustomerEditor {...p} form={p.form} /></View> : null}
+          {importOpen || p.preview || p.imported != null ? <View style={styles.sheet}>{importPanel}</View> : null}
+        </>
       ) : (
-      <Panel title={tr('استيراد من ملف')}>
-        <Body muted>{tr('طلّع قائمة العملاء من برنامج الكاشير أو من Excel كملف CSV (Save as CSV). لازم يبقى فيه عمود للموبايل، والاسم والعنوان لو موجودين.')}</Body>
-        {p.preview ? (
-          <>
-            <StatusNote tone={p.preview.count ? 'success' : 'warning'} title={p.preview.count ? tr('لقينا {0} عميل', p.preview.count) : tr('مالقيناش أرقام موبايل في الملف')}>
-              {p.preview.skipped ? tr('{0} سطر من غير رقم موبايل صحيح هيتسابوا.', p.preview.skipped) : undefined}
-            </StatusNote>
-            {p.preview.count ? <Button testID="import-confirm" title={tr('استورد')} onPress={p.onConfirmImport} loading={p.importing} /> : null}
-            <Button variant="quiet" title={tr('إلغاء')} onPress={() => { p.onCancelImport(); setImportOpen(false); }} />
-          </>
-        ) : (
-          <Button testID="import-pick" variant="secondary" icon="file-document-outline" title={tr('اختار ملف CSV')} onPress={p.onPickFile} />
-        )}
-        {p.imported != null ? <StatusNote tone="success" title={tr('اتحفظ {0} عميل', p.imported)} /> : null}
-        <ErrorText>{p.error}</ErrorText>
-      </Panel>
+        <>
+          {p.form?.id === null ? <CustomerEditor {...p} form={p.form} /> : <Button testID="customer-add" icon="account-plus-outline" title={tr('ضيف عميل')} onPress={() => p.onForm({ id: null, phone: '', name: '', address: '', email: '' })} />}
+          <Field label={tr('دوّر')} placeholder={tr('رقم، اسم، أو عنوان')} value={query} onChangeText={setQuery} />
+          {!importOpen && !p.preview && p.imported == null ? (
+            <Menu>
+              <MenuRow testID="import-open" icon="file-upload-outline" title={tr('استيراد عملاء من ملف')} detail={tr('من برنامج الكاشير أو Excel (CSV)')} onPress={() => setImportOpen(true)} />
+            </Menu>
+          ) : (
+            importPanel
+          )}
+        </>
       )}
       {!importOpen && !p.form ? <ErrorText>{p.error}</ErrorText> : null}
       {p.customers === null ? <Body muted>{tr('بنحمّل…')}</Body> : null}
@@ -69,8 +89,9 @@ export function CustomerBook(p: Props) {
           {shown.length === 100 ? tr('. بيظهر أول 100، دوّر عشان تلاقي الباقي.') : ''}
         </Body>
       ) : null}
+      <Grid min={340}>
       {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
-        <View key={c.id} style={styles.card} testID={`book-${c.phone}`}>
+        <View key={c.id} style={[styles.card, shell && styles.cardFull]} testID={`book-${c.phone}`}>
           <View style={styles.cardHead}>
             <Text style={styles.name} numberOfLines={1}>
               {c.name || tr('من غير اسم')}
@@ -129,6 +150,7 @@ export function CustomerBook(p: Props) {
           </View>
         </View>
       ))}
+      </Grid>
     </Screen>
   );
 }
@@ -149,6 +171,9 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 }
 
 const styles = StyleSheet.create({
+  tools: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3] },
+  sheet: { width: '100%', maxWidth: 640 },
+  cardFull: { flexGrow: 1 },
   card: { ...glass.card, overflow: 'hidden' },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], ...glass.band.info },
   name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading },

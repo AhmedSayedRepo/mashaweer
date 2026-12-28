@@ -1,4 +1,4 @@
-import { Actions, Action, Body, Button, ErrorText, Field, Panel, Pill, Screen, SectionTitle, StatusNote, colors, font, fontSize } from '@mashaweer/mobile';
+import { Actions, Action, Body, Button, Columns, ErrorText, Field, Grid, Panel, useWide, Pill, Screen, SectionTitle, StatusNote, colors, font, fontSize } from '@mashaweer/mobile';
 import { type Tables, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -22,8 +22,9 @@ type Props = {
 /** The people who run the shop's orders with the owner. */
 export function ShopTeam({ staff, name, phone, onName, onPhone, onAdd, onRemove, error, busy, onBack, onRefresh }: Props) {
   const [removing, setRemoving] = useState<string | null>(null);
-  return (
-    <Screen sign={{ title: tr('الموظفين'), onBack }} onRefresh={onRefresh}>
+  const wide = useWide();
+  const add = (
+    <>
       <Panel title={tr('ضيف موظف')}>
         <Body muted>{tr('يطلب طيارين ويشوف الأوردرات والعملاء. الدفعات وإجمالي الشهور ليك إنت بس.')}</Body>
         <Field testID="staff-name" label={tr('الاسم')} value={name} onChangeText={onName} maxLength={60} />
@@ -31,8 +32,12 @@ export function ShopTeam({ staff, name, phone, onName, onPhone, onAdd, onRemove,
         <ErrorText>{error}</ErrorText>
         <Button testID="staff-add" title={tr('ضيف')} onPress={onAdd} loading={busy} />
       </Panel>
-
+    </>
+  );
+  const people = (
+    <>
       {staff?.length ? <SectionTitle>{tr('موظفين المحل')}</SectionTitle> : null}
+      <Grid min={300}>
       {staff?.map((e) => (
         <Panel key={e.id} title={e.name} aside={<Pill label={e.user_id ? tr('شغال معاك') : tr('لسه مدخلش')} tone={e.user_id ? 'success' : 'warning'} />}>
           <Text testID={`staff-${e.phone}`} style={styles.phone}>{`\u2066${toLocalEgyptPhone(e.phone)}\u2069`}</Text>
@@ -52,6 +57,12 @@ export function ShopTeam({ staff, name, phone, onName, onPhone, onAdd, onRemove,
           </Actions>
         </Panel>
       ))}
+      </Grid>
+    </>
+  );
+  return (
+    <Screen sign={{ title: tr('الموظفين'), onBack }} onRefresh={onRefresh}>
+      {wide ? <Columns firstWidth={380} first={add} second={people} /> : <>{add}{people}</>}
     </Screen>
   );
 }

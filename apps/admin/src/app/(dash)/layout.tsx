@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, Signpost } from 'lucide-react';
 import { requireAdmin } from '@/lib/supabase';
 import { getNetwork } from '@/lib/data';
 import { autoLogoutSetting, isStaleOrder, subscriptionState } from '@mashaweer/shared';
@@ -8,7 +8,7 @@ import { AutoRefresh } from '@/components/auto-refresh';
 import { BrowserErrors } from '@/components/error-report';
 import { signOut } from '../actions';
 import { CodeScreen } from './security/forms';
-import { Nav, TabBar } from './nav';
+import { FoldButton, Nav, TabBar } from './nav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { supabase, user, isAdmin, needsCode } = await requireAdmin();
@@ -64,7 +64,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <form action={signOut}>
         <button className="rail-logout">
           <LogOut aria-hidden="true" size={16} />
-          خروج
+          <span>خروج</span>
         </button>
       </form>
     </div>
@@ -77,13 +77,29 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <AutoLogout setting={autoLogoutSetting(autoLogout.data?.value)} userId={user.id} signedInAt={Date.parse(user.last_sign_in_at ?? '') || 0} />
       <aside className="rail">
         <div className="rail-brand">
-          <span className="rail-word">مشاوير</span>
-          <span className="rail-sub">لوحة الإدارة</span>
+          <span className="rail-mark" aria-hidden="true">
+            <Signpost size={26} />
+          </span>
+          <span className="rail-name">
+            <span className="rail-word">مشاوير</span>
+            <span className="rail-sub">لوحة الإدارة</span>
+          </span>
+          <FoldButton />
         </div>
         <Nav counts={counts} isSuper={isSuper} />
         {account}
       </aside>
-      <main className="content">{children}</main>
+      <div className="stage">
+        {/* With the menu folded, the name stays on top of the page. */}
+        <header className="top-bar">
+          <span className="rail-word">مشاوير</span>
+          <span className="rail-sub">لوحة الإدارة</span>
+          <bdi dir="ltr" className="top-email">
+            {user.email}
+          </bdi>
+        </header>
+        <main className="content">{children}</main>
+      </div>
       <TabBar counts={counts} account={account} isSuper={isSuper} />
     </div>
   );

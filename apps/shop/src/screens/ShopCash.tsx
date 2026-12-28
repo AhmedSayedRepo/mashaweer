@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, Columns, ErrorText, Figures, Grid, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, useShell, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
 import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,9 +29,13 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
   const [left, setLeft] = useState<string[]>([]);
   const { withCouriers, transfers, received } = splitCash(rows ?? []);
   const couriers = groupCash(withCouriers, (r) => r.courier_id);
+  // On a computer what is still out is added up beside the list.
+  const shell = useShell();
+  // One photo can be for several orders of one customer: one line with their total.
+  const photos = groupCash(transfers, (r) => r.transfer_id ?? r.order_id);
   const toggle = (id: string) => setLeft((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
-  return (
-    <Screen sign={{ title: tr('تحصيل الفلوس'), onBack }} onRefresh={onRefresh}>
+  const list = (
+    <>
       <ErrorText>{error}</ErrorText>
       {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {rows && !withCouriers.length && !transfers.length ? (
@@ -39,6 +43,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
       ) : null}
 
       {couriers.length ? <SectionTitle>{tr('مع الطيارين')}</SectionTitle> : null}
+      <Grid min={380} fill>
       {couriers.map((c) => {
         const chosen = c.rows.filter((r) => !left.includes(r.order_id));
         const { courier_name, courier_phone } = c.rows[0]!;
@@ -86,6 +91,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           </Panel>
         );
       })}
+      </Grid>
 
       {transfers.length ? (
         <>
@@ -93,29 +99,49 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           <Body muted>{tr('العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.')}</Body>
         </>
       ) : null}
-      {transfers.map((r) => (
-        <Panel key={r.order_id} title={paidByAr(r) ? tr('تحويل {0}', paidByAr(r)) : tr('تحويل')} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
-          <View testID={`transfer-${r.order_id}`}>
-            <Text style={styles.address} numberOfLines={2}>
-              {r.dropoff_address}
-            </Text>
-            <Text style={styles.meta}>{tr('{0}، {1}', r.courier_name || tr('الطيار'), minutesAgoAr(r.delivered_at))}</Text>
-          </View>
-          <Pill label={transferStateAr(r.transfer_state)} tone={r.transfer_state === 'waiting' || r.transfer_state === 'checking' ? 'info' : 'warning'} />
-          <Receipt orderId={r.order_id} file={transferFile(r.order_id)} title={tr('صورة التحويل')}>
-            {(open) => (
-              <Pressable testID={`transfer-photo-${r.order_id}`} accessibilityRole="button" onPress={logged('صورة التحويل', open)} hitSlop={8} style={styles.link}>
-                <Icon name="image-outline" size={20} />
-                <Label style={styles.linkText}>{tr('صورة التحويل')}</Label>
-              </Pressable>
-            )}
-          </Receipt>
-          <Actions>
-            <Action testID={`transfer-ok-${r.order_id}`} icon="check" label={tr('الفلوس وصلت')} tone="success" loading={busy === r.order_id} onPress={() => onReceive(r.order_id, [r])} />
-            <Action testID={`transfer-no-${r.order_id}`} icon="close" label={tr('ما وصلتش')} tone="danger" loading={busy === r.order_id} onPress={() => onRefuse(r)} />
-          </Actions>
-        </Panel>
-      ))}
+      <Grid min={380} fill>
+      {photos.map(({ key, total, rows: orders }) => {
+        const r = orders[0]!;
+        const working = busy === key || orders.some((o) => o.order_id === busy);
+        return (
+          <Panel key={key} title={paidByAr(r) ? tr('تحويل {0}', paidByAr(r)) : tr('تحويل')} aside={<Money>{formatEgp(total)}</Money>}>
+            <View testID={`transfer-${key}`}>
+              {orders.length > 1 ? (
+                <>
+                  <Text testID="transfer-orders" style={styles.together}>{tr('{0} في تحويل واحد', ordersCountAr(orders.length))}</Text>
+                  {orders.map((o) => (
+                    <View key={o.order_id} style={styles.part}>
+                      <Text style={[styles.address, { flex: 1 }]} numberOfLines={2}>
+                        {o.dropoff_address}
+                      </Text>
+                      <Text style={styles.amount}>{formatEgp(o.amount_egp)}</Text>
+                    </View>
+                  ))}
+                </>
+              ) : (
+                <Text style={styles.address} numberOfLines={2}>
+                  {r.dropoff_address}
+                </Text>
+              )}
+              <Text style={styles.meta}>{tr('{0}، {1}', r.courier_name || tr('الطيار'), minutesAgoAr(r.delivered_at))}</Text>
+            </View>
+            <Pill label={transferStateAr(r.transfer_state)} tone={r.transfer_state === 'waiting' || r.transfer_state === 'checking' ? 'info' : 'warning'} />
+            <Receipt orderId={key} file={transferFile(key)} title={tr('صورة التحويل')}>
+              {(open) => (
+                <Pressable testID={`transfer-photo-${key}`} accessibilityRole="button" onPress={logged('صورة التحويل', open)} hitSlop={8} style={styles.link}>
+                  <Icon name="image-outline" size={20} />
+                  <Label style={styles.linkText}>{tr('صورة التحويل')}</Label>
+                </Pressable>
+              )}
+            </Receipt>
+            <Actions>
+              <Action testID={`transfer-ok-${key}`} icon="check" label={tr('الفلوس وصلت')} tone="success" loading={working} onPress={() => onReceive(key, orders)} />
+              <Action testID={`transfer-no-${key}`} icon="close" label={tr('ما وصلتش')} tone="danger" loading={working} onPress={() => onRefuse(r)} />
+            </Actions>
+          </Panel>
+        );
+      })}
+      </Grid>
 
       {received.length ? (
         <Panel title={tr('استلمتها آخر 7 أيام')}>
@@ -135,6 +161,22 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           ))}
         </Panel>
       ) : null}
+    </>
+  );
+  const summary = (
+    <Panel title={tr('فلوسك لسه برا')} aside={<Money>{formatEgp(sum(withCouriers) + sum(transfers))}</Money>}>
+      <Figures
+        items={[
+          { label: tr('مع الطيارين'), value: formatEgp(sum(withCouriers)) },
+          { label: tr('تحويلات مستنية'), value: formatEgp(sum(transfers)) },
+        ]}
+      />
+      <Body muted>{tr('فلوس أي أوردر فيه تحصيل بتظهر هنا لحد ما تأكد إنها وصلتك.')}</Body>
+    </Panel>
+  );
+  return (
+    <Screen sign={{ title: tr('تحصيل الفلوس'), onBack }} onRefresh={onRefresh}>
+      {shell ? <Columns firstWidth={340} first={summary} second={list} /> : list}
     </Screen>
   );
 }
@@ -147,5 +189,7 @@ const styles = StyleSheet.create({
   link: { flexDirection: 'row', alignItems: 'center', gap: space[1], minHeight: 44, alignSelf: 'flex-start' },
   linkText: { fontFamily: font.semibold, fontSize: fontSize.sm, color: colors.accent },
   done: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  together: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
+  part: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[1] },
   line: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: space[3] },
 });

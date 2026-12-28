@@ -1,11 +1,12 @@
 // Paying Mashaweer by transfer: the amount and where to send it, then the screenshot. Used by the courier's
 // day fee and the shop's month.
 import { formatEgp, tr } from '@mashaweer/shared';
-import { Linking, Share, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 import { RECEIPTS } from './Receipt';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, radius, shadow, space } from './theme';
-import { Body, Button, ErrorText, Panel } from './ui';
+import { Body, Button, ErrorText, Grid, Panel } from './ui';
 
 export type FeeScreenshot = { bytes: Uint8Array | ArrayBuffer; type: string };
 
@@ -42,8 +43,16 @@ export function PayByTransfer({
   error: string;
   onPick: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+  function copy() {
+    // A browser on a computer has nothing to share to: the number is copied.
+    if (Platform.OS !== 'web') return void Share.share({ message: number }).catch(() => {});
+    const clipboard = require('expo-clipboard') as typeof import('expo-clipboard');
+    clipboard.setStringAsync(number).then(() => setCopied(true), () => {});
+  }
   return (
     <View style={{ gap: space[4] }}>
+      <Grid min={360}>
       <Panel title={tr('1. حوّل المبلغ')}>
         <Text testID="fee-amount" style={styles.amount}>
           {formatEgp(amount)}
@@ -52,7 +61,7 @@ export function PayByTransfer({
         <Text testID="fee-number" selectable style={styles.number}>
           {number}
         </Text>
-        <Button variant="secondary" icon="content-copy" title={tr('انسخ الرقم')} onPress={() => void Share.share({ message: number }).catch(() => {})} />
+        <Button variant="secondary" icon="content-copy" title={copied ? tr('اتنسخ') : tr('انسخ الرقم')} onPress={copy} />
         {link ? <Button variant="secondary" icon="open-in-new" title={tr('افتح إنستا باي')} onPress={() => void Linking.openURL(link).catch(() => {})} /> : null}
       </Panel>
       <Panel title={tr('2. ارفع صورة التحويل')}>
@@ -60,6 +69,7 @@ export function PayByTransfer({
         <ErrorText>{error}</ErrorText>
         <Button testID="fee-pick" icon="image-outline" title={tr('اختار السكرين شوت')} loading={busy} onPress={onPick} />
       </Panel>
+      </Grid>
     </View>
   );
 }

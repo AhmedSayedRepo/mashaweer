@@ -74,18 +74,18 @@ export function SignInHero({ role, compact }: { role: SignInRole; compact?: bool
 const CODE_LENGTH = 6;
 
 /**
- * A code of six digits, a box for each. One see-through input lies over the boxes, so typing, pasting
+ * A code, a box for each digit (six at sign-in, four at a delivery). One see-through input lies over the boxes, so typing, pasting
  * and the phone filling in the code from the message work as they do in any field.
  */
-export function CodeBoxes({ value, label, ...props }: TextInputProps & { value: string; label: string }) {
+export function CodeBoxes({ value, label, length = CODE_LENGTH, ...props }: TextInputProps & { value: string; label: string; length?: number }) {
   const [focused, setFocused] = useState(false);
   // The digits run left to right in an Arabic screen too.
   const rtl = Platform.OS === 'web' ? globalThis.document?.documentElement.dir === 'rtl' : I18nManager.isRTL;
-  const next = Math.min(value.length, CODE_LENGTH - 1);
+  const next = Math.min(value.length, length - 1);
   return (
     <View>
       <View style={[styles.codeRow, rtl && styles.codeRowRtl]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+        {Array.from({ length }, (_, i) => (
           <View key={i} style={[styles.box, focused && i === next && styles.boxNext]}>
             <Text style={styles.digit}>{value[i] ?? ''}</Text>
           </View>
@@ -96,7 +96,7 @@ export function CodeBoxes({ value, label, ...props }: TextInputProps & { value: 
         keyboardType="number-pad"
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
-        maxLength={CODE_LENGTH}
+        maxLength={length}
         caretHidden
         {...props}
         value={value}
