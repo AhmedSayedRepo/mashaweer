@@ -1,10 +1,10 @@
 'use client';
 
-import { BarChart3, Bike, Globe, ScrollText, ShieldCheck, UserCog, LayoutDashboard, Map as MapIcon, LifeBuoy, Menu, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, Bike, ChevronsRight, Globe, ScrollText, ShieldCheck, UserCog, LayoutDashboard, Map as MapIcon, LifeBuoy, Menu, Package, Settings, Store, Wallet, type LucideIcon } from 'lucide-react';
 import { SITE_URL } from '@mashaweer/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 
 type Item = {
   href: string;
@@ -57,13 +57,13 @@ function NavLink({ item, count, current }: { item: Item; count: number; current:
   const { href, label, Icon, external } = item;
   if (external)
     return (
-      <a href={href} target="_blank" rel="noreferrer">
+      <a href={href} target="_blank" rel="noreferrer" title={label}>
         <Icon aria-hidden="true" size={18} strokeWidth={2} />
         <span>{label}</span>
       </a>
     );
   return (
-    <Link href={href} aria-current={current ? 'page' : undefined}>
+    <Link href={href} aria-current={current ? 'page' : undefined} title={label}>
       <Icon aria-hidden="true" size={18} strokeWidth={2} />
       <span>{label}</span>
       {count > 0 && (
@@ -73,6 +73,36 @@ function NavLink({ item, count, current }: { item: Item; count: number; current:
       )}
     </Link>
   );
+}
+
+/**
+ * The side menu folds into a strip on a computer. The pick is kept in this browser, and layout.tsx
+ * puts it on the page before the first paint.
+ */
+export function FoldButton() {
+  const closed = useSyncExternalStore(watchRail, () => document.documentElement.dataset.rail === 'closed', () => false);
+  function fold() {
+    const next = closed ? 'open' : 'closed';
+    document.documentElement.dataset.rail = next;
+    try {
+      localStorage.setItem('mashaweer-admin-rail', next);
+    } catch {
+      // Not kept: the menu opens as usual next time.
+    }
+    // The maps measure themselves again once the page has its new width.
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 200);
+  }
+  return (
+    <button type="button" className="rail-fold" aria-label={closed ? 'افتح القايمة' : 'اقفل القايمة'} aria-expanded={!closed} onClick={fold}>
+      <ChevronsRight aria-hidden="true" size={18} />
+    </button>
+  );
+}
+
+function watchRail(changed: () => void) {
+  const seen = new MutationObserver(changed);
+  seen.observe(document.documentElement, { attributes: true, attributeFilter: ['data-rail'] });
+  return () => seen.disconnect();
 }
 
 /** The side rail on wide screens. */
