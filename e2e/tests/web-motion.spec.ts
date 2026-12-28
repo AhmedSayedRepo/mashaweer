@@ -66,7 +66,8 @@ test('the dashboard, the map, the reports and the site move when something chang
   const pic = (name: string) => page.screenshot({ path: testInfo.outputPath(`${name}.png`) });
 
   // A finished row is ticked on its way out.
-  const waiting = page.locator('.follow .item', { hasText: 'صيدلية الموافقة' });
+  // Once active, the same shop comes back lower down as a subscription to record.
+  const waiting = page.locator('[data-motion^="join-"]', { hasText: 'صيدلية الموافقة' });
   await expect(waiting).toBeVisible();
   await pic('1-before');
   await waiting.getByRole('button', { name: 'فعّل المحل' }).click();
