@@ -1573,15 +1573,7 @@ test('one customer\'s second order joins the first on one card, with one transfe
   await expect(advance).toContainText('سلّمت الأوردرين للعميل');
   await advance.scrollIntoViewIfNeeded();
   await shot(courier, 'group-ready');
-  const calls: string[] = [];
-  courier.on('response', async (r) => {
-    if (/rpc\/(deliver_order|advance_order)/.test(r.url())) calls.push(`${r.request().postData()} -> ${r.status()} ${await r.text().catch(() => '?')}`);
-  });
   await advance.click();
-  await courier.waitForTimeout(8000);
-  if (await courier.getByTestId('advance-order').count()) {
-    throw new Error(`DEBUG calls=${calls.join(' | ')} one=${one} two=${two} page=${await courier.locator('body').innerText()}`);
-  }
   await expect(courier.getByTestId('order-group')).toHaveCount(0);
   await expect(courier.getByTestId('advance-order')).toHaveCount(0);
 
