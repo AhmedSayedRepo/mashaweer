@@ -27,7 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {campaign.on
                 ? 'الحملة شغالة: أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم الوردية.'
                 : 'لسه في مرحلة التجربة: مفيش أيام مجانية، والطيارين بيدفعوا رسوم الوردية عادي.'}
-              {campaign.on && campaign.free > 0 && ` في الأسبوعين المجانيين دلوقتي: ${campaign.free} طيار.`}
+              {campaign.on && campaign.free > 0 && ` طيارين في الأسبوعين المجانيين دلوقتي: ${campaign.free}.`}
             </p>
             <LaunchCampaign on={campaign.on} />
           </div>

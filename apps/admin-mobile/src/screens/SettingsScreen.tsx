@@ -118,7 +118,7 @@ function LaunchCampaign({ saved, onChanged }: { saved: NonNullable<SettingsData[
         <Note tone={saved.on ? 'ok' : 'info'}>
           {saved.on ? tr('الحملة شغالة: أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم الوردية.') : tr('لسه في مرحلة التجربة: مفيش أيام مجانية، والطيارين بيدفعوا رسوم الوردية عادي.')}
         </Note>
-        {saved.on && saved.free > 0 ? <Muted>{tr('في الأسبوعين المجانيين دلوقتي: {0} طيار.', saved.free)}</Muted> : null}
+        {saved.on && saved.free > 0 ? <Muted>{tr('طيارين في الأسبوعين المجانيين دلوقتي: {0}.', saved.free)}</Muted> : null}
         {error ? <Note tone="bad">{error}</Note> : null}
         <Btn testID="launch-campaign" variant={saved.on ? 'quiet' : 'primary'} icon={saved.on ? 'pause-circle-outline' : 'rocket-outline'} title={saved.on ? tr('وقّف الحملة') : tr('فعّل حملة الانطلاق')} busy={busy} onPress={change} />
       </View>
