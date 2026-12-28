@@ -137,14 +137,14 @@ test('the shop works on a computer', async ({ browser }) => {
   await shop.reload();
   await expect(shop.getByText(/كريم سعيد/).first()).toBeVisible();
   await shot(shop, '01-home');
-  const open = (await shop.getByTestId('rail').boundingBox())!;
+  const unfolded = (await shop.getByTestId('rail').boundingBox())!;
   const wideCard = (await shop.getByTestId('stat-active').boundingBox())!;
 
   // Folded, the menu is a strip and the page takes the room.
   await shop.getByTestId('rail-fold').click();
   await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
   await expect.poll(async () => (await shop.getByTestId('stat-active').boundingBox())!.width).toBeGreaterThan(wideCard.width);
-  expect(open.width).toBeGreaterThan(200);
+  expect(unfolded.width).toBeGreaterThan(200);
   await shot(shop, '03-home-folded');
   await shop.reload();
   await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
