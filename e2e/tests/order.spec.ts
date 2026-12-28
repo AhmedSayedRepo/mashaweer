@@ -420,13 +420,14 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await courier.getByTestId('delivery-code').fill(code.replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]!));
   await courier.getByTestId('advance-order').click();
   await expect(courier.getByTestId('day-summary')).toContainText('وصّلت 1 أوردر');
-  await expect(customer.locator('#title')).toHaveText('طلبك وصل');
-  await expect(customer.locator('#arrived')).toBeVisible();
-  // The delivered order stays a moment on the shop's screen, then leaves the list.
+  // The delivered order stays a moment on the shop's screen, then leaves the list. Looked at first:
+  // the customer's page asks again only every 10 seconds.
   await expect(shop.getByTestId(`delivered-${id}`)).toBeVisible();
-  await shot(customer, 'customer-arrived');
   await shot(shop, 'shop-delivered');
   await expect(shop.getByTestId(`delivered-${id}`)).toHaveCount(0);
+  await expect(customer.locator('#title')).toHaveText('طلبك وصل');
+  await expect(customer.locator('#arrived')).toBeVisible();
+  await shot(customer, 'customer-arrived');
   // Without a code to give, nothing on the page talks about one.
   await expect(customer.locator('#codeCard')).toBeHidden();
   await expect(customer.locator('#riderCard')).toBeHidden();
