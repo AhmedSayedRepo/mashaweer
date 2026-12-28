@@ -48,9 +48,11 @@ export function Icon({ name, size = 22, color = colors.accent }: { name: IconNam
 }
 
 /** Arrow that points "back" in the reading direction. */
-const BACK_ICON: IconName = I18nManager.isRTL ? 'arrow-right' : 'arrow-left';
+// A browser leaves I18nManager as it is: there the page says which way it reads.
+const RTL = Platform.OS === 'web' ? globalThis.document?.documentElement.dir === 'rtl' : I18nManager.isRTL;
+const BACK_ICON: IconName = RTL ? 'arrow-right' : 'arrow-left';
 /** Chevron that points "forward" (into a row) in the reading direction. */
-const FORWARD_ICON: IconName = I18nManager.isRTL ? 'chevron-left' : 'chevron-right';
+const FORWARD_ICON: IconName = RTL ? 'chevron-left' : 'chevron-right';
 
 /* ---------- On a computer ---------- */
 
