@@ -161,7 +161,7 @@ test('the shop works on a computer', async ({ browser }) => {
   }
   await visit('orders', '05-orders', () => expect(shop.getByTestId(/^took-/).first()).toBeVisible());
   await visit('customers', '06-customers', () => expect(shop.getByText('مدام سلوى')).toBeVisible());
-  await visit('cash', '07-cash', () => expect(shop.getByText('مع الطيارين', { exact: true })).toBeVisible());
+  await visit('cash', '07-cash', () => expect(shop.getByRole('heading', { name: 'مع الطيارين' })).toBeVisible());
   await visit('subscription', '08-subscription', () => expect(shop.getByTestId('subscription-state')).toBeVisible());
   await shop.getByTestId('rail-team').click();
   await shop.getByTestId('staff-name').fill('محمد');
