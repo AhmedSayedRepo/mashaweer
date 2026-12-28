@@ -91,7 +91,7 @@ export function CustomerBook(p: Props) {
       ) : null}
       <Grid min={340}>
       {shown.map((c) => p.form?.id === c.id ? <CustomerEditor key={c.id} {...p} form={p.form} /> : (
-        <View key={c.id} style={styles.card} testID={`book-${c.phone}`}>
+        <View key={c.id} style={[styles.card, shell && styles.cardFull]} testID={`book-${c.phone}`}>
           <View style={styles.cardHead}>
             <Text style={styles.name} numberOfLines={1}>
               {c.name || tr('من غير اسم')}
@@ -173,6 +173,7 @@ function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'on
 const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3] },
   sheet: { width: '100%', maxWidth: 640 },
+  cardFull: { flexGrow: 1 },
   card: { ...glass.card, overflow: 'hidden' },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, paddingHorizontal: space[4], paddingVertical: space[2], ...glass.band.info },
   name: { flex: 1, fontFamily: font.bold, fontSize: fontSize.lg, color: colors.heading },

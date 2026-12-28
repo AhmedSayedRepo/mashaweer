@@ -100,7 +100,7 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
         shell ? (
           <>
             <SectionTitle>{tr('إجمالي كل شهر')}</SectionTitle>
-            <Grid min={320}>
+            <Grid min={320} fill>
               {months.map((m) => (
                 <Panel key={m.month}>{month(m, 0)}</Panel>
               ))}
@@ -200,7 +200,7 @@ function Totals({ delivered, cancelled, fees, collected }: { delivered: number; 
 const styles = StyleSheet.create({
   month: { gap: space[2] },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  box: { ...glass.card, padding: space[4] },
+  box: { ...glass.card, padding: space[4], flexGrow: 1 },
   row: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.line },
   order: { gap: space[2] },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

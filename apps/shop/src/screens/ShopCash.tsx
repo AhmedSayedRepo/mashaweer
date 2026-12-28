@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Grid, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, Columns, ErrorText, Figures, Grid, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, useShell, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
 import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -29,9 +29,11 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
   const [left, setLeft] = useState<string[]>([]);
   const { withCouriers, transfers, received } = splitCash(rows ?? []);
   const couriers = groupCash(withCouriers, (r) => r.courier_id);
+  // On a computer what is still out is added up beside the list.
+  const shell = useShell();
   const toggle = (id: string) => setLeft((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
-  return (
-    <Screen sign={{ title: tr('تحصيل الفلوس'), onBack }} onRefresh={onRefresh}>
+  const list = (
+    <>
       <ErrorText>{error}</ErrorText>
       {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {rows && !withCouriers.length && !transfers.length ? (
@@ -39,7 +41,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
       ) : null}
 
       {couriers.length ? <SectionTitle>{tr('مع الطيارين')}</SectionTitle> : null}
-      <Grid min={380}>
+      <Grid min={380} fill>
       {couriers.map((c) => {
         const chosen = c.rows.filter((r) => !left.includes(r.order_id));
         const { courier_name, courier_phone } = c.rows[0]!;
@@ -95,7 +97,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           <Body muted>{tr('العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.')}</Body>
         </>
       ) : null}
-      <Grid min={380}>
+      <Grid min={380} fill>
       {transfers.map((r) => (
         <Panel key={r.order_id} title={paidByAr(r) ? tr('تحويل {0}', paidByAr(r)) : tr('تحويل')} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
           <View testID={`transfer-${r.order_id}`}>
@@ -139,6 +141,22 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           ))}
         </Panel>
       ) : null}
+    </>
+  );
+  const summary = (
+    <Panel title={tr('فلوسك لسه برا')} aside={<Money>{formatEgp(sum(withCouriers) + sum(transfers))}</Money>}>
+      <Figures
+        items={[
+          { label: tr('مع الطيارين'), value: formatEgp(sum(withCouriers)) },
+          { label: tr('تحويلات مستنية'), value: formatEgp(sum(transfers)) },
+        ]}
+      />
+      <Body muted>{tr('فلوس أي أوردر فيه تحصيل بتظهر هنا لحد ما تأكد إنها وصلتك.')}</Body>
+    </Panel>
+  );
+  return (
+    <Screen sign={{ title: tr('تحصيل الفلوس'), onBack }} onRefresh={onRefresh}>
+      {shell ? <Columns firstWidth={340} first={summary} second={list} /> : list}
     </Screen>
   );
 }

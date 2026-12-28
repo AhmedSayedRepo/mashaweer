@@ -934,6 +934,8 @@ export const EN: Record<string, string> = {
   "صفحة المحل": "Shop page",
   "صفحة الموقع": "Website",
   "لوحة الويب": "Web dashboard",
+  "فلوسك لسه برا": "Your money still out",
+  "تحويلات مستنية": "Transfers waiting",
   "رسوم توصيل النهارده": "Delivery fees today",
   "افتح القايمة": "Open the menu",
   "الشغل": "Work",
