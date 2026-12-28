@@ -1,4 +1,4 @@
-import { Body, Button, InfoRow, Money, Panel, Screen, StatusNote, daysAr, formatDate } from '@mashaweer/mobile';
+import { Body, Button, Grid, InfoRow, Money, Panel, Screen, StatusNote, daysAr, formatDate } from '@mashaweer/mobile';
 import { PAYMENT_METHOD_AR, type Tables, formatEgp, subscriptionPlanAr, subscriptionState, tr } from '@mashaweer/shared';
 
 export type Payment = Pick<Tables<'subscriptions'>, 'id' | 'amount_egp' | 'starts_on' | 'ends_on' | 'method' | 'with_relay'>;
@@ -32,6 +32,7 @@ export function SubscriptionDetails({ payments, onBack, today, renewAmount, onRe
         <StatusNote testID="subscription-state" tone="danger" title={tr('الاشتراك خلص')}>{tr('خلص {0}. {1}', formatDate(latest.ends_on), renewAmount ? tr('ادفع عشان ترجع تطلب طيارين.') : tr('كلّم الإدارة عشان تجدّده وترجع تطلب طيارين.'))}</StatusNote>
       ) : null}
       {renewAmount && onRenew ? <Button testID="renew" title={tr('ادفع {0} وجدّد', formatEgp(renewAmount))} onPress={onRenew} /> : null}
+      <Grid min={320}>
       {payments?.map((p) => (
         <Panel key={p.id} title={subscriptionPlanAr(p.with_relay)} aside={<Money>{formatEgp(p.amount_egp)}</Money>}>
           <InfoRow label={tr('من')}>{formatDate(p.starts_on)}</InfoRow>
@@ -39,6 +40,7 @@ export function SubscriptionDetails({ payments, onBack, today, renewAmount, onRe
           <InfoRow label={tr('اتدفع')}>{PAYMENT_METHOD_AR[p.method] ?? p.method}</InfoRow>
         </Panel>
       ))}
+      </Grid>
     </Screen>
   );
 }

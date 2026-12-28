@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Figures, Icon, Panel, Pill, Screen, colors, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Figures, Grid, Icon, Panel, Pill, Screen, SectionTitle, colors, glass, useShell, font, fontSize, formatDate, logged, radius, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, cairoTimeAr, deliveryMinutes, durationAr, formatEgp, groupOrdersByDay, monthAr, isTransfer, relativeDayAr, toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ShopCashRow } from '../lib/cash';
@@ -38,6 +38,53 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
       : 'month' in only
         ? tr('أوردرات {0}', monthAr(only.month))
         : tr('أوردرات {0}', toLocalEgyptPhone(only.phone));
+  // On a computer each month and each order stands in its own card, side by side.
+  const shell = useShell();
+  const order = (o: ShopOrder) => (
+    <View key={o.id} style={[styles.order, shell ? styles.box : styles.row]} testID={`history-${o.id}`}>
+      <View style={styles.rowHead}>
+        <Pill label={ORDER_STATUS_AR[o.status]} tone={o.status === 'cancelled' ? 'neutral' : 'success'} />
+        <Text style={[styles.meta, { flex: 1 }]}>{cairoTimeAr((o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at)}</Text>
+        {o.status === 'delivered' ? <Text style={styles.fee}>{tr('توصيل {0}', formatEgp(o.delivery_fee_egp))}</Text> : null}
+      </View>
+      <Text style={styles.address} numberOfLines={2}>
+        {o.dropoff_address}
+      </Text>
+      {o.courier_name ? (
+        <View style={styles.courier}>
+          <Icon name="moped" size={18} />
+          <Text style={styles.courierName}>{o.courier_name}</Text>
+        </View>
+      ) : null}
+      <Took order={o} />
+      <CourierStars rating={o.courier_rating} />
+      {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
+      {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
+      {o.courier_name || o.my_rating ? (
+        <View style={styles.after}>
+          {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}
+          <Pressable testID={`complain-${o.id}`} accessibilityRole="button" onPress={logged('شكوى', () => onComplain(o))} hitSlop={8} style={styles.complain}>
+            <Text style={styles.complainText}>{tr('عندك شكوى؟')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+  const month = (m: ShopMonth, i: number) => (
+    <Pressable
+      key={m.month}
+      testID={`month-${m.month}`}
+      accessibilityRole="button"
+      onPress={logged('أوردرات الشهر', () => onOnly?.({ month: m.month }))}
+      style={({ pressed }) => [styles.month, i > 0 && styles.row, pressed && { opacity: 0.6 }]}
+    >
+      <View style={styles.monthHead}>
+        <Text style={[styles.address, { flex: 1 }]}>{monthAr(m.month)}</Text>
+        <Icon name={currentLang() === 'en' ? 'chevron-right' : 'chevron-left'} size={22} color={colors.lineStrong} />
+      </View>
+      <Totals delivered={m.delivered} cancelled={m.cancelled} fees={m.fees_egp} collected={Number(m.collected_egp)} />
+    </Pressable>
+  );
   return (
     <Screen tabbed sign={{ title: tr('الأوردرات') }} onRefresh={onRefresh}>
       <Body muted>{tr('الأوردرات اللي اتسلّمت أو اتلغت، يوم بيوم. الشغالة دلوقتي في الرئيسية.')}</Body>
@@ -50,61 +97,35 @@ export function OrderHistory({ orders, months, failed, error, cash, onCash, onRa
         </Panel>
       ) : null}
       {!only && months.length ? (
-        <Panel title={tr('إجمالي كل شهر')}>
-          {months.map((m, i) => (
-            <Pressable
-              key={m.month}
-              testID={`month-${m.month}`}
-              accessibilityRole="button"
-              onPress={logged('أوردرات الشهر', () => onOnly?.({ month: m.month }))}
-              style={({ pressed }) => [styles.month, i > 0 && styles.row, pressed && { opacity: 0.6 }]}
-            >
-              <View style={styles.monthHead}>
-                <Text style={[styles.address, { flex: 1 }]}>{monthAr(m.month)}</Text>
-                <Icon name={currentLang() === 'en' ? 'chevron-right' : 'chevron-left'} size={22} color={colors.lineStrong} />
-              </View>
-              <Totals delivered={m.delivered} cancelled={m.cancelled} fees={m.fees_egp} collected={Number(m.collected_egp)} />
-            </Pressable>
-          ))}
-        </Panel>
+        shell ? (
+          <>
+            <SectionTitle>{tr('إجمالي كل شهر')}</SectionTitle>
+            <Grid min={320}>
+              {months.map((m) => (
+                <Panel key={m.month}>{month(m, 0)}</Panel>
+              ))}
+            </Grid>
+          </>
+        ) : (
+          <Panel title={tr('إجمالي كل شهر')}>{months.map(month)}</Panel>
+        )
       ) : null}
       {orders === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {!only && orders && days.length === 0 ? <Body muted>{tr('لسه مفيش أوردرات خلصت.')}</Body> : null}
-      {days.map((d) => (
-        <Panel key={d.day} title={relativeDayAr(d.day, today) ?? formatDate(d.day)}>
-          <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
-          {d.orders.map((o) => (
-            <View key={o.id} style={[styles.row, styles.order]} testID={`history-${o.id}`}>
-              <View style={styles.rowHead}>
-                <Pill label={ORDER_STATUS_AR[o.status]} tone={o.status === 'cancelled' ? 'neutral' : 'success'} />
-                <Text style={[styles.meta, { flex: 1 }]}>{cairoTimeAr((o.status === 'delivered' ? o.delivered_at : o.cancelled_at) ?? o.requested_at)}</Text>
-                {o.status === 'delivered' ? <Text style={styles.fee}>{tr('توصيل {0}', formatEgp(o.delivery_fee_egp))}</Text> : null}
-              </View>
-              <Text style={styles.address} numberOfLines={2}>
-                {o.dropoff_address}
-              </Text>
-              {o.courier_name ? (
-                <View style={styles.courier}>
-                  <Icon name="moped" size={18} />
-                  <Text style={styles.courierName}>{o.courier_name}</Text>
-                </View>
-              ) : null}
-              <Took order={o} />
-              <CourierStars rating={o.courier_rating} />
-              {cash[o.id] ? <CashLine row={cash[o.id]!} onPress={onCash} /> : null}
-              {o.has_receipt ? <ReceiptLink orderId={o.id} /> : null}
-              {o.courier_name || o.my_rating ? (
-                <View style={styles.after}>
-                  {o.status === 'delivered' ? <Stars id={o.id} value={o.my_rating ?? 0} onRate={(n) => onRate(o.id, n)} /> : <View />}
-                  <Pressable testID={`complain-${o.id}`} accessibilityRole="button" onPress={logged('شكوى', () => onComplain(o))} hitSlop={8} style={styles.complain}>
-                    <Text style={styles.complainText}>{tr('عندك شكوى؟')}</Text>
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          ))}
-        </Panel>
-      ))}
+      {days.map((d) =>
+        shell ? (
+          <View key={d.day} style={{ gap: space[3] }}>
+            <SectionTitle>{relativeDayAr(d.day, today) ?? formatDate(d.day)}</SectionTitle>
+            <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
+            <Grid min={340}>{d.orders.map(order)}</Grid>
+          </View>
+        ) : (
+          <Panel key={d.day} title={relativeDayAr(d.day, today) ?? formatDate(d.day)}>
+            <Totals delivered={d.delivered} cancelled={d.cancelled} fees={d.fees} collected={d.collected} />
+            {d.orders.map(order)}
+          </Panel>
+        ),
+      )}
       {!only && orders && orders.length >= 200 ? <Body muted>{tr('ده آخر 200 أوردر بس.')}</Body> : null}
     </Screen>
   );
@@ -179,6 +200,7 @@ function Totals({ delivered, cancelled, fees, collected }: { delivered: number; 
 const styles = StyleSheet.create({
   month: { gap: space[2] },
   monthHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  box: { ...glass.card, padding: space[4] },
   row: { paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.line },
   order: { gap: space[2] },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: space[2] },

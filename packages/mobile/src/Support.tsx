@@ -4,7 +4,7 @@ import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { logged } from './log';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, radius, space } from './theme';
-import { Body, Button, ErrorText, Field, Menu, MenuRow, Panel, Pill, Screen, SectionTitle, StatusNote } from './ui';
+import { Body, Button, Columns, ErrorText, Field, Menu, MenuRow, Panel, Pill, Screen, SectionTitle, StatusNote, useShell } from './ui';
 import { useHoldUpdate } from './updates';
 import { useAutoRefresh, useLoad } from './useLoad';
 
@@ -33,6 +33,7 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [erasing, setErasing] = useState(false);
+  const shell = useShell();
   useHoldUpdate(body !== '' || busy);
   const askedErase = tickets?.some((t) => t.kind === 'delete_account' && t.status === 'open');
 
@@ -49,8 +50,8 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
     refresh();
   }
 
-  return (
-    <Screen sign={{ title: tr('المساعدة والشكاوى'), onBack }} onRefresh={refresh}>
+  const write = (
+    <>
       <Panel title={tr('اكتب للإدارة')}>
         {orderId ? <Body muted>{tr('بخصوص أوردر{0}', orderLabel ? `: ${orderLabel}` : '')}</Body> : null}
         <View style={styles.kinds} accessibilityRole="radiogroup">
@@ -84,7 +85,10 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
         {sent ? <StatusNote testID="ticket-sent" tone="success" title={tr('وصلت للإدارة')}>{tr('الرد هيظهر هنا تحت.')}</StatusNote> : null}
         <Button testID="send-ticket" title={tr('ابعت')} onPress={() => send(kind, body)} loading={busy} disabled={!body.trim()} />
       </Panel>
-
+    </>
+  );
+  const rest = (
+    <>
       {tickets?.length ? <SectionTitle>{tr('رسايلك')}</SectionTitle> : null}
       {tickets?.map((t) => (
         <Panel key={t.id}>
@@ -116,6 +120,11 @@ export function SupportScreen({ onBack, orderId, orderLabel }: { onBack: () => v
           <Button variant="secondary" title={tr('لأ، سيب الحساب')} onPress={() => setErasing(false)} />
         </Panel>
       ) : null}
+    </>
+  );
+  return (
+    <Screen sign={{ title: tr('المساعدة والشكاوى'), onBack }} onRefresh={refresh}>
+      {shell ? <Columns firstWidth={460} first={write} second={rest} /> : <>{write}{rest}</>}
     </Screen>
   );
 }

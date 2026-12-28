@@ -1,4 +1,4 @@
-import { Action, Actions, Body, Button, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
+import { Action, Actions, Body, Button, ErrorText, Grid, Icon, Label, Money, Panel, Pill, Receipt, Screen, SectionTitle, StatusNote, colors, font, fontSize, logged, space, transferFile } from '@mashaweer/mobile';
 import { PAID_BY_AR, type PayMethod, formatEgp, groupCash, minutesAgoAr, ordersCountAr, paidByTransfer, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -39,6 +39,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
       ) : null}
 
       {couriers.length ? <SectionTitle>{tr('مع الطيارين')}</SectionTitle> : null}
+      <Grid min={380}>
       {couriers.map((c) => {
         const chosen = c.rows.filter((r) => !left.includes(r.order_id));
         const { courier_name, courier_phone } = c.rows[0]!;
@@ -86,6 +87,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           </Panel>
         );
       })}
+      </Grid>
 
       {transfers.length ? (
         <>
@@ -93,6 +95,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           <Body muted>{tr('العميل حوّل لك، والطيار بعت الصورة. راجع حسابك قبل ما تأكد.')}</Body>
         </>
       ) : null}
+      <Grid min={380}>
       {transfers.map((r) => (
         <Panel key={r.order_id} title={paidByAr(r) ? tr('تحويل {0}', paidByAr(r)) : tr('تحويل')} aside={<Money>{formatEgp(r.amount_egp)}</Money>}>
           <View testID={`transfer-${r.order_id}`}>
@@ -116,6 +119,7 @@ export function ShopCash({ rows, failed, error, busy, onReceive, onRefuse, onCal
           </Actions>
         </Panel>
       ))}
+      </Grid>
 
       {received.length ? (
         <Panel title={tr('استلمتها آخر 7 أيام')}>

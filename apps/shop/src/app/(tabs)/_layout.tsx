@@ -1,4 +1,4 @@
-import { Button, Loading, Screen, StatusNote, signOut, TabIcon, useNotificationTap, usePush, useTabScreenOptions } from '@mashaweer/mobile';
+import { Button, Loading, Screen, StatusNote, signOut, TabIcon, useNotificationTap, usePush, useShell, useTabScreenOptions } from '@mashaweer/mobile';
 import { Redirect, Tabs } from 'expo-router';
 import { PUSH_WHY } from '../../lib/push';
 import { shareFromNotification } from '../../lib/share';
@@ -9,6 +9,8 @@ function ShopTabs() {
   const { shop, loading, profile } = useShop();
   const active = shop?.status === 'active';
   const tabOptions = useTabScreenOptions();
+  // On a computer the side menu does the tabs' work.
+  const shell = useShell();
 
   // Courier accepted / picked up / delivered alerts. Works in the APK, not in Expo Go.
   usePush(active, PUSH_WHY);
@@ -27,7 +29,7 @@ function ShopTabs() {
   if (!shop) return <Redirect href="/register" />;
 
   return (
-    <Tabs screenOptions={tabOptions}>
+    <Tabs screenOptions={tabOptions} tabBar={shell ? () => null : undefined}>
       <Tabs.Screen name="index" options={{ title: tr('الرئيسية'), tabBarIcon: TabIcon('home-variant-outline', 'home-variant') }} />
       <Tabs.Screen name="orders" options={{ title: tr('الأوردرات'), tabBarIcon: TabIcon('receipt-text-outline', 'receipt-text') }} />
       <Tabs.Screen name="customers" options={{ title: tr('العملاء'), tabBarIcon: TabIcon('account-group-outline', 'account-group') }} />

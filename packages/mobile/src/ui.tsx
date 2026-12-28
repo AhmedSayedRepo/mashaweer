@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, createContext, useContext, useEffect, useState, type ComponentProps, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   I18nManager,
@@ -67,6 +67,29 @@ const READING = 680;
 
 /** Keeps a row in the middle of a wide window. */
 const middle = (maxWidth: number): ViewStyle => ({ width: '100%', maxWidth, alignSelf: 'center' });
+
+/** True under a computer's side menu: there the screens hang from a plain page title, and fill the width. */
+export const ShellContext = createContext(false);
+export const useShell = () => useContext(ShellContext);
+
+/** On a computer, cards side by side in as many equal columns as fit, each at least `min` wide. Phones get them as they are. */
+export function Grid({ children, min = 340 }: { children: ReactNode; min?: number }) {
+  const wide = useWide();
+  const [width, setWidth] = useState(0);
+  if (!wide) return <>{children}</>;
+  const gap = space[4];
+  const columns = Math.max(1, Math.floor((width + gap) / (min + gap)));
+  const each = width ? (width - gap * (columns - 1)) / columns : '100%';
+  return (
+    <View style={styles.grid} onLayout={(e) => setWidth(Math.floor(e.nativeEvent.layout.width))}>
+      {Children.toArray(children).map((child, i) => (
+        <View key={(child as { key?: string }).key ?? i} style={{ width: each }}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** Two columns side by side on a computer. */
 export function Columns({ first, second, firstWidth }: { first: ReactNode; second: ReactNode; firstWidth?: number }) {
@@ -165,6 +188,7 @@ export function Screen({
 }) {
   const [pulled, setPulled] = useState(false);
   const wide = useWide();
+  const shell = useShell();
   async function pull() {
     setPulled(true);
     // Long enough to see that the pull did something.
@@ -174,21 +198,40 @@ export function Screen({
   const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {header ?? (sign ? <SignHeader {...sign} width={width} /> : null)}
+      {header ?? (sign && !shell ? <SignHeader {...sign} width={width} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={[styles.content, wide && middle(width)]}
+            contentContainerStyle={[styles.content, wide && !shell && middle(width), shell && styles.contentShell]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
               onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.accent} colors={[colors.accent]} /> : undefined
             }
           >
+            {shell && sign ? <PageHead {...sign} /> : null}
             {children}
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+    </View>
+  );
+}
+
+/** A page's title under the side menu, in place of the phone's petrol bar. */
+function PageHead({ title, sub, onBack, action }: SignProps) {
+  return (
+    <View style={styles.pageHead}>
+      {onBack ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={tr('رجوع')} onPress={logged('رجوع', onBack)} style={({ pressed }) => [styles.pageBack, pressed && { backgroundColor: colors.signTint }]}>
+          <Icon name={BACK_ICON} color={colors.heading} size={22} />
+        </Pressable>
+      ) : null}
+      <View style={{ flex: 1 }} accessibilityRole="header">
+        <Text style={styles.pageTitle}>{title}</Text>
+        {sub ? <Text style={styles.pageSub}>{sub}</Text> : null}
+      </View>
+      {action ? <Button variant="secondary" icon={action.icon} title={action.label} onPress={action.onPress} /> : null}
     </View>
   );
 }
@@ -648,6 +691,12 @@ export function Loading() {
 const styles = StyleSheet.create({
   page: { flex: 1, ...glass.page },
   content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  contentShell: { width: '100%', maxWidth: 1600, alignSelf: 'center', paddingHorizontal: space[8], paddingVertical: space[6] },
+  pageHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
+  pageBack: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...glass.card },
+  pageTitle: { fontFamily: font.heavy, fontSize: fontSize['2xl'] + 4, lineHeight: 40, color: colors.ink },
+  pageSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.muted },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[5] },
   column: { gap: space[4] },
 

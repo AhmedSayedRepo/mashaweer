@@ -6,7 +6,7 @@ import { Linking, Platform, Share, StyleSheet, Text, View } from 'react-native';
 import { RECEIPTS } from './Receipt';
 import { getSupabase } from './supabase';
 import { colors, font, fontSize, radius, shadow, space } from './theme';
-import { Body, Button, ErrorText, Panel } from './ui';
+import { Body, Button, ErrorText, Grid, Panel } from './ui';
 
 export type FeeScreenshot = { bytes: Uint8Array | ArrayBuffer; type: string };
 
@@ -52,6 +52,7 @@ export function PayByTransfer({
   }
   return (
     <View style={{ gap: space[4] }}>
+      <Grid min={360}>
       <Panel title={tr('1. حوّل المبلغ')}>
         <Text testID="fee-amount" style={styles.amount}>
           {formatEgp(amount)}
@@ -68,6 +69,7 @@ export function PayByTransfer({
         <ErrorText>{error}</ErrorText>
         <Button testID="fee-pick" icon="image-outline" title={tr('اختار السكرين شوت')} loading={busy} onPress={onPick} />
       </Panel>
+      </Grid>
     </View>
   );
 }

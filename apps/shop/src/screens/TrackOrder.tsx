@@ -1,4 +1,4 @@
-import { Action, Actions, Body, OrderSteps, Panel, Plate, Screen, StatusNote, Title, colors, font, fontSize, space } from '@mashaweer/mobile';
+import { Action, Actions, Body, Columns, OrderSteps, Panel, Plate, Screen, StatusNote, Title, useWide, colors, font, fontSize, space } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, minutesAgoAr, tr } from '@mashaweer/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { etaLines } from '../lib/eta';
@@ -25,6 +25,7 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
   const live = order?.status === 'accepted' || order?.status === 'picked_up';
   const courier = order && order.courier_lat != null && order.courier_lng != null ? { lat: order.courier_lat, lng: order.courier_lng } : null;
   const trail = useTrail(live ? courier : null);
+  const wide = useWide();
   const sign = { title: tr('متابعة الأوردر'), onBack };
 
   if (order === undefined) {
@@ -47,8 +48,8 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
 
   const step = order.status === 'accepted' ? 0 : order.status === 'picked_up' ? 1 : order.status === 'delivered' ? 2 : null;
 
-  return (
-    <Screen sign={sign}>
+  const status = (
+    <>
       {step === null ? null : <OrderSteps step={step} />}
       <View style={{ gap: space[1] }}>
         <Title>{ORDER_STATUS_AR[order.status]}</Title>
@@ -60,14 +61,18 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
         ))}
         {order.eta ? <Text style={styles.meta}>{order.eta.traffic ? tr('وقت تقريبي حسب الطريق والزحمة.') : tr('وقت تقريبي، وبيتغيّر مع حركة الطيار.')}</Text> : null}
       </View>
-
-      <TrackMap
-        shop={{ lat: order.shop_lat, lng: order.shop_lng }}
-        dropoff={samePlace ? null : dropoff}
-        courier={live ? courier : null}
-        trail={trail}
-      />
-
+    </>
+  );
+  const road = (
+    <TrackMap
+      shop={{ lat: order.shop_lat, lng: order.shop_lng }}
+      dropoff={samePlace ? null : dropoff}
+      courier={live ? courier : null}
+      trail={trail}
+    />
+  );
+  const details = (
+    <>
       {live && !courier ? (
         <StatusNote tone="warning" title={tr('الطيار لسه مابعتش مكانه')}>{tr('أول ما التطبيق عنده يبعت المكان هيظهر هنا.')}</StatusNote>
       ) : null}
@@ -87,6 +92,19 @@ export function TrackOrder({ order, failed, onBack, onCallCourier }: Props) {
       <Panel title={tr('التوصيل لـ')}>
         <Text style={styles.address}>{order.dropoff_address}</Text>
       </Panel>
+    </>
+  );
+  return (
+    <Screen width={1180} sign={sign}>
+      {wide ? (
+        <Columns firstWidth={380} first={<>{status}{details}</>} second={road} />
+      ) : (
+        <>
+          {status}
+          {road}
+          {details}
+        </>
+      )}
     </Screen>
   );
 }

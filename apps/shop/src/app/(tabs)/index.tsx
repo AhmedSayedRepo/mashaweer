@@ -1,4 +1,4 @@
-import { Body, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
+import { Body, Grid, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
 import { byDeadline, cairoToday, deliveredSince, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -73,6 +73,7 @@ export default function Home() {
       ))}
       {current?.length === 0 && !delivered.length ? <Body muted>{tr('مفيش أوردرات شغالة دلوقتي. أول ما تطلب طيار هتتابعه من هنا.')}</Body> : null}
       {current?.length ? <SlaSummary views={current.map(sla)} /> : null}
+      <Grid min={360}>
       {current?.map((o) => (
         <ShopOrderCard
           key={o.id}
@@ -86,6 +87,7 @@ export default function Home() {
           sharing={sharing === o.id}
         />
       ))}
+      </Grid>
     </View>
   );
 

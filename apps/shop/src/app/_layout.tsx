@@ -2,6 +2,7 @@ import { colors, AuthProvider, AutoLogout, ExitGuard, Loading, LogScreens, start
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { shopWorking } from '../lib/working';
+import { WebShell } from '../web/WebShell';
 
 startAppLog('shop');
 export { AppErrorScreen as ErrorBoundary } from '@mashaweer/mobile';
@@ -42,7 +43,9 @@ export default function RootLayout() {
       <UpdateBar>{fontsReady ? (
         <>
           <AutoLogout who="shop" busy={shopWorking}>
-            <RootStack />
+            <WebShell>
+              <RootStack />
+            </WebShell>
           </AutoLogout>
           <ExitGuard />
         </>

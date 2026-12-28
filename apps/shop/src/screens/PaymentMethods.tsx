@@ -1,4 +1,4 @@
-import { Body, ErrorText, Icon, Panel, Screen, StatusNote, colors, font, fontSize, logged, space } from '@mashaweer/mobile';
+import { Body, Columns, ErrorText, Icon, Panel, Screen, StatusNote, useWide, colors, font, fontSize, logged, space } from '@mashaweer/mobile';
 import { ACCEPTS_OPTIONS, type PayMethod, acceptsAr, tr } from '@mashaweer/shared';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -13,8 +13,9 @@ type Props = {
 
 /** How the shop's customers may pay. The courier picks from these at the door. */
 export function PaymentMethods({ accepts, busy, saved, error, onChoose, onBack }: Props) {
-  return (
-    <Screen sign={{ title: tr('طرق الدفع'), onBack }}>
+  const wide = useWide();
+  const choose = (
+    <>
       <Panel title={tr('العميل يقدر يدفعلك بإيه؟')}>
         <View accessibilityRole="radiogroup">
           {ACCEPTS_OPTIONS.map((option, i) => {
@@ -39,7 +40,14 @@ export function PaymentMethods({ accepts, busy, saved, error, onChoose, onBack }
       </Panel>
       <ErrorText>{error}</ErrorText>
       {saved ? <StatusNote testID="accepts-saved" tone="success" title={tr('اتحفظت')} /> : null}
-      <Body muted>{tr('الطيار بيختار منهم وهو بيسلّم. لو محفظة أو إنستاباي، بيصوّر التحويل ويوصلك تأكده. لو كاش، بياخد الفلوس ويرجّعهالك.')}</Body>
+    </>
+  );
+  const explain = (
+    <Body muted>{tr('الطيار بيختار منهم وهو بيسلّم. لو محفظة أو إنستاباي، بيصوّر التحويل ويوصلك تأكده. لو كاش، بياخد الفلوس ويرجّعهالك.')}</Body>
+  );
+  return (
+    <Screen sign={{ title: tr('طرق الدفع'), onBack }}>
+      {wide ? <Columns first={choose} second={<Panel title={tr('إزاي بيحصل')}>{explain}</Panel>} /> : <>{choose}{explain}</>}
     </Screen>
   );
 }

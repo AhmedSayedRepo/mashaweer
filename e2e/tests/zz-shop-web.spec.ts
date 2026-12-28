@@ -1,4 +1,4 @@
-// The shop app on a computer: side tabs, two columns, and an order followed from a wide window.
+// The shop app on a computer: the side menu, open and folded, every page under it, and an order followed.
 // Makes its own accounts, so it doesn't lean on the order's story; every name and number is made up.
 // With SHOTS=1 it keeps a picture of each screen.
 import { randomUUID } from 'node:crypto';
@@ -10,7 +10,7 @@ const COURIER = 'http://127.0.0.1:4602';
 const ADMIN_APP = 'http://127.0.0.1:4605';
 const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
 const password = randomUUID();
-const desktop = { viewport: { width: 1366, height: 860 }, permissions: ['geolocation'], geolocation: { latitude: 29.976, longitude: 31.085 } };
+const desktop = { viewport: { width: 1440, height: 900 }, permissions: ['geolocation'], geolocation: { latitude: 29.976, longitude: 31.085 } };
 
 async function asServer(path: string, init: RequestInit = {}) {
   const res = await fetch(`${API_URL}${path}`, { ...init, headers: { apikey: SECRET_KEY!, 'content-type': 'application/json', prefer: 'return=representation', ...init.headers } });
@@ -49,7 +49,7 @@ async function shot(page: Page, name: string) {
 }
 
 test('the shop works on a computer', async ({ browser }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(200_000);
   const errors: string[] = [];
   const contexts: BrowserContext[] = [];
   async function open(options: Parameters<typeof browser.newContext>[0]) {
@@ -90,10 +90,13 @@ test('the shop works on a computer', async ({ browser }) => {
   await asServer(`/rest/v1/couriers?id=eq.${courierId}`, { method: 'PATCH', body: JSON.stringify({ status: 'approved' }) });
 
   await shop.reload();
-  await expect(shop.getByTestId('request-courier')).toBeVisible();
+  await expect(shop.getByTestId('rail-request')).toBeVisible();
+  // The menu stands where reading starts, on every page.
+  const rail = (await shop.getByTestId('rail').boundingBox())!;
+  expect(rail.x + rail.width / 2).toBeGreaterThan(desktop.viewport.width / 2);
 
   async function order(number: string, name: string, address: string, value: string, picture?: string) {
-    await shop.getByTestId('request-courier').click();
+    await shop.getByTestId('rail-request').click();
     await shop.getByTestId('customer-phone-input').fill(number);
     await shop.getByTestId('customer-name-input').fill(name);
     await shop.getByTestId('address-input').fill(address);
@@ -110,45 +113,78 @@ test('the shop works on a computer', async ({ browser }) => {
       await shot(shop, picture);
     }
     await shop.getByTestId('request-submit').click();
-    await expect(shop.getByTestId('request-courier')).toBeVisible();
+    await expect(shop.getByTestId('request-submit')).toHaveCount(0);
   }
-  await order('01234500001', 'منى', 'شارع 9، عمارة 12، الدور التالت', '185', '03-new-order');
+  await order('01234500001', 'منى', 'شارع 9، عمارة 12، الدور التالت', '185', '02-new-order');
   await order('01234500002', 'أستاذ سامح', 'بوابة 3، شارع 14، عمارة 7', '90');
+  await order('01234500003', 'دينا', 'شارع الأهرام، عمارة 3', '240');
+  await order('01234500004', 'أ. هاني', 'بوابة 1، شارع 2، عمارة 20', '60');
+  await order('01234500005', 'مدام سلوى', 'شارع 20، عمارة 8، الدور الأول', '150');
 
-  // The courier takes the first one.
-  const [first] = await asServer(`/rest/v1/orders?shop_id=eq.${shopId}&order=requested_at.asc&select=id&limit=1`);
-  await asServer(`/rest/v1/orders?id=eq.${first.id}`, { method: 'PATCH', body: JSON.stringify({ courier_id: courierId, status: 'accepted', accepted_at: new Date().toISOString() }) });
+  // The courier delivers the last two, and takes the first.
+  const rows: { id: string }[] = await asServer(`/rest/v1/orders?shop_id=eq.${shopId}&order=requested_at.asc&select=id`);
+  const move = (id: string, patch: Record<string, unknown>) => asServer(`/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ courier_id: courierId, ...patch }) });
+  for (const { id } of rows.slice(3)) {
+    await move(id, { status: 'accepted', accepted_at: new Date().toISOString() });
+    await move(id, { status: 'picked_up', picked_up_at: new Date().toISOString() });
+    await move(id, { status: 'delivered', delivered_at: new Date().toISOString() });
+  }
+  const first = rows[0]!;
+  await move(first.id, { status: 'accepted', accepted_at: new Date().toISOString() });
   await asServer('/rest/v1/courier_locations', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=representation' }, body: JSON.stringify({ courier_id: courierId, location: 'SRID=4326;POINT(31.0872 29.9778)', updated_at: new Date().toISOString() }) });
 
+  await shop.getByTestId('rail-home').click();
   await shop.reload();
   await expect(shop.getByText(/كريم سعيد/).first()).toBeVisible();
-  // The tabs stand at the side where reading starts, and the request button is beside the orders.
-  const tab = (await shop.getByRole('tab', { name: /حسابي/ }).boundingBox())!;
-  expect(tab.x).toBeGreaterThan(desktop.viewport.width / 2);
-  const request = (await shop.getByTestId('request-courier').boundingBox())!;
-  const card = (await shop.getByTestId(`order-status-${first.id}`).boundingBox())!;
-  expect(card.x + card.width).toBeLessThan(request.x);
-  await shot(shop, '02-home');
+  await shot(shop, '01-home');
+  const open = (await shop.getByTestId('rail').boundingBox())!;
+  const wideCard = (await shop.getByTestId('stat-active').boundingBox())!;
+
+  // Folded, the menu is a strip and the page takes the room.
+  await shop.getByTestId('rail-fold').click();
+  await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
+  await expect.poll(async () => (await shop.getByTestId('stat-active').boundingBox())!.width).toBeGreaterThan(wideCard.width);
+  expect(open.width).toBeGreaterThan(200);
+  await shot(shop, '03-home-folded');
+  await shop.reload();
+  await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
+  await shop.getByTestId('rail-fold').click();
 
   await shop.getByTestId(`track-${first.id}`).click();
   await expect(shop.getByTestId('track-map')).toBeVisible();
   await shot(shop, '04-track');
-  await shop.goBack();
 
-  await shop.getByRole('tab', { name: /الأوردرات/ }).click();
-  await shot(shop, '05-orders');
-  await shop.getByRole('tab', { name: /العملاء/ }).click();
-  await shot(shop, '06-customers');
-  await shop.getByRole('tab', { name: /حسابي/ }).click();
-  await expect(shop.getByTestId('open-support')).toBeVisible();
-  await shot(shop, '07-account');
+  async function visit(item: string, picture: string, ready: () => Promise<unknown>) {
+    await shop.getByTestId(`rail-${item}`).click();
+    await ready();
+    await shot(shop, picture);
+  }
+  await visit('orders', '05-orders', () => expect(shop.getByTestId(/^took-/).first()).toBeVisible());
+  await visit('customers', '06-customers', () => expect(shop.getByText('مدام سلوى')).toBeVisible());
+  await visit('cash', '07-cash', () => expect(shop.getByText('مع الطيارين', { exact: true })).toBeVisible());
+  await visit('subscription', '08-subscription', () => expect(shop.getByTestId('subscription-state')).toBeVisible());
+  await shop.getByTestId('rail-team').click();
+  await shop.getByTestId('staff-name').fill('محمد');
+  await shop.getByTestId('staff-phone').fill('01000000121');
+  await shop.getByTestId('staff-add').click();
+  await expect(shop.getByTestId('staff-remove-01000000121')).toBeVisible();
+  await shot(shop, '09-team');
+  await visit('payments', '10-payments', () => expect(shop.getByText('العميل يقدر يدفعلك بإيه؟')).toBeVisible());
+  await visit('relay', '11-relay', () => expect(shop.getByTestId('relay-unpaid')).toBeVisible());
+  await shop.getByTestId('rail-support').click();
+  await shop.getByTestId('ticket-body').fill('عايز أسأل عن ميعاد تجديد الاشتراك');
+  await shop.getByTestId('send-ticket').click();
+  await expect(shop.getByTestId('ticket-sent')).toBeVisible();
+  await shot(shop, '12-support');
+  await visit('account', '13-account', () => expect(shop.getByTestId('open-support')).toBeVisible());
 
-  // A narrow window keeps the phone's layout.
+  // A narrow window keeps the phone's layout, tabs at the bottom and no side menu.
+  await shop.getByTestId('rail-home').click();
   await shop.setViewportSize({ width: 390, height: 844 });
-  await shop.getByRole('tab', { name: /الرئيسية/ }).click();
+  await expect(shop.getByTestId('rail')).toHaveCount(0);
   const narrow = (await shop.getByRole('tab', { name: /حسابي/ }).boundingBox())!;
   expect(narrow.y).toBeGreaterThan(700);
-  await shot(shop, '08-narrow');
+  await shot(shop, '14-narrow');
 
   // The admin app's menu opens the dashboard in the browser.
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'web-link@example.test', password, email_confirm: true }) });
@@ -161,7 +197,7 @@ test('the shop works on a computer', async ({ browser }) => {
   await app.getByRole('button', { name: 'القايمة' }).click();
   const link = app.getByTestId('side-menu').getByRole('button', { name: 'لوحة الويب' });
   await expect(link).toBeVisible();
-  await shot(app, '09-admin-menu');
+  await shot(app, '15-admin-menu');
   await app.context().route(/mashaweer-admin\.vercel\.app/, (r) => r.fulfill({ contentType: 'text/html', body: 'dashboard' }));
   const [page] = await Promise.all([app.context().waitForEvent('page'), link.click()]);
   await page.waitForURL(/mashaweer-admin\.vercel\.app/);

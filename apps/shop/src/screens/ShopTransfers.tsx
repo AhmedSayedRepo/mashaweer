@@ -1,4 +1,4 @@
-import { Action, Actions, Body, ErrorText, Icon, Label, Money, Panel, Pill, Receipt, Screen, StatusNote, colors, font, fontSize, logged, radius, shadow, space, transferFile } from '@mashaweer/mobile';
+import { Action, Actions, Body, ErrorText, Grid, Icon, Label, Money, Panel, Pill, Receipt, Screen, StatusNote, colors, font, fontSize, logged, radius, shadow, space, transferFile } from '@mashaweer/mobile';
 import { type TransferStanding, formatEgp, minutesAgoAr, transferBadgeAr, transferReasonAr, transferStanding, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -52,6 +52,7 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
       <ErrorText>{error}</ErrorText>
       {rows === null ? <Body muted>{failed ? tr('مش قادرين نوصل للسيرفر. اتأكد من النت.') : tr('بنحمّل…')}</Body> : null}
       {rows && !shown.length ? <StatusNote tone="info" title={tr('مفيش تحويلات هنا')}>{tr('تحويلات العملاء اللي الطيارين بعتوا صورها بتظهر هنا.')}</StatusNote> : null}
+      <Grid min={340}>
       {shown.map((r) => {
         const standing = transferStanding(r);
         const reason = transferReasonAr(r, 'shop');
@@ -85,6 +86,7 @@ export function ShopTransfers({ rows, failed, error, busy, onReceive, onRefuse, 
           </Panel>
         );
       })}
+      </Grid>
     </Screen>
   );
 }
