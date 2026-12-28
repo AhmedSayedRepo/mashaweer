@@ -693,7 +693,7 @@ const styles = StyleSheet.create({
   content: { padding: space[5], gap: space[4], flexGrow: 1 },
   contentShell: { width: '100%', maxWidth: 1600, alignSelf: 'center', paddingHorizontal: space[8], paddingVertical: space[6] },
   pageHead: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 56 },
-  pageBack: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...glass.card },
+  pageBack: { width: 44, height: 44, ...glass.card, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pageTitle: { fontFamily: font.heavy, fontSize: fontSize['2xl'] + 4, lineHeight: 40, color: colors.ink },
   pageSub: { fontFamily: font.medium, fontSize: fontSize.md, color: colors.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: space[4] },
