@@ -1,7 +1,7 @@
 import { Body, Button, ErrorText, InfoRow, Menu, MenuRow, Panel, Screen, Title, VersionLine, ZoneSign, formatDate, space } from '@mashaweer/mobile';
-import { SITE_URL, acceptsAr, subscriptionState, tr } from '@mashaweer/shared';
+import { SHOP_WEB_URL, SITE_URL, acceptsAr, subscriptionState, tr } from '@mashaweer/shared';
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import type { MyShop, MySubscription } from '../useMyShop';
 
 type Props = {
@@ -50,6 +50,16 @@ export function ShopAccount({ shop, subscription, onSubscription, onTeam, onPaym
           title={tr('صفحة الموقع')}
           onPress={() => Linking.openURL(SITE_URL).then(() => setSiteError(''), () => setSiteError(tr('مقدرناش نفتح الصفحة.')))}
         />
+        {/* The address is there to read, to type it on the shop's computer. */}
+        {Platform.OS !== 'web' ? (
+          <MenuRow
+            testID="open-web"
+            icon="monitor"
+            title={tr('مشاوير على الكمبيوتر')}
+            detail={SHOP_WEB_URL.replace('https://', '')}
+            onPress={() => Linking.openURL(SHOP_WEB_URL).then(() => setSiteError(''), () => setSiteError(tr('مقدرناش نفتح الصفحة.')))}
+          />
+        ) : null}
       </Menu>
 
       <Panel title={tr('بيانات المحل')}>

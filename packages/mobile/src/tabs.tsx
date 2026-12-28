@@ -1,7 +1,7 @@
 import type { ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, font, fontSize } from './theme';
-import { Icon, type IconName } from './ui';
+import { Icon, useWide, type IconName } from './ui';
 
 /** Bottom tab bar in the house style: white bar, petrol for the current tab, muted for the rest. */
 export const tabScreenOptions = {
@@ -19,6 +19,17 @@ export const tabScreenOptions = {
  */
 export function useTabScreenOptions() {
   const { bottom } = useSafeAreaInsets();
+  // On a computer the tabs stand at the side, where reading starts.
+  if (useWide()) {
+    return {
+      ...tabScreenOptions,
+      tabBarPosition: 'left',
+      tabBarLabelPosition: 'beside-icon',
+      tabBarActiveBackgroundColor: colors.signTint,
+      tabBarStyle: { backgroundColor: colors.surfaceSolid, borderColor: colors.line, width: 210, paddingTop: 16, paddingHorizontal: 6 },
+      tabBarItemStyle: { borderRadius: 12, marginBottom: 4 },
+    } as const;
+  }
   return {
     ...tabScreenOptions,
     tabBarStyle: { ...tabScreenOptions.tabBarStyle, height: 72 + bottom, paddingTop: 6, paddingBottom: bottom + 6 },

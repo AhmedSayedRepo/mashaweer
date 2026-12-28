@@ -7,6 +7,9 @@
     "icon": "./assets/images/icon.png",
     "scheme": "mashaweer-shop",
     "userInterfaceStyle": "automatic",
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
     "ios": {
       "bundleIdentifier": "com.mashaweer.shop"
     },

@@ -1,4 +1,4 @@
-import { Action, Actions, Icon, Label, Money, OrderSteps, Seal, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass } from '@mashaweer/mobile';
+import { Action, Actions, Icon, Label, Money, OrderSteps, Seal, SlaBar, slaInk, slaTint, colors, font, fontSize, radius, space, shadow, glass, useWide } from '@mashaweer/mobile';
 import { ORDER_STATUS_AR, formatEgp, minutesAgoAr, toLocalEgyptPhone, type Sla, tr } from '@mashaweer/shared';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -35,6 +35,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
   const unserved = order.status === 'requested' && !!order.unserved;
   const cancellable = order.status === 'requested' || order.status === 'accepted';
   const fg = BAND[order.status];
+  const wide = useWide();
   // Taken by a courier while the shop was watching: a tick for a moment.
   const [was, setWas] = useState(order.status);
   const [justTaken, setJustTaken] = useState(false);
@@ -83,6 +84,8 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
                 {[order.courier_name || tr('الطيار'), order.courier_plate].filter(Boolean).join(' · ')}
                 {live && order.courier_seen_at ? <Text style={styles.meta}>{' ' + tr('· آخر مكان {0}', minutesAgoAr(order.courier_seen_at))}</Text> : null}
               </Text>
+              {/* A computer may not dial: the number is there to read. */}
+              {wide && live && order.courier_phone ? <Text style={styles.meta}>{toLocalEgyptPhone(order.courier_phone)}</Text> : null}
               <CourierStars rating={order.courier_rating} />
             </View>
           </View>

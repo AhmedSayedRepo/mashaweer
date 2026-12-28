@@ -935,6 +935,8 @@ export const EN: Record<string, string> = {
   "صفحة المحل": "Shop page",
   "صفحة الموقع": "Website",
   "لوحة الويب": "Web dashboard",
+  "مشاوير على الكمبيوتر": "Mashaweer on a computer",
+  "مشاوير للمحلات بقى يشتغل من الكمبيوتر كمان. اللينك في «حسابي».": "Mashaweer for shops now works on a computer too. The link is under Account.",
   "في القايمة مربع «لوحة الويب»، بيفتح لوحة الإدارة في المتصفح.": "The menu has a Web dashboard square that opens the dashboard in the browser.",
   "ابعت طلب انضمام": "Send a join request",
   "صور التحويلات ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.": "Not all transfer photos were deleted, so the account still exists. Try again.",

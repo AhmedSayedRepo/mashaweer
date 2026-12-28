@@ -1,0 +1,16 @@
+{
+  "git": { "deploymentEnabled": { "claude/*": false } },
+  "framework": null,
+  "buildCommand": "EXPO_PUBLIC_SUPABASE_URL=https://xsruopliktoktcixeeqe.supabase.co EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ npx expo export --platform web --output-dir dist",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ]
+}

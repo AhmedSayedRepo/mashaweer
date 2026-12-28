@@ -1,4 +1,4 @@
-import { Button, Body, Icon, Menu, MenuRow, SectionTitle, Screen, Stat, Stats, StatusNote, shadow, Title, ZoneSign, colors, daysAr, font, fontSize, radius, space, logged, type ScreenScroll, glass } from '@mashaweer/mobile';
+import { Button, Body, Icon, Menu, MenuRow, SectionTitle, Screen, Stat, Stats, StatusNote, shadow, Title, ZoneSign, colors, daysAr, font, fontSize, radius, space, logged, type ScreenScroll, glass, Columns, useWide } from '@mashaweer/mobile';
 import { formatEgp, subscriptionState, tr } from '@mashaweer/shared';
 import { useRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -44,13 +44,15 @@ type Props = {
 /** The shop's dashboard: one big "request a courier", today's numbers, and the orders on the road. */
 export function ShopHome({ shop, subscription, today, numbers, cash, onCash, renew, onRenew, onRequest, onSubscription, onAllOrders, onToday, orders, refreshing, onRefresh }: Props) {
   const scroll = useRef<ScreenScroll>(null);
+  const wide = useWide();
   const listTop = useRef(0);
   const showList = () => scroll.current?.scrollTo({ y: listTop.current, animated: true });
   const sub = subscriptionState(subscription?.ends_on ?? null, today);
   const status = STATUS[shop.status === 'active' && sub.kind === 'none' ? 'unpaid' : shop.status];
   const canRequest = shop.status === 'active' && !!onRequest && sub.kind !== 'expired' && sub.kind !== 'none';
-  return (
-    <Screen tabbed scrollRef={scroll} sign={{ title: tr('مشاوير'), sub: tr('للمحلات') }} refreshing={refreshing} onRefresh={onRefresh}>
+  const active = shop.status === 'active';
+  const summary = (
+    <>
       <View style={styles.hello}>
         <Title>{shop.name}</Title>
         {shop.zone ? <ZoneSign name={shop.zone.name} /> : null}
@@ -96,7 +98,7 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
         )
       ) : null}
 
-      {shop.status === 'active' ? (
+      {active ? (
         <>
           <SectionTitle>{tr('النهارده')}</SectionTitle>
           <Stats>
@@ -119,15 +121,24 @@ export function ShopHome({ shop, subscription, today, numbers, cash, onCash, ren
               />
             </Menu>
           ) : null}
-
-          <View onLayout={(e) => (listTop.current = e.nativeEvent.layout.y)}>
-            <SectionTitle action={onAllOrders ? { label: tr('كل الأوردرات'), onPress: onAllOrders } : undefined}>{tr('الأوردرات الشغالة')}</SectionTitle>
-          </View>
-          {orders}
         </>
-      ) : (
-        <Body muted>{tr('أول ما المحل يتفعّل هتقدر تطلب طيار من هنا.')}</Body>
-      )}
+      ) : null}
+    </>
+  );
+  const road = active ? (
+    <>
+      <View onLayout={(e) => (listTop.current = e.nativeEvent.layout.y)}>
+        <SectionTitle action={onAllOrders ? { label: tr('كل الأوردرات'), onPress: onAllOrders } : undefined}>{tr('الأوردرات الشغالة')}</SectionTitle>
+      </View>
+      {orders}
+    </>
+  ) : (
+    <Body muted>{tr('أول ما المحل يتفعّل هتقدر تطلب طيار من هنا.')}</Body>
+  );
+
+  return (
+    <Screen tabbed width={1180} scrollRef={scroll} sign={{ title: tr('مشاوير'), sub: tr('للمحلات') }} refreshing={refreshing} onRefresh={onRefresh}>
+      {wide ? <Columns firstWidth={380} first={summary} second={road} /> : <>{summary}{road}</>}
     </Screen>
   );
 }

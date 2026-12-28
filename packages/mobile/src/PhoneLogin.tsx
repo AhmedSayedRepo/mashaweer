@@ -175,7 +175,7 @@ type StepProps = { role: Role; value: string; onChange: (v: string) => void; err
 
 export function PhoneStep({ role, value, onChange, error, busy, onSubmit, onJoin }: StepProps & { onJoin?: () => void }) {
   return (
-    <Screen header={<SignInHero role={role} />}>
+    <Screen width={460} header={<SignInHero role={role} />}>
       <Title>{tr('ادخل برقم موبايلك')}</Title>
       <Field
         testID="phone-input"
@@ -230,7 +230,7 @@ export function CodeStep({
   }
 
   return (
-    <Screen header={<SignInHero role={role} compact />}>
+    <Screen width={460} header={<SignInHero role={role} compact />}>
       <Title>{tr('اكتب الكود')}</Title>
       <View style={styles.sentTo}>
         <Text style={styles.sentToText}>{tr('هيوصلك على إيميلك المتسجّل لرقم') + ' '}<Text style={styles.number}>{`\u2066${toLocalEgyptPhone(phone)}\u2069`}</Text>

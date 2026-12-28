@@ -56,7 +56,7 @@ export function AskSheetHost() {
 
 const styles = StyleSheet.create({
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(9, 28, 38, 0.55)' },
-  sheet: { maxHeight: '90%', ...glass.sheet, borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg },
+  sheet: { width: '100%', maxWidth: 560, alignSelf: 'center', maxHeight: '90%', ...glass.sheet, borderTopStartRadius: radius.lg, borderTopEndRadius: radius.lg },
   body: { padding: space[5], gap: space[3] },
   icon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.signTint },
   title: { fontFamily: font.bold, fontSize: fontSize.xl, lineHeight: 32, color: colors.ink },

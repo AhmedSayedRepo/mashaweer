@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
   type StyleProp,
   type TextInputProps,
   type TextProps,
@@ -51,6 +52,30 @@ const BACK_ICON: IconName = I18nManager.isRTL ? 'arrow-right' : 'arrow-left';
 /** Chevron that points "forward" (into a row) in the reading direction. */
 const FORWARD_ICON: IconName = I18nManager.isRTL ? 'chevron-left' : 'chevron-right';
 
+/* ---------- On a computer ---------- */
+
+/** The browser on a computer's screen: room for a side bar and two columns. Phones keep one column. */
+export function useWide() {
+  const { width } = useWindowDimensions();
+  return Platform.OS === 'web' && width >= 900;
+}
+
+/** How wide a screen's content grows on a computer, unless the screen says otherwise. */
+const READING = 680;
+
+/** Keeps a row in the middle of a wide window. */
+const middle = (maxWidth: number): ViewStyle => ({ width: '100%', maxWidth, alignSelf: 'center' });
+
+/** Two columns side by side on a computer. */
+export function Columns({ first, second, firstWidth }: { first: ReactNode; second: ReactNode; firstWidth?: number }) {
+  return (
+    <View style={styles.columns}>
+      <View style={[styles.column, firstWidth ? { width: firstWidth } : { flex: 1 }]}>{first}</View>
+      <View style={[styles.column, { flex: 1 }]}>{second}</View>
+    </View>
+  );
+}
+
 /* ---------- Sign bar: the petrol strip every screen hangs from ---------- */
 
 export type SignProps = {
@@ -63,10 +88,11 @@ export type SignProps = {
   action?: { label: string; icon?: IconName; onPress: () => void };
 };
 
-export function SignHeader({ title, sub, tagline, onBack, action }: SignProps) {
+export function SignHeader({ title, sub, tagline, onBack, action, width = READING }: SignProps & { width?: number }) {
+  const wide = useWide();
   return (
     <SafeAreaView edges={['top']} style={styles.signBar}>
-      <View style={[styles.signRow, tagline && styles.signRowTall]}>
+      <View style={[styles.signRow, tagline && styles.signRowTall, wide && middle(width)]}>
         {onBack ? (
           <Pressable
             accessibilityRole="button"
@@ -119,7 +145,10 @@ export function Screen({
   refreshing,
   onRefresh,
   scrollRef,
+  width = READING,
 }: {
+  /** The widest its content grows on a computer. */
+  width?: number;
   /** For a figure that brings its list into view. */
   scrollRef?: Ref<ScreenScroll>;
   children: ReactNode;
@@ -133,6 +162,7 @@ export function Screen({
   onRefresh?: () => unknown;
 }) {
   const [pulled, setPulled] = useState(false);
+  const wide = useWide();
   async function pull() {
     setPulled(true);
     // Long enough to see that the pull did something.
@@ -142,12 +172,12 @@ export function Screen({
   const edges: ('top' | 'bottom' | 'left' | 'right')[] = sign || header ? (tabbed ? ['left', 'right'] : ['bottom', 'left', 'right']) : tabbed ? ['top', 'left', 'right'] : ['top', 'bottom', 'left', 'right'];
   return (
     <View style={styles.page}>
-      {header ?? (sign ? <SignHeader {...sign} /> : null)}
+      {header ?? (sign ? <SignHeader {...sign} width={width} /> : null)}
       <SafeAreaView edges={edges} style={{ flex: 1 }}>
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView
             ref={scrollRef}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[styles.content, wide && middle(width)]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
               onRefresh ? <RefreshControl refreshing={refreshing || pulled} onRefresh={pull} tintColor={colors.accent} colors={[colors.accent]} /> : undefined
@@ -616,6 +646,8 @@ export function Loading() {
 const styles = StyleSheet.create({
   page: { flex: 1, ...glass.page },
   content: { padding: space[5], gap: space[4], flexGrow: 1 },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[5] },
+  column: { gap: space[4] },
 
   signBar: { ...glass.header },
   signRow: {
