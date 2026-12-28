@@ -1,4 +1,4 @@
-# A courier signs in and registers. Maestro types Latin letters only.
+# A courier signs in. Maestro types Latin letters only.
 appId: com.mashaweer.courier
 ---
 - launchApp:
@@ -33,33 +33,7 @@ appId: com.mashaweer.courier
 - tapOn:
     id: verify-code
     optional: true
-- extendedWaitUntil:
-    visible:
-      id: name-input
-    timeout: 30000
-- tapOn:
-    id: name-input
-- inputText: Test courier
-- hideKeyboard
-- tapOn:
-    id: plate-input
-- inputText: '123'
-- hideKeyboard
-- runFlow:
-    file: scroll-to.yaml
-    env:
-      APP: com.mashaweer.courier
-      ID: zone-.*
-- tapOn:
-    id: zone-.*
-    index: 0
-- runFlow:
-    file: scroll-to.yaml
-    env:
-      APP: com.mashaweer.courier
-      ID: register-submit
-- tapOn:
-    id: register-submit
+# The admin wrote the courier's name and plate, so the first code opens the account: there is nothing to fill in.
 - extendedWaitUntil:
     visible:
       id: courier-status

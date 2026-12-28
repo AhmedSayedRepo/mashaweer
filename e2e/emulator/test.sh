@@ -22,6 +22,14 @@ trap finish EXIT
 
 open() { adb shell dumpsys activity activities | grep -q "ResumedActivity.*$1"; }
 
+# What the admin does before someone's first sign-in: only a number the app knows gets a code.
+docker exec -i "$(docker ps -qf name=supabase_db)" psql -U postgres -v ON_ERROR_STOP=1 >/dev/null <<'SQL'
+insert into public.account_invites (role, phone, name, plate_number, zone_id, approved)
+select v.role::public.user_role, v.phone, v.name, v.plate, z.id, false
+  from (values ('shop', '201000000002', 'Test', ''), ('courier', '201000000011', 'Test courier', '123')) v(role, phone, name, plate)
+  join public.zones z on z.name = 'حدائق الأهرام';
+SQL
+
 for app in shop courier; do
   id="com.mashaweer.$app"
   adb install -r ".work/apk/$app.apk"
