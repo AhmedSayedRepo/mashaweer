@@ -896,6 +896,13 @@ test('the admin adds, edits and deletes from the phone app', async ({ browser })
   for (const name of ['النهارده', 'الخريطة', 'الأوردرات', 'الشكاوى والدعم', 'السجل', 'الأمان', 'الإعدادات', 'المحلات', 'الطيارين', 'صفحة الموقع', 'المدفوعات', 'التقارير', 'خروج']) {
     await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
   }
+  // On a phone of this height the whole menu is there without scrolling.
+  expect(await app.getByTestId('side-menu-list').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  // The motorcycle under it keeps riding.
+  const rider = app.getByTestId('menu-rider-moto');
+  const at = async () => (await rider.boundingBox())!.x;
+  const first = await at();
+  await expect.poll(at).not.toBe(first);
   await app.waitForTimeout(400);
   await shot(app, 'app-menu');
 
