@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, sla] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, sla, campaign] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, free_until, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -30,6 +30,7 @@ export async function loadNetwork(supabase: Client) {
     supabase.rpc('admin_customer_ratings'),
     supabase.rpc('admin_courier_cash'),
     supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
+    supabase.from('app_settings').select('value').eq('key', 'launch_campaign').maybeSingle(),
   ]);
 
   const latestSub = new Map<string, string>();
@@ -70,6 +71,8 @@ export async function loadNetwork(supabase: Client) {
     latestSub,
     relayPlan,
     paidToday,
+    /** The launch campaign is on: new couriers' free weeks count. */
+    campaign: campaign.data?.value === true,
     /** The shops' money that couriers still hold. */
     cash: cash.data ?? [],
     openTickets: tickets.count ?? 0,
@@ -197,7 +200,7 @@ const ORDER_COLUMNS =
 /** One courier with their documents, day passes and latest orders. */
 export async function loadCourier(id: string) {
   const { supabase } = await requireAdmin();
-  const [courier, passes, orders, ratings, customerAverages, customerRatings, cash] = await Promise.all([
+  const [courier, passes, orders, ratings, customerAverages, customerRatings, cash, campaign] = await Promise.all([
     supabase
       .from('couriers')
       .select('id, plate_number, status, is_available, free_until, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone), courier_locations(updated_at)')
@@ -209,6 +212,7 @@ export async function loadCourier(id: string) {
     supabase.rpc('admin_customer_ratings'),
     supabase.from('customer_ratings').select('order_id, stars, created_at, orders(shops(name))').eq('courier_id', id).order('created_at', { ascending: false }).limit(20),
     supabase.rpc('admin_courier_cash', { p_courier: id }),
+    supabase.from('app_settings').select('value').eq('key', 'launch_campaign').maybeSingle(),
   ]);
   const c = courier.data;
   const docs = { national_id: null as string | null, license: null as string | null };
@@ -229,6 +233,7 @@ export async function loadCourier(id: string) {
     customerAverage: customerAverages.data?.find((r) => r.courier_id === id) ?? null,
     customerRatings: customerRatings.data ?? [],
     cash: cash.data ?? [],
+    campaign: campaign.data?.value === true,
     error:
       courier.error ?? passes.error ?? orders.error ?? ratings.error ?? (isMissingFunction(customerAverages.error) ? null : (customerAverages.error ?? customerRatings.error)) ?? (isMissingFunction(cash.error) ? null : cash.error),
   };
@@ -275,10 +280,12 @@ export async function loadZones() {
 /** The numbers on the settings page, and the zones with their borders. */
 export async function loadSettings() {
   const { supabase } = await requireAdmin();
-  const [rows, zones, mail] = await Promise.all([
+  const [rows, zones, mail, superAdmin, free] = await Promise.all([
     supabase.from('app_settings').select('key, value'),
     supabase.rpc('admin_zones'),
     supabase.rpc('admin_mail_settings'),
+    supabase.rpc('is_super_admin'),
+    supabase.from('couriers').select('id', { count: 'exact', head: true }).eq('status', 'approved').gte('free_until', cairoToday()),
   ]);
   const number = (key: string) => Number(rows.data?.find((r) => r.key === key)?.value ?? 0);
   return {
@@ -299,6 +306,8 @@ export async function loadSettings() {
     sla: slaMinutes(null, rows.data?.find((r) => r.key === 'delivery_sla_min')?.value),
     autoLogout: autoLogoutSetting(rows.data?.find((r) => r.key === 'auto_logout')?.value),
     zones: zones.data ?? [],
+    // Null for anyone but the super admin, whose switch it is.
+    campaign: superAdmin.data ? { on: rows.data?.find((r) => r.key === 'launch_campaign')?.value === true, free: free.count ?? 0 } : null,
     // Null for anyone but the super admin, whom alone the database answers.
     mail: mail.error ? null : { name: mail.data?.[0]?.sender_name ?? '', email: mail.data?.[0]?.sender_email ?? '' },
     error: rows.error ?? zones.error,

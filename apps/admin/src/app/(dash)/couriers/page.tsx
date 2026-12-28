@@ -67,7 +67,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
               const st = COURIER_STATUS[c.status];
               const paid = net.paidToday.has(c.id);
               const name = c.profiles?.full_name || 'من غير اسم';
-              const free = c.status === 'approved' && !paid ? freeUntil(c.free_until, net.today) : null;
+              const free = c.status === 'approved' && !paid ? freeUntil(c.free_until, net.today, net.campaign) : null;
               const canPay = c.status === 'approved' && !paid && !free;
               return (
                 <ExpandableRow

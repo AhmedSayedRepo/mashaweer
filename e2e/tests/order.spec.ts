@@ -252,6 +252,17 @@ test('the admin accepts both, records their payments and asks for a delivery cod
   await expect(admin.getByText('2500 جنيه')).toBeVisible();
   await shot(admin, 'shop');
 
+  // The launch: off during the trial, switched on from the settings before the new couriers are approved.
+  // The switch is the super admin's: this admin is one only while pressing it, so the rest runs as before.
+  const [{ id: adminId }] = await asServer('/rest/v1/profiles?role=eq.admin&select=id');
+  await asServer('/rest/v1/admin_accounts', { method: 'POST', body: JSON.stringify({ user_id: adminId, is_super: true }) });
+  await admin.goto(`${ADMIN}/settings`);
+  await admin.getByRole('button', { name: 'فعّل حملة الانطلاق' }).click();
+  await admin.getByRole('button', { name: 'أيوه، فعّلها' }).click();
+  await expect(admin.getByRole('button', { name: 'وقّف الحملة' })).toBeVisible();
+  await shot(admin, 'launch-campaign');
+  await asServer(`/rest/v1/admin_accounts?user_id=eq.${adminId}`, { method: 'DELETE' });
+
   await admin.goto(`${ADMIN}/couriers`);
   await admin.getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'وافق على الطيار' }).click();

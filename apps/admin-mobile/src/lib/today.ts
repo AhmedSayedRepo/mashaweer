@@ -29,8 +29,8 @@ export function todayView(net: Network, now: number) {
     .filter(({ sub }) => sub.tone !== 'ok');
   const approved = couriers.filter((c) => c.status === 'approved');
   // In their first two weeks: nothing to pay, so neither paid nor owing.
-  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today)).length;
-  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today));
+  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today, net.campaign)).length;
+  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today, net.campaign));
   const deliveredToday = net.orders.filter(
     (o) => o.status === 'delivered' && !!o.delivered_at && cairoToday(new Date(o.delivered_at)) === today,
   ).length;

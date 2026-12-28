@@ -2296,6 +2296,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_set_launch_campaign: { Args: { p_on: boolean }; Returns: undefined };
       admin_set_login_email: {
         Args: { p_email: string; p_phone: string; p_welcome?: boolean };
         Returns: undefined;

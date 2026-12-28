@@ -183,7 +183,7 @@ export function AccountsScreen({
                     approved
                       ? net.paidToday.has(c.id)
                         ? tr('دفع رسوم النهارده')
-                        : freeUntil(c.free_until, net.today)
+                        : freeUntil(c.free_until, net.today, net.campaign)
                           ? tr('من غير رسوم لحد {0}', formatDate(c.free_until!))
                           : tr('لسه ما دفعش رسوم النهارده')
                       : null,

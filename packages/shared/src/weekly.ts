@@ -70,6 +70,6 @@ export function weeklyFigures(w: WeekNumbers): WeeklyFigure[] {
   ];
 }
 
-/** The last day without a shift fee, while the free weeks still run; null otherwise. */
-export const freeUntil = (lastFreeDay: string | null | undefined, today: string): string | null =>
-  lastFreeDay && lastFreeDay >= today ? lastFreeDay : null;
+/** The last day without a shift fee, while the campaign is on and the free weeks still run; null otherwise. */
+export const freeUntil = (lastFreeDay: string | null | undefined, today: string, campaign: boolean): string | null =>
+  campaign && lastFreeDay && lastFreeDay >= today ? lastFreeDay : null;

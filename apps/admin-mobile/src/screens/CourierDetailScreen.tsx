@@ -71,7 +71,7 @@ export function CourierDetailScreen({
   const name = courierName(c);
   const [label, tone] = COURIER_STATUS[c.status];
   const paidToday = data.passes.some((p) => p.pass_date === today);
-  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, today) : null;
+  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, today, data.campaign) : null;
   const place = data.place;
   const kind = place && courierKind(place, now);
   const docsOk = !!c.national_id_path && !!c.license_path;

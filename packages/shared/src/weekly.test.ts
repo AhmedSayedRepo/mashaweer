@@ -37,8 +37,9 @@ describe('weekly numbers', () => {
   });
 
   it('knows whether the free weeks still run', () => {
-    expect(freeUntil('2027-01-14', '2027-01-14')).toBe('2027-01-14');
-    expect(freeUntil('2027-01-14', '2027-01-15')).toBeNull();
-    expect(freeUntil(null, '2027-01-15')).toBeNull();
+    expect(freeUntil('2027-01-14', '2027-01-14', true)).toBe('2027-01-14');
+    expect(freeUntil('2027-01-14', '2027-01-15', true)).toBeNull();
+    expect(freeUntil(null, '2027-01-15', true)).toBeNull();
+    expect(freeUntil('2027-01-14', '2027-01-01', false)).toBeNull();
   });
 });

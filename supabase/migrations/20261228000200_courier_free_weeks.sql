@@ -1,10 +1,13 @@
--- A new courier pays no shift fee for their first two weeks, counted from the day they are approved
--- (that day and the 13 after it, Cairo days). Couriers approved before this get none. The admin's
--- weekly numbers for the launch campaign come with it.
+-- The launch campaign, switched on by the super admin from the settings. While it is on, a courier
+-- approved pays no shift fee for their first two weeks, counted from the day of the approval (that day
+-- and the 13 after it, Cairo days). Couriers approved while it is off, before the launch or after it
+-- was stopped, get none. Stopping it makes everyone pay again; starting it again gives back what is
+-- left of each courier's two weeks. The admin's weekly numbers for the campaign come with it.
 
-insert into public.app_settings (key, value) values ('courier_free_days', '14') on conflict (key) do nothing;
+insert into public.app_settings (key, value) values ('courier_free_days', '14'), ('launch_campaign', 'false')
+on conflict (key) do nothing;
 
--- The last day without a shift fee. Null: not approved yet.
+-- The last day without a shift fee. Null: not approved yet. A past day: approved with no free weeks.
 alter table public.couriers add column free_until date;
 -- Already approved (or suspended since): not new, so no free days.
 update public.couriers set free_until = public.cairo_today() - 1 where status <> 'pending';
@@ -19,8 +22,10 @@ begin
   elsif old.status = 'approved' then
     return new;
   end if;
-  if new.status = 'approved' and new.free_until is null and v_days > 0 then
-    new.free_until := public.cairo_today() + v_days - 1;
+  if new.status = 'approved' and new.free_until is null then
+    -- Outside the campaign the day before is written, so that a later approval doesn't give them any.
+    new.free_until := public.cairo_today()
+      + case when public.setting_text('launch_campaign') = 'true' and v_days > 0 then v_days - 1 else -1 end;
   end if;
   return new;
 end $$;
@@ -36,8 +41,19 @@ language sql stable security definer set search_path = '' as $$
   ) or exists (
     select 1 from public.couriers
     where id = p_courier and free_until >= public.cairo_today()
+      and public.setting_text('launch_campaign') = 'true'
   )
 $$;
+
+-- Starts and stops the campaign. It decides what couriers pay, so it is the super admin's.
+create function public.admin_set_launch_campaign(p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_super_admin() then raise exception 'super_admin_only' using errcode = '42501'; end if;
+  if p_on is null then raise exception 'invalid_launch_campaign' using errcode = 'P0001'; end if;
+  update public.app_settings set value = to_jsonb(p_on), updated_at = now()
+   where key = 'launch_campaign' and value is distinct from to_jsonb(p_on);
+end $$;
 
 -- ------------------------------------------------------- shift days
 -- The days each courier started a shift. Only the last start was kept before, so this counts from the
@@ -153,5 +169,5 @@ begin
 end $$;
 
 revoke execute on function public.give_free_days(), public.note_shift_day() from anon, authenticated, public;
-revoke execute on function public.admin_weekly_numbers(integer) from anon, public;
-grant execute on function public.admin_weekly_numbers(integer) to authenticated;
+revoke execute on function public.admin_weekly_numbers(integer), public.admin_set_launch_campaign(boolean) from anon, public;
+grant execute on function public.admin_weekly_numbers(integer), public.admin_set_launch_campaign(boolean) to authenticated;

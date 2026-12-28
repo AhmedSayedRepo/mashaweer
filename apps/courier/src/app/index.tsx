@@ -284,7 +284,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
             rating={rating}
             unpaid={paid === false}
             fee={fee}
-            freeUntil={freeUntil(courier.free_until, cairoToday())}
+            freeUntil={freeUntil(courier.free_until, cairoToday(), courier.campaign)}
             onPayFee={() => {
               void noteUnpaidStart();
               router.push('/pay');

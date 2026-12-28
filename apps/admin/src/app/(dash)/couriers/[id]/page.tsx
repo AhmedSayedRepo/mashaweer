@@ -15,13 +15,13 @@ import { formatDate } from '@/lib/format';
 
 export default async function CourierPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { courier: c, docs, passes, orders, ratings, customerAverage, cash, customerRatings, error } = await loadCourier(id);
+  const { courier: c, docs, passes, orders, ratings, customerAverage, cash, customerRatings, campaign, error } = await loadCourier(id);
   if (!c && !error) notFound();
   if (!c) return <LoadError show />;
   const name = c.profiles?.full_name || 'من غير اسم';
   const st = COURIER_STATUS[c.status];
   const paidToday = passes.some((p) => p.pass_date === cairoToday());
-  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, cairoToday()) : null;
+  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, cairoToday(), campaign) : null;
   const delivered = orders.filter((o) => o.status === 'delivered').length;
   const missingDocs = !c.national_id_path || !c.license_path;
   // eslint-disable-next-line react-hooks/purity

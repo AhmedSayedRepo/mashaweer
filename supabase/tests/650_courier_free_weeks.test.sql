@@ -1,10 +1,14 @@
 begin;
-select plan(29);
+select plan(36);
 select tests.seed_world();
--- The fixtures' couriers were added with no free days, like those approved before the feature.
+-- The fixtures' couriers were approved before the launch, like the trial ones: no free days.
 delete from public.courier_day_passes where courier_id = tests.id('c1');
 update public.couriers set is_available = false where id = tests.id('c1');
-update public.app_settings set value = '14' where key = 'courier_free_days';
+insert into public.admin_accounts (user_id, is_super) values (tests.id('admin'), true) on conflict (user_id) do update set is_super = true;
+insert into tests.ids values ('admin2', tests.create_user('+201000000031', 'shop'));
+update public.profiles set role = 'admin' where id = tests.id('admin2');
+insert into tests.ids values ('trial', tests.create_user('+201000000042', 'courier'));
+insert into public.couriers (id, plate_number, zone_id) values (tests.id('trial'), 'ت ج 2', tests.id('zone'));
 insert into tests.ids values ('new', tests.create_user('+201000000041', 'courier'));
 insert into public.couriers (id, plate_number, zone_id) values (tests.id('new'), 'ج د 1', tests.id('zone'));
 create function tests.free_until(p_courier text) returns date language sql stable security definer as $$
@@ -15,10 +19,24 @@ create function tests.week(p_back integer, p_key text) returns text language sql
   select public.admin_weekly_numbers(4) -> 'weeks' -> p_back ->> p_key $$;
 grant execute on all functions in schema tests to public;
 
--- ------------------------------------------------ the free days
-select is(tests.free_until('new'), null, 'nothing before the approval');
-select is(tests.free_until('c1'), null, 'and nothing for one approved without them');
+-- ------------------------------------------------ before the launch
 select tests.login_as(tests.id('admin'));
+select public.admin_set_courier_status(tests.id('trial'), 'approved');
+select is(tests.free_until('trial'), public.cairo_today() - 1, 'approved in the trial: no free days');
+select is(tests.free_until('new'), null, 'nothing before the approval');
+select tests.logout();
+select is(public.courier_has_day_pass(tests.id('trial')), false, 'and they owe today''s fee');
+select tests.login_as(tests.id('admin2'));
+select throws_ok('select public.admin_set_launch_campaign(true)', '42501', 'super_admin_only', 'only the super admin launches');
+select tests.login_as(tests.id('new'));
+select throws_ok('select public.admin_set_launch_campaign(true)', '42501', 'super_admin_only', 'not a courier');
+select tests.login_as(tests.id('admin'));
+select lives_ok('select public.admin_set_launch_campaign(true)', 'the launch');
+
+-- ------------------------------------------------ the free days
+select public.admin_set_courier_status(tests.id('trial'), 'suspended');
+select public.admin_set_courier_status(tests.id('trial'), 'approved');
+select is(tests.free_until('trial'), public.cairo_today() - 1, 'approving a trial courier again gives nothing');
 select lives_ok($$ select public.admin_set_courier_status(tests.id('new'), 'approved') $$, 'the admin approves');
 select is(tests.free_until('new'), public.cairo_today() + 13, 'two weeks, counting today');
 select tests.login_as(tests.id('new'));
@@ -33,6 +51,14 @@ select is((select count(*)::integer from public.courier_day_passes where courier
 -- The last free day, and the day after.
 update public.couriers set free_until = public.cairo_today() where id = tests.id('new');
 select is(public.courier_has_day_pass(tests.id('new')), true, 'free on the last day');
+select tests.login_as(tests.id('admin'));
+select public.admin_set_launch_campaign(false);
+select tests.logout();
+select is(public.courier_has_day_pass(tests.id('new')), false, 'stopping the campaign: everyone pays');
+select tests.login_as(tests.id('admin'));
+select public.admin_set_launch_campaign(true);
+select tests.logout();
+select is(public.courier_has_day_pass(tests.id('new')), true, 'starting it again: what is left is theirs');
 update public.couriers set free_until = public.cairo_today() - 1 where id = tests.id('new');
 select is(public.courier_has_day_pass(tests.id('new')), false, 'owed again the day after');
 select tests.login_as(tests.id('new'));
@@ -45,7 +71,8 @@ select public.admin_set_courier_status(tests.id('new'), 'suspended');
 select public.admin_set_courier_status(tests.id('new'), 'approved');
 select is(tests.free_until('new'), public.cairo_today() - 1, 'once only');
 select public.admin_set_courier_status(tests.id('c1'), 'approved');
-select is(tests.free_until('c1'), null, 'approving an approved courier gives nothing');
+select is(tests.free_until('c1'), public.cairo_today() - 1, 'approving an approved courier gives nothing');
+select public.admin_set_launch_campaign(false);
 select tests.logout();
 
 -- ------------------------------------------------ the weekly numbers

@@ -68,8 +68,8 @@ export default async function Dashboard() {
     .filter(({ sub }) => sub.tone !== 'ok');
   const approved = couriers.filter((c) => c.status === 'approved');
   // In their first two weeks: nothing to pay, so neither paid nor owing.
-  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today)).length;
-  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today));
+  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today, net.campaign)).length;
+  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today, net.campaign));
 
   const activeShops = shops.filter((s) => s.status === 'active').length;
   const availableList = approved.filter((c) => c.is_available);
