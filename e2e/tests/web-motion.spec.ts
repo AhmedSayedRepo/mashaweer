@@ -16,8 +16,9 @@ async function asServer(path: string, init: RequestInit = {}) {
 
 const post = (table: string, row: object, headers?: Record<string, string>) => asServer(`/rest/v1/${table}`, { method: 'POST', body: JSON.stringify(row), headers });
 
-async function person(email: string, name: string, role: 'shop' | 'courier') {
-  return asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: name, role } }) });
+/** The dashboard shows only those with a mobile number. */
+async function person(phone: string, name: string, role: 'shop' | 'courier') {
+  return asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ phone, phone_confirm: true, user_metadata: { full_name: name, role } }) });
 }
 
 /** Keeps a note of what moved: the movements are too short to be caught by looking now and then. */
@@ -41,9 +42,9 @@ test('the dashboard, the map, the reports and the site move when something chang
   const boss = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'motion@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${boss.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   const [zone] = await asServer('/rest/v1/zones?select=id&limit=1');
-  const [shop] = await post('shops', { owner_id: (await person('m-shop@example.test', 'صاحب محل', 'shop')).id, name: 'مخبز الحركة', zone_id: zone.id, status: 'active', location: 'SRID=4326;POINT(31.0900 29.9800)' });
-  await post('shops', { owner_id: (await person('m-new@example.test', 'صاحب جديد', 'shop')).id, name: 'صيدلية الموافقة', zone_id: zone.id, location: 'SRID=4326;POINT(31.0880 29.9780)' });
-  const rider = await person('m-courier@example.test', 'سريع الحركة', 'courier');
+  const [shop] = await post('shops', { owner_id: (await person('+201099900001', 'صاحب محل', 'shop')).id, name: 'مخبز الحركة', zone_id: zone.id, status: 'active', location: 'SRID=4326;POINT(31.0900 29.9800)' });
+  await post('shops', { owner_id: (await person('+201099900002', 'صاحب جديد', 'shop')).id, name: 'صيدلية الموافقة', zone_id: zone.id, location: 'SRID=4326;POINT(31.0880 29.9780)' });
+  const rider = await person('+201099900003', 'سريع الحركة', 'courier');
   await post('couriers', { id: rider.id, plate_number: '123', zone_id: zone.id, status: 'approved', is_available: true });
   const standAt = (lng: number, lat: number) =>
     post('courier_locations?on_conflict=courier_id', { courier_id: rider.id, location: `SRID=4326;POINT(${lng} ${lat})`, updated_at: new Date().toISOString() }, { prefer: 'resolution=merge-duplicates,return=representation' });
