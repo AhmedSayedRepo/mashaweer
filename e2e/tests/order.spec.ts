@@ -255,6 +255,19 @@ test('the admin accepts both, records their payments and asks for a delivery cod
   await admin.goto(`${ADMIN}/couriers`);
   await admin.getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'وافق على الطيار' }).click();
+  // A newly approved courier owes nothing for two weeks: no fee to record, and their app says until when.
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  await expect(admin.locator('input[name=amount]')).toHaveCount(0);
+  await expect(courier.getByTestId('fee-free')).toBeVisible({ timeout: 30_000 });
+  await shot(admin, 'courier-free');
+  await shot(courier, 'courier-free-app');
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  await shot(admin, 'couriers-free');
+  // From here on their two weeks are over, and they pay by the day.
+  const [{ id: courierId }] = await asServer(`/rest/v1/profiles?full_name=eq.${encodeURIComponent('محمود الطيار')}&select=id`);
+  await asServer(`/rest/v1/couriers?id=eq.${courierId}`, { method: 'PATCH', body: JSON.stringify({ free_until: '2026-01-01' }) });
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
   await expect(admin.getByText('مدفوعة')).toBeVisible();
 
@@ -530,6 +543,9 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await admin.goto(`${ADMIN}/couriers`);
   await expect(admin.getByText(/4 من 5/)).toBeVisible();
 
+  await admin.goto(`${ADMIN}/reports/weekly`);
+  await expect(admin.getByRole('cell', { name: 'محلات طلبت كل يوم' })).toBeVisible();
+  await shot(admin, 'weekly');
   // A figure of the report opens the orders it counted.
   await admin.goto(`${ADMIN}/reports`);
   await admin.getByRole('link', { name: 'اتسلّم', exact: true }).click();
@@ -1150,6 +1166,11 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await expect(app.getByRole('button', { name: 'ضيف محل' })).toBeVisible();
   await open('الأوردرات');
   await open('التقارير');
+  // The campaign's weekly numbers, and back.
+  await app.getByRole('button', { name: 'أرقام الأسبوع' }).click();
+  await expect(app.getByTestId('weekly-shops')).toBeVisible();
+  await shot(app, 'app-weekly');
+  await app.getByRole('button', { name: 'رجوع' }).click();
   // The report leaves as an Excel file, from the app and from the dashboard.
   const [fromApp] = await Promise.all([app.waitForEvent('download'), app.getByRole('button', { name: 'تصدير إكسل' }).click()]);
   expect(fromApp.suggestedFilename()).toContain('.xlsx');

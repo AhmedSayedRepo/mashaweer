@@ -1,5 +1,5 @@
 import { formatDate, getSupabase } from '@mashaweer/mobile';
-import { autoLogoutSetting, type AutoLogout,
+import { type WeeklyReport, autoLogoutSetting, type AutoLogout,
   addDays,
   adminAddedAr,
   cairoToday,
@@ -39,7 +39,7 @@ export async function loadNetwork() {
     supabase
       .from('couriers')
       .select(
-        'id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)',
+        'id, plate_number, status, is_available, free_until, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)',
       )
       .order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -134,6 +134,12 @@ export async function loadReport(from: string, to: string): Promise<AdminReport>
   return data as unknown as AdminReport;
 }
 
+export async function loadWeekly(): Promise<WeeklyReport> {
+  const { data, error } = await getSupabase().rpc('admin_weekly_numbers', { p_weeks: 4 });
+  if (error) throw error;
+  return data as unknown as WeeklyReport;
+}
+
 /** The most orders one period lists. */
 export const PERIOD_ORDERS = 1000;
 
@@ -206,7 +212,7 @@ export async function loadCourier(id: string) {
     supabase
       .from('couriers')
       .select(
-        'id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone)',
+        'id, plate_number, status, is_available, free_until, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone)',
       )
       .eq('id', id)
       .maybeSingle(),

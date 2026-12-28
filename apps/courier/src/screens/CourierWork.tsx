@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Panel, PulseRings, PushHelp, SlideIn, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
+import { formatDate, Body, Button, ErrorText, Field, Panel, PulseRings, PushHelp, SlideIn, StatusNote, colors, font, fontSize, space, useHoldUpdate, usePushState } from '@mashaweer/mobile';
 import { type PayMethod, formatEgp, shiftHoldAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -47,6 +47,8 @@ type Props = {
   rating: MyRating | null;
   /** Today's fees are not recorded, so orders can't be accepted. */
   unpaid: boolean;
+  /** The last day without a shift fee, in the first two weeks. */
+  freeUntil?: string | null;
   /** Today's fee when it can be paid from the app. */
   fee?: CourierFee | null;
   onPayFee?: () => void;
@@ -120,6 +122,12 @@ export function CourierWork(p: Props) {
           />
         ) : null}
       </Panel>
+
+      {p.freeUntil ? (
+        <StatusNote testID="fee-free" tone="info" title={tr('من غير رسوم وردية لحد {0}', formatDate(p.freeUntil))}>
+          {p.onShift ? undefined : tr('أول أسبوعين من غير رسوم. ابدأ الوردية على طول.')}
+        </StatusNote>
+      ) : null}
 
       {p.onShift && p.unpaid && !payable ? (
         <StatusNote testID="unpaid-today" tone="danger" title={tr('رسوم النهارده لسه ما اتسجّلتش')}>{tr('ادفع الرسوم للإدارة عشان تقبل أوردرات ويوصلك إشعارها.')}</StatusNote>

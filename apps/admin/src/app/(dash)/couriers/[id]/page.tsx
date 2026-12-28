@@ -1,4 +1,4 @@
-import { cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
+import { freeUntil, cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
 import { Ban, Check, FileWarning, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -21,6 +21,7 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
   const name = c.profiles?.full_name || 'من غير اسم';
   const st = COURIER_STATUS[c.status];
   const paidToday = passes.some((p) => p.pass_date === cairoToday());
+  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, cairoToday()) : null;
   const delivered = orders.filter((o) => o.status === 'delivered').length;
   const missingDocs = !c.national_id_path || !c.license_path;
   // eslint-disable-next-line react-hooks/purity
@@ -95,7 +96,15 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
             )}
             <div>
               <dt>رسوم النهارده</dt>
-              <dd>{paidToday ? <Badge tone="ok">مدفوعة</Badge> : <Badge tone="warn">لسه</Badge>}</dd>
+              <dd>
+                {paidToday ? (
+                  <Badge tone="ok">مدفوعة</Badge>
+                ) : free ? (
+                  <Badge tone="ok">من غير رسوم لحد {formatDate(free)}</Badge>
+                ) : (
+                  <Badge tone="warn">لسه</Badge>
+                )}
+              </dd>
             </div>
             <div>
               <dt>وصّل (آخر 30 أوردر)</dt>
@@ -129,7 +138,7 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
             )}
           </dl>
           {c.status === 'approved' && c.is_available && <EndShift courierId={c.id} />}
-          {c.status === 'approved' && !paidToday && <DayPassForm courierId={c.id} courierName={name} />}
+          {c.status === 'approved' && !paidToday && !free && <DayPassForm courierId={c.id} courierName={name} />}
         </section>
 
         <section className="panel" aria-labelledby="docs-h">

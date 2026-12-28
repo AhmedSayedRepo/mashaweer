@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { colors, font, fontSize, radius, space, glass } from '@mashaweer/mobile';
-import { toWesternDigits, tr } from '@mashaweer/shared';
+import { formatDate, colors, font, fontSize, radius, space, glass } from '@mashaweer/mobile';
+import { freeUntil, toWesternDigits, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { deleteInvite, type Courier, type Network, type Shop } from '../lib/data';
@@ -183,7 +183,9 @@ export function AccountsScreen({
                     approved
                       ? net.paidToday.has(c.id)
                         ? tr('دفع رسوم النهارده')
-                        : tr('لسه ما دفعش رسوم النهارده')
+                        : freeUntil(c.free_until, net.today)
+                          ? tr('من غير رسوم لحد {0}', formatDate(c.free_until!))
+                          : tr('لسه ما دفعش رسوم النهارده')
                       : null,
                   ]}
                   meta={

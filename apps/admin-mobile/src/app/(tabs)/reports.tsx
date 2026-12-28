@@ -18,6 +18,7 @@ export default function Reports() {
     <ReportsScreen
       today={today}
       open={{
+        weekly: () => router.push('/weekly'),
         orders: (filter, from, to) => router.navigate({ pathname: '/orders', params: { filter, from, to, on: '', at: String(Date.now()) } }),
         payments: (from, to, kind) => router.push({ pathname: '/payments', params: { from, to, kind } }),
         shop: (id) => router.push({ pathname: '/shop/[id]', params: { id } }),

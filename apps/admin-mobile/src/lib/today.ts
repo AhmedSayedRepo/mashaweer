@@ -1,4 +1,4 @@
-import { cairoToday, isLostCourier, isSilentCourier, isStaleOrder } from '@mashaweer/shared';
+import { freeUntil, cairoToday, isLostCourier, isSilentCourier, isStaleOrder } from '@mashaweer/shared';
 import type { Network, Order } from './data';
 import { subscriptionView } from './format';
 
@@ -28,7 +28,9 @@ export function todayView(net: Network, now: number) {
     .map((s) => ({ shop: s, sub: subscriptionView(latestSub.get(s.id), today) }))
     .filter(({ sub }) => sub.tone !== 'ok');
   const approved = couriers.filter((c) => c.status === 'approved');
-  const unpaid = approved.filter((c) => !paidToday.has(c.id));
+  // In their first two weeks: nothing to pay, so neither paid nor owing.
+  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today)).length;
+  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today));
   const deliveredToday = net.orders.filter(
     (o) => o.status === 'delivered' && !!o.delivered_at && cairoToday(new Date(o.delivered_at)) === today,
   ).length;
@@ -43,6 +45,7 @@ export function todayView(net: Network, now: number) {
     pendingCouriers,
     subsDue,
     unpaid,
+    free,
     unregistered,
     approved,
     activeShops: shops.filter((s) => s.status === 'active').length,

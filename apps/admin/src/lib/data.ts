@@ -1,4 +1,4 @@
-import { autoLogoutSetting, cairoToday, inCairoDays, isMissingFunction, queryBounds, slaMinutes, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
+import { type WeeklyReport, autoLogoutSetting, cairoToday, inCairoDays, isMissingFunction, queryBounds, slaMinutes, subscriptionPlanAr, type AdminReport } from '@mashaweer/shared';
 import { cache } from 'react';
 import { formatDate } from './format';
 import { requireAdmin, type getSupabase } from './supabase';
@@ -10,7 +10,7 @@ export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
   const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, sla] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
-    supabase.from('couriers').select('id, plate_number, status, is_available, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
+    supabase.from('couriers').select('id, plate_number, status, is_available, free_until, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('courier_day_passes').select('courier_id').eq('pass_date', today),
     supabase
@@ -126,6 +126,12 @@ export async function loadReport(from: string, to: string) {
   return { report: (data as unknown as AdminReport | null) ?? null, error };
 }
 
+export async function loadWeekly() {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.rpc('admin_weekly_numbers', { p_weeks: 4 });
+  return { weekly: (data as unknown as WeeklyReport | null) ?? null, error };
+}
+
 export type Payment = {
   id: string;
   kind: 'subscription' | 'day_pass';
@@ -194,7 +200,7 @@ export async function loadCourier(id: string) {
   const [courier, passes, orders, ratings, customerAverages, customerRatings, cash] = await Promise.all([
     supabase
       .from('couriers')
-      .select('id, plate_number, status, is_available, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone), courier_locations(updated_at)')
+      .select('id, plate_number, status, is_available, free_until, national_id_path, license_path, created_at, zone_id, zones(name), profiles(full_name, phone), courier_locations(updated_at)')
       .eq('id', id)
       .maybeSingle(),
     supabase.from('courier_day_passes').select('id, pass_date, amount_egp, method').eq('courier_id', id).order('pass_date', { ascending: false }).limit(30),

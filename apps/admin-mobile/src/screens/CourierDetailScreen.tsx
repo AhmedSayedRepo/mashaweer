@@ -1,5 +1,5 @@
 import { colors, formatDate, InfoRow, Plate, glass } from '@mashaweer/mobile';
-import { PAYMENT_METHOD_AR, cashLineAr, formatEgp, groupCash, minutesAgoAr, ratingAr, tr } from '@mashaweer/shared';
+import { freeUntil, PAYMENT_METHOD_AR, cashLineAr, formatEgp, groupCash, minutesAgoAr, ratingAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { deletePayment, endShift, setCourierStatus, type CourierDetail } from '../lib/data';
@@ -71,6 +71,7 @@ export function CourierDetailScreen({
   const name = courierName(c);
   const [label, tone] = COURIER_STATUS[c.status];
   const paidToday = data.passes.some((p) => p.pass_date === today);
+  const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, today) : null;
   const place = data.place;
   const kind = place && courierKind(place, now);
   const docsOk = !!c.national_id_path && !!c.license_path;
@@ -93,7 +94,9 @@ export function CourierDetailScreen({
           {c.status === 'approved' ? (
             <Badge tone={c.is_available ? 'ok' : 'none'}>{c.is_available ? tr('متاح دلوقتي') : tr('مش متاح')}</Badge>
           ) : null}
-          {c.status === 'approved' ? (
+          {free ? (
+            <Badge tone="ok">{tr('من غير رسوم لحد {0}', formatDate(free))}</Badge>
+          ) : c.status === 'approved' ? (
             <Badge tone={paidToday ? 'ok' : 'warn'}>{paidToday ? tr('دفع النهارده') : tr('ما دفعش النهارده')}</Badge>
           ) : null}
         </View>
@@ -108,7 +111,7 @@ export function CourierDetailScreen({
               busy={busy}
               onPress={() => change('approved')}
             />
-          ) : !paidToday ? (
+          ) : !paidToday && !free ? (
             <Btn grow icon="cash-outline" title={tr('سجّل رسوم النهارده')} onPress={() => setRecording(true)} />
           ) : null}
           {c.status === 'approved' && c.is_available ? (

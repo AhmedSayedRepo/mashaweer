@@ -18,6 +18,7 @@ import { AppHeader, Btn, Empty, Page, Row, Section, Spinner, Stats, Note } from 
 
 /** Where each figure of the report leads. */
 export type ReportLinks = {
+  weekly: () => void;
   orders: (filter: 'all' | 'open' | 'delivered' | 'cancelled', from: string, to: string) => void;
   payments: (from: string, to: string, kind: 'all' | 'subscription' | 'day_pass') => void;
   shop: (id: string) => void;
@@ -50,6 +51,7 @@ export function ReportsScreen({
     <View style={{ flex: 1, ...glass.page }}>
       <AppHeader title={tr('التقارير')} meta={r.key === 'custom' ? rangeLabel(r) : r.label} />
       <Page refreshing={refreshing} onRefresh={onRefresh}>
+        <Btn title={tr('أرقام الأسبوع')} icon="calendar-outline" variant="quiet" onPress={open.weekly} />
         <RangePicker today={today} value={r} onChange={onRange} />
         {error ? <Note tone="bad">{tr('مقدرناش نجيب التقرير. اسحب لتحت عشان تحاول تاني.')}</Note> : null}
         {!ready ? (

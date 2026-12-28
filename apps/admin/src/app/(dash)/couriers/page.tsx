@@ -1,12 +1,13 @@
 import { Check, Pencil, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { getNetwork } from '@/lib/data';
+import { formatDate } from '@/lib/format';
 import { Badge, COURIER_STATUS, LoadError, PageHeader, Phone, ZoneSign } from '@/components/ui';
 import { CourierCash } from '@/components/courier-cash';
 import { Invites } from '@/components/invites';
 import { ExpandableRow } from '@/components/disclosure';
 import { ListFilters, matches } from '@/components/filters';
-import { toLocalEgyptPhone } from '@mashaweer/shared';
+import { freeUntil, toLocalEgyptPhone } from '@mashaweer/shared';
 import { setCourierStatus } from '../../actions';
 import { DayPassForm } from '../../forms';
 
@@ -66,7 +67,8 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
               const st = COURIER_STATUS[c.status];
               const paid = net.paidToday.has(c.id);
               const name = c.profiles?.full_name || 'من غير اسم';
-              const canPay = c.status === 'approved' && !paid;
+              const free = c.status === 'approved' && !paid ? freeUntil(c.free_until, net.today) : null;
+              const canPay = c.status === 'approved' && !paid && !free;
               return (
                 <ExpandableRow
                   key={c.id}
@@ -101,6 +103,8 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                       <td data-label="رسوم النهارده">
                         {paid ? (
                           <Badge tone="ok">مدفوعة</Badge>
+                        ) : free ? (
+                          <Badge tone="ok">من غير رسوم لحد {formatDate(free)}</Badge>
                         ) : c.status === 'approved' ? (
                           <Badge tone="warn">لسه</Badge>
                         ) : (

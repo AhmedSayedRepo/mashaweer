@@ -6,7 +6,7 @@ import {
   MessageCircle,
   Store,
 } from 'lucide-react';
-import { cairoToday, formatEgp, isSilentCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
+import { freeUntil, cairoToday, formatEgp, isSilentCourier, isStaleOrder, loginCodeMessageAr, minutesAgoAr, whatsAppLink } from '@mashaweer/shared';
 import { CopyButton } from '@/components/copy-button';
 import { hasLostCourier, OrderItem, OrderStatus } from '@/components/orders';
 import Link from 'next/link';
@@ -67,7 +67,9 @@ export default async function Dashboard() {
     .map((s) => ({ shop: s, sub: subscriptionView(latestSub.get(s.id), today) }))
     .filter(({ sub }) => sub.tone !== 'ok');
   const approved = couriers.filter((c) => c.status === 'approved');
-  const unpaid = approved.filter((c) => !paidToday.has(c.id));
+  // In their first two weeks: nothing to pay, so neither paid nor owing.
+  const free = approved.filter((c) => !paidToday.has(c.id) && freeUntil(c.free_until, today)).length;
+  const unpaid = approved.filter((c) => !paidToday.has(c.id) && !freeUntil(c.free_until, today));
 
   const activeShops = shops.filter((s) => s.status === 'active').length;
   const availableList = approved.filter((c) => c.is_available);
@@ -119,8 +121,11 @@ export default async function Dashboard() {
         <KpiCard
           href="/payments?range=today&kind=day_pass"
           label="دفعوا رسوم اليوم"
-          value={`${approved.length - unpaid.length} من ${approved.length}`}
-          sub={unpaid.length ? `${unpaid.length} طيار لسه ما دفعش` : 'كل الطيارين دفعوا'}
+          value={`${approved.length - unpaid.length - free} من ${approved.length - free}`}
+          sub={
+            [unpaid.length && `${unpaid.length} طيار لسه ما دفعش`, free && `${free} لسه في الأسبوعين المجانيين`].filter(Boolean).join(' · ') ||
+            'كل الطيارين دفعوا'
+          }
           alert={unpaid.length > 0}
         />
       </div>

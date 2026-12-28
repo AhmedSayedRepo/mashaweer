@@ -410,9 +410,34 @@ export type Database = {
           },
         ];
       };
+      courier_shift_days: {
+        Row: {
+          courier_id: string;
+          day: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          day: string;
+        };
+        Update: {
+          courier_id?: string;
+          day?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courier_shift_days_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       couriers: {
         Row: {
           created_at: string;
+          free_until: string | null;
           id: string;
           is_available: boolean;
           license_path: string | null;
@@ -424,6 +449,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          free_until?: string | null;
           id: string;
           is_available?: boolean;
           license_path?: string | null;
@@ -434,6 +460,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          free_until?: string | null;
           id?: string;
           is_available?: boolean;
           license_path?: string | null;
@@ -2334,6 +2361,7 @@ export type Database = {
           state: string;
         }[];
       };
+      admin_weekly_numbers: { Args: { p_weeks?: number }; Returns: Json };
       admin_zones: {
         Args: Record<PropertyKey, never>;
         Returns: {

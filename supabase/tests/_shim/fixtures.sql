@@ -38,6 +38,9 @@ begin
   values (v_shop, 2500, public.cairo_today() - 5, public.cairo_today() + 25, 'cash'),
          (v_shop2, 2500, public.cairo_today() - 5, public.cairo_today() + 25, 'cash');
 
+  -- A newly approved courier owes no fee for two weeks. The tests of that turn it on themselves (650).
+  update public.app_settings set value = '0' where key = 'courier_free_days';
+
   insert into public.couriers (id, plate_number, zone_id, status, is_available) values
     (v_c1, 'م ط 123', v_zone, 'approved', true),
     (v_c2, 'م ط 456', v_zone, 'approved', true),

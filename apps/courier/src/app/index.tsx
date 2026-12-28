@@ -1,5 +1,5 @@
 import { Button, Loading, Screen, StatusNote, askSheet, callPhone, getSupabase, noteWorking, openDirections, signOut, useAuth, useHoldUpdate, useMyProfile, usePush } from '@mashaweer/mobile';
-import { type PayMethod, errorMessageAr, shiftHoldAr, tr } from '@mashaweer/shared';
+import { cairoToday, freeUntil, type PayMethod, errorMessageAr, shiftHoldAr, tr } from '@mashaweer/shared';
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
@@ -284,6 +284,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
             rating={rating}
             unpaid={paid === false}
             fee={fee}
+            freeUntil={freeUntil(courier.free_until, cairoToday())}
             onPayFee={() => {
               void noteUnpaidStart();
               router.push('/pay');
