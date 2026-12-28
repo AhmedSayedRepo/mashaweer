@@ -42,7 +42,7 @@ jobs:
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - run: pnpm --filter e2e e2e
       - name: Keep the pictures of a failure
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e
