@@ -12,6 +12,9 @@ export type TicketKind = keyof typeof TICKET_KIND_AR;
 /** The public page about the service. */
 export const SITE_URL = 'https://mashaweer-landing.vercel.app';
 
+/** The dashboard in the browser. */
+export const ADMIN_WEB_URL = 'https://mashaweer-admin.vercel.app';
+
 /** The site's form for asking to join, with the kind of account already picked. The admin app lists what it sends. */
 export const joinUrl = (role: 'shop' | 'courier') => `${SITE_URL}/?role=${role}#join`;
 
