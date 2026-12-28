@@ -1,5 +1,5 @@
 // The shop app on a computer: a side menu, like the sign over the shop, that stays on every page and
-// folds into a narrow strip. Phones, and the installed apps, get their screens as they are.
+// folds into a narrow strip with a thin header over the page. Phones, and the installed apps, get their screens as they are.
 import { HeaderSwitches, Icon, ShellContext, colors, font, fontSize, glass, logged, radius, shadow, signOut, space, useAuth, useWide, formatDate, type IconName } from '@mashaweer/mobile';
 import { subscriptionState, tr, currentLang } from '@mashaweer/shared';
 import { usePathname, useRouter, type Href } from 'expo-router';
@@ -48,27 +48,46 @@ function Shell({ children }: { children: ReactNode }) {
   const shown = wide && !!session && !!shop;
   const menuPage = MENU.includes(path);
   const shell = useMemo(() => (shown ? { menuPage } : null), [shown, menuPage]);
+  const { width } = useWindowDimensions();
+  const [picked, setPicked] = useState(saved);
+  // Until the shop says otherwise, a small screen starts with the strip.
+  const closed = picked ?? width < 1100;
+  function fold() {
+    keep(!closed);
+    setPicked(!closed);
+  }
   return (
     <ShellContext.Provider value={shell}>
       <View style={styles.page}>
-        {shown ? <Rail shop={shop} subscription={subscription} owner={owner} /> : null}
-        <View style={styles.main}>{children}</View>
+        {shown ? <Rail shop={shop} subscription={subscription} owner={owner} closed={closed} onFold={fold} /> : null}
+        <View style={styles.main}>
+          {shown && closed ? <TopBar /> : null}
+          <View style={styles.content}>{children}</View>
+        </View>
       </View>
     </ShellContext.Provider>
   );
 }
 
-type Item = { path: string; label: string; icon: IconName };
-type RailProps = Pick<ReturnType<typeof useMyShop>, 'subscription' | 'owner'> & { shop: NonNullable<ReturnType<typeof useMyShop>['shop']> };
+/** With the menu folded, the name stays on top of the page, with the look and language switches. */
+function TopBar() {
+  return (
+    <View testID="top-bar" style={styles.top}>
+      <Text style={styles.topWord}>{tr('مشاوير')}</Text>
+      <Text style={styles.topSub}>{tr('للمحلات')}</Text>
+      <View style={{ flex: 1 }} />
+      <HeaderSwitches />
+    </View>
+  );
+}
 
-function Rail({ shop, subscription, owner }: RailProps) {
+type Item = { path: string; label: string; icon: IconName };
+type RailProps = Pick<ReturnType<typeof useMyShop>, 'subscription' | 'owner'> & { shop: NonNullable<ReturnType<typeof useMyShop>['shop']>; closed: boolean; onFold: () => void };
+
+function Rail({ shop, subscription, owner, closed, onFold }: RailProps) {
   const router = useRouter();
   const path = usePathname();
-  const { width } = useWindowDimensions();
   const transfers = useTransfersOn();
-  const [picked, setPicked] = useState(saved);
-  // Until the shop says otherwise, a small screen starts with the strip.
-  const closed = picked ?? width < 1100;
   const sub = subscriptionState(subscription?.ends_on ?? null);
   const canRequest = shop.status === 'active' && sub.kind !== 'expired' && sub.kind !== 'none';
 
@@ -81,11 +100,6 @@ function Rail({ shop, subscription, owner }: RailProps) {
       else router.push(href);
     } else if (toTab) router.dismissTo(href);
     else router.replace(href);
-  }
-
-  function fold() {
-    keep(!closed);
-    setPicked(!closed);
   }
 
   const groups: { title: string; items: Item[] }[] = [
@@ -137,7 +151,7 @@ function Rail({ shop, subscription, owner }: RailProps) {
             <Text style={styles.wordSub}>{tr('للمحلات')}</Text>
           </View>
         )}
-        <Pressable testID="rail-fold" accessibilityRole="button" accessibilityLabel={closed ? tr('افتح القايمة') : tr('اقفل القايمة')} onPress={logged('القايمة', fold)} style={({ pressed }) => [styles.fold, pressed && styles.pressed]}>
+        <Pressable testID="rail-fold" accessibilityRole="button" accessibilityLabel={closed ? tr('افتح القايمة') : tr('اقفل القايمة')} onPress={logged('القايمة', onFold)} style={({ pressed }) => [styles.fold, pressed && styles.pressed]}>
           <Icon name={foldIcon} color={colors.onSign} size={20} />
         </Pressable>
       </View>
@@ -206,6 +220,11 @@ const styles = StyleSheet.create({
   // The row starts on the reading side, so the menu stands on the right in Arabic.
   page: { flex: 1, flexDirection: 'row', ...glass.page },
   main: { flex: 1, minWidth: 0 },
+  content: { flex: 1, minHeight: 0 },
+  // The same enamel as the menu, level with its top.
+  top: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 56, marginTop: space[3], marginEnd: space[3], paddingHorizontal: space[4], borderRadius: 18, borderWidth: 1.5, borderColor: white(0.4), ...glass.header, boxShadow: '0px 10px 24px rgba(7, 63, 88, 0.3), inset 0px 1px 0px rgba(255, 255, 255, 0.25)' },
+  topWord: { fontFamily: font.heavy, fontSize: fontSize.xl, color: colors.onSign },
+  topSub: { fontFamily: font.medium, fontSize: fontSize.sm, color: colors.onSignMuted },
   // The enamel sign: petrol, a white keyline, lifted off the page.
   rail: { width: 252, margin: space[3], borderRadius: 22, borderWidth: 1.5, borderColor: white(0.4), padding: space[3], gap: space[3], ...glass.header, boxShadow: '0px 14px 34px rgba(7, 63, 88, 0.35), inset 0px 1px 0px rgba(255, 255, 255, 0.25)' },
   railClosed: { width: 80, alignItems: 'center', paddingHorizontal: space[2] },

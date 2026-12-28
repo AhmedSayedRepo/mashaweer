@@ -145,10 +145,12 @@ test('the shop works on a computer', async ({ browser }) => {
   await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
   await expect.poll(async () => (await shop.getByTestId('stat-active').boundingBox())!.width).toBeGreaterThan(wideCard.width);
   expect(unfolded.width).toBeGreaterThan(200);
+  await expect(shop.getByTestId('top-bar')).toContainText('مشاوير');
   await shot(shop, '03-home-folded');
   await shop.reload();
   await expect.poll(async () => (await shop.getByTestId('rail').boundingBox())!.width).toBeLessThan(100);
   await shop.getByTestId('rail-fold').click();
+  await expect(shop.getByTestId('top-bar')).toHaveCount(0);
 
   await shop.getByTestId(`track-${first.id}`).click();
   await expect(shop.getByTestId('track-map')).toBeVisible();
