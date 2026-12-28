@@ -112,7 +112,7 @@ test('the dashboard, the map, the reports and the site move when something chang
   await page.goto(`${ADMIN}/reports?range=30d`);
   await expect(page.getByRole('heading', { name: 'التقارير' })).toBeVisible();
   await page.evaluate(() => ((window as unknown as { moved: string[] }).moved = []));
-  await page.locator('.tabs').getByRole('link').nth(2).click();
+  await page.locator('.tabs a[href$="range=7d"]').click();
   await expect.poll(moved(page), { timeout: 30_000, intervals: [50] }).toContain('css:bar-grow');
   await page.waitForTimeout(800);
   await pic('7-reports');
