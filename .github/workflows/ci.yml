@@ -41,6 +41,30 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
       - run: pnpm --filter e2e e2e
+        env:
+          SHOTS: 1
+      - name: Pictures of the order screens (temporary, removed before merging)
+        if: always()
+        run: |
+          pip install --quiet pillow==12.0.0
+          python3 - <<'PY'
+          import base64, io
+          from PIL import Image
+          names = ['courier-order', 'shop-order', 'shop-track', 'customer', 'shop-delivered', 'customer-arrived']
+          sheet = Image.new('RGB', (1320, 476), 'white')
+          for i, name in enumerate(names):
+              try:
+                  im = Image.open(f'e2e/.work/shots/{name}.png').convert('RGB')
+                  im.thumbnail((220, 476))
+                  sheet.paste(im, (i * 220, 0))
+              except FileNotFoundError:
+                  print(f'no picture of {name}')
+          out = io.BytesIO()
+          sheet.save(out, 'JPEG', quality=45)
+          text = base64.b64encode(out.getvalue()).decode()
+          for n in range(0, len(text), 3800):
+              print(f'::notice title=shot-{n // 3800:02d}::{text[n:n + 3800]}')
+          PY
       - name: Keep the pictures of a failure
         if: failure()
         uses: actions/upload-artifact@v4
