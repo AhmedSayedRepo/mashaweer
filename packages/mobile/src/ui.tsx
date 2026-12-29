@@ -529,7 +529,7 @@ export function Button({
         // A phone's text needs the whole width or it gets cut; a browser centres it better without.
         <View style={[styles.buttonInner, !icon && Platform.OS !== 'web' && styles.buttonInnerWide]}>
           {icon ? <Icon name={icon} color={fg} size={20} /> : null}
-          <Label numberOfLines={1} style={[styles.buttonText, !icon && Platform.OS !== 'web' && styles.buttonTextWide, { color: fg }]}>
+          <Label numberOfLines={1} style={[styles.buttonText, !icon && (Platform.OS === 'web' ? styles.buttonTextPage : styles.buttonTextWide), { color: fg }]}>
             {title}
           </Label>
         </View>
@@ -864,6 +864,7 @@ const styles = StyleSheet.create({
   buttonWaiting: { backgroundColor: colors.well, backgroundImage: 'none', borderWidth: 1, borderColor: colors.lineStrong, boxShadow: 'none', opacity: 1 },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
+  buttonTextPage: { paddingHorizontal: space[1] },
 
   actions: { flexDirection: 'row', gap: space[2] },
   action: { flex: 1, alignItems: 'center', gap: space[1], paddingVertical: space[1] },
