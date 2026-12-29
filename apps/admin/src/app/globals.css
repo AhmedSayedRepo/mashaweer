@@ -3192,3 +3192,30 @@ body {
     animation: none;
   }
 }
+
+/* The menu's scrollbar: a thin line on the sign, not the computer's thick one with arrows. */
+.rail-nav {
+  /* The page's scrollbar colour is inherited, and with it set the rules below would be left out. */
+  scrollbar-color: auto;
+}
+
+.rail-nav::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.rail-nav::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rail-nav::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .rail-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+}
