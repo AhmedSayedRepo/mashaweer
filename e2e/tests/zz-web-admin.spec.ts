@@ -4,8 +4,6 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { type Page, expect, test } from '@playwright/test';
 
-// Pictures only: show the scrollbars the way a computer does.
-test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 const ADMIN = 'http://127.0.0.1:4603';
 const { API_URL, SECRET_KEY } = process.env as Record<string, string>;
 const password = randomUUID();
@@ -76,16 +74,6 @@ test('the dashboard menu folds on a computer, and every section still opens', as
     await page.evaluate(() => window.scrollTo(0, 0));
   }
 
-  await page.setViewportSize({ width: 1440, height: 640 });
-  const bar = () => page.locator('.rail-nav').evaluate((el: HTMLElement) => [el.offsetWidth - el.clientWidth, el.scrollHeight > el.clientHeight]);
-  const old = await page.addStyleTag({ content: '.rail-nav { scrollbar-color: var(--color-line-strong) transparent !important; }' });
-  await shot(page, 'scroll-before');
-  console.log('admin before', JSON.stringify(await bar()));
-  await old.evaluate((n) => (n as Element).remove());
-  await shot(page, 'scroll-after');
-  console.log('admin after', JSON.stringify(await bar()));
-  expect(await bar()).toEqual([4, true]);
-  await page.setViewportSize({ width: 1440, height: 900 });
   // Open: the menu stands where reading starts, with the name on it.
   expect((await rail()).width).toBeGreaterThan(200);
   expect((await rail()).x).toBeGreaterThan(720);

@@ -1143,10 +1143,59 @@ html[data-left-alone] body::before {
   pointer-events: none;
 }
 
+/* The signpost, as the apps show it on their sign-in: the pole stands and the two signs point outwards. */
 .login-glyph {
+  position: relative;
   width: 170px;
   height: 180px;
-  background: url('/signpost.png') center / contain no-repeat;
+  background: url('/sign-in/admin-pole.png') center / contain no-repeat;
+}
+
+.login-glyph::before,
+.login-glyph::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/sign-in/admin-top.png') center / contain no-repeat;
+  animation: login-sign 1.6s infinite;
+  --out: -1;
+}
+
+.login-glyph::after {
+  background-image: url('/sign-in/admin-bottom.png');
+  --out: 1;
+}
+
+/* The apps' numbers (logo-motion.ts): out in the first half second, a small swing back, then still. */
+@keyframes login-sign {
+  0%,
+  6.25% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+  19.4% {
+    transform: translateX(calc(var(--out) * 10.3%));
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  32.5% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+  39.4% {
+    transform: translateX(calc(var(--out) * -3.4%));
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+  46.25%,
+  100% {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-glyph::before,
+  .login-glyph::after {
+    animation: none;
+  }
 }
 
 .login-name {
@@ -3217,5 +3266,12 @@ body {
   .rail-nav {
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+}
+
+/* On a touch screen the bar that shows while scrolling is left out, as in the apps. */
+@media (pointer: coarse) {
+  * {
+    scrollbar-width: none;
   }
 }
