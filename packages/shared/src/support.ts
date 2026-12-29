@@ -14,8 +14,8 @@ export const SITE_URL = 'https://mashaweer-landing.vercel.app';
 
 /** The dashboard in the browser. */
 export const ADMIN_WEB_URL = 'https://mashaweer-admin.vercel.app';
-/** The shop app in the browser. Empty until its site is up: the account page then has no row for it. */
-export const SHOP_WEB_URL: string = '';
+/** The shop app in the browser. Were it empty, the account page would have no row for it. */
+export const SHOP_WEB_URL: string = 'https://mashaweer-shop-web.vercel.app';
 
 /** The site's form for asking to join, with the kind of account already picked. The admin app lists what it sends. */
 export const joinUrl = (role: 'shop' | 'courier') => `${SITE_URL}/?role=${role}#join`;
