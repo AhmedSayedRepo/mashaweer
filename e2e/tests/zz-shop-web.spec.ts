@@ -66,6 +66,10 @@ test('the shop works on a computer', async ({ browser }) => {
   await shop.goto(SHOP);
   await shop.getByTestId('whats-new-ok').click();
   await shot(shop, '01-sign-in');
+  // The button's words stand in the middle of it.
+  const send = (await shop.getByTestId('send-code').boundingBox())!;
+  const words = (await shop.getByTestId('send-code').getByText('ابعت الكود').boundingBox())!;
+  expect(Math.abs(words.x + words.width / 2 - (send.x + send.width / 2))).toBeLessThan(6);
   await signIn(shop, SHOP, '01000000101');
   await shop.getByTestId('shop-name').fill('صيدلية النور');
   await shop.getByTestId('use-location').click();

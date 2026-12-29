@@ -526,9 +526,10 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={[styles.buttonInner, !icon && styles.buttonInnerWide]}>
+        // A phone's text needs the whole width or it gets cut; a browser centres it better without.
+        <View style={[styles.buttonInner, !icon && Platform.OS !== 'web' && styles.buttonInnerWide]}>
           {icon ? <Icon name={icon} color={fg} size={20} /> : null}
-          <Label numberOfLines={1} style={[styles.buttonText, !icon && styles.buttonTextWide, { color: fg }]}>
+          <Label numberOfLines={1} style={[styles.buttonText, !icon && Platform.OS !== 'web' && styles.buttonTextWide, { color: fg }]}>
             {title}
           </Label>
         </View>

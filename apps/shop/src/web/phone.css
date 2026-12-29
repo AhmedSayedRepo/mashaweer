@@ -1,0 +1,6 @@
+/* On a touch screen the bar that shows while scrolling is left out, as in the apps. */
+@media (pointer: coarse) {
+  * {
+    scrollbar-width: none;
+  }
+}

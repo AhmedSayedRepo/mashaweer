@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTransfersOn } from '../lib/transfers';
 import { useMyShop } from '../useMyShop';
+import './phone.css';
 import './rail.css';
 
 /** The pages that live in the app's tabs; the others open over them. */
