@@ -6,7 +6,7 @@ import { color, tr } from '@mashaweer/shared';
 
 /** The order in hand on a map: the shop, the customer and the courier. The buttons for the road open Google Maps. */
 /** `still`: a picture of the map only, for the new order's alert. */
-export function OrderMap({ order, height = 280, still, startFull, fullAction }: { order: BoardOrder; height?: number; still?: boolean; startFull?: boolean; fullAction?: ReactNode }) {
+export function OrderMap({ order, height = 280, still, slim, startFull, fullAction }: { order: BoardOrder; height?: number; still?: boolean; /** Small, inside a card: what the marks mean is said on the full screen only. */ slim?: boolean; startFull?: boolean; fullAction?: ReactNode }) {
   const me = useMyPosition();
   // The customer's place is hidden (null) until the courier accepts, and an order without a pin is saved with the shop's own place.
   const { dropoff_lat: lat, dropoff_lng: lng } = order as { dropoff_lat: number | null; dropoff_lng: number | null };
@@ -37,6 +37,7 @@ export function OrderMap({ order, height = 280, still, startFull, fullAction }: 
       fitKey={marks.map((m) => m.id).join()}
       still={still}
       legend={still ? undefined : <MapKey items={key} />}
+      legendOnFullOnly={slim}
     />
   );
 }

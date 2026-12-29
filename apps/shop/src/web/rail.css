@@ -1,0 +1,20 @@
+/* The menu's scrollbar on a computer: a thin line on the sign, without the computer's white track and arrows. */
+[data-testid='rail-menu']::-webkit-scrollbar {
+  width: 4px;
+}
+
+[data-testid='rail-menu']::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+[data-testid='rail-menu']::-webkit-scrollbar-button {
+  display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  [data-testid='rail-menu'] {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  }
+}

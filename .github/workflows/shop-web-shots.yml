@@ -24,5 +24,6 @@ jobs:
           mkdir -p /tmp/out && cp e2e/.work/shots/*.png /tmp/out/ 2>/dev/null || true
           find e2e/.work/results -name '*.png' -exec cp {} /tmp/out/ \; 2>/dev/null || true
           find e2e/.work/results -name '*.md' -exec cp {} /tmp/out/ \; 2>/dev/null || true
+          for d in apps/admin apps/landing apps/shop; do mkdir -p /tmp/out/$d; echo '{"git":{"deploymentEnabled":false}}' > /tmp/out/$d/vercel.json; done
           cd /tmp/out && git init -q && git add -A && git -c user.name=ci -c user.email=ci@example.invalid commit -qm pictures --allow-empty
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:claude/shop-web-shots-out

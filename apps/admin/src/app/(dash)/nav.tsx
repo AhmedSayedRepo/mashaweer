@@ -5,6 +5,7 @@ import { SITE_URL } from '@mashaweer/shared';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Bump } from '@/components/motion';
 
 type Item = {
   href: string;
@@ -66,11 +67,7 @@ function NavLink({ item, count, current }: { item: Item; count: number; current:
     <Link href={href} aria-current={current ? 'page' : undefined} title={label}>
       <Icon aria-hidden="true" size={18} strokeWidth={2} />
       <span>{label}</span>
-      {count > 0 && (
-        <span className="nav-count" aria-label={`${count} محتاجين تتصرف`}>
-          {count}
-        </span>
-      )}
+      <Bump className="nav-count" value={count} hideZero label={`${count} محتاجين تتصرف`} />
     </Link>
   );
 }

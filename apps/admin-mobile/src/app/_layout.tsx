@@ -69,6 +69,7 @@ function RootStack() {
         <Stack.Screen name="settings/index" />
         <Stack.Screen name="settings/zone/[id]" />
         <Stack.Screen name="payments" />
+        <Stack.Screen name="weekly" />
         <Stack.Screen name="transfers" />
         <Stack.Screen name="shop-fees" />
       </Stack.Protected>

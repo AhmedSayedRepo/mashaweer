@@ -252,9 +252,33 @@ test('the admin accepts both, records their payments and asks for a delivery cod
   await expect(admin.getByText('2500 جنيه')).toBeVisible();
   await shot(admin, 'shop');
 
+  // The launch: off during the trial, switched on from the settings before the new couriers are approved.
+  // The switch is the super admin's: this admin is one only while pressing it, so the rest runs as before.
+  const [{ id: adminId }] = await asServer('/rest/v1/profiles?role=eq.admin&select=id');
+  await asServer('/rest/v1/admin_accounts', { method: 'POST', body: JSON.stringify({ user_id: adminId, is_super: true }) });
+  await admin.goto(`${ADMIN}/settings`);
+  await admin.getByRole('button', { name: 'فعّل حملة الانطلاق' }).click();
+  await admin.getByRole('button', { name: 'أيوه، فعّلها' }).click();
+  await expect(admin.getByRole('button', { name: 'وقّف الحملة' })).toBeVisible();
+  await shot(admin, 'launch-campaign');
+  await asServer(`/rest/v1/admin_accounts?user_id=eq.${adminId}`, { method: 'DELETE' });
+
   await admin.goto(`${ADMIN}/couriers`);
   await admin.getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.getByRole('button', { name: 'وافق على الطيار' }).click();
+  // A newly approved courier owes nothing for two weeks: no fee to record, and their app says until when.
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  await expect(admin.locator('input[name=amount]')).toHaveCount(0);
+  await expect(courier.getByTestId('fee-free')).toBeVisible({ timeout: 30_000 });
+  await shot(admin, 'courier-free');
+  await shot(courier, 'courier-free-app');
+  await admin.goto(`${ADMIN}/couriers`);
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  await shot(admin, 'couriers-free');
+  // From here on their two weeks are over, and they pay by the day.
+  const [{ id: courierId }] = await asServer(`/rest/v1/profiles?full_name=eq.${encodeURIComponent('محمود الطيار')}&select=id`);
+  await asServer(`/rest/v1/couriers?id=eq.${courierId}`, { method: 'PATCH', body: JSON.stringify({ free_until: '2026-01-01' }) });
+  await admin.getByRole('link', { name: 'محمود الطيار' }).click();
   await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
   await expect(admin.getByText('مدفوعة')).toBeVisible();
 
@@ -530,6 +554,9 @@ test('the shop sees the month, rates the courier and complains, and the admin an
   await admin.goto(`${ADMIN}/couriers`);
   await expect(admin.getByText(/4 من 5/)).toBeVisible();
 
+  await admin.goto(`${ADMIN}/reports/weekly`);
+  await expect(admin.getByRole('cell', { name: 'محلات طلبت كل يوم' })).toBeVisible();
+  await shot(admin, 'weekly');
   // A figure of the report opens the orders it counted.
   await admin.goto(`${ADMIN}/reports`);
   await admin.getByRole('link', { name: 'اتسلّم', exact: true }).click();
@@ -550,10 +577,10 @@ test('the shop sees the month, rates the courier and complains, and the admin an
 });
 
 /** An order with money to collect, up to the customer's door. */
-async function carryOrder(address: string, value: string) {
+async function carryOrder(address: string, value: string, phone = '01234567890') {
   await shop.goto(SHOP);
   await shop.getByTestId('request-courier').click();
-  await shop.getByTestId('customer-phone-input').fill('01234567890');
+  await shop.getByTestId('customer-phone-input').fill(phone);
   await shop.getByTestId('address-input').fill(address);
   await shop.getByTestId('fee-input').fill('30');
   await shop.getByLabel(/^قيمة الأوردر/).fill(value);
@@ -889,7 +916,11 @@ test('the admin adds, edits and deletes', async ({ browser }) => {
   await expect(next.getByTestId('toggle-shift')).toBeVisible();
   await next.close();
 
-  // A payment recorded by mistake.
+  // A payment recorded by mistake, once their two free weeks are over.
+  await expect(admin.getByText(/من غير رسوم لحد/)).toBeVisible();
+  const [{ id: karim }] = await asServer(`/rest/v1/profiles?full_name=eq.${encodeURIComponent('كريم سعيد')}&select=id`);
+  await asServer(`/rest/v1/couriers?id=eq.${karim}`, { method: 'PATCH', body: JSON.stringify({ free_until: '2026-01-01' }) });
+  await admin.reload();
   await admin.locator('form').filter({ has: admin.locator('input[name=amount]') }).getByRole('button', { name: /سجّل/ }).click();
   await admin.getByRole('button', { name: /^امسح رسوم/ }).click();
   await admin.getByRole('button', { name: 'أيوه، امسح' }).click();
@@ -1150,6 +1181,11 @@ test('every section of the dashboard opens from the phone app’s side menu', as
   await expect(app.getByRole('button', { name: 'ضيف محل' })).toBeVisible();
   await open('الأوردرات');
   await open('التقارير');
+  // The campaign's weekly numbers, and back.
+  await app.getByRole('button', { name: 'أرقام الأسبوع' }).click();
+  await expect(app.getByTestId('weekly-shops')).toBeVisible();
+  await shot(app, 'app-weekly');
+  await app.getByRole('button', { name: 'رجوع' }).click();
   // The report leaves as an Excel file, from the app and from the dashboard.
   const [fromApp] = await Promise.all([app.waitForEvent('download'), app.getByRole('button', { name: 'تصدير إكسل' }).click()]);
   expect(fromApp.suggestedFilename()).toContain('.xlsx');
@@ -1494,6 +1530,96 @@ test('the shop follows the money of its orders until it has it, and Relay confir
   await shop.goto(`${SHOP}/relay`);
   await expect(shop.getByTestId('relay-on')).toBeVisible();
   await shot(shop, 'relay-on');
+  await shop.goto(SHOP);
+});
+
+test('a courier with two customers\' orders works them one card at a time', async () => {
+  // Another customer each time: nothing joins them.
+  const one = await carryOrder('شارع 21، عمارة 1', '100', '01234567811');
+  const two = await carryOrder('شارع 22، عمارة 2', '200', '01234567822');
+  await expect(courier.getByTestId('orders-in-hand')).toHaveText('معاك أوردرين');
+  // Only the one just accepted is open, and its button says what is missing.
+  const advance = courier.getByTestId('advance-order');
+  await expect(advance).toHaveCount(1);
+  await expect(advance).toContainText('اختار طريقة الدفع الأول');
+  await expect(advance).toBeDisabled();
+  await courier.getByTestId(`order-head-${two}`).scrollIntoViewIfNeeded();
+  await shot(courier, 'two-orders');
+
+  await courier.getByTestId(`order-head-${one}`).click();
+  await courier.getByTestId('pay-cash').click();
+  await expect(courier.getByTestId('pay-cash')).toBeChecked();
+  await expect(advance).toContainText('اكتب كود التسليم');
+  const [{ code }] = await asServer(`/rest/v1/order_codes?order_id=eq.${one}&select=code`);
+  await courier.getByTestId('delivery-code').fill(code);
+  await expect(advance).toContainText('سلّمت الأوردر للعميل');
+  // What was typed stays on the card while the other one is looked at.
+  await courier.getByTestId(`order-head-${two}`).click();
+  await courier.getByTestId(`order-head-${one}`).click();
+  await expect(courier.getByTestId('delivery-code')).toHaveValue(code);
+  await advance.click();
+  await expect(courier.getByTestId(`order-card-${one}`)).toHaveCount(0);
+  await deliverOrder(two, 'cash');
+
+  await shop.goto(`${SHOP}/cash`);
+  await shop.getByTestId(/^cash-receive-/).click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId('cash-clear')).toBeVisible();
+  await shop.goto(SHOP);
+});
+
+test('one customer\'s second order joins the first on one card, with one transfer', async ({ browser }) => {
+  const phone = '01234567833';
+  const request = async (address: string, value: string) => {
+    await shop.getByTestId('request-courier').click();
+    await shop.getByTestId('customer-phone-input').fill(phone);
+    await shop.getByTestId('address-input').fill(address);
+    await shop.getByTestId('fee-input').fill('30');
+    await shop.getByLabel(/^قيمة الأوردر/).fill(value);
+    await shop.getByTestId('request-submit').click();
+    await expect(shop.getByTestId('request-submit')).toHaveCount(0);
+    // Both go to the same address: the newest is the one just asked for.
+    const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent(address)}&select=id&order=requested_at.desc&limit=1`);
+    return id as string;
+  };
+  const one = await request('شارع 31، عمارة 1', '200');
+  await courier.getByTestId(`accept-${one}`).click();
+  await courier.getByTestId('map-full-done').click();
+  // Not picked up yet: the next one for this customer is theirs without a press.
+  const two = await request('شارع 31، عمارة 1', '145');
+  await expect(courier.getByTestId('group-count')).toContainText('أوردرين من صيدلية الاختبار');
+  await expect(courier.getByTestId('group-total')).toHaveText('345 جنيه');
+  await expect(courier.getByTestId(`accept-${two}`)).toHaveCount(0);
+  const advance = courier.getByTestId('advance-group');
+  await expect(advance).toContainText('استلمت الأوردرين من المحل');
+  await courier.getByTestId('group-count').scrollIntoViewIfNeeded();
+  await shot(courier, 'group-pickup');
+  await advance.click();
+
+  await expect(advance).toContainText('اختار طريقة الدفع الأول');
+  await courier.getByTestId('pay-instapay').click();
+  await expect(advance).toContainText('اكتب كود التسليم');
+  const chooser = courier.waitForEvent('filechooser');
+  await courier.getByTestId('transfer').click();
+  await (await chooser).setFiles({ name: 'transfer.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
+  await expect(courier.getByTestId('transfer-done')).toBeVisible();
+  const codeOf = async (id: string) => (await asServer(`/rest/v1/order_codes?order_id=eq.${id}&select=code`))[0].code as string;
+  await courier.getByTestId('delivery-code-1').fill(await codeOf(one));
+  await expect(advance).toContainText('سلّمت أوردر 1 بس');
+  await courier.getByTestId('delivery-code-2').fill(await codeOf(two));
+  await expect(advance).toContainText('سلّمت الأوردرين للعميل');
+  await advance.scrollIntoViewIfNeeded();
+  await shot(courier, 'group-ready');
+  await advance.click();
+  await expect(courier.getByTestId('order-group')).toHaveCount(0);
+  await expect(courier.getByTestId('advance-order')).toHaveCount(0);
+
+  await shop.goto(`${SHOP}/cash`);
+  await expect(shop.getByTestId('transfer-orders')).toHaveText('أوردرين في تحويل واحد');
+  await shot(shop, 'group-shop-cash');
+  await shop.getByTestId(/^transfer-ok-/).click();
+  await shop.getByTestId('ask-ok').click();
+  await expect(shop.getByTestId('cash-clear')).toBeVisible();
   await shop.goto(SHOP);
 });
 

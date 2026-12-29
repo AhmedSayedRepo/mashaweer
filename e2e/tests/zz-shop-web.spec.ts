@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
 
+// Pictures only: show the scrollbars the way a computer does.
+test.use({ launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] } });
 const SHOP = 'http://127.0.0.1:4601';
 const COURIER = 'http://127.0.0.1:4602';
 const ADMIN_APP = 'http://127.0.0.1:4605';
@@ -137,6 +139,16 @@ test('the shop works on a computer', async ({ browser }) => {
   await shop.reload();
   await expect(shop.getByText(/كريم سعيد/).first()).toBeVisible();
   await shot(shop, '01-home');
+  await shop.setViewportSize({ width: 1440, height: 640 });
+  const bar = () => shop.getByTestId('rail-menu').evaluate((el: HTMLElement) => [el.offsetWidth - el.clientWidth, el.scrollHeight > el.clientHeight]);
+  await shot(shop, 'scroll-shop-open');
+  console.log('shop open', JSON.stringify(await bar()));
+  expect(await bar()).toEqual([4, true]);
+  await shop.getByTestId('rail-fold').click();
+  await shot(shop, 'scroll-shop-folded');
+  expect(await bar()).toEqual([4, true]);
+  await shop.getByTestId('rail-fold').click();
+  await shop.setViewportSize(desktop.viewport);
   const unfolded = (await shop.getByTestId('rail').boundingBox())!;
   const wideCard = (await shop.getByTestId('stat-active').boundingBox())!;
 

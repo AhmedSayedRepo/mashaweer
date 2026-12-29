@@ -161,6 +161,26 @@ section{scroll-margin-top:84px}
   .stop .plate{position:absolute;inset-inline-start:-64px;top:-2px}
   .stop h3{margin-top:0}
 }
+/* The street is driven the first time it is scrolled to: the line fills, and each stop's words rise as it is reached. */
+.road.draws::after{content:"";position:absolute;inset-inline:0;top:19px;height:10px;border-radius:5px;background:var(--color-accent);transform-origin:right;transform:scaleX(0);transition:transform 1.4s cubic-bezier(.45,0,.55,1)}
+.road.draws.drawn::after{transform:none}
+.road.draws .stop>:not(.plate){opacity:0;translate:0 14px;transition:opacity .3s var(--ease),translate .3s var(--ease);transition-delay:var(--at,0s)}
+.road.draws.drawn .stop>:not(.plate){opacity:1;translate:none}
+.road.draws.drawn .plate{animation:reached .35s var(--ease) var(--at,0s)}
+@keyframes reached{50%{scale:1.22}}
+.road .stop:nth-child(2){--at:.45s}
+.road .stop:nth-child(3){--at:.7s}
+.road .stop:nth-child(4){--at:.95s}
+.road-rider{position:absolute;z-index:2;inset-inline-start:0;top:0;width:32px;height:48px;color:var(--color-sign);rotate:-90deg;opacity:0;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.road.drawn .road-rider{animation:drive 1.7s cubic-bezier(.45,0,.55,1) forwards}
+@keyframes drive{0%{inset-inline-start:0;opacity:1}82%{inset-inline-start:calc(100% - 32px);opacity:1}100%{inset-inline-start:calc(100% - 32px);opacity:0}}
+@media (max-width:900px){
+  .road.draws::after{inset-inline-start:17px;inset-inline-end:auto;top:8px;bottom:8px;width:10px;height:auto;transform-origin:top;transform:scaleY(0)}
+  .road.draws.drawn::after{transform:none}
+  .road-rider{inset-inline-start:6px;rotate:180deg}
+  .road.drawn .road-rider{animation-name:drive-down}
+}
+@keyframes drive-down{0%{top:0;opacity:1}82%{top:calc(100% - 48px);opacity:1}100%{top:calc(100% - 48px);opacity:0}}
 
 /* money: the two-way sign */
 .money{background:var(--color-surface);border-block:1px solid var(--glass-rim)}
@@ -547,6 +567,20 @@ footer p{flex-basis:100%}
     }
   },{threshold:.35});
   io.observe(trip);
+})();
+
+// The four stops are driven once, when they come into view.
+(function(){
+  var road=document.querySelector('.road');
+  if(!road||matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+  var rider=document.createElement('li');
+  rider.className='road-rider';rider.setAttribute('aria-hidden','true');rider.innerHTML={{RIDER_SVG}};
+  road.appendChild(rider);
+  road.classList.add('draws');
+  var io=new IntersectionObserver(function(es){
+    if(es[0].isIntersecting){io.disconnect();road.classList.add('drawn')}
+  },{threshold:.35});
+  io.observe(road);
 })();
 
 // The newest APK of each app, and asking to join. The key is meant to be public: it opens these two calls only.

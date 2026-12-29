@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useTransfersOn } from '../lib/transfers';
 import { useMyShop } from '../useMyShop';
+import './rail.css';
 
 /** The pages that live in the app's tabs; the others open over them. */
 const TABS = ['/', '/orders', '/customers', '/account'];
@@ -163,7 +164,7 @@ function Rail({ shop, subscription, owner, closed, onFold }: RailProps) {
         </Pressable>
       ) : null}
 
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.nav}>
+      <ScrollView testID="rail-menu" style={styles.scroll} contentContainerStyle={styles.nav}>
         {groups.map((g) => (
           <View key={g.title} style={styles.group}>
             {closed ? <View style={styles.rule} /> : <Text style={styles.groupTitle}>{g.title}</Text>}

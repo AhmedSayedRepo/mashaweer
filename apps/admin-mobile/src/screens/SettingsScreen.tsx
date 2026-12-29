@@ -1,9 +1,9 @@
-import { colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing, glass } from '@mashaweer/mobile';
+import { askSheet, colors, formatDate, QrCode, radius, space, useAutoRefresh, useRelayPairing, glass } from '@mashaweer/mobile';
 import { cairoToday, minutesAgoAr, toWesternDigits, tr, type AutoLogout } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { amountOf, makeAdminRelayTicket, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
-import { clearMail, deleteZone, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
+import { setLaunchCampaign, clearMail, deleteZone, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
 
@@ -37,6 +37,7 @@ export function SettingsScreen({
           error ? null : <Spinner />
         ) : (
           <>
+            {data.campaign ? <LaunchCampaign saved={data.campaign} onChanged={onChanged} /> : null}
             {/* Keyed by the saved values: a reload keeps what is being typed until the saved values change. */}
             <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
             <DeliverySla key={data.sla} saved={data.sla} onSaved={onChanged} />
@@ -88,6 +89,40 @@ export function SettingsScreen({
         />
       ) : null}
     </View>
+  );
+}
+
+/** Starts or stops the launch campaign, after asking once more. */
+function LaunchCampaign({ saved, onChanged }: { saved: NonNullable<SettingsData['campaign']>; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function change() {
+    const sure = await askSheet(
+      saved.on
+        ? { icon: 'pause-circle', title: tr('توقف حملة الانطلاق؟'), lines: [tr('من دلوقتي كل الطيارين هيدفعوا رسوم الوردية، حتى اللي في الأسبوعين المجانيين. لو فعّلتها تاني، اللي فاضله أيام يكمّلها.')], ok: tr('أيوه، وقّفها'), later: tr('لأ') }
+        : { icon: 'rocket', title: tr('تفعّل حملة الانطلاق؟'), lines: [tr('أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم. اللي وافقت عليهم قبل كده مالهمش.')], ok: tr('أيوه، فعّلها'), later: tr('لأ') },
+    );
+    if (!sure) return;
+    setBusy(true);
+    setError('');
+    const err = await setLaunchCampaign(!saved.on);
+    setBusy(false);
+    if (err) return setError(err);
+    onChanged();
+  }
+
+  return (
+    <Section title={tr('حملة الانطلاق')}>
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <Note tone={saved.on ? 'ok' : 'info'}>
+          {saved.on ? tr('الحملة شغالة: أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم الوردية.') : tr('لسه في مرحلة التجربة: مفيش أيام مجانية، والطيارين بيدفعوا رسوم الوردية عادي.')}
+        </Note>
+        {saved.on && saved.free > 0 ? <Muted>{tr('طيارين في الأسبوعين المجانيين دلوقتي: {0}.', saved.free)}</Muted> : null}
+        {error ? <Note tone="bad">{error}</Note> : null}
+        <Btn testID="launch-campaign" variant={saved.on ? 'quiet' : 'primary'} icon={saved.on ? 'pause-circle-outline' : 'rocket-outline'} title={saved.on ? tr('وقّف الحملة') : tr('فعّل حملة الانطلاق')} busy={busy} onPress={change} />
+      </View>
+    </Section>
   );
 }
 

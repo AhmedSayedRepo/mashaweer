@@ -212,6 +212,14 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
   return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
 }
 
+export async function setLaunchCampaign(on: boolean): Promise<{ error?: string }> {
+  const supabase = await adminClient();
+  const { error } = await supabase.rpc('admin_set_launch_campaign', { p_on: on });
+  if (error) return { error: errorMessageAr(error) };
+  revalidatePath('/', 'layout');
+  return {};
+}
+
 /** What the network does by itself: who gets an order first, when an order is late, and the shops' daily summary. */
 export async function saveAutomations(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();

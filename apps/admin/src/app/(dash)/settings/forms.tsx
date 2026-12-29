@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId, useState, useTransition } from 'react';
-import { clearMail, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type ActionState } from '@/app/actions';
+import { clearMail, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, setLaunchCampaign, testMail, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 import type { AutoLogout } from '@mashaweer/shared';
 
@@ -176,5 +176,53 @@ export function MailForm({ mail }: { mail: { name: string; email: string } }) {
         </>
       )}
     </form>
+  );
+}
+
+/** Starts or stops the launch campaign, after asking once more. */
+export function LaunchCampaign({ on }: { on: boolean }) {
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState('');
+  const [pending, start] = useTransition();
+  if (!asking)
+    return (
+      <div className="form-submit">
+        <button type="button" className={on ? 'btn btn-quiet' : 'btn btn-primary'} onClick={() => setAsking(true)}>
+          {on ? 'وقّف الحملة' : 'فعّل حملة الانطلاق'}
+        </button>
+      </div>
+    );
+  return (
+    <div>
+      <p>
+        {on
+          ? 'من دلوقتي كل الطيارين هيدفعوا رسوم الوردية، حتى اللي في الأسبوعين المجانيين. لو فعّلتها تاني، اللي فاضله أيام يكمّلها.'
+          : 'أي طيار توافق عليه من دلوقتي ياخد أول 14 يوم من غير رسوم. اللي وافقت عليهم قبل كده مالهمش.'}
+      </p>
+      {error && (
+        <p role="alert" className="form-msg form-msg-bad">
+          {error}
+        </p>
+      )}
+      <div className="actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const { error: e } = await setLaunchCampaign(!on);
+              setError(e ?? '');
+              if (!e) setAsking(false);
+            })
+          }
+        >
+          {pending ? 'بيحفظ…' : on ? 'أيوه، وقّفها' : 'أيوه، فعّلها'}
+        </button>
+        <button type="button" className="btn btn-quiet" onClick={() => { setAsking(false); setError(''); }}>
+          لأ
+        </button>
+      </div>
+    </div>
   );
 }

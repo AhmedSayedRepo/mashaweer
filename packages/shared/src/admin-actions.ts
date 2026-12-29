@@ -38,6 +38,7 @@ export function describeAction(action: string, details: Json): string {
   if (table === 'profiles' && after('role') === 'admin') return tr('ضاف أدمن');
   if (table === 'profiles' && d.role?.[0] === 'admin') return tr('شال أدمن');
   if (table === 'profiles') return after('role') === 'courier' ? tr('غيّر حساب لطيار') : after('role') === 'shop' ? tr('غيّر حساب لمحل') : tr('غيّر صلاحية حساب');
+  if (table === 'app_settings' && typeof after('value') === 'boolean') return after('value') ? tr('فعّل حملة الانطلاق') : tr('وقّف حملة الانطلاق');
   if (table === 'app_settings' && typeof after('value') === 'object') return tr('غيّر الخروج التلقائي');
   if (table === 'app_settings') return tr('غيّر إعداد من {0} لـ {1}', String(d.value?.[0] ?? ''), String(after('value') ?? ''));
   if (table === 'zones') return op === 'insert' ? tr('ضاف منطقة {0}', String(after('name') ?? '')) : tr('عدّل منطقة');

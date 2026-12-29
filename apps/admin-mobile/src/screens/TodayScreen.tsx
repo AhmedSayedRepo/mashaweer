@@ -117,8 +117,8 @@ export function TodayScreen({
             {
               label: tr('دفعوا رسوم النهارده'),
               short: tr('دفعوا الرسوم'),
-              value: v.approved.length - v.unpaid.length,
-              total: v.approved.length,
+              value: v.approved.length - v.unpaid.length - v.free,
+              total: v.approved.length - v.free,
               onPress: open.dayPasses,
             },
             { label: tr('محلات مفعّلة'), value: v.activeShops, onPress: () => open.accounts('shops', 'on') },

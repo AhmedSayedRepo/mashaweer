@@ -16,6 +16,7 @@ export * from './relay-pair';
 export * from './payment';
 export * from './customers';
 export * from './report';
+export * from './weekly';
 export * from './logging';
 export * from './log-view';
 export * from './admin-actions';

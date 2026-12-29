@@ -410,9 +410,34 @@ export type Database = {
           },
         ];
       };
+      courier_shift_days: {
+        Row: {
+          courier_id: string;
+          day: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          courier_id: string;
+          day: string;
+        };
+        Update: {
+          courier_id?: string;
+          day?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'courier_shift_days_courier_id_fkey';
+            columns: ['courier_id'];
+            isOneToOne: false;
+            referencedRelation: 'couriers';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       couriers: {
         Row: {
           created_at: string;
+          free_until: string | null;
           id: string;
           is_available: boolean;
           license_path: string | null;
@@ -424,6 +449,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           created_at?: string;
+          free_until?: string | null;
           id: string;
           is_available?: boolean;
           license_path?: string | null;
@@ -434,6 +460,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          free_until?: string | null;
           id?: string;
           is_available?: boolean;
           license_path?: string | null;
@@ -1022,6 +1049,7 @@ export type Database = {
       order_transfers: {
         Row: {
           amount_found: number | null;
+          covers: string[];
           order_id: string;
           sent_at: string;
           state: string;
@@ -1030,6 +1058,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           amount_found?: number | null;
+          covers?: string[];
           order_id: string;
           sent_at?: string;
           state?: string;
@@ -1037,6 +1066,7 @@ export type Database = {
         };
         Update: {
           amount_found?: number | null;
+          covers?: string[];
           order_id?: string;
           sent_at?: string;
           state?: string;
@@ -1062,6 +1092,7 @@ export type Database = {
           dropoff_address: string;
           dropoff_location: unknown;
           dropoff_rough: boolean;
+          group_id: string | null;
           id: string;
           note: string;
           offer_tried: string[];
@@ -1089,6 +1120,7 @@ export type Database = {
           dropoff_address: string;
           dropoff_location: unknown;
           dropoff_rough?: boolean;
+          group_id?: string | null;
           id?: string;
           note?: string;
           offer_tried?: string[];
@@ -1115,6 +1147,7 @@ export type Database = {
           dropoff_address?: string;
           dropoff_location?: unknown;
           dropoff_rough?: boolean;
+          group_id?: string | null;
           id?: string;
           note?: string;
           offer_tried?: string[];
@@ -2263,6 +2296,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      admin_set_launch_campaign: { Args: { p_on: boolean }; Returns: undefined };
       admin_set_login_email: {
         Args: { p_email: string; p_phone: string; p_welcome?: boolean };
         Returns: undefined;
@@ -2328,6 +2362,7 @@ export type Database = {
           state: string;
         }[];
       };
+      admin_weekly_numbers: { Args: { p_weeks?: number }; Returns: Json };
       admin_zones: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -2377,7 +2412,7 @@ export type Database = {
       };
       alert_late_orders: { Args: Record<PropertyKey, never>; Returns: number };
       attach_order_receipt: { Args: { p_order: string }; Returns: undefined };
-      attach_order_transfer: { Args: { p_order: string }; Returns: undefined };
+      attach_order_transfer: { Args: { p_order: string; p_together?: boolean }; Returns: undefined };
       awaits_transfer: { Args: { p_order: string }; Returns: boolean };
       cairo_today: { Args: Record<PropertyKey, never>; Returns: string };
       can_see_order: { Args: { p_order: string }; Returns: boolean };
@@ -2517,6 +2552,13 @@ export type Database = {
           sent_at: string;
           state: string;
           transfer_id: string;
+        }[];
+      };
+      courier_groups: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          group_id: string;
+          order_id: string;
         }[];
       };
       courier_has_day_pass: { Args: { p_courier: string }; Returns: boolean };
@@ -3106,6 +3148,7 @@ export type Database = {
           received_by_me: boolean;
           received_by_name: string;
           received_via: string;
+          transfer_id: string;
           transfer_state: string;
         }[];
       };

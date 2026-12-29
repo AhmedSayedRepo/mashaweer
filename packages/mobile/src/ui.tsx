@@ -483,7 +483,7 @@ export function Field({
   );
 }
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'waiting';
 
 export function Button({
   title,
@@ -498,14 +498,14 @@ export function Button({
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  /** primary: the one main action on a screen. secondary: soft petrol tint. quiet: text only. danger: quiet red text. */
+  /** primary: the one main action on a screen. secondary: soft petrol tint. quiet: text only. danger: quiet red text. waiting: not yet pressable, its title says what is missing. */
   variant?: ButtonVariant;
   icon?: IconName;
   testID?: string;
 }) {
   const inactive = disabled || loading;
   const primary = variant === 'primary';
-  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : colors.accent;
+  const fg = primary ? colors.onSign : variant === 'danger' ? colors.danger : variant === 'waiting' ? colors.inkSoft : colors.accent;
   return (
     <Pressable
       testID={testID}
@@ -519,6 +519,8 @@ export function Button({
         (variant === 'quiet' || variant === 'danger') && styles.buttonQuiet,
         pressed && (primary ? { backgroundColor: colors.signDeep, backgroundImage: 'none' } : { backgroundColor: variant === 'danger' ? colors.dangerBg : colors.signTint }),
         inactive && { opacity: 0.55 },
+        // Its words are the instruction, so they are not faded.
+        variant === 'waiting' && styles.buttonWaiting,
       ]}
     >
       {loading ? (
@@ -858,6 +860,7 @@ const styles = StyleSheet.create({
   buttonInnerWide: { alignSelf: 'stretch' },
   buttonSecondary: { backgroundColor: colors.signTint, backgroundImage: 'none', borderWidth: 1, borderColor: glass.rim, boxShadow: shadow.card },
   buttonQuiet: { backgroundColor: 'transparent', backgroundImage: 'none', minHeight: touch, boxShadow: 'none' },
+  buttonWaiting: { backgroundColor: colors.well, backgroundImage: 'none', borderWidth: 1, borderColor: colors.lineStrong, boxShadow: 'none', opacity: 1 },
   buttonText: { fontFamily: font.bold, fontSize: fontSize.lg, flexShrink: 1 },
   buttonTextWide: { flex: 1, textAlign: 'center' },
 

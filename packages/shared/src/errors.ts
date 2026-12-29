@@ -53,6 +53,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   invalid_automation: tr('راجع الأرقام: من 20 لـ 60 ثانية لكل طيار، ومن 5 لـ 240 دقيقة للتأخير.'),
   invalid_sla: tr('المهلة من 5 لـ 240 دقيقة.'),
   invalid_auto_logout: tr('المدة من 5 لـ 720 دقيقة، والساعة من 0 لـ 23.'),
+  invalid_launch_campaign: tr('اختار تفعّل الحملة أو توقفها.'),
   shop_not_found: tr('المحل ده مش موجود.'),
   invalid_zone: tr('اكتب اسم المنطقة.'),
   invalid_boundary: tr('الحدود مش مظبوطة. الخطوط مينفعش تقطع بعض، ولازم 3 نقط على الأقل.'),
