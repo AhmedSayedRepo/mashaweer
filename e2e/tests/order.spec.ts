@@ -1238,7 +1238,7 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
   await form.getByLabel('صورة البطاقة').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
   await form.getByRole('button', { name: 'ابعت الطلب' }).click();
   await expect(form.getByRole('alert')).toContainText('الشروط');
-  await form.getByText('الشروط والأحكام', { exact: true }).click();
+  // Asking for the tick opens the terms.
   await expect(form.getByRole('listitem').filter({ hasText: 'بيتخصم منك 50%' })).toBeVisible();
   await form.getByRole('checkbox', { name: /موافق عليها/ }).check();
   await shot(page, 'landing');
