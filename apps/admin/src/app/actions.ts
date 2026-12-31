@@ -215,7 +215,7 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
 /** Sums are typed in pounds and distances in km; the database keeps metres. */
 export async function saveDeliveryRules(_prev: ActionState, form: FormData): Promise<ActionState> {
   const supabase = await adminClient();
-  const values = Object.fromEntries(['byDistance', 'fixed', 'full', 'span', 'min', 'restaurant', 'range', 'lateCut'].map((k) => [k, String(form.get(k) ?? '')]));
+  const values = Object.fromEntries(['byDistance', 'fixed', 'full', 'span', 'min', 'restaurant', 'range', 'lateCut', 'lateMin'].map((k) => [k, String(form.get(k) ?? '')]));
   const { error } = await supabase.rpc('admin_save_delivery_rules', {
     p_auto: values.byDistance === 'on',
     p_fixed: Math.round(Number(values.fixed)),
@@ -225,6 +225,7 @@ export async function saveDeliveryRules(_prev: ActionState, form: FormData): Pro
     p_restaurant: Math.round(Number(values.restaurant)),
     p_range_m: Math.round(Number(values.range) * 1000),
     p_late_cut: Math.round(Number(values.lateCut)),
+    p_late_min: Math.round(Number(values.lateMin)),
   });
   if (error) return { error: errorMessageAr(error), values };
   revalidatePath('/', 'layout');

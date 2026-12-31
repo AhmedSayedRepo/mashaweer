@@ -3,7 +3,7 @@ import { byDeadline, cairoToday, deliveredSince, errorMessageAr, groupOrdersByDa
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { splitCash, useShopCash } from '../../lib/cash';
+import { splitCash, useLateCuts, useShopCash } from '../../lib/cash';
 import { feeByTransfer, feeChecking, useShopFee } from '../../lib/fee';
 import { type ShopOrder, useShopOrders } from '../../lib/orders';
 import { PUSH_WHY } from '../../lib/push';
@@ -18,6 +18,7 @@ export default function Home() {
   const active = shop?.status === 'active';
   const { items: orders, reload } = useShopOrders(!!active);
   const { items: cashRows, reload: reloadCash } = useShopCash(!!active);
+  const { items: cutRows } = useLateCuts(!!active);
   const { fee, reload: reloadFee } = useShopFee(!!active && owner);
   // A renewal confirmed by Relay or the admin: the new end date, as soon as we hear.
   useEffect(() => {
@@ -62,7 +63,9 @@ export default function Home() {
 
   const total = (rows: { amount_egp: number }[]) => rows.reduce((n, r) => n + (Number(r.amount_egp) || 0), 0);
   const out = splitCash(cashRows ?? []);
-  const cash = cashRows?.length ? { withCouriers: total(out.withCouriers), transfers: total(out.transfers) } : undefined;
+  // What a courier owes a restaurant for a late order is money with that courier too.
+  const owedCuts = (cutRows ?? []).filter((c) => !c.received_at);
+  const cash = cashRows?.length || owedCuts.length ? { withCouriers: total(out.withCouriers) + total(owedCuts), transfers: total(out.transfers) } : undefined;
 
   const list = (
     <View style={{ gap: space[3] }}>

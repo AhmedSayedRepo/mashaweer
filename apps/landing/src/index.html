@@ -678,7 +678,7 @@ footer p{flex-basis:100%}
     var folder=uuid(),id=f.namedItem('national_id').files[0],license=f.namedItem('license').files[0];
     return upload('signup/'+folder+'/national_id.jpg',id)
       .then(function(){return license?upload('signup/'+folder+'/license.jpg',license):null})
-      .then(function(){return rpc('request_courier_signup',{p_name:name,p_phone:num,p_plate:f.namedItem('plate').value,p_upload:folder,p_license:!!license,p_area:area,p_website:trap,p_terms_cut:terms.cut})});
+      .then(function(){return rpc('request_courier_signup',{p_name:name,p_phone:num,p_plate:f.namedItem('plate').value,p_upload:folder,p_license:!!license,p_area:area,p_website:trap,p_terms_cut:terms.cut,p_terms_min:terms.minutes})});
   }
   form.addEventListener('submit',function(e){
     e.preventDefault();

@@ -4,7 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { type BoardOrder, useCourierBoard } from '../lib/board';
-import { type OrderPayment, useCourierCash, useOrderPayments } from '../lib/cash';
+import { type OrderPayment, useCourierCash, useLateCuts, useOrderPayments } from '../lib/cash';
 import { noteUnpaidStart, useDayPass, useDaySummary, useMyRating } from '../lib/day';
 import { useCourierFee } from '../lib/fee';
 import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '../lib/tracking';
@@ -62,6 +62,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     if (fee?.paid) refresh();
   }, [fee?.paid, refresh]);
   const { items: cash, reload: reloadCash } = useCourierCash(approved);
+  const { items: cuts, reload: reloadCuts } = useLateCuts(approved);
   const { items: payments, reload: reloadPayments } = useOrderPayments(approved, hasActive);
   const [choosing, setChoosing] = useState<{ id: string; method: PayMethod } | null>(null);
   const [payError, setPayError] = useState<{ id: string; text: string } | null>(null);
@@ -181,6 +182,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
     setBusyOrder(null);
     reload();
     reloadCash();
+    reloadCuts();
   }
 
   async function photograph(id: string) {
@@ -269,6 +271,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
         onRefresh={() => {
           refresh();
           reloadCash();
+          reloadCuts();
           reloadFee();
           return reload();
         }}
@@ -303,6 +306,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
             onReceipt={photograph}
             receiptNotes={receiptNotes}
             cash={cash ?? []}
+            cuts={cuts ?? []}
             payments={payments ?? []}
             choosing={choosing}
             payError={payError}

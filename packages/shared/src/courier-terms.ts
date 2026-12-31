@@ -7,7 +7,8 @@ function tr(ar: string, ...values: unknown[]): string {
 
 /**
  * What a courier agrees to. `cut`: the share of a late restaurant order's delivery fee that is deducted,
- * and `minutes`: after how long it is late. Both are the admin's (the database's courier_terms).
+ * and `minutes`: after how long from the courier's pickup it is late (0: no deduction). Both are the admin's
+ * (the database's courier_terms).
  */
 export function courierTerms(cut: number, minutes: number): string[] {
   return [
@@ -19,10 +20,10 @@ export function courierTerms(cut: number, minutes: number): string[] {
     tr('بتتعامل باحترام مع العميل والمحل.'),
     tr('مكانك بيتسجّل وإنت في الوردية أو معاك أوردر، وبيشوفه الإدارة والمحل وعميل الأوردر.'),
     tr('رسوم الوردية بتتدفع للإدارة عشان تستقبل أوردرات.'),
-    ...(cut > 0
-      ? [tr('لو أوردر مطعم اتسلّم بعد أكتر من {0} دقيقة من وقت ما المطعم طلب الطيار، بيتخصم منك {1}% من قيمة دليفري الأوردر المتأخر ده بس، مش من فلوس الدليفري عمومًا.', minutes, cut)]
+    ...(cut > 0 && minutes > 0
+      ? [tr('لو أوردر مطعم اتسلّم بعد أكتر من {0} دقيقة من وقت ما استلمته من المطعم، بيتخصم منك {1}% من قيمة دليفري الأوردر المتأخر ده بس، مش من فلوس الدليفري عمومًا، وبتدفع المبلغ ده للمطعم.', minutes, cut)]
       : []),
     tr('الإدارة تقدر توقف حسابك لو خالفت الشروط.'),
-    tr('لو نسبة الخصم اتغيرت، بتوافق على الشروط من جديد.'),
+    tr('لو الخصم أو مدته اتغيرت، بتوافق على الشروط من جديد.'),
   ];
 }

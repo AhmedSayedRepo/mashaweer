@@ -7,6 +7,7 @@ export type Database = {
         Row: {
           terms_accepted_at: string | null;
           terms_cut_pct: number | null;
+          terms_late_min: number | null;
           approved: boolean;
           category: string;
           created_at: string;
@@ -21,6 +22,7 @@ export type Database = {
         Insert: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           approved?: boolean;
           category?: string;
           created_at?: string;
@@ -34,6 +36,7 @@ export type Database = {
         Update: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           approved?: boolean;
           category?: string;
           created_at?: string;
@@ -444,6 +447,7 @@ export type Database = {
         Row: {
           terms_accepted_at: string | null;
           terms_cut_pct: number | null;
+          terms_late_min: number | null;
           created_at: string;
           free_until: string | null;
           id: string;
@@ -458,6 +462,7 @@ export type Database = {
         Insert: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           created_at?: string;
           free_until?: string | null;
           id: string;
@@ -471,6 +476,7 @@ export type Database = {
         Update: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           created_at?: string;
           free_until?: string | null;
           id?: string;
@@ -1723,6 +1729,7 @@ export type Database = {
         Row: {
           terms_accepted_at: string | null;
           terms_cut_pct: number | null;
+          terms_late_min: number | null;
           license_path: string | null;
           national_id_path: string | null;
           plate_number: string;
@@ -1737,6 +1744,7 @@ export type Database = {
         Insert: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           license_path?: string | null;
           national_id_path?: string | null;
           plate_number?: string;
@@ -1750,6 +1758,7 @@ export type Database = {
         Update: {
           terms_accepted_at?: string | null;
           terms_cut_pct?: number | null;
+          terms_late_min?: number | null;
           license_path?: string | null;
           national_id_path?: string | null;
           plate_number?: string;
@@ -3023,7 +3032,7 @@ export type Database = {
       remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       admin_save_delivery_rules: {
-        Args: { p_late_cut?: number; p_auto: boolean; p_fixed: number; p_full: number; p_min: number; p_range_m: number; p_restaurant: number; p_span_m: number };
+        Args: { p_late_cut?: number; p_late_min?: number; p_auto: boolean; p_fixed: number; p_full: number; p_min: number; p_range_m: number; p_restaurant: number; p_span_m: number };
         Returns: undefined;
       };
       admin_set_restaurant: {
@@ -3033,6 +3042,27 @@ export type Database = {
       courier_fill_from_receipt: {
         Args: { p_address?: string; p_lat?: number; p_lng?: number; p_name?: string; p_phone?: string; p_read: string; p_rough?: boolean; p_value?: number };
         Returns: string[];
+      };
+      courier_late_cuts: {
+        Args: Record<PropertyKey, never>;
+        Returns: { amount_egp: number; delivered_at: string; order_id: string; shop_id: string; shop_name: string; shop_phone: string }[];
+      };
+      shop_late_cuts: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          amount_egp: number;
+          courier_id: string;
+          courier_name: string;
+          courier_phone: string;
+          delivered_at: string;
+          dropoff_address: string;
+          order_id: string;
+          received_at: string;
+        }[];
+      };
+      shop_receive_late_cuts: {
+        Args: { p_orders: string[] };
+        Returns: number;
       };
       courier_read_receipt: {
         Args: { p_order: string; p_photo: string };
@@ -3047,7 +3077,7 @@ export type Database = {
         Returns: { fee: number; how: string }[];
       };
       accept_courier_terms: {
-        Args: { p_cut: number };
+        Args: { p_cut: number; p_minutes: number };
         Returns: undefined;
       };
       courier_terms: {
@@ -3055,7 +3085,7 @@ export type Database = {
         Returns: { accepted: boolean; cut: number; minutes: number }[];
       };
       request_courier_signup: {
-        Args: { p_terms_cut?: number; p_area?: string; p_license?: boolean; p_name: string; p_phone: string; p_plate: string; p_upload: string; p_website?: string };
+        Args: { p_terms_cut?: number; p_terms_min?: number; p_area?: string; p_license?: boolean; p_name: string; p_phone: string; p_plate: string; p_upload: string; p_website?: string };
         Returns: undefined;
       };
       request_courier: {

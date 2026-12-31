@@ -238,6 +238,7 @@ const EVENT_AR: Record<string, string> = {
   'api.admin_save_delivery_rules': 'تغيير رسوم التوصيل والطلعة',
   'api.admin_set_restaurant': 'تحديد محل كمطعم',
   'api.accept_courier_terms': 'الموافقة على شروط الطيار',
+  'api.shop_receive_late_cuts': 'استلام خصم التأخير',
   'api.add_shop_staff': 'إضافة موظف للمحل',
   'api.accept_shop_invite': 'موظف دخل المحل',
   'api.remove_shop_staff': 'شيل موظف من المحل',

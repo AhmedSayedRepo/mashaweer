@@ -25,3 +25,17 @@ export function splitCash(rows: ShopCashRow[]) {
     received: rows.filter((r) => r.received_at),
   };
 }
+
+export type LateCutRow = Database['public']['Functions']['shop_late_cuts']['Returns'][number];
+
+async function loadCuts(): Promise<LateCutRow[]> {
+  const { data, error } = await getSupabase().rpc('shop_late_cuts');
+  if (isMissingFunction(error)) return [];
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** What couriers owe a restaurant for orders they were late with, and what came in during the last week. */
+export function useLateCuts(enabled = true) {
+  return useLiveList<LateCutRow>(enabled ? loadCuts : async () => [], { tables: ['orders'], channel: 'shop-late-cuts', pollMs: 20000, onScreenOnly: true });
+}

@@ -306,6 +306,7 @@ export async function loadSettings() {
       restaurant: number('restaurant_fee'),
       range: number('trip_range_m'),
       lateCut: number('late_restaurant_cut_pct'),
+      lateMin: number('late_restaurant_min'),
     },
     automations: {
       auto: number('auto_dispatch') === 1,

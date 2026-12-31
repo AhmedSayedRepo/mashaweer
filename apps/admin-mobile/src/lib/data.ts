@@ -681,6 +681,7 @@ export async function loadSettings() {
       restaurant: number('restaurant_fee'),
       range: number('trip_range_m'),
       lateCut: number('late_restaurant_cut_pct'),
+      lateMin: number('late_restaurant_min'),
     },
     automations: {
       auto: number('auto_dispatch') === 1,
@@ -751,6 +752,7 @@ export async function saveDeliveryRules(p: SettingsData['delivery']): Result {
     p_restaurant: p.restaurant,
     p_range_m: p.range,
     p_late_cut: p.lateCut,
+    p_late_min: p.lateMin,
   });
   return fail(error);
 }

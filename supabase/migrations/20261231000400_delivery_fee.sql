@@ -6,8 +6,9 @@
 insert into public.app_settings (key, value) values
   ('delivery_fee_auto', '0'), ('delivery_fee_fixed', '25'), ('delivery_fee_full', '30'),
   ('delivery_span_m', '4250'), ('delivery_fee_min', '0'), ('restaurant_fee', '0'),
-  -- The share of a late restaurant order's delivery fee that the courier's terms take from them.
-  ('late_restaurant_cut_pct', '50')
+  -- The share of a late restaurant order's delivery fee that the courier's terms take from them, and after
+  -- how many minutes from the courier's pickup it is late (0: no deduction).
+  ('late_restaurant_cut_pct', '50'), ('late_restaurant_min', '20')
 on conflict (key) do nothing;
 
 create function public.delivery_fee_for(p_shop uuid, p_door extensions.geography) returns numeric
@@ -39,25 +40,26 @@ grant execute on function public.delivery_fee_quote(double precision, double pre
 
 create function public.admin_save_delivery_rules(
   p_auto boolean, p_fixed integer, p_full integer, p_span_m integer, p_min integer, p_restaurant integer, p_range_m integer,
-  p_late_cut integer default null
+  p_late_cut integer default null, p_late_min integer default null
 ) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'admin_only' using errcode = '42501'; end if;
   if (p_auto is not null and p_fixed between 0 and 10000 and p_full between 1 and 10000 and p_span_m between 500 and 50000
       and p_min between 0 and 10000 and p_restaurant between 0 and 10000 and p_range_m between 0 and 50000
-      and coalesce(p_late_cut, 0) between 0 and 100) is not true then
+      and coalesce(p_late_cut, 0) between 0 and 100 and coalesce(p_late_min, 0) between 0 and 240) is not true then
     raise exception 'invalid_setting' using errcode = 'P0001';
   end if;
   update public.app_settings a set value = v.value, updated_at = now()
     from (values ('delivery_fee_auto', to_jsonb(p_auto::integer)), ('delivery_fee_fixed', to_jsonb(p_fixed)),
                  ('delivery_fee_full', to_jsonb(p_full)), ('delivery_span_m', to_jsonb(p_span_m)),
                  ('delivery_fee_min', to_jsonb(p_min)), ('restaurant_fee', to_jsonb(p_restaurant)),
-                 ('trip_range_m', to_jsonb(p_range_m)), ('late_restaurant_cut_pct', to_jsonb(p_late_cut))) v (key, value)
+                 ('trip_range_m', to_jsonb(p_range_m)), ('late_restaurant_cut_pct', to_jsonb(p_late_cut)),
+                 ('late_restaurant_min', to_jsonb(p_late_min))) v (key, value)
    where a.key = v.key and v.value is not null and a.value is distinct from v.value;
 end $$;
-revoke execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer) from anon, public;
-grant execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer) to authenticated;
+revoke execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer, integer) from anon, public;
+grant execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer, integer) to authenticated;
 
 -- A fee sent as null is worked out here. An app not updated yet, or a fee printed on a receipt, sends its own.
 do $$

@@ -2,10 +2,12 @@ import { Body, Button, ErrorText, Panel, colors, font, fontSize, space } from '@
 import { formatEgp, groupCash, isTransfer, minutesAgoAr, ordersCountAr, transferStateAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { CourierCashRow } from '../lib/cash';
+import type { CourierCashRow, CourierCutRow } from '../lib/cash';
 
 type Props = {
   rows: CourierCashRow[];
+  /** Deductions for late restaurant orders, owed to those restaurants. */
+  cuts: CourierCutRow[];
   busy: string | null;
   error: string;
   onTransfer: (orderId: string) => void;
@@ -13,10 +15,10 @@ type Props = {
 };
 
 /** The shops' money that the courier holds, until each shop confirms that it has it. */
-export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
+export function CourierCash({ rows, cuts, busy, error, onTransfer, onCall }: Props) {
   // The shop whose orders show, or every shop's after a press on the total.
   const [open, setOpen] = useState<string | null>(null);
-  if (!rows.length) return null;
+  if (!rows.length && !cuts.length) return null;
   const cash = groupCash(rows.filter((r) => !isTransfer(r.transfer_state)), (r) => r.shop_id);
   const transfers = rows.filter((r) => isTransfer(r.transfer_state));
   return (
@@ -81,6 +83,24 @@ export function CourierCash({ rows, busy, error, onTransfer, onCall }: Props) {
           <Button variant="quiet" icon="camera" title={tr('صوّر التحويل تاني')} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
         </View>
       ))}
+      {groupCash(cuts, (r) => r.shop_id).map((g) => {
+        const shop = g.rows[0]!;
+        return (
+          <View key={`late-${g.key}`} style={styles.shop} testID={`late-cut-${g.key}`}>
+            <View style={styles.head}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name}>{tr('خصم تأخير لـ {0}', shop.shop_name)}</Text>
+                <Text style={styles.meta}>
+                  {ordersCountAr(g.rows.length)} · {minutesAgoAr(g.since)}
+                </Text>
+              </View>
+              <Text style={styles.amount}>{formatEgp(g.total)}</Text>
+            </View>
+            <Body muted>{tr('ادفعه للمطعم، وخليه يأكد الاستلام من تطبيقه.')}</Body>
+            <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالمحل')} onPress={() => onCall(shop.shop_phone)} />
+          </View>
+        );
+      })}
       <ErrorText>{error}</ErrorText>
     </Panel>
   );

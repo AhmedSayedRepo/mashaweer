@@ -33,3 +33,17 @@ export function useOrderPayments(enabled: boolean, carrying: boolean) {
   const pollMs = carrying ? 15000 : 60000;
   return useLiveList<OrderPayment>(enabled ? loadPayments : async () => [], { tables: ['orders', 'order_transfers'], channel: 'courier-payments', pollMs, onScreenOnly: true });
 }
+
+export type CourierCutRow = Database['public']['Functions']['courier_late_cuts']['Returns'][number];
+
+async function loadCuts(): Promise<CourierCutRow[]> {
+  const { data, error } = await getSupabase().rpc('courier_late_cuts');
+  if (isMissingFunction(error)) return [];
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** What the courier owes restaurants for orders that were late with them. */
+export function useLateCuts(enabled: boolean) {
+  return useLiveList<CourierCutRow>(enabled ? loadCuts : async () => [], { tables: ['orders'], channel: 'courier-late-cuts', pollMs: 20000, onScreenOnly: true });
+}

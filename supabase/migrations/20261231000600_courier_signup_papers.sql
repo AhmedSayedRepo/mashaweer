@@ -7,10 +7,11 @@ alter table public.signup_requests
   add column national_id_path text,
   add column license_path text;
 alter table public.account_invites add column national_id_path text, add column license_path text;
--- When they agreed to the courier's terms, and the share for a late restaurant order that they agreed to.
-alter table public.signup_requests add column terms_accepted_at timestamptz, add column terms_cut_pct integer;
-alter table public.account_invites add column terms_accepted_at timestamptz, add column terms_cut_pct integer;
-alter table public.couriers add column terms_accepted_at timestamptz, add column terms_cut_pct integer;
+-- When they agreed to the courier's terms, and the deduction for a late restaurant order that they agreed
+-- to: its share, and after how many minutes from pickup.
+alter table public.signup_requests add column terms_accepted_at timestamptz, add column terms_cut_pct integer, add column terms_late_min integer;
+alter table public.account_invites add column terms_accepted_at timestamptz, add column terms_cut_pct integer, add column terms_late_min integer;
+alter table public.couriers add column terms_accepted_at timestamptz, add column terms_cut_pct integer, add column terms_late_min integer;
 
 create or replace function pg_temp.patch(p_function regprocedure, p_from text, p_to text) returns void
 language plpgsql as $$
@@ -47,7 +48,7 @@ select pg_temp.patch('public.request_signup(text, text, text, text, text)',
 -- p_upload is the folder the page made for its photos. It answers the same whether or not the number is known.
 create function public.request_courier_signup(
   p_name text, p_phone text, p_plate text, p_upload uuid, p_license boolean default false,
-  p_area text default '', p_website text default '', p_terms_cut integer default null
+  p_area text default '', p_website text default '', p_terms_cut integer default null, p_terms_min integer default null
 ) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -57,7 +58,8 @@ declare
 begin
   if v_plate = '' then raise exception 'invalid_signup' using errcode = 'P0001'; end if;
   -- What they were shown, or they are shown the terms again.
-  if p_terms_cut is distinct from public.setting_int('late_restaurant_cut_pct') then
+  if p_terms_cut is distinct from public.setting_int('late_restaurant_cut_pct')
+     or p_terms_min is distinct from public.setting_int('late_restaurant_min') then
     raise exception 'terms_not_accepted' using errcode = 'P0001';
   end if;
   if not exists (select 1 from storage.objects o where o.bucket_id = 'courier-docs' and o.name = v_id
@@ -70,13 +72,13 @@ begin
   perform set_config('mashaweer.signup_papers', '', true);
   -- Only a request that has no papers takes these: nobody replaces what another person sent.
   update public.signup_requests r set plate_number = v_plate, national_id_path = v_id, license_path = v_license,
-         terms_accepted_at = now(), terms_cut_pct = p_terms_cut
+         terms_accepted_at = now(), terms_cut_pct = p_terms_cut, terms_late_min = p_terms_min
    where r.phone = ltrim(trim(coalesce(p_phone, '')), '+') and r.role = 'courier' and r.national_id_path is null
      and coalesce(p_website, '') = ''
      and not exists (select 1 from public.signup_requests x where x.national_id_path = v_id);
 end $$;
-revoke execute on function public.request_courier_signup(text, text, text, uuid, boolean, text, text, integer) from public, anon, authenticated;
-grant execute on function public.request_courier_signup(text, text, text, uuid, boolean, text, text, integer) to anon, authenticated;
+revoke execute on function public.request_courier_signup(text, text, text, uuid, boolean, text, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.request_courier_signup(text, text, text, uuid, boolean, text, text, integer, integer) to anon, authenticated;
 
 -- ------------------------------------------------------ on to the courier
 -- Whichever way they are added. Before the request is closed (20261225001900_landing.sql runs after).
@@ -90,10 +92,10 @@ begin
   else
     select ltrim(phone, '+') into v_phone from public.profiles where id = new.id;
   end if;
-  select plate_number, national_id_path, license_path, terms_accepted_at, terms_cut_pct into v from public.account_invites
+  select plate_number, national_id_path, license_path, terms_accepted_at, terms_cut_pct, terms_late_min into v from public.account_invites
    where phone = v_phone and role = 'courier' and national_id_path is not null;
   if not found then
-    select plate_number, national_id_path, license_path, terms_accepted_at, terms_cut_pct into v from public.signup_requests
+    select plate_number, national_id_path, license_path, terms_accepted_at, terms_cut_pct, terms_late_min into v from public.signup_requests
      where phone = v_phone and role = 'courier';
     if not found then return new; end if;
   end if;
@@ -101,6 +103,7 @@ begin
   new.license_path := coalesce(new.license_path, v.license_path);
   new.terms_accepted_at := coalesce(new.terms_accepted_at, v.terms_accepted_at);
   new.terms_cut_pct := coalesce(new.terms_cut_pct, v.terms_cut_pct);
+  new.terms_late_min := coalesce(new.terms_late_min, v.terms_late_min);
   if coalesce(new.plate_number, '') = '' then new.plate_number := v.plate_number; end if;
   return new;
 end $$;

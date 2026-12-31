@@ -2,11 +2,12 @@ import { askSheet, callPhone, getSupabase } from '@mashaweer/mobile';
 import { errorMessageAr, formatEgp, isTransfer, ordersCountAr, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { type ShopCashRow, useShopCash } from '../lib/cash';
+import { type LateCutRow, type ShopCashRow, useLateCuts, useShopCash } from '../lib/cash';
 import { ShopCash } from '../screens/ShopCash';
 
 export default function Cash() {
   const { items, error: failed, reload } = useShopCash();
+  const { items: cuts, reload: reloadCuts } = useLateCuts();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
@@ -31,6 +32,24 @@ export default function Cash() {
     return !err;
   }
 
+  async function receiveCut(key: string, rows: LateCutRow[]) {
+    const amount = formatEgp(rows.reduce((n, r) => n + Number(r.amount_egp), 0));
+    const sure = await askSheet({
+      icon: 'cash-check',
+      title: tr('استلمت {0} من {1}؟', amount, rows[0]!.courier_name || tr('الطيار')),
+      lines: [tr('ده خصم التأخير. التأكيد مابيرجعش.')],
+      ok: tr('أيوه، استلمتها'),
+      later: tr('لسه'),
+    });
+    if (!sure) return;
+    setBusy(key);
+    setError('');
+    const { error: err } = await getSupabase().rpc('shop_receive_late_cuts', { p_orders: rows.map((r) => r.order_id) });
+    if (err) setError(errorMessageAr(err));
+    await reloadCuts();
+    setBusy(null);
+  }
+
   async function refuse(row: ShopCashRow) {
     const sure = await askSheet({
       icon: 'cash-remove',
@@ -49,6 +68,18 @@ export default function Cash() {
   }
 
   return (
-    <ShopCash rows={items} failed={failed} error={error} busy={busy} onReceive={receive} onRefuse={refuse} onCall={callPhone} onBack={() => router.back()} onRefresh={reload} />
+    <ShopCash
+      rows={items}
+      cuts={cuts ?? []}
+      failed={failed}
+      error={error}
+      busy={busy}
+      onReceive={receive}
+      onReceiveCut={receiveCut}
+      onRefuse={refuse}
+      onCall={callPhone}
+      onBack={() => router.back()}
+      onRefresh={() => Promise.all([reload(), reloadCuts()])}
+    />
   );
 }

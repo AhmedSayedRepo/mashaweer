@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { ReceiptNote } from '../lib/receipt-fill';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
-import type { CourierCashRow, OrderPayment } from '../lib/cash';
+import type { CourierCashRow, CourierCutRow, OrderPayment } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
 import { AlertHelp } from './AlertHelp';
 import { type CourierFee, feeByTransfer, feeChecking } from '../lib/fee';
@@ -36,6 +36,7 @@ type Props = {
   onReceipt: (id: string) => void;
   receiptNotes: Record<string, ReceiptNote>;
   cash: CourierCashRow[];
+  cuts: CourierCutRow[];
   /** For the orders in hand with money to collect. */
   payments: OrderPayment[];
   /** The method being saved. */
@@ -209,6 +210,7 @@ export function CourierWork(p: Props) {
 
       <CourierCash
         rows={p.cash}
+        cuts={p.cuts}
         busy={p.transferBusy}
         error={p.transferError && p.cash.some((r) => r.order_id === p.transferError!.id) ? p.transferError.text : ''}
         onTransfer={p.onTransfer}
