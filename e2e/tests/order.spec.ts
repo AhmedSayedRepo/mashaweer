@@ -54,6 +54,10 @@ test.beforeAll(async ({ browser }) => {
   }
   const user = await asServer('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email: 'admin@example.test', password, email_confirm: true }) });
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
+  // Messages to customers are off for now; these tests keep them on, as they will be again. Delivery costs a
+  // fixed 30, and nothing keeps one courier's orders apart by distance (supabase/tests covers that).
+  for (const [key, value] of Object.entries({ customer_messages: 1, delivery_fee_fixed: 30, trip_range_m: 0, delivery_sla_min: 45 }))
+    await asServer(`/rest/v1/app_settings?key=eq.${key}`, { method: 'PATCH', body: JSON.stringify({ value }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
   employee = await open({ ...phone, geolocation: { latitude: 29.9712, longitude: 31.0921 } });
   courier = await open({ ...phone, geolocation: { latitude: 29.978, longitude: 31.087 } });
@@ -304,7 +308,6 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await shop.getByTestId('request-courier').click();
   await shop.getByTestId('customer-phone-input').fill('01234567890');
   await shop.getByTestId('address-input').fill('شارع 9، عمارة 12');
-  await shop.getByTestId('fee-input').fill('30');
   // The customer's door, put on the map in full screen, is still there on the small map.
   await shop.getByTestId('map-expand').click();
   const wide = shop.getByTestId('map-full').frameLocator('iframe');
@@ -316,9 +319,8 @@ test('an order goes from the shop to the customer', async ({ browser }) => {
   await expect(shop.getByTestId('map-full')).toHaveCount(0);
   await expect(shop.getByTestId('dropoff-map').frameLocator('iframe').locator('.mk')).toHaveCount(2);
   await shot(shop, 'shop-request');
-  // No amount, no order. Zero says that the customer paid already.
-  await shop.getByTestId('request-submit').click();
-  await expect(shop.getByText('اكتب قيمة الأوردر بالأرقام')).toBeVisible();
+  // The fee is the database's, not the shop's to write. Zero says that the customer paid already.
+  await expect(shop.getByTestId('fee-shown')).toContainText('30');
   await shop.getByTestId('order-value-input').fill('٠');
   await shop.getByTestId('request-submit').click();
 
@@ -582,7 +584,6 @@ async function carryOrder(address: string, value: string, phone = '01234567890')
   await shop.getByTestId('request-courier').click();
   await shop.getByTestId('customer-phone-input').fill(phone);
   await shop.getByTestId('address-input').fill(address);
-  await shop.getByTestId('fee-input').fill('30');
   await shop.getByLabel(/^قيمة الأوردر/).fill(value);
   await shop.getByTestId('request-submit').click();
   await expect(shop.getByTestId('request-submit')).toHaveCount(0);
@@ -626,7 +627,6 @@ test('an employee joins the shop, orders a courier, and is removed', async () =>
   await employee.getByTestId('request-courier').click();
   await employee.getByTestId('customer-phone-input').fill('01234567891');
   await employee.getByTestId('address-input').fill('شارع 20، عمارة 1');
-  await employee.getByTestId('fee-input').fill('35');
   await employee.getByTestId('order-value-input').fill('0');
   await employee.getByTestId('request-submit').click();
   await expect(shop.getByText('شغال معاك')).toBeVisible();
@@ -1584,7 +1584,6 @@ test('one customer\'s second order joins the first on one card, with one transfe
     await shop.getByTestId('request-courier').click();
     await shop.getByTestId('customer-phone-input').fill(phone);
     await shop.getByTestId('address-input').fill(address);
-    await shop.getByTestId('fee-input').fill('30');
     await shop.getByLabel(/^قيمة الأوردر/).fill(value);
     await shop.getByTestId('request-submit').click();
     await expect(shop.getByTestId('request-submit')).toHaveCount(0);
@@ -1631,6 +1630,58 @@ test('one customer\'s second order joins the first on one card, with one transfe
   await shop.getByTestId('ask-ok').click();
   await expect(shop.getByTestId('cash-clear')).toBeVisible();
   await shop.goto(SHOP);
+});
+
+test('an order with only an address takes the customer from the courier’s photo of the receipt', async ({ browser }) => {
+  // A reader of its own: the test answers for the model (see server/receipt-reader).
+  const key = 'e2e-courier-reader';
+  const asReader = async (name: string, body: object) => {
+    const res = await fetch(`${API_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: PUBLISHABLE_KEY!, 'content-type': 'application/json' }, body: JSON.stringify({ p_key: key, ...body }) });
+    if (!res.ok) throw new Error(`${name}: ${res.status} ${await res.text()}`);
+    return res.status === 204 ? null : res.json();
+  };
+  await asServer('/rest/v1/receipt_readers', { method: 'POST', body: JSON.stringify({ key_hash: createHash('sha256').update(key).digest('hex') }) });
+  // Nothing left waiting by the earlier tests.
+  while ((await asReader('take_receipt', {})).length) continue;
+
+  await shop.goto(SHOP);
+  await shop.getByTestId('request-courier').click();
+  await shop.getByTestId('address-input').fill('شارع 40');
+  await shot(shop, 'shop-address-only');
+  await shop.getByTestId('request-submit').click();
+  await expect(shop.getByTestId('request-submit')).toHaveCount(0);
+  const [{ id }] = await asServer(`/rest/v1/orders?dropoff_address=eq.${encodeURIComponent('شارع 40')}&select=id`);
+  await courier.getByTestId(`accept-${id}`).click();
+  await courier.getByTestId('map-full-done').click();
+  await expect(courier.getByTestId(`value-unknown-${id}`)).toBeVisible();
+
+  const chooser = courier.waitForEvent('filechooser');
+  await courier.getByTestId('receipt').click();
+  const photo = await drawReceipt(browser, '<p>العميل: منى علي<br>موبايل: 01234567855</p><p>العنوان: 111 شارع جاردينيا<br>الدور 5 شقة 2</p>');
+  await (await chooser).setFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: photo });
+  await expect(courier.getByTestId(`receipt-note-${id}`)).toContainText('بنقرا العنوان');
+  let waiting: { id: string }[] = [];
+  await expect.poll(async () => (waiting = await asReader('take_receipt', {})).length).toBe(1);
+  await asReader('finish_receipt', { p_id: waiting[0]!.id, p_words: '# صيدلية الاختبار\nالعميل: منى علي\nموبايل: 01234567855\nالعنوان: 111 شارع جاردينيا\nالدور 5 شقة 2\nالإجمالي … 150 جنيه' });
+
+  await expect(courier.getByTestId(`receipt-note-${id}`)).toContainText('اتحدّث من الريسيت', { timeout: 30_000 });
+  await expect(courier.getByText('111 شارع جاردينيا، الدور 5 شقة 2').first()).toBeVisible();
+  await expect(courier.getByTestId(`shop-wrote-${id}`)).toContainText('شارع 40');
+  await expect(courier.getByTestId(`value-unknown-${id}`)).toHaveCount(0);
+  await courier.getByTestId(`receipt-note-${id}`).scrollIntoViewIfNeeded();
+  await shot(courier, 'courier-receipt-filled');
+  // The shop sees it without reloading.
+  await expect(shop.getByText('111 شارع جاردينيا، الدور 5 شقة 2').first()).toBeVisible({ timeout: 30_000 });
+  await expect(shop.getByText(/منى علي/).first()).toBeVisible();
+  await shot(shop, 'shop-receipt-filled');
+  const [saved] = await asServer(`/rest/v1/orders?id=eq.${id}&select=dropoff_address,order_value_egp,order_contacts(customer_name,customer_phone)`);
+  expect(saved.dropoff_address).toBe('111 شارع جاردينيا، الدور 5 شقة 2');
+  expect(Number(saved.order_value_egp)).toBe(150);
+  expect([saved.order_contacts].flat()[0]).toEqual({ customer_name: 'منى علي', customer_phone: '+201234567855' });
+
+  // Handed back to nobody: the next test needs a courier with empty hands.
+  await shop.getByRole('button', { name: 'إلغاء' }).last().click();
+  await expect(courier.getByTestId('advance-order')).toHaveCount(0, { timeout: 30_000 });
 });
 
 test('a courier asks for their account to be erased, and it is', async () => {

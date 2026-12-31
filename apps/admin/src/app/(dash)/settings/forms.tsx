@@ -90,7 +90,7 @@ export function DeliveryForm({ delivery }: { delivery: Delivery }) {
   return (
     <form action={action} className="record-form" key={JSON.stringify([delivery, v])}>
       <label className="check-row">
-        <input type="checkbox" name="auto" defaultChecked={v ? v.auto === 'on' : delivery.auto} />
+        <input type="checkbox" name="byDistance" defaultChecked={v ? v.byDistance === 'on' : delivery.auto} />
         <span>
           <strong>التوصيل بالمسافة</strong>
           <span className="muted">

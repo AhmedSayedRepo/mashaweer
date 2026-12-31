@@ -104,7 +104,6 @@ test('the shop works on a computer', async ({ browser }) => {
     await shop.getByTestId('customer-phone-input').fill(number);
     await shop.getByTestId('customer-name-input').fill(name);
     await shop.getByTestId('address-input').fill(address);
-    await shop.getByTestId('fee-input').fill('30');
     await shop.getByTestId('order-value-input').fill(value);
     if (picture) {
       await expect(shop.getByTestId('dropoff-map')).toBeVisible();
