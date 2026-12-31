@@ -255,6 +255,7 @@ export default async function Dashboard() {
                         <div className="item-main">
                           <strong>{r.name}</strong>
                           {r.area && <span className="muted">{r.area}</span>}
+                          {r.plate_number && <span className="muted">موتوسيكل {r.plate_number}</span>}
                         </div>
                         <div className="item-meta">
                           <Phone value={r.phone} />
@@ -303,7 +304,7 @@ export default async function Dashboard() {
                             <strong>{c.profiles?.full_name || 'من غير اسم'}</strong>
                           </Link>
                           {c.plate_number && <span className="muted">لوحة {c.plate_number}</span>}
-                          {c.national_id_path && c.license_path ? <Badge tone="ok">الأوراق كاملة</Badge> : <Badge tone="warn">الأوراق ناقصة</Badge>}
+                          {c.national_id_path ? <Badge tone="ok">الأوراق كاملة</Badge> : <Badge tone="warn">الأوراق ناقصة</Badge>}
                         </div>
                         <div className="item-meta">
                           <ZoneSign name={c.zones?.name} />

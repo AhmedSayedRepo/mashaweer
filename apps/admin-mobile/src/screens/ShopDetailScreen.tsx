@@ -2,7 +2,7 @@ import { colors, formatDate, InfoRow, glass } from '@mashaweer/mobile';
 import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { deletePayment, deleteStaff, setShopStatus, type ShopDetail } from '../lib/data';
+import { deletePayment, deleteStaff, setRestaurant, setShopStatus, type ShopDetail } from '../lib/data';
 import { subscriptionView } from '../lib/format';
 import { AccountSheet, DeleteSheet, eraseProps } from '../ui/account';
 import { OwnShop } from '../ui/own-shop';
@@ -19,6 +19,7 @@ import {
   Row,
   Section,
   Spinner,
+  SwitchRow,
   ZoneTag,
 } from '../ui/kit';
 import { ShopSla } from '../ui/sla';
@@ -73,6 +74,13 @@ export function ShopDetailScreen({
   const [label, tone] = SHOP_STATUS[shop.status];
   const sub = subscriptionView(data.subs[0]?.ends_on, today);
 
+  async function markRestaurant(on: boolean) {
+    setActionError('');
+    const err = await setRestaurant(shop!.id, on);
+    if (err) setActionError(err);
+    onChanged();
+  }
+
   async function change(status: 'active' | 'suspended') {
     setBusy(true);
     setActionError('');
@@ -110,6 +118,12 @@ export function ShopDetailScreen({
         </View>
 
         <ShopSla key={`${shop.sla_minutes}-${data.slaStandard}`} shop={shop.id} own={shop.sla_minutes} standard={data.slaStandard} onSaved={onChanged} />
+
+        <Section title={tr('نوع التوصيل')}>
+          <View style={{ padding: 16 }}>
+            <SwitchRow title={tr('مطعم')} hint={tr('أوردر المطعم بيتوصّل لوحده: الطيار ما ياخدش معاه أوردر تاني. سعره من الإعدادات.')} value={shop.is_restaurant} onChange={markRestaurant} />
+          </View>
+        </Section>
 
         <Section title={tr('بيانات المحل')}>
           <View style={{ padding: 16, gap: 10 }}>

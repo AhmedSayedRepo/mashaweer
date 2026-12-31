@@ -1,5 +1,5 @@
 import { Body, Button, Columns, ErrorText, Field, Panel, Screen, StatusNote, space, useWide } from '@mashaweer/mobile';
-import type { Located } from '@mashaweer/shared';
+import { type Located, formatEgp } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DropoffPicker, type Point } from './maps';
@@ -40,6 +40,12 @@ type Props = {
   known: boolean;
   /** Streets and places matching the address being typed. */
   places?: ReactNode;
+  /** Whether anything goes to the customer: their email, and asking for their location. */
+  messages: boolean;
+  /** The fee from the admin's settings. Undefined while asked, null when the shop writes it. */
+  quote: { fee: number; how: string } | null | undefined;
+  /** The fee in the form is the one the receipt prints. */
+  receiptFee: boolean;
   /** Asking the customer for their location by WhatsApp. */
   ask: { state: 'idle' | 'waiting' | 'arrived'; busy: boolean; error: string; onAsk: () => void };
   error: string;
@@ -48,17 +54,17 @@ type Props = {
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, ask, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, messages, quote, receiptFee, ask, error, busy, onSubmit, onBack }: Props) {
   const wide = useWide();
   const who = (
     <>
       <Panel title={tr('العميل')}>
         {receipt}
-        <Field testID="customer-phone-input" label={tr('موبايل العميل')} placeholder="01012345678" hint={tr('لو محفوظ عندك، هيظهر تحت.')} keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
+        <Field testID="customer-phone-input" label={tr('موبايل العميل (اختياري)')} placeholder="01012345678" hint={tr('لو محفوظ عندك، هيظهر تحت.')} keyboardType="phone-pad" ltr value={form.customerPhone} onChangeText={(v) => onChange({ customerPhone: v })} />
         {suggestUnder === 'phone' ? suggestions : null}
         <Field testID="customer-name-input" label={tr('اسم العميل (اختياري)')} value={form.customerName} onChangeText={(v) => onChange({ customerName: v })} />
         {suggestUnder === 'name' ? suggestions : null}
-        <Field testID="customer-email-input" label={tr('إيميل العميل (اختياري)')} hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr value={form.customerEmail} onChangeText={(v) => onChange({ customerEmail: v })} />
+        {messages ? <Field testID="customer-email-input" label={tr('إيميل العميل (اختياري)')} hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr value={form.customerEmail} onChangeText={(v) => onChange({ customerEmail: v })} /> : null}
         {known ? <StatusNote testID="customer-known" tone="success" title={tr('عميل محفوظ')}>{pin ? tr('كتبنا عنوانه وحطينا مكانه على الخريطة. راجعهم.') : tr('كتبنا عنوانه. راجعه.')}</StatusNote> : null}
         <Field testID="address-input" label={pin ? tr('عنوان التوصيل (اختياري)') : tr('عنوان التوصيل')} placeholder={tr('الشارع، العمارة، الدور، علامة مميزة')} hint={pin ? tr('المكان على الخريطة كفاية. العمارة والشقة بيساعدوا الطيار عند الباب.') : undefined} value={form.address} onChangeText={(v) => onChange({ address: v })} multiline />
         {places}
@@ -68,6 +74,8 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
   const where = (
     <>
       <Panel title={tr('مكان العميل (اختياري)')}>
+        {messages ? (
+          <>
         {ask.state === 'arrived' ? (
           <StatusNote testID="location-arrived" tone="success" title={tr('العميل بعت مكانه')}>{tr('الدبوس على بابه، واتحفظ عندك للمرة الجاية.')}</StatusNote>
         ) : (
@@ -80,6 +88,8 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
             <ErrorText>{ask.error}</ErrorText>
           </>
         )}
+          </>
+        ) : null}
         {shop ? (
           <>
             {guess ? (
@@ -87,7 +97,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
                 {guess.rough ? tr('اسحبه لباب العميل. لو سبته كده، الطيار هيعرف إن المكان تقريبي.') : tr('اسحبه لو مش في مكانه بالظبط.')}
               </StatusNote>
             ) : notFound ? (
-              <StatusNote testID="pin-not-found" tone="info" title={tr('مش لاقيين العنوان ده على الخريطة')}>{tr('دوس على الخريطة عند باب العميل، أو اطلب المكان منه.')}</StatusNote>
+              <StatusNote testID="pin-not-found" tone="info" title={tr('مش لاقيين العنوان ده على الخريطة')}>{messages ? tr('دوس على الخريطة عند باب العميل، أو اطلب المكان منه.') : tr('دوس على الخريطة عند باب العميل.')}</StatusNote>
             ) : (
               <Body muted>{pin ? tr('اسحب الدبوس الأحمر لباب العميل لو محتاج.') : tr('أو دوس على باب العميل في الخريطة.')}</Body>
             )}
@@ -116,15 +126,33 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
   const money = (
     <>
       <Panel title={currentLang() === 'en' ? 'Amounts' : 'الحساب'}>
-        <View style={styles.sums}>
-          <View style={styles.sum}>
-            <Field testID="fee-input" label={tr('رسوم التوصيل')} keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
+        {quote === null ? null : (
+          <View style={styles.sums}>
+            <Body>{tr('رسوم التوصيل')}</Body>
+            <View style={styles.sum}>
+              <Body testID="fee-shown">
+                {receiptFee
+                  ? tr('{0}، من الريسيت', formatEgp(Number(form.fee)))
+                  : quote === undefined
+                    ? tr('بنحسب…')
+                    : quote.how === 'distance'
+                      ? tr('{0}، حسب المسافة', formatEgp(Number(quote.fee)))
+                      : formatEgp(Number(quote.fee))}
+              </Body>
+            </View>
           </View>
+        )}
+        <View style={styles.sums}>
+          {quote === null ? (
+            <View style={styles.sum}>
+              <Field testID="fee-input" label={tr('رسوم التوصيل')} keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
+            </View>
+          ) : null}
           <View style={styles.sum}>
-            <Field testID="order-value-input" label={tr('قيمة الأوردر')} keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
+            <Field testID="order-value-input" label={tr('قيمة الأوردر (اختياري)')} keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
           </View>
         </View>
-        <Body muted>{tr('الطيار يحصّل قيمة الأوردر من غير التوصيل. لو مدفوعة، اكتب 0.')}</Body>
+        <Body muted>{tr('الطيار يحصّل قيمة الأوردر من غير التوصيل. لو مدفوعة، اكتب 0. لو سبتها فاضية، بتتكتب من الريسيت لما الطيار يصوّره.')}</Body>
         <Field label={tr('ملاحظة للطيار (اختياري)')} value={form.note} onChangeText={(v) => onChange({ note: v })} />
       </Panel>
       <ErrorText>{error}</ErrorText>

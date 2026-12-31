@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useId, useState, useTransition } from 'react';
-import { clearMail, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, setLaunchCampaign, testMail, type ActionState } from '@/app/actions';
+import { clearMail, saveAutoLogout, saveAutomations, saveDeliveryRules, saveDeliverySla, saveMail, saveSettings, setLaunchCampaign, testMail, type ActionState } from '@/app/actions';
 import { Feedback } from '@/app/forms';
 import type { AutoLogout } from '@mashaweer/shared';
 
@@ -22,7 +22,7 @@ function NumberField({ name, label, unit, value, min, max, step }: { name: strin
   );
 }
 
-export function SettingsForm({ settings }: { settings: Settings }) {
+export function SettingsForm({ settings, messages }: { settings: Settings; messages: boolean }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveSettings, {});
   const v = state.values;
   return (
@@ -30,13 +30,15 @@ export function SettingsForm({ settings }: { settings: Settings }) {
       <NumberField name="radius" label="الدايرة الأولى" unit="كم" value={v?.radius ?? settings.radius / 1000} min={0.5} max={50} step={0.1} />
       <NumberField name="wait" label="لو محدش قبل بعد" unit="دقيقة" value={v?.wait ?? settings.wait / 60} min={0.5} max={60} step={0.5} />
       <NumberField name="wide" label="تكبر لـ" unit="كم" value={v?.wide ?? settings.wide / 1000} min={0.5} max={50} step={0.1} />
-      <label className="check-row">
-        <input type="checkbox" name="code" defaultChecked={v ? v.code === 'on' : settings.code} />
-        <span>
-          <strong>كود التسليم</strong>
-          <span className="muted">الطيار ميقدرش يسجّل إن الأوردر اتسلّم غير بكود من 4 أرقام مع العميل. العميل بيشوفه في لينك المتابعة، والمحل بيشوفه في الأوردر.</span>
-        </span>
-      </label>
+      {messages && (
+        <label className="check-row">
+          <input type="checkbox" name="code" defaultChecked={v ? v.code === 'on' : settings.code} />
+          <span>
+            <strong>كود التسليم</strong>
+            <span className="muted">الطيار ميقدرش يسجّل إن الأوردر اتسلّم غير بكود من 4 أرقام مع العميل. العميل بيشوفه في لينك المتابعة، والمحل بيشوفه في الأوردر.</span>
+          </span>
+        </label>
+      )}
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ'}
@@ -72,6 +74,40 @@ export function AutoLogoutForm({ saved }: { saved: AutoLogout }) {
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>
           {pending ? 'بيحفظ…' : 'احفظ الخروج التلقائي'}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+export type Delivery = { auto: boolean; fixed: number; full: number; span: number; min: number; restaurant: number; range: number };
+
+/** What a delivery costs, and which orders one courier may carry together. */
+export function DeliveryForm({ delivery }: { delivery: Delivery }) {
+  const [state, action, pending] = useActionState<ActionState, FormData>(saveDeliveryRules, {});
+  const v = state.values;
+  return (
+    <form action={action} className="record-form" key={JSON.stringify([delivery, v])}>
+      <label className="check-row">
+        <input type="checkbox" name="auto" defaultChecked={v ? v.auto === 'on' : delivery.auto} />
+        <span>
+          <strong>التوصيل بالمسافة</strong>
+          <span className="muted">
+            سعر المشوار الطويل بيتقسم على طوله، وكل أوردر بياخد نصيبه حسب المسافة من المحل للعميل (خط مستقيم). لو مقفول، أو العنوان مش معروف على الخريطة، التوصيل بالسعر
+            الثابت.
+          </span>
+        </span>
+      </label>
+      <NumberField name="fixed" label="السعر الثابت" unit="جنيه" value={v?.fixed ?? delivery.fixed} min={0} max={10000} step={1} />
+      <NumberField name="full" label="سعر المشوار الطويل" unit="جنيه" value={v?.full ?? delivery.full} min={1} max={10000} step={1} />
+      <NumberField name="span" label="طول المشوار الطويل" unit="كم" value={v?.span ?? delivery.span / 1000} min={0.5} max={50} step={0.05} />
+      <NumberField name="min" label="الحد الأدنى (0 = من غير)" unit="جنيه" value={v?.min ?? delivery.min} min={0} max={10000} step={1} />
+      <NumberField name="restaurant" label="سعر توصيل المطعم (0 = زي الباقي)" unit="جنيه" value={v?.restaurant ?? delivery.restaurant} min={0} max={10000} step={1} />
+      <NumberField name="range" label="أبعد مسافة بين عملاء الطلعة (0 = من غير حد)" unit="كم" value={v?.range ?? delivery.range / 1000} min={0} max={50} step={0.1} />
+      <div className="form-submit">
+        <button className="btn btn-primary" disabled={pending}>
+          {pending ? 'بيحفظ…' : 'احفظ التوصيل'}
         </button>
         <Feedback state={state} />
       </div>

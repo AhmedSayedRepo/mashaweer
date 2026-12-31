@@ -212,6 +212,31 @@ export async function saveSettings(_prev: ActionState, form: FormData): Promise<
   return { ok: 'اتحفظ، واشتغل من دلوقتي.', values };
 }
 
+/** Sums are typed in pounds and distances in km; the database keeps metres. */
+export async function saveDeliveryRules(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const supabase = await adminClient();
+  const values = Object.fromEntries(['auto', 'fixed', 'full', 'span', 'min', 'restaurant', 'range'].map((k) => [k, String(form.get(k) ?? '')]));
+  const { error } = await supabase.rpc('admin_save_delivery_rules', {
+    p_auto: values.auto === 'on',
+    p_fixed: Math.round(Number(values.fixed)),
+    p_full: Math.round(Number(values.full)),
+    p_span_m: Math.round(Number(values.span) * 1000),
+    p_min: Math.round(Number(values.min)),
+    p_restaurant: Math.round(Number(values.restaurant)),
+    p_range_m: Math.round(Number(values.range) * 1000),
+  });
+  if (error) return { error: errorMessageAr(error), values };
+  revalidatePath('/', 'layout');
+  return { ok: 'اتحفظ، واشتغل على الأوردرات الجاية.', values };
+}
+
+/** A restaurant's order goes out alone, at its own delivery price if one is set. */
+export async function setRestaurant(shopId: string, on: boolean): Promise<void> {
+  const supabase = await adminClient();
+  await supabase.rpc('admin_set_restaurant', { p_shop: shopId, p_on: on });
+  revalidatePath('/', 'layout');
+}
+
 export async function setLaunchCampaign(on: boolean): Promise<{ error?: string }> {
   const supabase = await adminClient();
   const { error } = await supabase.rpc('admin_set_launch_campaign', { p_on: on });
@@ -428,6 +453,14 @@ export async function eraseUser(userId: string, _prev: ActionState, form: FormDa
   if (openError) return { error: errorMessageAr(openError) };
   if (count) return { error: errorMessageAr({ message: 'account_has_open_orders' }) };
   const docs = supabase.storage.from('courier-docs');
+  // What they sent with the request to join is under signup/, not their own folder.
+  const { data: papers, error: papersError } = await supabase.from('couriers').select('national_id_path, license_path').eq('id', userId).maybeSingle();
+  if (papersError) return { error: errorMessageAr(papersError) };
+  const sent = [papers?.national_id_path, papers?.license_path].filter((p): p is string => !!p?.startsWith('signup/'));
+  if (sent.length) {
+    const { error } = await docs.remove(sent);
+    if (error) return { error: 'صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.' };
+  }
   const { data: files, error: listError } = await docs.list(userId);
   if (listError) return { error: 'مقدرناش نوصل لصور الطيار. جرّب تاني.' };
   if (files.length) {

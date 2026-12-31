@@ -1,14 +1,14 @@
 import { colors, font, fontSize, space, ZonePicker } from '@mashaweer/mobile';
 import { isLoginEmail, loginEmailHintAr, loginEmailNotSavedAr, toLocalEgyptPhone, tr } from '@mashaweer/shared';
 import { useEffect, useState, type ComponentProps } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
-import { addAccount, eraseAccount, loginEmail, saveAccount, setLoginEmail } from '../lib/data';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
+import { addAccount, courierDocUrl, eraseAccount, loginEmail, saveAccount, setLoginEmail } from '../lib/data';
 import { Btn, Input, Muted, Note, Sheet } from './kit';
 
 export type AccountStart = { id: string; name: string; phone: string; zone: string | null; plate?: string; category?: string; address?: string };
 
 /** What someone wrote on the landing page. */
-export type AccountRequest = { name: string; phone: string; area: string };
+export type AccountRequest = { name: string; phone: string; area: string; plate_number?: string; national_id_path?: string | null; license_path?: string | null };
 
 /** Adds a shop or a courier, or edits the one in `start`. Mount it only while it is open, so it starts fresh. */
 export function AccountSheet({ role, start, request, onClose, onDone }: { role: 'shop' | 'courier'; start?: AccountStart; request?: AccountRequest; onClose: () => void; onDone: () => void }) {
@@ -17,7 +17,7 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
     name: start?.name ?? request?.name ?? '',
     phone: toLocalEgyptPhone(start?.phone ?? request?.phone ?? ''),
     zone: start?.zone ?? null,
-    plate: start?.plate ?? '',
+    plate: start?.plate ?? request?.plate_number ?? '',
     category: start?.category ?? '',
     address: start?.address ?? '',
   });
@@ -43,6 +43,12 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
       open = false;
     };
   }, [start?.phone]);
+
+  async function openDoc(path: string) {
+    const url = await courierDocUrl(path);
+    if (url) await Linking.openURL(url);
+    else setError(tr('مقدرناش نفتح الصورة. جرّب تاني.'));
+  }
 
   async function save() {
     const mail = email.trim();
@@ -81,12 +87,18 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
       {courier ? <Input label={tr('رقم لوحة الموتوسيكل')} value={a.plate} onChange={set('plate')} max={20} /> : <Input label={tr('نوع المحل')} value={a.category} onChange={set('category')} max={40} />}
       {!courier && start ? <Input label={tr('العنوان')} value={a.address} onChange={set('address')} max={300} /> : null}
       {request?.area ? <Muted>{tr('كتب في الطلب إن منطقته: {0}', request.area)}</Muted> : null}
+      {courier && request?.national_id_path ? (
+        <View style={s.docs}>
+          <Btn small variant="quiet" icon="card-outline" title={tr('شوف البطاقة')} onPress={() => void openDoc(request.national_id_path!)} />
+          {request.license_path ? <Btn small variant="quiet" icon="document-text-outline" title={tr('شوف الرخصة')} onPress={() => void openDoc(request.license_path!)} /> : null}
+        </View>
+      ) : null}
       <ZonePicker value={a.zone} onChange={(zone) => setA((x) => ({ ...x, zone }))} />
       {!start ? (
         <View style={s.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.switchTitle}>{courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')}</Text>
-            <Muted>{courier ? tr('اقفلها لو عايزه يرفع صور الورق الأول.') : tr('اقفلها لو عايز تراجعه بعد ما يسجّل.')}</Muted>
+            <Muted>{courier ? request?.national_id_path ? tr('صورة البطاقة وصلت مع الطلب. راجعها الأول.') : tr('اقفلها لو عايزه يرفع صور الورق الأول.') : tr('اقفلها لو عايز تراجعه بعد ما يسجّل.')}</Muted>
           </View>
           <Switch accessibilityLabel={courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')} value={approved} onValueChange={setApproved} trackColor={{ true: colors.sign, false: colors.lineStrong }} thumbColor="#fff" />
         </View>
@@ -136,6 +148,7 @@ export const eraseProps = (userId: string, name: string) => ({
 });
 
 const s = StyleSheet.create({
+  docs: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   switchTitle: { fontFamily: font.semibold, fontSize: fontSize.md, color: colors.ink },
   lines: { fontFamily: font.regular, fontSize: fontSize.md, lineHeight: 26, color: colors.ink },

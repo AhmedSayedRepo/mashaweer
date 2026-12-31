@@ -1,3 +1,4 @@
+import { DocImage } from '@/components/doc-image';
 import { freeUntil, cairoToday, formatEgp, isSilentCourier, minutesAgoAr, PAYMENT_METHOD_AR, ratingAr } from '@mashaweer/shared';
 import { Ban, Check, FileWarning, Pencil } from 'lucide-react';
 import Link from 'next/link';
@@ -23,7 +24,8 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
   const paidToday = passes.some((p) => p.pass_date === cairoToday());
   const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, cairoToday(), campaign) : null;
   const delivered = orders.filter((o) => o.status === 'delivered').length;
-  const missingDocs = !c.national_id_path || !c.license_path;
+  // The licence is the courier's choice; the ID isn't.
+  const missingDocs = !c.national_id_path;
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const seen = c.courier_locations?.updated_at;
@@ -146,12 +148,12 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
           {missingDocs && (
             <p className="banner banner-warn">
               <FileWarning aria-hidden="true" size={18} />
-              {c.national_id_path || c.license_path ? 'ناقص صورة.' : 'لسه مرفعش صور.'} الطيار بيرفعها من التطبيق وهو مستني الموافقة.
+              صورة البطاقة لسه مترفعتش. الطيار بيرفعها من التطبيق وهو مستني الموافقة.
             </p>
           )}
           <div className="docs">
             <DocImage title="البطاقة" url={docs.national_id} />
-            <DocImage title="رخصة الموتوسيكل" url={docs.license} />
+            <DocImage title="رخصة الموتوسيكل (اختياري)" url={docs.license} />
           </div>
         </section>
       </div>
@@ -218,21 +220,5 @@ export default async function CourierPage({ params }: { params: Promise<{ id: st
       )}
       {c.profiles?.phone && <EraseForm userId={c.id} name={name} />}
     </>
-  );
-}
-
-function DocImage({ title, url }: { title: string; url: string | null }) {
-  return (
-    <figure className="doc">
-      {url ? (
-        <a href={url} target="_blank" rel="noreferrer">
-          {/* eslint-disable-next-line @next/next/no-img-element -- signed, short-lived Supabase URL */}
-          <img src={url} alt={title} />
-        </a>
-      ) : (
-        <div className="doc-empty">مفيش صورة</div>
-      )}
-      <figcaption>{title}</figcaption>
-    </figure>
   );
 }

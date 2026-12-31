@@ -44,7 +44,7 @@ pnpm --filter admin dev
 - كل جدول عليه RLS. التطبيقات بتقرا بس من الجداول، وأي كتابة مهمة بتعدّي على دالة في الداتابيز (`create_order`, `accept_order`, ...).
 - أي تغيير في الداتابيز = migration جديدة في `supabase/migrations` + اختبار في `supabase/tests` + `pnpm db:types`.
 - أي تغيير هيلاحظه اللي بيستخدم التطبيق = نسخة جديدة فوق في `packages/shared/src/releases.ts`. بتظهرله مرة واحدة بعد التحديث.
-- اقتراحات العناوين في تطبيق المحل قايمة جوه التطبيق (`apps/shop/assets/places.json`)، من غير خدمة خارجية ولا تكلفة. لمنطقة جديدة: وسّع `BOX` في `scripts/places.py` وشغّله.
+- اقتراحات العناوين في تطبيق المحل قايمة جوه التطبيق (`packages/mobile/assets/places.json`)، من غير خدمة خارجية ولا تكلفة. لمنطقة جديدة: وسّع `BOX` في `scripts/places.py` وشغّله.
 - أول أدمن بيتعمل يدوي (مش من التسجيل) وهو السوبر أدمن: `update public.profiles set role = 'admin' where id = '<user id>';` وبعدها `insert into public.admin_accounts (user_id, is_super) values ('<user id>', true);` (لو الأدمن موجود وقت تطبيق الـ migration، بيتسجّل سوبر أدمن لوحده).
 - باقي الأدمنز بيضيفهم السوبر أدمن من «الأدمنز» في اللوحة أو تطبيق الأدمن. محتاجة الدالة `admin-users` تتنشر: `npx supabase functions deploy admin-users`.
 - الأدمن الجديد بيوصله إيميله وكلمة سره المؤقتة: السوبر أدمن يحط «ميل الإرسال» (Gmail وApp Password) من «الإعدادات». الباسورد بتتخزن في Supabase Vault. من غيره الحساب بيتعمل عادي ومفيش ميل. عنوان اللوحة اللي في الميل من سر الدالة `ADMIN_URL` لو موجود.

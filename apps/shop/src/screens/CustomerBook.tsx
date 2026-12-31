@@ -1,4 +1,4 @@
-import { Body, Button, ErrorText, Field, Grid, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, useShell, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Grid, Icon, Menu, MenuRow, Panel, Pill, Screen, StatusNote, useCustomerMessages, useShell, colors, font, fontSize, logged, radius, space, shadow, glass } from '@mashaweer/mobile';
 import { customersCountAr, ordersCountAr, searchCustomers, toLocalEgyptPhone, tr, currentLang } from '@mashaweer/shared';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -157,12 +157,14 @@ export function CustomerBook(p: Props) {
 
 function CustomerEditor({ form, onForm, onSave, saving, error }: Pick<Props, 'onForm' | 'onSave' | 'saving' | 'error'> & { form: CustomerForm }) {
   const set = (patch: Partial<CustomerForm>) => onForm({ ...form, ...patch });
+  // The email is only for what goes to the customer.
+  const messages = useCustomerMessages();
   return (
     <Panel title={form.id ? tr('تعديل العميل') : tr('عميل جديد')}>
       <Field testID="customer-phone" label={tr('رقم الموبايل')} value={form.phone} onChangeText={(phone) => set({ phone })} keyboardType="phone-pad" ltr />
       <Field testID="customer-name" label={tr('الاسم')} value={form.name} onChangeText={(name) => set({ name })} />
       <Field testID="customer-address" label={tr('العنوان')} value={form.address} onChangeText={(address) => set({ address })} hint={form.id ? tr('لو غيّرت العنوان، مكانه المحفوظ على الخريطة بيتمسح وتحدده مع أول أوردر.') : undefined} />
-      <Field testID="customer-email" label={tr('الإيميل (اختياري)')} value={form.email} onChangeText={(email) => set({ email })} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} />
+      {messages ? <Field testID="customer-email" label={tr('الإيميل (اختياري)')} value={form.email} onChangeText={(email) => set({ email })} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} ltr hint={tr('أول ما الطيار يستلم الأوردر، لينك المتابعة وكود التسليم يتبعتوا له عليه لوحدهم.')} /> : null}
       <ErrorText>{error}</ErrorText>
       <Button testID="customer-save" title={tr('احفظ')} onPress={onSave} loading={saving} />
       <Button variant="quiet" title={tr('إلغاء')} onPress={() => onForm(null)} />

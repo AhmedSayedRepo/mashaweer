@@ -1,4 +1,4 @@
-import { askSheet, getSupabase, logEvent, useHoldUpdate, useLoad } from '@mashaweer/mobile';
+import { askSheet, getSupabase, logEvent, useCustomerMessages, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import {
   type CustomerFill,
   type Located,
@@ -35,7 +35,12 @@ async function loadShopPoint(): Promise<Point | null> {
   return row?.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : null;
 }
 
-const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', customerEmail: '', fee: '25', orderValue: '', location: '', note: '' };
+const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', customerEmail: '', fee: '', orderValue: '', location: '', note: '' };
+
+/** What the form suggested before the fee came from the settings. */
+const OLD_FEE = '25';
+
+type FeeQuote = { fee: number; how: string };
 
 /** Nobody chose this from a list, so it waits until the shop stops writing. */
 const SETTLED_MS = 700;
@@ -53,6 +58,7 @@ export default function Request() {
   const [busy, setBusy] = useState(false);
   const [pin, setPin] = useState<Point | null>(null);
   const { data: shop } = useLoad(loadShopPoint);
+  const messages = useCustomerMessages();
   const { customers } = useCustomers();
   // Suggest from whichever of phone/name the shop is typing; stop once a saved customer is picked.
   const [query, setQuery] = useState('');
@@ -87,6 +93,25 @@ export default function Request() {
   // The one that the shop took off the map doesn't come back.
   const [refused, setRefused] = useState('');
   const guess = !pin && spot(located) !== refused ? located : null;
+
+  // The fee that the admin's settings give this door. Undefined while asked; null when there is no answer
+  // (a database that wasn't updated), and then the shop writes it.
+  const [quote, setQuote] = useState<FeeQuote | null | undefined>(undefined);
+  const door = pin ?? guess;
+  const doorAt = spot(door);
+  useEffect(() => {
+    let live = true;
+    getSupabase()
+      .rpc('delivery_fee_quote', door ? { p_lat: door.lat, p_lng: door.lng } : {})
+      .then(({ data, error: err }) => {
+        if (live) setQuote(err ? null : (data?.[0] ?? null));
+      });
+    return () => {
+      live = false;
+    };
+    // The point by its numbers: the object is made again on every draw.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doorAt]);
 
   const phone = normalizeEgyptPhone(form.customerPhone);
   const location = useCustomerLocation((from, p) => {
@@ -192,13 +217,16 @@ export default function Request() {
   }, forgetReceipt, !!shop && hasBlocks(places, shop));
 
   async function submit() {
-    const fee = parseMoney(form.fee);
-    // A receipt sold on credit leaves the field empty: the courier collects the fee only.
-    const value = receipt.found?.credit === 'all' && !form.orderValue.trim() ? 0 : parseMoney(form.orderValue);
-    if (!phone) return setError(tr('رقم موبايل العميل مش صحيح.'));
-    if (fee == null) return setError(tr('اكتب رسوم التوصيل بالأرقام.'));
-    if (value == null) return setError(tr('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.'));
-    const email = form.customerEmail.trim();
+    const typed = form.customerPhone.trim();
+    if (typed && !phone) return setError(tr('رقم موبايل العميل مش صحيح.'));
+    // The receipt's own delivery fee is what the customer was told. Otherwise the database works it out.
+    const writesFee = (feeFromReceipt.current && !!form.fee) || quote === null;
+    const fee = writesFee ? parseMoney(form.fee || OLD_FEE) : undefined;
+    if (fee === null) return setError(tr('اكتب رسوم التوصيل بالأرقام.'));
+    // Left empty, the value isn't written yet. A receipt sold on credit has nothing to collect.
+    const value = form.orderValue.trim() ? parseMoney(form.orderValue) : receipt.found?.credit === 'all' ? 0 : undefined;
+    if (value === null) return setError(tr('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.'));
+    const email = messages ? form.customerEmail.trim() : '';
     if (email && !isLoginEmail(email)) return setError(tr('اكتب الإيميل صح.'));
     let address = form.address.trim();
     // The pin says where the door is. Without one, or a customer who may be sending it, the words have to.
@@ -217,14 +245,15 @@ export default function Request() {
     // Couriers read this before they accept, when they don't see the pin yet.
     if (door && !address) address = (await describePoint(door)) || tr('المكان متحدد على الخريطة');
     // Sent again unchanged, after an answer that never came, it is the same order.
-    const asked_for = JSON.stringify([phone, fee, value, form.customerName.trim(), form.note.trim(), form.address.trim()]);
+    const asked_for = JSON.stringify([phone, fee ?? '', value ?? '', form.customerName.trim(), form.note.trim(), form.address.trim()]);
     if (lastSend.current?.form !== asked_for) lastSend.current = { form: asked_for, ref: newRequestRef() };
     const { error: err } = await getSupabase().rpc('request_courier', {
       p_request_ref: lastSend.current.ref,
       p_dropoff_address: address,
-      p_customer_phone: phone,
-      p_delivery_fee: fee,
-      p_order_value: value,
+      p_customer_phone: phone ?? '',
+      // Null is for the database to fill: the generated types don't know that an argument may be null.
+      p_delivery_fee: (fee ?? null) as number,
+      p_order_value: (value ?? null) as number,
       p_customer_name: form.customerName.trim(),
       p_note: form.note.trim(),
       ...(point ? { p_dropoff_lat: point.lat, p_dropoff_lng: point.lng } : {}),
@@ -236,7 +265,7 @@ export default function Request() {
     }
     lastSend.current = null;
     // The order has put the customer in the book; the email goes on them. Nothing to do when the box is as the book filled it.
-    const emailError = email !== filledEmail ? (await getSupabase().rpc('set_shop_customer_email', { p_phone: phone, p_email: email })).error : null;
+    const emailError = messages && phone && email !== filledEmail ? (await getSupabase().rpc('set_shop_customer_email', { p_phone: phone, p_email: email })).error : null;
     setBusy(false);
     router.back();
     if (emailError) {
@@ -278,6 +307,9 @@ export default function Request() {
       suggestUnder={typing}
       known={!!filled?.address && form.address === filled.address}
       places={<PlaceSuggestions matches={placeMatches} onPick={pickPlace} />}
+      messages={messages}
+      quote={quote}
+      receiptFee={feeFromReceipt.current && !!form.fee}
       ask={{
         state: asked?.point ? 'arrived' : asked ? 'waiting' : 'idle',
         busy: location.asking,

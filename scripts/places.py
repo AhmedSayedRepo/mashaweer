@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes apps/shop/assets/places.json: the streets, areas and public places that the shop app suggests
+"""Writes packages/mobile/assets/places.json: the streets, areas and public places that the shop app suggests
 while an address is typed. The list ships inside the app, so no search service is asked, nothing is paid,
 and what a shop types about a customer never leaves the phone.
 
@@ -22,7 +22,7 @@ import pyarrow.fs as fs
 BOX = (31.05, 29.93, 31.15, 30.01)
 # Overture's own guess that a place exists. Under this, many are closed or in the wrong spot.
 MIN_CONFIDENCE = 0.5
-OUT = Path(__file__).resolve().parent.parent / "apps/shop/assets/places.json"
+OUT = Path(__file__).resolve().parent.parent / "packages/mobile/assets/places.json"
 BUCKET = "overturemaps-us-west-2/release"
 
 

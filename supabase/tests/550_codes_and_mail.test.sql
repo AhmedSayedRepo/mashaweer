@@ -1,6 +1,8 @@
 begin;
 select plan(36);
 select tests.seed_world();
+-- One courier carries all the orders here: what is counted is the mail, not the trip.
+alter table public.orders disable trigger orders_trip_rules;
 create temp table sent (tokens text[], title text, body text);
 grant all on sent to public;
 create or replace function public.send_push(p_tokens text[], p_title text, p_body text, p_data jsonb) returns void

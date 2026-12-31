@@ -74,7 +74,8 @@ export function CourierDetailScreen({
   const free = c.status === 'approved' && !paidToday ? freeUntil(c.free_until, today, data.campaign) : null;
   const place = data.place;
   const kind = place && courierKind(place, now);
-  const docsOk = !!c.national_id_path && !!c.license_path;
+  // The licence is the courier's choice; the ID isn't.
+  const docsOk = !!c.national_id_path;
 
   async function change(status: 'approved' | 'suspended') {
     setBusy(true);
@@ -176,7 +177,7 @@ export function CourierDetailScreen({
 
         <Section title={tr('الأوراق')}>
           <View style={{ padding: 16, gap: 10 }}>
-            {!docsOk ? <Note tone="warn">{tr('الطيار لسه ما رفعش كل الأوراق من التطبيق.')}</Note> : null}
+            {!docsOk ? <Note tone="warn">{tr('الطيار لسه ما رفعش صورة البطاقة.')}</Note> : null}
             <View style={kit.inline}>
               <Btn
                 small
@@ -190,7 +191,7 @@ export function CourierDetailScreen({
                 small
                 variant="quiet"
                 icon="document-text-outline"
-                title={data.docs.license ? tr('الرخصة') : tr('الرخصة: مش مرفوعة')}
+                title={data.docs.license ? tr('الرخصة') : tr('الرخصة (اختياري): مش مرفوعة')}
                 disabled={!data.docs.license}
                 onPress={() => data.docs.license && Linking.openURL(data.docs.license)}
               />

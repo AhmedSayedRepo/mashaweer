@@ -10,7 +10,9 @@ create function public.customer_messages_on() returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce(public.setting_int('customer_messages') = 1, false)
 $$;
-revoke execute on function public.customer_messages_on() from anon, authenticated, public;
+-- The apps ask it, to show or hide what writes to a customer.
+revoke execute on function public.customer_messages_on() from anon, public;
+grant execute on function public.customer_messages_on() to authenticated;
 
 create or replace function pg_temp.patch(p_function regprocedure, p_from text, p_to text) returns void
 language plpgsql as $$

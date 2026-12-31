@@ -48,7 +48,7 @@ export async function loadNetwork() {
     supabase.from('profiles').select('id, phone, role, created_at').in('role', ['shop', 'courier']),
     supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
-    supabase.from('signup_requests').select('id, role, name, phone, area').order('created_at'),
+    supabase.from('signup_requests').select('id, role, name, phone, area, plate_number, national_id_path, license_path').order('created_at'),
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_courier_cash'),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
@@ -174,7 +174,7 @@ export async function loadShop(id: string) {
   const [shop, subs, orders, customers, staff, sla, own] = await Promise.all([
     supabase
       .from('shops')
-      .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)')
+      .select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, is_restaurant, zones(name), profiles(phone)')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -409,6 +409,12 @@ export async function deleteInvite(id: string): Result {
   return error ? errorMessageAr(error) : null;
 }
 
+/** A link to a courier's paper in the private bucket, good for ten minutes. */
+export async function courierDocUrl(path: string): Promise<string | null> {
+  const { data } = await getSupabase().storage.from('courier-docs').createSignedUrl(path, 600);
+  return data?.signedUrl ?? null;
+}
+
 export async function deleteSignup(id: string): Result {
   const { error } = await getSupabase().rpc('admin_delete_signup', { p_request: id });
   return error ? errorMessageAr(error) : null;
@@ -430,6 +436,14 @@ export async function eraseAccount(userId: string): Result {
   if (openError) return errorMessageAr(openError);
   if (count) return errorMessageAr({ message: 'account_has_open_orders' });
   const docs = supabase.storage.from('courier-docs');
+  // What they sent with the request to join is under signup/, not their own folder.
+  const { data: papers, error: papersError } = await supabase.from('couriers').select('national_id_path, license_path').eq('id', userId).maybeSingle();
+  if (papersError) return errorMessageAr(papersError);
+  const sent = [papers?.national_id_path, papers?.license_path].filter((p): p is string => !!p?.startsWith('signup/'));
+  if (sent.length) {
+    const { error } = await docs.remove(sent);
+    if (error) return tr('صور الطيار ما اتمسحتش كلها، فالحساب لسه موجود. جرّب تاني.');
+  }
   const { data: files, error: listError } = await docs.list(userId);
   if (listError) return tr('مقدرناش نوصل لصور الطيار. جرّب تاني.');
   if (files.length) {
@@ -656,6 +670,17 @@ export async function loadSettings() {
       wait: number('dispatch_widen_after_s'),
       code: number('delivery_code_required') === 1,
     },
+    // Nothing is sent to customers while this is off, so the code has nowhere to go.
+    messages: number('customer_messages') === 1,
+    delivery: {
+      auto: number('delivery_fee_auto') === 1,
+      fixed: number('delivery_fee_fixed'),
+      full: number('delivery_fee_full'),
+      span: number('delivery_span_m'),
+      min: number('delivery_fee_min'),
+      restaurant: number('restaurant_fee'),
+      range: number('trip_range_m'),
+    },
     automations: {
       auto: number('auto_dispatch') === 1,
       offer: number('offer_seconds'),
@@ -712,6 +737,24 @@ export async function saveSettings(p: { radiusKm: number; wideKm: number; waitMi
     p_widen_after_s: Math.round(p.waitMin * 60),
     p_delivery_code: p.code,
   });
+  return fail(error);
+}
+
+export async function saveDeliveryRules(p: SettingsData['delivery']): Result {
+  const { error } = await getSupabase().rpc('admin_save_delivery_rules', {
+    p_auto: p.auto,
+    p_fixed: p.fixed,
+    p_full: p.full,
+    p_span_m: p.span,
+    p_min: p.min,
+    p_restaurant: p.restaurant,
+    p_range_m: p.range,
+  });
+  return fail(error);
+}
+
+export async function setRestaurant(shopId: string, on: boolean): Result {
+  const { error } = await getSupabase().rpc('admin_set_restaurant', { p_shop: shopId, p_on: on });
   return fail(error);
 }
 

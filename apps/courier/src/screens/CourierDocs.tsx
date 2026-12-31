@@ -5,7 +5,7 @@ import { tr } from '@mashaweer/shared';
 
 const DOCS: { kind: DocKind; title: string }[] = [
   { kind: 'national_id', title: tr('البطاقة (الوش)') },
-  { kind: 'license', title: tr('رخصة الموتوسيكل') },
+  { kind: 'license', title: tr('رخصة الموتوسيكل (اختياري)') },
 ];
 
 type Props = {
@@ -15,9 +15,9 @@ type Props = {
   onPick: (kind: DocKind, source: DocSource) => void;
 };
 
-/** Pending couriers send their ID and licence photos for the admin to check. */
+/** Pending couriers send their ID photo, and their licence if they like, for the admin to check. */
 export function CourierDocs({ uploaded, busy, error, onPick }: Props) {
-  const done = uploaded.national_id && uploaded.license;
+  const done = uploaded.national_id;
   return (
     <Panel title={tr('أوراقك')} aside={<Pill label={done ? tr('وصلت') : tr('ناقصة')} tone={done ? 'success' : 'warning'} />}>
       <Body muted>

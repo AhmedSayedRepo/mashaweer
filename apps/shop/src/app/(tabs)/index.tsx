@@ -1,4 +1,4 @@
-import { Body, Grid, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space } from '@mashaweer/mobile';
+import { Body, Grid, PushHelp, SlaSummary, StatusNote, callPhone, getSupabase, space, useCustomerMessages } from '@mashaweer/mobile';
 import { byDeadline, cairoToday, deliveredSince, errorMessageAr, groupOrdersByDay, isActiveOrder, slaView, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -25,6 +25,7 @@ export default function Home() {
   }, [fee?.ends_on, refresh]);
   const [busy, setBusy] = useState<string | null>(null);
   const [sharing, setSharing] = useState<string | null>(null);
+  const messages = useCustomerMessages();
   const [error, setError] = useState('');
   // Delivered while the shop was watching: each stays a moment before it leaves the list.
   const [last, setLast] = useState<ShopOrder[] | null>(null);
@@ -83,7 +84,7 @@ export default function Home() {
           onCancel={() => cancel(o.id)}
           onCallCourier={() => o.courier_phone && callPhone(o.courier_phone)}
           onTrack={() => router.push({ pathname: '/track/[id]', params: { id: o.id } })}
-          onShare={() => share(o.id)}
+          onShare={messages ? () => share(o.id) : undefined}
           sharing={sharing === o.id}
         />
       ))}

@@ -23,7 +23,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 /** Adds a shop or a courier, or edits the one in `start`. `request` is what someone wrote on the landing page. */
-export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'courier'; zones: Zone[]; start?: Start; request?: { name: string; phone: string; area: string } }) {
+export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'courier'; zones: Zone[]; start?: Start; request?: { name: string; phone: string; area: string; plate?: string; idPhoto?: string | null } }) {
   const save = !start ? addAccount.bind(null, role) : role === 'courier' ? saveCourier.bind(null, start.id) : saveShop.bind(null, start.id);
   const [state, action, pending] = useActionState<ActionState, FormData>(save, {});
   const v = state.values;
@@ -55,7 +55,7 @@ export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'c
       )}
       {courier ? (
         <Field label="رقم لوحة الموتوسيكل">
-          {(id) => <input id={id} name="plate" type="text" maxLength={20} autoComplete="off" defaultValue={v?.plate ?? start?.plate} />}
+          {(id) => <input id={id} name="plate" type="text" maxLength={20} autoComplete="off" defaultValue={v?.plate ?? start?.plate ?? request?.plate} />}
         </Field>
       ) : (
         <Field label="نوع المحل">
@@ -85,7 +85,7 @@ export function AccountForm({ role, zones, start, request }: { role: 'shop' | 'c
           <span>
             <strong>{courier ? 'وافق عليه من دلوقتي' : 'فعّله من دلوقتي'}</strong>
             <span className="muted">
-              {courier ? 'لو عايزه يرفع صور البطاقة والرخصة الأول، شيل العلامة ووافق بعدها.' : 'لو عايز تراجعه الأول، شيل العلامة وفعّله بعد ما يسجّل.'}
+              {courier ? (request?.idPhoto ? 'صورة البطاقة وصلت مع الطلب. راجعها الأول.' : 'لو عايزه يرفع صورة البطاقة الأول، شيل العلامة ووافق بعدها.') : 'لو عايز تراجعه الأول، شيل العلامة وفعّله بعد ما يسجّل.'}
             </span>
           </span>
         </label>

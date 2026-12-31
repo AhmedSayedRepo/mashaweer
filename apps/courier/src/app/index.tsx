@@ -11,6 +11,7 @@ import { type TrackingMode, canTrackMore, startTracking, stopTracking } from '..
 import { type DocKind, type DocSource, pickAndUploadDoc } from '../lib/docs';
 import { useOrderAlert } from '../lib/useOrderAlert';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
+import { READING, type ReceiptNote, fillFromReceipt } from '../lib/receipt-fill';
 import { openPickupMap } from '../lib/pickup';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
@@ -68,6 +69,8 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   const [codeError, setCodeError] = useState<{ id: string; text: string } | null>(null);
   const [receiptBusy, setReceiptBusy] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState<{ id: string; text: string } | null>(null);
+  // How each order's receipt is being read. It goes on while the courier does other things.
+  const [receiptNotes, setReceiptNotes] = useState<Record<string, ReceiptNote>>({});
   // Once everything was handed over, the refusal to end the shift is no longer true.
   const held = shiftHoldAr((board ?? []).filter((o) => o.mine).length, cash ?? []) !== '';
   useEffect(() => {
@@ -173,7 +176,21 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   async function photograph(id: string) {
     setReceiptBusy(id);
     setReceiptError(null);
-    const err = await photographReceipt(id).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
+    const order = board?.find((o) => o.id === id);
+    const note = (next: ReceiptNote | null) =>
+      setReceiptNotes((all) => {
+        const rest = Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
+        return next ? { ...rest, [id]: next } : rest;
+      });
+    const read = (photo: string) => {
+      if (!order) return;
+      note(READING);
+      void fillFromReceipt(order, photo).then((next) => {
+        note(next);
+        void reload();
+      });
+    };
+    const err = await photographReceipt(id, read).catch(() => tr('الكاميرا ما فتحتش. جرّب تاني.'));
     // Known before the button changes, so the first photo isn't asked for twice.
     await reload();
     setReceiptBusy(null);
@@ -273,6 +290,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
             receiptBusy={receiptBusy}
             receiptError={receiptError}
             onReceipt={photograph}
+            receiptNotes={receiptNotes}
             cash={cash ?? []}
             payments={payments ?? []}
             choosing={choosing}

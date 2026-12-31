@@ -25,7 +25,7 @@ export async function loadNetwork(supabase: Client) {
     supabase.rpc('admin_courier_ratings'),
     supabase.from('shop_staff').select('shop_id, user_id').not('user_id', 'is', null),
     supabase.from('account_invites').select('id, role, name, phone, zones(name)').order('created_at'),
-    supabase.from('signup_requests').select('id, role, name, phone, area, created_at').order('created_at'),
+    supabase.from('signup_requests').select('id, role, name, phone, area, plate_number, created_at').order('created_at'),
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_customer_ratings'),
     supabase.rpc('admin_courier_cash'),
@@ -250,7 +250,7 @@ export async function loadLoginEmail(phone: string): Promise<string | undefined>
 export async function loadShop(id: string) {
   const { supabase } = await requireAdmin();
   const [shop, subs, orders, customers, staff, sla, own] = await Promise.all([
-    supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
+    supabase.from('shops').select('id, owner_id, name, category, status, address_text, phone, created_at, zone_id, sla_minutes, is_restaurant, zones(name), profiles(phone)').eq('id', id).maybeSingle(),
     supabase.from('subscriptions').select('id, amount_egp, starts_on, ends_on, method, with_relay, created_at').eq('shop_id', id).order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
     supabase.from('orders').select(ORDER_COLUMNS).eq('shop_id', id).order('requested_at', { ascending: false }).limit(30),
     supabase.rpc('admin_shop_customer_count', { p_shop: id }),
@@ -295,6 +295,17 @@ export async function loadSettings() {
       wait: number('dispatch_widen_after_s'),
       code: number('delivery_code_required') === 1,
     },
+    // Nothing is sent to customers while this is off, so the code has nowhere to go.
+    messages: number('customer_messages') === 1,
+    delivery: {
+      auto: number('delivery_fee_auto') === 1,
+      fixed: number('delivery_fee_fixed'),
+      full: number('delivery_fee_full'),
+      span: number('delivery_span_m'),
+      min: number('delivery_fee_min'),
+      restaurant: number('restaurant_fee'),
+      range: number('trip_range_m'),
+    },
     automations: {
       auto: number('auto_dispatch') === 1,
       offer: number('offer_seconds'),
@@ -338,6 +349,9 @@ export async function loadApps() {
 export async function loadSignup(id: string | undefined, role: 'shop' | 'courier') {
   if (!id || !/^[0-9a-f-]{36}$/.test(id)) return undefined;
   const { supabase } = await requireAdmin();
-  const { data } = await supabase.from('signup_requests').select('name, phone, area').eq('id', id).eq('role', role).maybeSingle();
-  return data ?? undefined;
+  const { data } = await supabase.from('signup_requests').select('name, phone, area, plate_number, national_id_path, license_path').eq('id', id).eq('role', role).maybeSingle();
+  if (!data) return undefined;
+  const sign = async (path: string | null) => (path ? ((await supabase.storage.from('courier-docs').createSignedUrl(path, 600)).data?.signedUrl ?? null) : null);
+  const [idPhoto, licensePhoto] = await Promise.all([sign(data.national_id_path), sign(data.license_path)]);
+  return { name: data.name, phone: data.phone, area: data.area, plate: data.plate_number, idPhoto, licensePhoto };
 }

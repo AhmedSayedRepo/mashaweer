@@ -1,18 +1,7 @@
-import { type Place, type PlaceIndex, type PlaceRow, indexPlaces, nearestPlace, placesFromRows, tr } from '@mashaweer/shared';
-import { logError } from '@mashaweer/mobile';
+import { type Place, type PlaceIndex, indexPlaces, nearestPlace, tr } from '@mashaweer/shared';
+import { knownPlaces, loadPlaces, logError } from '@mashaweer/mobile';
 import { useEffect, useMemo, useState } from 'react';
 import type { Customer } from './customers';
-
-let known: PlaceIndex | null = null;
-
-async function loadPlaces(): Promise<PlaceIndex> {
-  if (!known) {
-    const m = await import('../../assets/places.json');
-    const { places } = (m.default ?? m) as unknown as { places: PlaceRow[] };
-    known = indexPlaces(placesFromRows(places));
-  }
-  return known;
-}
 
 /** Where a point is, in words, from the list that ships with the app: "قريب من شارع مكه". Empty when nothing is near. */
 export async function describePoint(at: { lat: number; lng: number }): Promise<string> {
@@ -27,9 +16,9 @@ export async function describePoint(at: { lat: number; lng: number }): Promise<s
 
 /** Streets and public places that ship with the app (scripts/places.py), and the addresses this shop delivered to. */
 export function usePlaces(customers: Customer[] | null): PlaceIndex {
-  const [list, setList] = useState(known);
+  const [list, setList] = useState(knownPlaces);
   useEffect(() => {
-    if (known) return;
+    if (knownPlaces()) return;
     let live = true;
     // Read only when an order is written: the app doesn't need it to start.
     loadPlaces().then(

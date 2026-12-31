@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
 import type { OrderPayment } from '../lib/cash';
 import { openPickupMap, wantsPickupMap } from '../lib/pickup';
+import type { ReceiptNote } from '../lib/receipt-fill';
+import { ReceiptStatus } from './ReceiptStatus';
 import { OrderMap } from './OrderMap';
 
 /** One open order in the zone: where to pick up, how far, which area it goes to, what it pays. */
@@ -45,6 +47,8 @@ type ActiveProps = {
   receiptBusy: boolean;
   receiptError: string;
   onReceipt: () => void;
+  /** How the reading of the receipt goes. */
+  receiptNote?: ReceiptNote;
   /** Null when there is nothing to collect. */
   payment: OrderPayment | null;
   /** The method being saved. */
@@ -61,7 +65,7 @@ type ActiveProps = {
 };
 
 /** One order in hand: everything about it on one card, ending in the one next step. */
-export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payment, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
+export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, busy, onAdvance, codeError, receiptBusy, receiptError, onReceipt, receiptNote, payment, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer }: ActiveProps) {
   const pickingUp = order.status === 'accepted';
   // The photo comes first but never holds an order back: the shop may have no receipt, or the net may be down.
   const needsPhoto = pickingUp && !order.has_receipt;
@@ -151,7 +155,7 @@ export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, b
                 {order.shop_phone ? <Action icon="phone-outline" label={tr('اتصل بالمحل')} onPress={onCallShop} /> : null}
                 {!needsPhoto ? <Action testID="receipt" icon="camera-outline" label={tr('صوّر تاني')} onPress={onReceipt} loading={receiptBusy} /> : null}
               </Actions>
-              {needsPhoto ? <Body muted>{tr('صوّر الريسيت قبل ما تمشي. المحل والعميل والإدارة هيشوفوه.')}</Body> : null}
+              {needsPhoto ? <Body muted>{tr('صوّر الريسيت قبل ما تمشي. العنوان بيتكتب منه، والمحل والإدارة هيشوفوه.')}</Body> : null}
               {order.has_receipt ? (
                 <Text testID="receipt-done" style={styles.done}>{tr('الريسيت اتصوّر ✓')}</Text>
               ) : null}
@@ -180,6 +184,7 @@ export function ActiveOrderCard({ order, index, count, open, onToggle, onOpen, b
             <Button testID="receipt" variant="quiet" icon="camera-outline" title={order.has_receipt ? tr('صوّر الريسيت تاني') : tr('صوّر الريسيت')} onPress={onReceipt} loading={receiptBusy} />
           ) : null}
           <ErrorText>{receiptError}</ErrorText>
+          <ReceiptStatus order={order} note={receiptNote} />
 
           {asksPayment ? (
             <PaymentStep number={1} current={missing === 'payment'} payment={payment} choosing={choosing} error={payError} amount={order.order_value_egp} busy={busy} onChoose={(m) => onChoosePayment(payment, m)} transferBusy={transferBusy} transferError={transferError} onTransfer={onTransfer} />

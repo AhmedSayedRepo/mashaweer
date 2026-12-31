@@ -22,7 +22,8 @@ type Props = {
   onCancel: () => void;
   onCallCourier: () => void;
   onTrack: () => void;
-  onShare: () => void;
+  /** Left out while nothing goes to customers. */
+  onShare?: () => void;
   sharing?: boolean;
   /** Where the order stands against the shop's delivery time. */
   sla: Sla;
@@ -128,7 +129,7 @@ export function ShopOrderCard({ order, busy, onCancel, onCallCourier, onTrack, o
         <Actions>
           <Action testID={`track-${order.id}`} icon="map-marker-radius-outline" label={live ? tr('الطيار فين؟') : tr('الخريطة')} onPress={onTrack} />
           {live && order.courier_phone ? <Action icon="phone-outline" label={tr('اتصل بالطيار')} onPress={onCallCourier} /> : null}
-          {order.customer_phone ? (
+          {onShare && order.customer_phone ? (
             <Action testID={`share-${order.id}`} icon="whatsapp" label={tr('لينك للعميل')} tone="success" onPress={onShare} loading={sharing} />
           ) : null}
           {cancellable ? <Action icon="close" label={tr('إلغاء')} tone="danger" onPress={onCancel} loading={busy} /> : null}

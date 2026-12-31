@@ -2,7 +2,7 @@ import { formatEgp, PAYMENT_METHOD_AR, subscriptionPlanAr } from '@mashaweer/sha
 import { Ban, Check, Pencil } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { setShopStatus } from '@/app/actions';
+import { setRestaurant, setShopStatus } from '@/app/actions';
 import { SubscriptionForm } from '@/app/forms';
 import { InlineDisclosure } from '@/components/disclosure';
 import { ConfirmDelete } from '@/components/confirm-delete';
@@ -125,6 +125,20 @@ export default async function ShopPage({ params }: { params: Promise<{ id: strin
           )}
         </section>
       </div>
+
+      <section className="panel" aria-labelledby="restaurant-h">
+        <h2 id="restaurant-h">
+          مطعم <Badge tone={s.is_restaurant ? 'ok' : 'none'}>{s.is_restaurant ? 'أيوه' : 'لأ'}</Badge>
+        </h2>
+        <div className="security-body">
+          <p className="muted">أوردر المطعم بيتوصّل لوحده: الطيار ما ياخدش معاه أوردر تاني. سعره من الإعدادات.</p>
+          <form>
+            <button className="btn btn-quiet btn-sm" formAction={setRestaurant.bind(null, s.id, !s.is_restaurant)}>
+              {s.is_restaurant ? 'مش مطعم' : 'ده مطعم'}
+            </button>
+          </form>
+        </div>
+      </section>
 
       <section className="panel" aria-labelledby="sla-h">
         <h2 id="sla-h">مهلة التوصيل</h2>

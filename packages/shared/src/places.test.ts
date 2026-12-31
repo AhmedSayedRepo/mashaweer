@@ -78,7 +78,7 @@ describe('applyPlace', () => {
 });
 
 describe('the list in the shop app', () => {
-  const { places } = JSON.parse(readFileSync(new URL('../../../apps/shop/assets/places.json', import.meta.url), 'utf8')) as { places: PlaceRow[] };
+  const { places } = JSON.parse(readFileSync(new URL('../../../packages/mobile/assets/places.json', import.meta.url), 'utf8')) as { places: PlaceRow[] };
   const real = indexPlaces(placesFromRows(places));
   it('has the streets of Hadayek El Ahram', () => {
     for (const q of ['شارع 9', 'جاردينيا', 'شارع الجيش', 'مينا']) expect(suggestPlaces(real, q, near).length, q).toBeGreaterThan(0);

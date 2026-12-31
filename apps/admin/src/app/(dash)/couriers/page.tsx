@@ -94,7 +94,7 @@ export default async function CouriersPage({ searchParams }: { searchParams: Par
                       <td data-label="الحالة">
                         <span className="status-stack">
                           <Badge tone={st.tone}>{st.label}</Badge>
-                          {c.status === 'pending' && (!c.national_id_path || !c.license_path) && <Badge tone="warn">الأوراق ناقصة</Badge>}
+                          {c.status === 'pending' && !c.national_id_path && <Badge tone="warn">الأوراق ناقصة</Badge>}
                           {c.status === 'approved' && (
                             <span className={c.is_available ? 'avail avail-on' : 'avail'}>{c.is_available ? 'متاح' : 'مش متاح'}</span>
                           )}

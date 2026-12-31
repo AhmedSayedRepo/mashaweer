@@ -5,13 +5,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { Platform } from 'react-native';
 
 export type PhotoSource = 'camera' | 'library';
-export type Photo = { bytes: Uint8Array | ArrayBuffer; type: string };
+export type Photo = { bytes: Uint8Array | ArrayBuffer; type: string; uri: string; width: number; height: number };
 
 /**
  * The photo made smaller, as a JPEG. Null when the installed app can't (it was built before this) or it
  * failed: the photo then goes as it is.
  */
-async function shrunk(asset: ImagePicker.ImagePickerAsset, longSide: number): Promise<string | null> {
+async function shrunk(asset: Pick<ImagePicker.ImagePickerAsset, 'uri' | 'width' | 'height'>, longSide: number): Promise<string | null> {
   if (Platform.OS !== 'web' && !requireOptionalNativeModule('ExpoImageManipulator')) return null;
   try {
     // Loaded only here: importing it without its native part stops the app.
@@ -39,5 +39,22 @@ export async function getPhoto(source: PhotoSource, quality: number, longSide?: 
   const small = longSide && Math.max(asset.width, asset.height) > longSide ? await shrunk(asset, longSide) : null;
   const uri = small ?? asset.uri;
   const bytes = Platform.OS === 'web' ? await (await fetch(uri)).arrayBuffer() : await new File(uri).bytes();
-  return { bytes, type: small ? 'image/jpeg' : (asset.mimeType ?? 'image/jpeg') };
+  const scale = small && longSide ? longSide / Math.max(asset.width, asset.height) : 1;
+  return { bytes, type: small ? 'image/jpeg' : (asset.mimeType ?? 'image/jpeg'), uri, width: Math.round(asset.width * scale), height: Math.round(asset.height * scale) };
+}
+
+/** A smaller copy of a photo that was taken, or the photo itself when it is small already or can't be made smaller. */
+export async function smaller(photo: Photo, longSide: number): Promise<Pick<Photo, 'bytes' | 'type'>> {
+  const uri = Math.max(photo.width, photo.height) > longSide ? await shrunk(photo, longSide) : null;
+  if (!uri) return photo;
+  const bytes = Platform.OS === 'web' ? await (await fetch(uri)).arrayBuffer() : await new File(uri).bytes();
+  return { bytes, type: 'image/jpeg' };
+}
+
+export function base64Of({ bytes }: Pick<Photo, 'bytes'>): string {
+  const all = new Uint8Array(bytes);
+  let text = '';
+  // In pieces: one call can't take a whole photo.
+  for (let i = 0; i < all.length; i += 0x8000) text += String.fromCharCode(...all.subarray(i, i + 0x8000));
+  return btoa(text);
 }

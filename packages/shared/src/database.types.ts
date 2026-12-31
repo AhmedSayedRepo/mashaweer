@@ -900,17 +900,23 @@ export type Database = {
       };
       order_contacts: {
         Row: {
+          shop_name: string | null;
+          shop_phone: string | null;
           customer_name: string;
           customer_phone: string;
           order_id: string;
         };
         ComputedFields: never;
         Insert: {
+          shop_name?: string | null;
+          shop_phone?: string | null;
           customer_name?: string;
           customer_phone: string;
           order_id: string;
         };
         Update: {
+          shop_name?: string | null;
+          shop_phone?: string | null;
           customer_name?: string;
           customer_phone?: string;
           order_id?: string;
@@ -1084,6 +1090,8 @@ export type Database = {
       };
       orders: {
         Row: {
+          shop_address: string | null;
+          value_unknown: boolean;
           accepted_at: string | null;
           cancelled_at: string | null;
           courier_id: string | null;
@@ -1112,6 +1120,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          shop_address?: string | null;
+          value_unknown?: boolean;
           accepted_at?: string | null;
           cancelled_at?: string | null;
           courier_id?: string | null;
@@ -1139,6 +1149,8 @@ export type Database = {
           zone_id: string;
         };
         Update: {
+          shop_address?: string | null;
+          value_unknown?: boolean;
           accepted_at?: string | null;
           cancelled_at?: string | null;
           courier_id?: string | null;
@@ -1617,6 +1629,7 @@ export type Database = {
       };
       shops: {
         Row: {
+          is_restaurant: boolean;
           accepts: string[];
           address_text: string;
           category: string;
@@ -1632,6 +1645,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          is_restaurant?: boolean;
           accepts?: string[];
           address_text?: string;
           category?: string;
@@ -1646,6 +1660,7 @@ export type Database = {
           zone_id: string;
         };
         Update: {
+          is_restaurant?: boolean;
           accepts?: string[];
           address_text?: string;
           category?: string;
@@ -1694,6 +1709,9 @@ export type Database = {
       };
       signup_requests: {
         Row: {
+          license_path: string | null;
+          national_id_path: string | null;
+          plate_number: string;
           area: string;
           created_at: string;
           id: string;
@@ -1703,6 +1721,9 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          license_path?: string | null;
+          national_id_path?: string | null;
+          plate_number?: string;
           area?: string;
           created_at?: string;
           id?: string;
@@ -1711,6 +1732,9 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
         };
         Update: {
+          license_path?: string | null;
+          national_id_path?: string | null;
+          plate_number?: string;
           area?: string;
           created_at?: string;
           id?: string;
@@ -2980,6 +3004,34 @@ export type Database = {
       remove_admin_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
+      admin_save_delivery_rules: {
+        Args: { p_auto: boolean; p_fixed: number; p_full: number; p_min: number; p_range_m: number; p_restaurant: number; p_span_m: number };
+        Returns: undefined;
+      };
+      admin_set_restaurant: {
+        Args: { p_on: boolean; p_shop: string };
+        Returns: undefined;
+      };
+      courier_fill_from_receipt: {
+        Args: { p_address?: string; p_lat?: number; p_lng?: number; p_name?: string; p_phone?: string; p_read: string; p_rough?: boolean; p_value?: number };
+        Returns: string[];
+      };
+      courier_read_receipt: {
+        Args: { p_order: string; p_photo: string };
+        Returns: string;
+      };
+      customer_messages_on: {
+        Args: never;
+        Returns: boolean;
+      };
+      delivery_fee_quote: {
+        Args: { p_lat?: number; p_lng?: number };
+        Returns: { fee: number; how: string }[];
+      };
+      request_courier_signup: {
+        Args: { p_area?: string; p_license?: boolean; p_name: string; p_phone: string; p_plate: string; p_upload: string; p_website?: string };
+        Returns: undefined;
+      };
       request_courier: {
         Args: {
           p_customer_name?: string;

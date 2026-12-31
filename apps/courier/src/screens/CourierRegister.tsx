@@ -21,7 +21,7 @@ export function CourierRegister({ name, onName, plate, onPlate, zonePicker, erro
     <Screen sign={{ title: tr('مشاوير'), sub: tr('للطيارين'), onBack }}>
       <View style={{ gap: space[2] }}>
         <Title>{tr('سجّل كطيار')}</Title>
-        <Body muted>{tr('البيانات دي بتروح للإدارة تراجعها. بعد ما تسجّل هتصوّر البطاقة والرخصة.')}</Body>
+        <Body muted>{tr('البيانات دي بتروح للإدارة تراجعها. بعد ما تسجّل هتصوّر البطاقة، والرخصة لو معاك.')}</Body>
       </View>
       <Panel title={tr('بياناتك')}>
         <Field testID="name-input" label={tr('اسمك بالكامل')} placeholder={tr('زي: محمود سيد')} value={name} onChangeText={onName} />

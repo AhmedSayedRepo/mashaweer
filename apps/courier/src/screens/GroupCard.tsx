@@ -6,6 +6,8 @@ import type { BoardOrder } from '../lib/board';
 import type { OrderPayment } from '../lib/cash';
 import { openPickupMap, wantsPickupMap } from '../lib/pickup';
 import { PaymentStep, Step, styles } from './OrderCards';
+import type { ReceiptNote } from '../lib/receipt-fill';
+import { ReceiptStatus } from './ReceiptStatus';
 import { OrderMap } from './OrderMap';
 
 type Failed = { id: string; text: string } | null;
@@ -24,6 +26,7 @@ type Props = {
   receiptBusy: string | null;
   receiptError: Failed;
   onReceipt: (id: string) => void;
+  receiptNotes: Record<string, ReceiptNote>;
   payments: OrderPayment[];
   choosing: { id: string; method: PayMethod } | null;
   payError: Failed;
@@ -42,7 +45,7 @@ type Props = {
 const sum = (orders: BoardOrder[], of: (o: BoardOrder) => number) => orders.reduce((n, o) => n + (Number(of(o)) || 0), 0);
 
 /** One customer's orders on one card: one payment, and a code for each. */
-export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOrder, onAdvance, codeError, receiptBusy, receiptError, onReceipt, payments, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer, onDirections }: Props) {
+export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOrder, onAdvance, codeError, receiptBusy, receiptError, onReceipt, receiptNotes, payments, choosing, payError, onChoosePayment, transferBusy, transferError, onTransfer, onCallShop, onCallCustomer, onDirectionsShop, onDirectionsCustomer, onDirections }: Props) {
   const first = orders[0]!;
   const pickingUp = first.status === 'accepted';
   const several = count > 1;
@@ -199,6 +202,9 @@ export function GroupCard({ orders, index, count, open, onToggle, onOpen, busyOr
             ) : null,
           )}
           <ErrorText>{orders.some((o) => o.id === receiptError?.id) ? receiptError!.text : ''}</ErrorText>
+          {orders.map((o, i) => (
+            <ReceiptStatus key={o.id} order={o} note={receiptNotes[o.id]} label={tr('أوردر {0}', i + 1)} />
+          ))}
 
           {payment ? (
             <PaymentStep

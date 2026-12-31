@@ -334,7 +334,7 @@ export function TodayScreen({
                       key={r.id}
                       kind={r.role === 'shop' ? tr('محل') : tr('طيار')}
                       title={r.name}
-                      lines={[r.area || null]}
+                      lines={[r.area || null, r.plate_number ? tr('لوحة {0}', r.plate_number) : null]}
                       meta={<PhoneLink value={r.phone} />}
                       actions={
                         <>
@@ -373,7 +373,7 @@ export function TodayScreen({
                     />
                   ))}
                   {v.pendingCouriers.map((c) => {
-                    const docsOk = !!c.national_id_path && !!c.license_path;
+                    const docsOk = !!c.national_id_path;
                     return (
                       <Row
                         key={c.id}

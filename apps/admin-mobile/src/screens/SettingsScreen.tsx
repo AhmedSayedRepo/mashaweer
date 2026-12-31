@@ -3,7 +3,7 @@ import { cairoToday, minutesAgoAr, toWesternDigits, tr, type AutoLogout } from '
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { amountOf, makeAdminRelayTicket, removeAdminRelay, saveCourierPayTo } from '../lib/fees';
-import { setLaunchCampaign, clearMail, deleteZone, saveAutoLogout, saveAutomations, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
+import { setLaunchCampaign, clearMail, deleteZone, saveAutoLogout, saveAutomations, saveDeliveryRules, saveDeliverySla, saveMail, saveSettings, testMail, type SettingsData, type Zone } from '../lib/data';
 import { DeleteSheet } from '../ui/account';
 import { AppHeader, Badge, Btn, Input, LoadError, Muted, Note, Page, Row, Section, Spinner, SwitchRow } from '../ui/kit';
 
@@ -39,7 +39,8 @@ export function SettingsScreen({
           <>
             {data.campaign ? <LaunchCampaign saved={data.campaign} onChanged={onChanged} /> : null}
             {/* Keyed by the saved values: a reload keeps what is being typed until the saved values change. */}
-            <Dispatch key={JSON.stringify(data.settings)} saved={data.settings} onSaved={onChanged} />
+            <Dispatch key={JSON.stringify([data.settings, data.messages])} saved={data.settings} messages={data.messages} onSaved={onChanged} />
+            <DeliveryRules key={JSON.stringify(data.delivery)} saved={data.delivery} onSaved={onChanged} />
             <DeliverySla key={data.sla} saved={data.sla} onSaved={onChanged} />
             <Automations key={JSON.stringify(data.automations)} saved={data.automations} onSaved={onChanged} />
             {data.autoLogout ? <AutoLogoutSettings key={JSON.stringify(data.autoLogout)} saved={data.autoLogout} onSaved={onChanged} /> : null}
@@ -141,7 +142,7 @@ function useSave(onSaved: () => void) {
   return { busy, result, save, fail: (text: string) => setResult({ tone: 'bad', text }) };
 }
 
-function Dispatch({ saved, onSaved }: { saved: SettingsData['settings']; onSaved: () => void }) {
+function Dispatch({ saved, messages, onSaved }: { saved: SettingsData['settings']; messages: boolean; onSaved: () => void }) {
   const [radius, setRadius] = useState(String(saved.radius / 1000));
   const [wait, setWait] = useState(String(saved.wait / 60));
   const [wide, setWide] = useState(String(saved.wide / 1000));
@@ -160,14 +161,56 @@ function Dispatch({ saved, onSaved }: { saved: SettingsData['settings']; onSaved
         <Input label={tr('الدايرة الأولى (كم)')} value={radius} onChange={setRadius} keyboardType="decimal-pad" max={5} />
         <Input label={tr('لو محدش قبل بعد (دقيقة)')} value={wait} onChange={setWait} keyboardType="decimal-pad" max={5} />
         <Input label={tr('تكبر لـ (كم)')} value={wide} onChange={setWide} keyboardType="decimal-pad" max={5} />
-        <SwitchRow
-          title={tr('كود التسليم')}
-          hint={tr('الطيار ميقدرش يسجّل إن الأوردر اتسلّم غير بكود من 4 أرقام مع العميل. العميل بيشوفه في لينك المتابعة، والمحل بيشوفه في الأوردر.')}
-          value={code}
-          onChange={setCode}
-        />
+        {messages ? (
+          <SwitchRow
+            title={tr('كود التسليم')}
+            hint={tr('الطيار ميقدرش يسجّل إن الأوردر اتسلّم غير بكود من 4 أرقام مع العميل. العميل بيشوفه في لينك المتابعة، والمحل بيشوفه في الأوردر.')}
+            value={code}
+            onChange={setCode}
+          />
+        ) : null}
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn title={tr('احفظ التوزيع')} busy={form.busy} onPress={submit} />
+      </View>
+    </Section>
+  );
+}
+
+/** What a delivery costs, and which orders one courier may carry together. */
+function DeliveryRules({ saved, onSaved }: { saved: SettingsData['delivery']; onSaved: () => void }) {
+  const [auto, setAuto] = useState(saved.auto);
+  const [fixed, setFixed] = useState(String(saved.fixed));
+  const [full, setFull] = useState(String(saved.full));
+  const [span, setSpan] = useState(String(saved.span / 1000));
+  const [min, setMin] = useState(String(saved.min));
+  const [restaurant, setRestaurant] = useState(String(saved.restaurant));
+  const [range, setRange] = useState(String(saved.range / 1000));
+  const form = useSave(onSaved);
+
+  function submit() {
+    const p = { auto, fixed: num(fixed), full: num(full), span: num(span) * 1000, min: num(min), restaurant: num(restaurant), range: num(range) * 1000 };
+    const sums = [p.fixed, p.min, p.restaurant, p.range];
+    if (sums.some((n) => !(n >= 0)) || !(p.full >= 1) || !(p.span >= 500)) return form.fail(tr('كمّل الأرقام.'));
+    form.save(() => saveDeliveryRules({ ...p, fixed: Math.round(p.fixed), full: Math.round(p.full), span: Math.round(p.span), min: Math.round(p.min), restaurant: Math.round(p.restaurant), range: Math.round(p.range) }));
+  }
+
+  return (
+    <Section title={tr('رسوم التوصيل والطلعة')} hint={tr('الطيار ياخد لحد 5 أوردرات في الطلعة لو عملاءهم قريبين من بعض، وأوردر المطعم بيتوصّل لوحده.')}>
+      <View style={{ padding: space[4], gap: space[3] }}>
+        <SwitchRow
+          title={tr('التوصيل بالمسافة')}
+          hint={tr('سعر المشوار الطويل بيتقسم على طوله، وكل أوردر بياخد نصيبه حسب المسافة من المحل للعميل (خط مستقيم). لو مقفول، أو العنوان مش معروف على الخريطة، التوصيل بالسعر الثابت.')}
+          value={auto}
+          onChange={setAuto}
+        />
+        <Input label={tr('السعر الثابت (جنيه)')} value={fixed} onChange={setFixed} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('سعر المشوار الطويل (جنيه)')} value={full} onChange={setFull} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('طول المشوار الطويل (كم)')} value={span} onChange={setSpan} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('الحد الأدنى بالجنيه (0 = من غير)')} value={min} onChange={setMin} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('سعر توصيل المطعم (0 = زي الباقي)')} value={restaurant} onChange={setRestaurant} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('أبعد مسافة بين عملاء الطلعة بالكم (0 = من غير حد)')} value={range} onChange={setRange} keyboardType="decimal-pad" max={5} />
+        {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
+        <Btn testID="save-delivery" title={tr('احفظ التوصيل')} busy={form.busy} onPress={submit} />
       </View>
     </Section>
   );

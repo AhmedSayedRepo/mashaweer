@@ -3,6 +3,7 @@ import { type PayMethod, formatEgp, shiftHoldAr, tr } from '@mashaweer/shared';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { BoardOrder } from '../lib/board';
+import type { ReceiptNote } from '../lib/receipt-fill';
 import { type TrackingMode, canTrackInBackground } from '../lib/tracking';
 import type { CourierCashRow, OrderPayment } from '../lib/cash';
 import type { DaySummary, MyRating } from '../lib/day';
@@ -33,6 +34,7 @@ type Props = {
   receiptBusy: string | null;
   receiptError: { id: string; text: string } | null;
   onReceipt: (id: string) => void;
+  receiptNotes: Record<string, ReceiptNote>;
   cash: CourierCashRow[];
   /** For the orders in hand with money to collect. */
   payments: OrderPayment[];
@@ -170,6 +172,7 @@ export function CourierWork(p: Props) {
               receiptBusy={p.receiptBusy}
               receiptError={p.receiptError}
               onReceipt={p.onReceipt}
+              receiptNotes={p.receiptNotes}
               payments={p.payments}
               choosing={p.choosing}
               payError={p.payError}
@@ -192,6 +195,7 @@ export function CourierWork(p: Props) {
             receiptBusy={p.receiptBusy === o.id}
             receiptError={p.receiptError?.id === o.id ? p.receiptError.text : ''}
             onReceipt={() => p.onReceipt(o.id)}
+            receiptNote={p.receiptNotes[o.id]}
             payment={p.payments.find((x) => x.order_id === o.id) ?? null}
             choosing={p.choosing?.id === o.id ? p.choosing.method : null}
             payError={p.payError?.id === o.id ? p.payError.text : ''}
