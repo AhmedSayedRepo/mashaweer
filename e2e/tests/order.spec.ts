@@ -1695,12 +1695,11 @@ test('an order with only an address takes the customer from the courier’s phot
 });
 
 test('a restaurant’s order that was late with the courier leaves a deduction owed to the restaurant', async () => {
-  // The shop by its owner's number: earlier tests rename it.
-  const [{ id: ownerId }] = await asServer('/rest/v1/profiles?phone=eq.%2B201000000002&select=id');
-  const [{ id: shopId }] = await asServer(`/rest/v1/shops?owner_id=eq.${ownerId}&select=id`);
+  const id = await carryOrder('شارع 41، عمارة 1', '0', '01234567841');
+  // Its shop becomes a restaurant before the order is handed over.
+  const [{ shop_id: shopId }] = await asServer(`/rest/v1/orders?id=eq.${id}&select=shop_id`);
   const restaurant = (on: boolean) => asServer(`/rest/v1/shops?id=eq.${shopId}`, { method: 'PATCH', body: JSON.stringify({ is_restaurant: on }) });
   await restaurant(true);
-  const id = await carryOrder('شارع 41، عمارة 1', '0', '01234567841');
   // Picked up 40 minutes ago: the terms give the courier 35.
   await asServer(`/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ picked_up_at: new Date(Date.now() - 40 * 60_000).toISOString() }) });
   await deliverOrder(id);
