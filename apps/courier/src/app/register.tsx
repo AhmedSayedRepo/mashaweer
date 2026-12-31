@@ -15,6 +15,7 @@ export default function Register() {
   const { data: terms } = useLoad(loadTerms);
   const [agreed, setAgreed] = useState(false);
   const leave = useBackToSignIn(busy);
+  const cut = terms?.cut;
 
   async function submit() {
     if (name.trim().length < 2) return setError(tr('اكتب اسمك.'));
@@ -28,7 +29,7 @@ export default function Register() {
       const { data } = await getSupabase().auth.getUser();
       if (data.user) await getSupabase().from('profiles').update({ full_name: name.trim() }).eq('id', data.user.id);
       // Not agreed here (no network just now): the first shift asks again.
-      if (terms) await getSupabase().rpc('accept_courier_terms', { p_cut: terms.cut });
+      if (cut !== undefined) await getSupabase().rpc('accept_courier_terms', { p_cut: cut });
     }
     setBusy(false);
     if (error) return setError(errorMessageAr(error));

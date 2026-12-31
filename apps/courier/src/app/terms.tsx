@@ -11,10 +11,14 @@ export default function Terms() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  // Read here, not in the handler: the React compiler reads what a handler reads while drawing, and before
+  // they are loaded there are no terms to read.
+  const cut = terms?.cut;
   async function accept() {
+    if (cut === undefined) return;
     setBusy(true);
     setError('');
-    const { error: err } = await getSupabase().rpc('accept_courier_terms', { p_cut: terms!.cut });
+    const { error: err } = await getSupabase().rpc('accept_courier_terms', { p_cut: cut });
     setBusy(false);
     if (!err) return router.back();
     setError(errorMessageAr(err));

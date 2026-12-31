@@ -303,11 +303,7 @@ test('the admin accepts both, records their payments and asks for a delivery cod
 test('an order goes from the shop to the customer', async ({ browser }) => {
   // Neither app is reloaded: the approval shows by itself.
   // The admin added this courier, so the terms are asked before the first shift.
-  courier.on('response', async (r) => { if (/courier_terms|set_courier_availability/.test(r.url())) console.log('DBG', r.url(), r.status(), await r.text()); });
-  courier.on('console', (m) => console.log('DBG console', m.text().slice(0, 300)));
   await courier.getByTestId('toggle-shift').click();
-  await courier.waitForTimeout(4000);
-  console.log('DBG', courier.url(), (await courier.locator('body').innerText()).slice(0, 2000));
   await expect(courier.getByText('دليفري الأوردر المتأخر ده بس', { exact: false })).toBeVisible();
   await shot(courier, 'courier-terms');
   await courier.getByTestId('accept-terms').click();

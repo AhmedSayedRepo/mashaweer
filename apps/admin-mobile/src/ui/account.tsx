@@ -44,6 +44,8 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
     };
   }, [start?.phone]);
 
+  const idPhoto = request?.national_id_path;
+  const licensePhoto = request?.license_path;
   async function openDoc(path: string) {
     const url = await courierDocUrl(path);
     if (url) await Linking.openURL(url);
@@ -87,10 +89,10 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
       {courier ? <Input label={tr('رقم لوحة الموتوسيكل')} value={a.plate} onChange={set('plate')} max={20} /> : <Input label={tr('نوع المحل')} value={a.category} onChange={set('category')} max={40} />}
       {!courier && start ? <Input label={tr('العنوان')} value={a.address} onChange={set('address')} max={300} /> : null}
       {request?.area ? <Muted>{tr('كتب في الطلب إن منطقته: {0}', request.area)}</Muted> : null}
-      {courier && request?.national_id_path ? (
+      {courier && idPhoto ? (
         <View style={s.docs}>
-          <Btn small variant="quiet" icon="card-outline" title={tr('شوف البطاقة')} onPress={() => void openDoc(request.national_id_path!)} />
-          {request.license_path ? <Btn small variant="quiet" icon="document-text-outline" title={tr('شوف الرخصة')} onPress={() => void openDoc(request.license_path!)} /> : null}
+          <Btn small variant="quiet" icon="card-outline" title={tr('شوف البطاقة')} onPress={() => void openDoc(idPhoto)} />
+          {licensePhoto ? <Btn small variant="quiet" icon="document-text-outline" title={tr('شوف الرخصة')} onPress={() => void openDoc(licensePhoto)} /> : null}
         </View>
       ) : null}
       <ZonePicker value={a.zone} onChange={(zone) => setA((x) => ({ ...x, zone }))} />
@@ -98,7 +100,7 @@ export function AccountSheet({ role, start, request, onClose, onDone }: { role: 
         <View style={s.switchRow}>
           <View style={{ flex: 1 }}>
             <Text style={s.switchTitle}>{courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')}</Text>
-            <Muted>{courier ? request?.national_id_path ? tr('صورة البطاقة وصلت مع الطلب. راجعها الأول.') : tr('اقفلها لو عايزه يرفع صور الورق الأول.') : tr('اقفلها لو عايز تراجعه بعد ما يسجّل.')}</Muted>
+            <Muted>{courier ? idPhoto ? tr('صورة البطاقة وصلت مع الطلب. راجعها الأول.') : tr('اقفلها لو عايزه يرفع صور الورق الأول.') : tr('اقفلها لو عايز تراجعه بعد ما يسجّل.')}</Muted>
           </View>
           <Switch accessibilityLabel={courier ? tr('وافق عليه من دلوقتي') : tr('فعّله من دلوقتي')} value={approved} onValueChange={setApproved} trackColor={{ true: colors.sign, false: colors.lineStrong }} thumbColor="#fff" />
         </View>
