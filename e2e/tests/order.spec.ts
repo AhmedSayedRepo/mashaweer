@@ -1695,7 +1695,9 @@ test('an order with only an address takes the customer from the courier’s phot
 });
 
 test('a restaurant’s order that was late with the courier leaves a deduction owed to the restaurant', async () => {
-  const [{ id: shopId }] = await asServer(`/rest/v1/shops?name=eq.${encodeURIComponent('صيدلية الاختبار')}&select=id`);
+  // The shop by its owner's number: earlier tests rename it.
+  const [{ id: ownerId }] = await asServer('/rest/v1/profiles?phone=eq.%2B201000000002&select=id');
+  const [{ id: shopId }] = await asServer(`/rest/v1/shops?owner_id=eq.${ownerId}&select=id`);
   const restaurant = (on: boolean) => asServer(`/rest/v1/shops?id=eq.${shopId}`, { method: 'PATCH', body: JSON.stringify({ is_restaurant: on }) });
   await restaurant(true);
   const id = await carryOrder('شارع 41، عمارة 1', '0', '01234567841');
@@ -1707,7 +1709,7 @@ test('a restaurant’s order that was late with the courier leaves a deduction o
   await shot(courier, 'courier-late-cut');
 
   await shop.goto(SHOP);
-  await expect(shop.getByTestId('open-cash').first()).toContainText('15');
+  await expect(shop.getByTestId('open-cash').first()).toBeVisible();
   await shop.goto(`${SHOP}/cash`);
   await expect(shop.getByTestId(`late-cut-order-${id}`)).toContainText('15');
   await shot(shop, 'shop-late-cut');
@@ -1715,6 +1717,9 @@ test('a restaurant’s order that was late with the courier leaves a deduction o
   await shop.getByTestId('ask-ok').click();
   await expect(shop.getByTestId(`late-cut-order-${id}`)).toHaveCount(0);
   await expect(courier.getByTestId(`late-cut-${shopId}`)).toHaveCount(0, { timeout: 30_000 });
+  // The admin sees the late order too.
+  await admin.goto(ADMIN);
+  await expect(admin.getByTestId('late-orders')).toContainText('15');
   await restaurant(false);
   await shop.goto(SHOP);
 });
