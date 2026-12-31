@@ -103,14 +103,14 @@ select is(public.advance_offers(), 1, 'the last offer ends');
 select is((select widened_at from public.orders where id = tests.id('late')), now(), 'so the order is as open as it gets');
 select is(public.widen_dispatch(), 0, 'and nobody is told twice');
 
--- ------------------------------------------------ ten in hand
-insert into tests.ids select 'x' || n, tests.place_order() from generate_series(1, 11) n;
+-- ------------------------------------------------ five in hand
+insert into tests.ids select 'x' || n, tests.place_order() from generate_series(1, 6) n;
 update public.orders set status = 'accepted', courier_id = tests.id('c1'), accepted_at = now(), offered_to = null, offered_until = null
- where id in (select id from tests.ids where name in ('x1', 'x2', 'x3', 'x4', 'x5', 'x6', 'x7', 'x8', 'x9'));
+ where id in (select id from tests.ids where name in ('x1', 'x2', 'x3', 'x4'));
 update public.orders set offered_to = null, offered_until = null where status = 'requested';
 select tests.login_as(tests.id('c1'));
-select lives_ok(format('select public.accept_order(%L)', tests.id('x10')), 'the tenth order');
-select throws_ok(format('select public.accept_order(%L)', tests.id('x11')), 'P0001', 'too_many_orders', 'and no more until one is delivered');
+select lives_ok(format('select public.accept_order(%L)', tests.id('x5')), 'the fifth order');
+select throws_ok(format('select public.accept_order(%L)', tests.id('x6')), 'P0001', 'too_many_orders', 'and no more until one is delivered');
 select tests.logout();
 select ok(not has_function_privilege('authenticated', 'public.order_area(uuid, extensions.geography, extensions.geography)', 'execute'), 'the helpers are internal');
 

@@ -56,6 +56,10 @@ begin
 
   -- Orders here share one customer. The tests of joining them turn it on themselves (630).
   update public.app_settings set value = '0' where key = 'join_same_customer';
+  -- Likewise the messages to customers (660) and the trip's distance and time (670).
+  update public.app_settings set value = '1' where key = 'customer_messages';
+  update public.app_settings set value = '0' where key = 'trip_range_m';
+  update public.app_settings set value = '600' where key = 'delivery_sla_min';
 end $$;
 
 -- Places an order as the main shop and returns its id (runs with the caller's role reset).

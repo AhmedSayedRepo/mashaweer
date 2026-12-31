@@ -4,14 +4,16 @@ select tests.seed_world();
 
 -- ------------------------------------------------ asking to join, by anyone
 select tests.logout();
+insert into storage.objects (bucket_id, name)
+select 'courier-docs', 'signup/' || n || '1111111-1111-4111-8111-111111111111/national_id.jpg' from unnest(array[1, 2, 3]) n;
 set local role anon;
-select lives_ok($$ select public.request_signup('courier', '  علي   حسن ', '+201000000041', 'الهرم') $$, 'someone with no account asks');
+select lives_ok($$ select public.request_courier_signup('  علي   حسن ', '+201000000041', 'س 1', '11111111-1111-4111-8111-111111111111', p_area => 'الهرم') $$, 'someone with no account asks');
 select throws_ok($$ select public.request_signup('admin', 'علي', '+201000000042') $$, 'P0001', 'invalid_signup', 'not to be an admin');
 select throws_ok($$ select public.request_signup('shop', 'x', '+201000000042') $$, 'P0001', 'invalid_signup', 'nor without a name');
 select throws_ok($$ select public.request_signup('shop', 'مخبز', '12345') $$, 'P0001', 'invalid_signup', 'nor without a real number');
 select lives_ok($$ select public.request_signup('shop', 'bot', '+201000000043', '', 'http://spam') $$, 'a bot that fills the hidden field hears nothing');
-select lives_ok($$ select public.request_signup('courier', 'تاني', '+201000000041') $$, 'asking twice is fine');
-select lives_ok($$ select public.request_signup('courier', 'محمود', '+201000000011') $$, 'and so is a number that has an account, with the same answer');
+select lives_ok($$ select public.request_courier_signup('تاني', '+201000000041', 'س 2', '21111111-1111-4111-8111-111111111111') $$, 'asking twice is fine');
+select lives_ok($$ select public.request_courier_signup('محمود', '+201000000011', 'س 3', '31111111-1111-4111-8111-111111111111') $$, 'and so is a number that has an account, with the same answer');
 select throws_ok('select * from public.signup_requests', '42501', null, 'nobody outside reads the requests');
 select throws_ok('select * from public.signup_attempts', '42501', null, 'or who asked');
 select throws_ok($$ insert into public.signup_requests (role, name, phone) values ('shop', 'xx', '201000000044') $$, '42501', null, 'or writes one directly');
