@@ -5,6 +5,8 @@ export type Database = {
     Tables: {
       account_invites: {
         Row: {
+          terms_accepted_at: string | null;
+          terms_cut_pct: number | null;
           approved: boolean;
           category: string;
           created_at: string;
@@ -17,6 +19,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           approved?: boolean;
           category?: string;
           created_at?: string;
@@ -28,6 +32,8 @@ export type Database = {
           zone_id: string;
         };
         Update: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           approved?: boolean;
           category?: string;
           created_at?: string;
@@ -436,6 +442,8 @@ export type Database = {
       };
       couriers: {
         Row: {
+          terms_accepted_at: string | null;
+          terms_cut_pct: number | null;
           created_at: string;
           free_until: string | null;
           id: string;
@@ -448,6 +456,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           created_at?: string;
           free_until?: string | null;
           id: string;
@@ -459,6 +469,8 @@ export type Database = {
           zone_id?: string | null;
         };
         Update: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           created_at?: string;
           free_until?: string | null;
           id?: string;
@@ -1709,6 +1721,8 @@ export type Database = {
       };
       signup_requests: {
         Row: {
+          terms_accepted_at: string | null;
+          terms_cut_pct: number | null;
           license_path: string | null;
           national_id_path: string | null;
           plate_number: string;
@@ -1721,6 +1735,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           license_path?: string | null;
           national_id_path?: string | null;
           plate_number?: string;
@@ -1732,6 +1748,8 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
         };
         Update: {
+          terms_accepted_at?: string | null;
+          terms_cut_pct?: number | null;
           license_path?: string | null;
           national_id_path?: string | null;
           plate_number?: string;
@@ -3005,7 +3023,7 @@ export type Database = {
       remove_relay_key: { Args: Record<PropertyKey, never>; Returns: undefined };
       remove_shop_staff: { Args: { p_staff: string }; Returns: undefined };
       admin_save_delivery_rules: {
-        Args: { p_auto: boolean; p_fixed: number; p_full: number; p_min: number; p_range_m: number; p_restaurant: number; p_span_m: number };
+        Args: { p_late_cut?: number; p_auto: boolean; p_fixed: number; p_full: number; p_min: number; p_range_m: number; p_restaurant: number; p_span_m: number };
         Returns: undefined;
       };
       admin_set_restaurant: {
@@ -3028,8 +3046,16 @@ export type Database = {
         Args: { p_lat?: number; p_lng?: number };
         Returns: { fee: number; how: string }[];
       };
+      accept_courier_terms: {
+        Args: { p_cut: number };
+        Returns: undefined;
+      };
+      courier_terms: {
+        Args: Record<PropertyKey, never>;
+        Returns: { accepted: boolean; cut: number; minutes: number }[];
+      };
       request_courier_signup: {
-        Args: { p_area?: string; p_license?: boolean; p_name: string; p_phone: string; p_plate: string; p_upload: string; p_website?: string };
+        Args: { p_terms_cut?: number; p_area?: string; p_license?: boolean; p_name: string; p_phone: string; p_plate: string; p_upload: string; p_website?: string };
         Returns: undefined;
       };
       request_courier: {

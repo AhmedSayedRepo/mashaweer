@@ -3,6 +3,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import QRCode from 'qrcode';
 import { durationAr, etaAr } from '../../packages/shared/src/eta.ts';
+import { courierTerms } from '../../packages/shared/src/courier-terms.ts';
 import { MAP_TILES, RIDER_SVG, turnTo } from '../../packages/shared/src/map.ts';
 import { ratingAr } from '../../packages/shared/src/rating.ts';
 import { cssVariables } from '../../packages/shared/src/tokens.ts';
@@ -25,7 +26,7 @@ const PLAIN_TR = 'const tr = (ar, ...values) => ar.replace(/\\{(\\d+)\\}/g, (_, 
 const values = {
   THEME: `<script>${THEME}</script>`,
   TOKENS: `${cssVariables()}\n${GROUND}`,
-  // Meant to be public: without an account it opens public_order_track, the customer's rating and location link, latest_apps and request_signup only.
+  // Meant to be public: without an account it opens public_order_track, the customer's rating and location link, latest_apps asking to join (request_signup, request_courier_signup and their photos) and courier_terms only.
   SUPABASE_URL: 'https://xsruopliktoktcixeeqe.supabase.co',
   SUPABASE_KEY: 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ',
   TILE_URL: JSON.stringify(MAP_TILES.url),
@@ -34,6 +35,7 @@ const values = {
   // same way. Their types are already stripped.
   SHARED_FUNCTIONS: `${PLAIN_TR}\n${durationAr}\n${etaAr}\n${ratingAr}\n${turnTo}`,
   RIDER_SVG: JSON.stringify(RIDER_SVG),
+  TERMS_FUNCTION: `${PLAIN_TR}\n${courierTerms}`,
   QR_SHOP: await qr('/get/shop'),
   QR_COURIER: await qr('/get/courier'),
   CONTACT: CONTACT && `<p>من غير التطبيق: ابعت طلبك من رقم الموبايل المسجّل على <bdi>${CONTACT}</bdi>.</p>`,

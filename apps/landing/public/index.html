@@ -274,6 +274,10 @@ section{scroll-margin-top:84px}
 .courier-only{display:grid;gap:18px}
 .courier-only[hidden]{display:none}
 .fld input[type=file]{padding:11px 14px;font-size:.875rem}
+.terms summary{cursor:pointer;font-weight:600;min-height:32px}
+.terms ol{margin:8px 0 0;padding-inline-start:20px;display:grid;gap:6px;font-size:.875rem;color:var(--color-ink-soft)}
+.agree{display:flex;align-items:flex-start;gap:10px;min-height:44px;cursor:pointer}
+.agree input{width:22px;height:22px;flex:none;margin:2px 0 0}
 .app .release{margin:0;font-size:.75rem;color:var(--color-muted);text-align:center}
 @media (max-width:820px){.join{grid-template-columns:minmax(0,1fr)}}
 
@@ -529,6 +533,8 @@ footer p{flex-basis:100%}
         <label class="fld"><span>رقم لوحة الموتوسيكل</span><input name="plate" type="text" maxlength="20" autocomplete="off"></label>
         <label class="fld"><span>صورة البطاقة</span><input name="national_id" type="file" accept="image/*"></label>
         <label class="fld"><span>صورة رخصة القيادة (اختياري)</span><input name="license" type="file" accept="image/*"></label>
+        <details class="terms"><summary>الشروط والأحكام</summary><ol></ol></details>
+        <label class="agree"><input name="agree" type="checkbox"><span>قريت الشروط والأحكام وموافق عليها</span></label>
       </div>
       <label class="trap" aria-hidden="true">Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
       <p class="join-msg" role="alert" hidden></p>
@@ -596,6 +602,24 @@ footer p{flex-basis:100%}
 
 // The newest APK of each app, and asking to join. The key is meant to be public: it opens these two calls only.
 (function(){
+  const tr = (ar, ...values) => ar.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)]));
+function courierTerms(cut        , minutes        )           {
+  return [
+    tr('بياناتك وصورة بطاقتك ورقم الموتوسيكل صحيحة وبتاعتك إنت، ولو حاجة اتغيرت تبلّغ الإدارة.'),
+    tr('بتلتزم بقواعد المرور، ورخصتك ورخصة الموتوسيكل سارية، والمخالفات عليك.'),
+    tr('الأوردر مسؤوليتك من وقت ما تستلمه من المحل لحد ما العميل يستلمه، وتسلّمه زي ما استلمته.'),
+    tr('فلوس المحل اللي بتحصّلها أمانة، وبتسلّمها له كاملة قبل ما تنهي الوردية.'),
+    tr('بيانات العميل وصورة الريسيت للأوردر بس: ممنوع تحتفظ بيها أو تكلمه في أي حاجة تانية.'),
+    tr('بتتعامل باحترام مع العميل والمحل.'),
+    tr('مكانك بيتسجّل وإنت في الوردية أو معاك أوردر، وبيشوفه الإدارة والمحل وعميل الأوردر.'),
+    tr('رسوم الوردية بتتدفع للإدارة عشان تستقبل أوردرات.'),
+    ...(cut > 0
+      ? [tr('لو أوردر مطعم اتسلّم بعد أكتر من {0} دقيقة من وقت ما المطعم طلب الطيار، بيتخصم منك {1}% من قيمة دليفري الأوردر المتأخر ده بس، مش من فلوس الدليفري عمومًا.', minutes, cut)]
+      : []),
+    tr('الإدارة تقدر توقف حسابك لو خالفت الشروط.'),
+    tr('لو نسبة الخصم اتغيرت، بتوافق على الشروط من جديد.'),
+  ];
+}
   const SUPABASE_URL = 'https://xsruopliktoktcixeeqe.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_qMQZZX5-jEDjl49rPyIVKQ_y2ldZ7kZ';
   function rpc(name,body){
@@ -612,6 +636,20 @@ footer p{flex-basis:100%}
   }).catch(function(){});
 
   var form=document.getElementById('join-form'),msg=form.querySelector('.join-msg'),btn=form.querySelector('button');
+  /* The courier's terms, with the admin's numbers in them. */
+  var terms=null;
+  function loadTerms(){
+    return rpc('courier_terms',{}).then(function(r){return r.ok?r.json():[]}).then(function(rows){
+      terms=rows[0]||null;
+      var list=form.querySelector('.terms ol');
+      list.textContent='';
+      if(!terms)return;
+      courierTerms(terms.cut,terms.minutes).forEach(function(line){
+        var li=document.createElement('li');li.textContent=line;list.appendChild(li);
+      });
+    }).catch(function(){});
+  }
+  loadTerms();
   function nameLabel(role){
     document.getElementById('name-label').textContent=role==='shop'?'اسم المحل':'اسمك';
     form.querySelector('.courier-only').hidden=role!=='courier';
@@ -660,7 +698,7 @@ footer p{flex-basis:100%}
     var folder=uuid(),id=f.namedItem('national_id').files[0],license=f.namedItem('license').files[0];
     return upload('signup/'+folder+'/national_id.jpg',id)
       .then(function(){return license?upload('signup/'+folder+'/license.jpg',license):null})
-      .then(function(){return rpc('request_courier_signup',{p_name:name,p_phone:num,p_plate:f.namedItem('plate').value,p_upload:folder,p_license:!!license,p_area:area,p_website:trap})});
+      .then(function(){return rpc('request_courier_signup',{p_name:name,p_phone:num,p_plate:f.namedItem('plate').value,p_upload:folder,p_license:!!license,p_area:area,p_website:trap,p_terms_cut:terms.cut})});
   }
   form.addEventListener('submit',function(e){
     e.preventDefault();
@@ -672,12 +710,17 @@ footer p{flex-basis:100%}
     if(f.namedItem('role').value==='courier'){
       if(!f.namedItem('plate').value.trim())return fail('اكتب رقم لوحة الموتوسيكل.',f.namedItem('plate'));
       if(!f.namedItem('national_id').files[0])return fail('ارفع صورة البطاقة.',f.namedItem('national_id'));
+      if(!terms){loadTerms();return fail('الشروط والأحكام لسه ما ظهرتش. اتأكد من النت وجرّب تاني.')}
+      if(!f.namedItem('agree').checked){form.querySelector('.terms').open=true;return fail('اقرا الشروط والأحكام ووافق عليها.',f.namedItem('agree'))}
     }
     btn.disabled=true;btn.textContent='بيتبعت…';
     send(f,name,num)
       .then(function(r){
         if(r.ok){form.hidden=true;document.getElementById('join-done').hidden=false;return}
-        return r.json().then(function(b){fail(b.message==='too_many_signups'?'في طلبات كتير دلوقتي. جرّب بعد شوية.':'الطلب ما اتبعتش. راجع البيانات وجرّب تاني.')});
+        return r.json().then(function(b){
+          if(b.message==='terms_not_accepted'){form.elements.namedItem('agree').checked=false;form.querySelector('.terms').open=true;loadTerms();return fail('الشروط اتغيرت. اقراها ووافق من جديد.')}
+          fail(b.message==='too_many_signups'?'في طلبات كتير دلوقتي. جرّب بعد شوية.':'الطلب ما اتبعتش. راجع البيانات وجرّب تاني.');
+        });
       })
       .catch(function(err){
         fail(err&&err.message==='photo'?'الصورة دي ما بتتفتحش. اختار صورة تانية.':err&&err.message==='upload'?'الصور ما اترفعتش. جرّب تاني بعد شوية.':'مفيش نت دلوقتي. جرّب تاني.');

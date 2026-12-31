@@ -13,6 +13,7 @@ import { useOrderAlert } from '../lib/useOrderAlert';
 import { photographReceipt, photographTransfer } from '../lib/receipt';
 import { READING, type ReceiptNote, fillFromReceipt } from '../lib/receipt-fill';
 import { openPickupMap } from '../lib/pickup';
+import { loadTerms } from '../lib/terms';
 import { CourierDocs } from '../screens/CourierDocs';
 import { CourierHome } from '../screens/CourierHome';
 import { CourierWork, NamePrompt, PUSH_WHY } from '../screens/CourierWork';
@@ -126,6 +127,15 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
   async function toggleShift() {
     setShiftBusy(true);
     setError('');
+    // No shift before the terms are agreed to: the admin adds some couriers, who never saw them.
+    if (!onShift) {
+      const terms = await loadTerms();
+      if (terms && !terms.accepted) {
+        setShiftBusy(false);
+        router.push('/terms');
+        return;
+      }
+    }
     const { data, error: err } = await getSupabase().rpc('set_courier_availability', { p_available: !onShift });
     setShiftBusy(false);
     if (err) {
@@ -264,6 +274,7 @@ function CourierScreen({ courier, refresh }: { courier: MyCourier; refresh: () =
         }}
         onSignOut={leave}
         onSupport={() => router.push('/support')}
+        onTerms={() => router.push('/terms')}
         namePrompt={courier.profile?.full_name?.trim() ? null : <NamePrompt onSave={saveName} />}
         docs={
           <CourierDocs

@@ -2811,6 +2811,8 @@ body:has(.map-frame-full) {
 /* Half a page wide: the fields wrap instead of running out of the panel. */
 .detail-grid .record-form { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); justify-content: stretch; }
 .detail-grid .record-form .segmented, .record-form .check-row { grid-column: 1 / -1; }
+/* Many fields with long names: as many to a row as fit, and the names wrap. */
+.record-form.record-form-wrap { grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); justify-content: stretch; }
 
 /* Settings, zones, and messages from shops and couriers */
 .check-row { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; cursor: pointer; }

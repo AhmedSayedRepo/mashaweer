@@ -237,6 +237,7 @@ const EVENT_AR: Record<string, string> = {
   'api.courier_fill_from_receipt': 'بيانات الريسيت في الأوردر',
   'api.admin_save_delivery_rules': 'تغيير رسوم التوصيل والطلعة',
   'api.admin_set_restaurant': 'تحديد محل كمطعم',
+  'api.accept_courier_terms': 'الموافقة على شروط الطيار',
   'api.add_shop_staff': 'إضافة موظف للمحل',
   'api.accept_shop_invite': 'موظف دخل المحل',
   'api.remove_shop_staff': 'شيل موظف من المحل',

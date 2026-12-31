@@ -32,3 +32,4 @@ export * from './order-alert';
 export * from './stale-push';
 export * from './xlsx';
 export * from './report-xlsx';
+export { courierTerms } from './courier-terms';

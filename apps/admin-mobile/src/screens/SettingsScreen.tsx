@@ -185,13 +185,14 @@ function DeliveryRules({ saved, onSaved }: { saved: SettingsData['delivery']; on
   const [min, setMin] = useState(String(saved.min));
   const [restaurant, setRestaurant] = useState(String(saved.restaurant));
   const [range, setRange] = useState(String(saved.range / 1000));
+  const [lateCut, setLateCut] = useState(String(saved.lateCut));
   const form = useSave(onSaved);
 
   function submit() {
-    const p = { auto, fixed: num(fixed), full: num(full), span: num(span) * 1000, min: num(min), restaurant: num(restaurant), range: num(range) * 1000 };
+    const p = { auto, fixed: num(fixed), full: num(full), span: num(span) * 1000, min: num(min), restaurant: num(restaurant), range: num(range) * 1000, lateCut: num(lateCut) };
     const sums = [p.fixed, p.min, p.restaurant, p.range];
-    if (sums.some((n) => !(n >= 0)) || !(p.full >= 1) || !(p.span >= 500)) return form.fail(tr('كمّل الأرقام.'));
-    form.save(() => saveDeliveryRules({ ...p, fixed: Math.round(p.fixed), full: Math.round(p.full), span: Math.round(p.span), min: Math.round(p.min), restaurant: Math.round(p.restaurant), range: Math.round(p.range) }));
+    if (sums.some((n) => !(n >= 0)) || !(p.full >= 1) || !(p.span >= 500) || !(p.lateCut >= 0 && p.lateCut <= 100)) return form.fail(tr('كمّل الأرقام.'));
+    form.save(() => saveDeliveryRules({ ...p, fixed: Math.round(p.fixed), full: Math.round(p.full), span: Math.round(p.span), min: Math.round(p.min), restaurant: Math.round(p.restaurant), range: Math.round(p.range), lateCut: Math.round(p.lateCut) }));
   }
 
   return (
@@ -208,6 +209,7 @@ function DeliveryRules({ saved, onSaved }: { saved: SettingsData['delivery']; on
         <Input label={tr('طول المشوار الطويل (كم)')} value={span} onChange={setSpan} keyboardType="decimal-pad" max={5} />
         <Input label={tr('الحد الأدنى بالجنيه (0 = من غير)')} value={min} onChange={setMin} keyboardType="decimal-pad" max={5} />
         <Input label={tr('سعر توصيل المطعم (0 = زي الباقي)')} value={restaurant} onChange={setRestaurant} keyboardType="decimal-pad" max={5} />
+        <Input label={tr('خصم تأخير المطعم، % من دليفري الأوردر (0 = من غير)')} value={lateCut} onChange={setLateCut} keyboardType="decimal-pad" max={3} />
         <Input label={tr('أبعد مسافة بين عملاء الطلعة بالكم (0 = من غير حد)')} value={range} onChange={setRange} keyboardType="decimal-pad" max={5} />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn testID="save-delivery" title={tr('احفظ التوصيل')} busy={form.busy} onPress={submit} />

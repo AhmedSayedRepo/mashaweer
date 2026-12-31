@@ -34,6 +34,7 @@ function RootStack() {
         <Stack.Screen name="register" />
         <Stack.Screen name="support" />
         <Stack.Screen name="pay" />
+        <Stack.Screen name="terms" />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" />

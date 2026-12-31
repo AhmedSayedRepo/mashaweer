@@ -103,6 +103,7 @@ export const ERROR_MESSAGES_AR: Record<string, string> = {
   sign_in_is_the_admins: tr('رقم الدخول بتغيّره الإدارة بس.'),
   invalid_signup: tr('اكتب الاسم ورقم موبايل مصري صح.'),
   signup_papers_required: tr('ابعت طلبك من صفحة الموقع بصورة البطاقة ورقم الموتوسيكل.'),
+  terms_not_accepted: tr('اقرا الشروط والأحكام ووافق عليها الأول.'),
   too_many_signups: tr('في طلبات كتير دلوقتي. جرّب بعد شوية.'),
   too_many_rows: tr('الملف كبير أوي. قسّمه لملفات أصغر من 5000 عميل.'),
 };

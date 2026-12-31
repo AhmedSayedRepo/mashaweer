@@ -1,7 +1,8 @@
-import { ZonePicker, getSupabase, useBackToSignIn, useHoldUpdate } from '@mashaweer/mobile';
+import { ZonePicker, getSupabase, useBackToSignIn, useHoldUpdate, useLoad } from '@mashaweer/mobile';
 import { errorMessageAr, tr } from '@mashaweer/shared';
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { loadTerms } from '../lib/terms';
 import { CourierRegister } from '../screens/CourierRegister';
 
 export default function Register() {
@@ -11,18 +12,23 @@ export default function Register() {
   const [zone, setZone] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const { data: terms } = useLoad(loadTerms);
+  const [agreed, setAgreed] = useState(false);
   const leave = useBackToSignIn(busy);
 
   async function submit() {
     if (name.trim().length < 2) return setError(tr('اكتب اسمك.'));
     if (!plate.trim()) return setError(tr('اكتب رقم الموتوسيكل.'));
     if (!zone) return setError(tr('اختار المنطقة اللي هتشتغل فيها.'));
+    if (terms && !agreed) return setError(tr('اقرا الشروط والأحكام ووافق عليها الأول.'));
     setBusy(true);
     setError('');
     const { error } = await getSupabase().rpc('register_courier', { p_plate: plate.trim(), p_zone: zone });
     if (!error) {
       const { data } = await getSupabase().auth.getUser();
       if (data.user) await getSupabase().from('profiles').update({ full_name: name.trim() }).eq('id', data.user.id);
+      // Not agreed here (no network just now): the first shift asks again.
+      if (terms) await getSupabase().rpc('accept_courier_terms', { p_cut: terms.cut });
     }
     setBusy(false);
     if (error) return setError(errorMessageAr(error));
@@ -36,6 +42,9 @@ export default function Register() {
       plate={plate}
       onPlate={setPlate}
       zonePicker={<ZonePicker value={zone} onChange={setZone} />}
+      terms={terms ?? null}
+      agreed={agreed}
+      onAgree={setAgreed}
       error={error}
       busy={busy}
       onSubmit={submit}

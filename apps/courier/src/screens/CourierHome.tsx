@@ -22,12 +22,13 @@ type Props = {
   onRefresh: () => unknown;
   onSignOut: () => void;
   onSupport: () => void;
+  onTerms: () => void;
   namePrompt?: ReactNode;
   work?: ReactNode;
   docs?: ReactNode;
 };
 
-export function CourierHome({ courier, onRefresh, onSignOut, onSupport, namePrompt, work, docs }: Props) {
+export function CourierHome({ courier, onRefresh, onSignOut, onSupport, onTerms, namePrompt, work, docs }: Props) {
   const [siteError, setSiteError] = useState('');
   const name = courier.profile?.full_name?.trim();
   const status = courier.status === 'approved' ? null : STATUS[courier.status];
@@ -54,6 +55,7 @@ export function CourierHome({ courier, onRefresh, onSignOut, onSupport, nameProm
         work
       )}
       <Menu>
+        <MenuRow testID="open-terms" icon="file-document-outline" title={tr('الشروط والأحكام')} onPress={onTerms} />
         <MenuRow testID="open-support" icon="lifebuoy" title={tr('المساعدة والشكاوى')} detail={tr('اكتب للإدارة وشوف الرد')} onPress={onSupport} />
         <MenuRow
           testID="open-site"

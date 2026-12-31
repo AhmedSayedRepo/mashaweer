@@ -1,7 +1,8 @@
-import { Body, Button, ErrorText, Field, Panel, Screen, Title, space } from '@mashaweer/mobile';
+import { Body, Button, ErrorText, Field, Icon, Panel, Screen, Title, colors, logged, space } from '@mashaweer/mobile';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { tr } from '@mashaweer/shared';
+import { TermsList } from './TermsList';
 
 type Props = {
   name: string;
@@ -9,6 +10,10 @@ type Props = {
   plate: string;
   onPlate: (v: string) => void;
   zonePicker: ReactNode;
+  /** The terms to agree to; null when they couldn't be read. */
+  terms: { cut: number; minutes: number } | null;
+  agreed: boolean;
+  onAgree: (v: boolean) => void;
   error: string;
   busy: boolean;
   onSubmit: () => void;
@@ -16,7 +21,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function CourierRegister({ name, onName, plate, onPlate, zonePicker, error, busy, onSubmit, onBack }: Props) {
+export function CourierRegister({ name, onName, plate, onPlate, zonePicker, terms, agreed, onAgree, error, busy, onSubmit, onBack }: Props) {
   return (
     <Screen sign={{ title: tr('مشاوير'), sub: tr('للطيارين'), onBack }}>
       <View style={{ gap: space[2] }}>
@@ -37,6 +42,21 @@ export function CourierRegister({ name, onName, plate, onPlate, zonePicker, erro
         />
         {zonePicker}
       </Panel>
+      {terms ? (
+        <Panel title={tr('الشروط والأحكام')}>
+          <TermsList cut={terms.cut} minutes={terms.minutes} />
+          <Pressable
+            testID="agree-terms"
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: agreed }}
+            onPress={logged(tr('موافق على الشروط'), () => onAgree(!agreed))}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 44 }}
+          >
+            <Icon name={agreed ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24} color={colors.accent} />
+            <Body>{tr('قريت الشروط وموافق عليها')}</Body>
+          </Pressable>
+        </Panel>
+      ) : null}
       <ErrorText>{error}</ErrorText>
       <Button testID="register-submit" title={tr('سجّل')} onPress={onSubmit} loading={busy} />
     </Screen>

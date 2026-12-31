@@ -81,14 +81,14 @@ export function AutoLogoutForm({ saved }: { saved: AutoLogout }) {
   );
 }
 
-export type Delivery = { auto: boolean; fixed: number; full: number; span: number; min: number; restaurant: number; range: number };
+export type Delivery = { auto: boolean; fixed: number; full: number; span: number; min: number; restaurant: number; range: number; lateCut: number };
 
 /** What a delivery costs, and which orders one courier may carry together. */
 export function DeliveryForm({ delivery }: { delivery: Delivery }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveDeliveryRules, {});
   const v = state.values;
   return (
-    <form action={action} className="record-form" key={JSON.stringify([delivery, v])}>
+    <form action={action} className="record-form record-form-wrap" key={JSON.stringify([delivery, v])}>
       <label className="check-row">
         <input type="checkbox" name="byDistance" defaultChecked={v ? v.byDistance === 'on' : delivery.auto} />
         <span>
@@ -104,6 +104,7 @@ export function DeliveryForm({ delivery }: { delivery: Delivery }) {
       <NumberField name="span" label="طول المشوار الطويل" unit="كم" value={v?.span ?? delivery.span / 1000} min={0.5} max={50} step={0.05} />
       <NumberField name="min" label="الحد الأدنى (0 = من غير)" unit="جنيه" value={v?.min ?? delivery.min} min={0} max={10000} step={1} />
       <NumberField name="restaurant" label="سعر توصيل المطعم (0 = زي الباقي)" unit="جنيه" value={v?.restaurant ?? delivery.restaurant} min={0} max={10000} step={1} />
+      <NumberField name="lateCut" label="خصم تأخير المطعم من دليفري الأوردر (0 = من غير)" unit="%" value={v?.lateCut ?? delivery.lateCut} min={0} max={100} step={1} />
       <NumberField name="range" label="أبعد مسافة بين عملاء الطلعة (0 = من غير حد)" unit="كم" value={v?.range ?? delivery.range / 1000} min={0} max={50} step={0.1} />
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>

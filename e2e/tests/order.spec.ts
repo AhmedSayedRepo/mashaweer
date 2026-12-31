@@ -302,6 +302,11 @@ test('the admin accepts both, records their payments and asks for a delivery cod
 
 test('an order goes from the shop to the customer', async ({ browser }) => {
   // Neither app is reloaded: the approval shows by itself.
+  // The admin added this courier, so the terms are asked before the first shift.
+  await courier.getByTestId('toggle-shift').click();
+  await expect(courier.getByText('دليفري الأوردر المتأخر ده بس', { exact: false })).toBeVisible();
+  await shot(courier, 'courier-terms');
+  await courier.getByTestId('accept-terms').click();
   await courier.getByTestId('toggle-shift').click();
   await expect(courier.getByTestId('shift-state')).toHaveText('إنت في الوردية');
 
@@ -1231,6 +1236,11 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
   await form.getByRole('button', { name: 'ابعت الطلب' }).click();
   await expect(form.getByRole('alert')).toContainText('صورة البطاقة');
   await form.getByLabel('صورة البطاقة').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(form.getByRole('alert')).toContainText('الشروط');
+  await form.getByText('الشروط والأحكام', { exact: true }).click();
+  await expect(form.getByRole('listitem').filter({ hasText: 'بيتخصم منك 50%' })).toBeVisible();
+  await form.getByRole('checkbox', { name: /موافق عليها/ }).check();
   await shot(page, 'landing');
   await form.getByRole('button', { name: 'ابعت الطلب' }).click();
   await expect(page.locator('#join-done')).toBeVisible();
