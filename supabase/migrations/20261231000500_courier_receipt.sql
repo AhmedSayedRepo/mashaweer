@@ -1,15 +1,16 @@
--- The courier's photo of the receipt is read too, and what it says goes on the order: the address, and the
--- name and number where the shop wrote none. The customer is then saved in the shop's book, as if the shop
--- had written them. The same reader on our own server reads it.
+-- The courier's photo of the receipt is read too, and the customer on it (address, name, number) goes on the
+-- order, everywhere it shows. The customer is then saved in the shop's book, as if the shop had written them.
+-- What the shop had written is kept beside it. The same reader on our own server reads it.
 
 alter table public.receipt_reads
   add column courier_id uuid references public.couriers (id) on delete cascade,
   add column order_id uuid references public.orders (id) on delete cascade,
   add column applied_at timestamptz;
 
--- What the shop wrote, kept when a receipt puts another address in its place.
+-- What the shop wrote, kept when a receipt puts something else in its place.
 alter table public.orders add column shop_address text;
 grant select (shop_address) on public.orders to authenticated;
+alter table public.order_contacts add column shop_name text, add column shop_phone text;
 
 create or replace function pg_temp.patch(p_function regprocedure, p_from text, p_to text) returns void
 language plpgsql as $$
@@ -18,6 +19,9 @@ begin
   if v_new = v_old then raise exception 'nothing to change in %', p_function; end if;
   execute v_new;
 end $$;
+
+-- Erasing a shop takes what it had written as well.
+select pg_temp.patch('public.admin_erase_user(uuid)', 'set dropoff_address = ''ممسوح'',', 'set shop_address = null, dropoff_address = ''ممسوح'',');
 
 -- A courier's photos don't count against the shop's own limit, and the shop doesn't read them.
 select pg_temp.patch('public.read_receipt(text)', 'where r.shop_id = v_shop.id', 'where r.shop_id = v_shop.id and r.courier_id is null');
@@ -60,8 +64,8 @@ begin
   return v_id;
 end $$;
 
--- What the courier's app made of the text. The shop's own number and name stay: a number misread from a
--- photo would ring the wrong person. The address takes the receipt's, with the shop's kept beside it. The
+-- What the courier's app made of the text. The customer's address, name and number take the receipt's
+-- where it says them, and what the shop had written is kept beside them: a photo can be misread. The
 -- amount is filled only when the shop left it empty. Returns what changed: 'address', 'name', 'phone', 'value'.
 create function public.courier_fill_from_receipt(
   p_read uuid, p_name text default '', p_phone text default '', p_address text default '',
@@ -78,6 +82,7 @@ declare
   v_address text := left(trim(coalesce(p_address, '')), 500);
   v_changed text[] := '{}';
   v_pinned boolean;
+  v_new_number boolean;
 begin
   select * into v_read from public.receipt_reads
    where id = p_read and courier_id = auth.uid() and state = 'done' and applied_at is null for update;
@@ -88,15 +93,20 @@ begin
   select * into v_contact from public.order_contacts where order_id = v_order.id for update;
   if not found then return v_changed; end if;
 
-  if v_contact.customer_name = '' and v_name <> '' then
+  v_new_number := v_contact.customer_phone = '';
+  if v_name <> '' and v_name <> v_contact.customer_name then
+    v_contact.shop_name := coalesce(v_contact.shop_name, nullif(v_contact.customer_name, ''));
     v_contact.customer_name := v_name;
     v_changed := v_changed || 'name'::text;
   end if;
-  if v_contact.customer_phone = '' and v_phone ~ '^\+20[0-9]{10}$' then
+  if v_phone ~ '^\+20[0-9]{10}$' and v_phone <> v_contact.customer_phone then
+    v_contact.shop_phone := coalesce(v_contact.shop_phone, nullif(v_contact.customer_phone, ''));
     v_contact.customer_phone := v_phone;
     v_changed := v_changed || 'phone'::text;
   end if;
-  update public.order_contacts set customer_name = v_contact.customer_name, customer_phone = v_contact.customer_phone
+  update public.order_contacts
+     set customer_name = v_contact.customer_name, customer_phone = v_contact.customer_phone,
+         shop_name = v_contact.shop_name, shop_phone = v_contact.shop_phone
    where order_id = v_order.id;
 
   if length(v_address) >= 5 and v_address <> v_order.dropoff_address then
@@ -121,11 +131,11 @@ begin
   if v_contact.customer_phone ~ '^\+[0-9]{10,15}$' and v_changed <> '{}' then
     select * into v_order from public.orders where id = v_order.id;
     select not (v_order.dropoff_rough or public.order_has_no_pin(v_order.id)) into v_pinned;
-    -- Counted here only when the number is new: with a number the shop's order counted already.
+    -- Counted here only when the shop wrote no number: with one, its order counted already.
     perform public.remember_customer(v_order.shop_id, v_contact.customer_phone, v_contact.customer_name, v_order.dropoff_address,
       case when v_pinned then extensions.st_y(v_order.dropoff_location::extensions.geometry) end,
       case when v_pinned then extensions.st_x(v_order.dropoff_location::extensions.geometry) end,
-      'phone' = any (v_changed));
+      v_new_number);
   end if;
 
   update public.receipt_reads set applied_at = now() where id = p_read;
