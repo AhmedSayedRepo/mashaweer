@@ -26,6 +26,7 @@ PIXELS = int(os.environ.get('PIXELS', 768 * 1024))
 # How long the model has. The shop waits meanwhile, and so does the next receipt.
 SECONDS = int(os.environ.get('MODEL_SECONDS', 90))
 LINE = 64  # The same for one line of text, when the parts to read were found.
+UNCLEAR = 'UNCLEAR'  # Said instead of the text for a photo nobody could read (the apps ask for another).
 PROMPT = 'Convert this document to Markdown: headings, paragraphs, lists and tables in reading order. Include only the diacritics visible in the image.'
 
 Image.MAX_IMAGE_PIXELS = 60_000_000
@@ -57,22 +58,29 @@ def together(parts):
 def prepare(photo, first=None):
     """Upright (phones note the turn beside the picture), the parts to read, as large as the model reads well,
     and the money lines that the model isn't shown, to go after its text. Last, the whole text when the
-    receipt is read without the model: then there is no picture.
+    receipt is read without the model: then there is no picture. And the customer's lines as PaddleOCR
+    can read them from their places, for when the model doesn't answer.
     `first` is given what PaddleOCR alone makes of the receipt, ahead of the rest."""
     im = ImageOps.exif_transpose(Image.open(io.BytesIO(photo), formats=['JPEG', 'PNG', 'WEBP'])).convert('RGB')
     looked, paid = None, []
     if first:
         try:
             looked = finder.look(im)
+            if finder.unreadable(looked):  # Said at once: the model would take a minute to find nothing.
+                return None, [], False, UNCLEAR, None
             words, paid = finder.first_words(looked)
             first(words)
         except Exception as e:  # The model's reading does without it.
             print('no first reading:', type(e).__name__, getattr(e, 'code', ''), flush=True)
+
+    def places(photo=im):
+        return finder.by_place(photo, looked) if looked else None
+
     if paid:  # The money is certain: only the customer is left, and PaddleOCR reads their lines.
         try:
-            lines = finder.by_place(im, looked)
+            lines = places()
             if lines:
-                return None, paid, True, '\n'.join([*lines, *paid])
+                return None, paid, True, '\n'.join([*lines, *paid]), None
         except Exception as e:
             print('not read from its places:', type(e).__name__, flush=True)
     try:
@@ -85,28 +93,43 @@ def prepare(photo, first=None):
         boxes, line = found
         im = together([im.crop(box) for box in boxes])
         scale = min(scale, LINE / line)
+    elif looked:  # The customer wasn't found: at least look closely at the paper, not at what is around it.
+        try:
+            box = finder.written(im, looked)
+            if box:
+                im = im.crop(box)
+        except Exception as e:
+            print('the paper was not cut out:', type(e).__name__, flush=True)
     scale = min(scale, (PIXELS / (im.width * im.height)) ** 0.5)
     im = im.resize((max(32, round(im.width * scale)), max(32, round(im.height * scale))), Image.LANCZOS)
     out = io.BytesIO()
     im.save(out, 'JPEG', quality=95)
-    return out.getvalue(), paid if found else [], bool(found), None  # The whole photo has its own totals.
+    return out.getvalue(), paid if found else [], bool(found), None, places  # The whole photo has its own totals.
 
 
 def read(photo, first=None):
-    picture, paid, cut, placed = prepare(photo, first)
+    picture, paid, cut, placed, places = prepare(photo, first)
     if placed is not None:
-        print('read without the model', flush=True)
+        print('too blurred to read' if placed == UNCLEAR else 'read without the model', flush=True)
         return placed
     print('read by the model', flush=True)
     url = 'data:image/jpeg;base64,' + base64.b64encode(picture).decode()
-    answer = post(MODEL, {
-        'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
-        'temperature': 0,
-        # A model that repeats itself is stopped, and what it read first is kept. The customer's lines are
-        # short; a whole photo has the items too.
-        'max_tokens': 400 if cut else 800,
-    }, timeout=SECONDS)
-    text = re.sub(r'<think>.*?</think>', '', answer['choices'][0]['message']['content'], flags=re.S).strip()
+    try:
+        answer = post(MODEL, {
+            'messages': [{'role': 'user', 'content': [{'type': 'image_url', 'image_url': {'url': url}}, {'type': 'text', 'text': PROMPT}]}],
+            'temperature': 0,
+            # A model that repeats itself is stopped, and what it read first is kept. The customer's lines are
+            # short; a whole photo has the items too.
+            'max_tokens': 400 if cut else 800,
+        }, timeout=SECONDS)
+        text = re.sub(r'<think>.*?</think>', '', answer['choices'][0]['message']['content'], flags=re.S).strip()
+    except Exception as e:
+        # Something rather than nothing: the customer's lines as PaddleOCR reads them, if it finds them.
+        lines = places()
+        if not lines:
+            raise
+        print('the model did not answer, read from the places:', type(e).__name__, flush=True)
+        return '\n'.join([*lines, *paid])
     return '\n'.join([text, *paid])
 
 

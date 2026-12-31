@@ -1,13 +1,10 @@
 import { getSupabase, loadPlaces, logError } from '@mashaweer/mobile';
-import { errorMessageAr, hasBlocks, locateAddress, normalizeEgyptPhone, readReceipt, tr } from '@mashaweer/shared';
+import { UNCLEAR, errorMessageAr, hasBlocks, locateAddress, normalizeEgyptPhone, readReceipt, tr } from '@mashaweer/shared';
 import type { BoardOrder } from './board';
 
 const EVERY_MS = 2000;
 /** The same patience as the shop's form (apps/shop/src/lib/receipt-reader.ts). */
 const GIVE_UP_MS = 2 * 60_000;
-/** The reader's word for a photo too blurred or dark to read (server/receipt-reader/reader.py). */
-export const UNCLEAR = 'UNCLEAR';
-
 /** What the card says about the receipt's reading. */
 export type ReceiptNote = { tone: 'info' | 'success' | 'warning'; text: string };
 

@@ -16,6 +16,7 @@ import numpy as np
 
 SIDE = 1600  # The photo is looked at no larger than this.
 SURE = 0.5  # Under this, what a reader says of a box is not believed.
+UNREADABLE = 3  # A receipt with fewer sure boxes than this is too blurred or dark for anyone.
 # As in packages/shared/src/receipt-text.ts, but anywhere in the line and with room for a misread letter.
 ADDRESS = re.compile(r'عنوان|address|deliver to', re.I)
 CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|موبيل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
@@ -77,6 +78,25 @@ def sure(seen):
         return [], []
     kept = [i for i, score in enumerate(seen.scores) if score >= SURE]
     return [seen.boxes[i] for i in kept], [seen.txts[i] for i in kept]
+
+
+def unreadable(looked):
+    """Too blurred or too dark: the reader is sure of next to nothing on it."""
+    return len(sure(looked[1])[0]) < UNREADABLE
+
+
+def written(image, looked):
+    """The box around everything the reader is sure of, in the pixels of the photo, or None: the paper
+    without what lies around it, so that its letters stay larger in what the model is shown."""
+    small, seen = looked
+    boxes, _ = sure(seen)
+    if not len(boxes):
+        return None
+    points = np.asarray(boxes, float).reshape(-1, 2)
+    (left, top), (right, bottom) = points.min(0), points.max(0)
+    room = (bottom - top) * 0.05 + 20  # The finder may have missed a line at either end.
+    k = image.width / small.width
+    return tuple(round(v * k) for v in (max(0, left - room), max(0, top - room), min(small.width, right + room), min(small.height, bottom + room)))
 
 
 def rows(boxes, texts, rtl=False):

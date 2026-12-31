@@ -1,6 +1,9 @@
 import { normalizeEgyptPhone, toWesternDigits } from './phone';
 import { addressWords } from './places';
 
+/** What the reader says instead of the text, of a photo too blurred or dark to read (server/receipt-reader/reader.py). */
+export const UNCLEAR = 'UNCLEAR';
+
 /** What a receipt says about its customer. Empty where it says nothing. */
 export type ReceiptCustomer = {
   address: string;

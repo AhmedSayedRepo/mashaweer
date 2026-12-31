@@ -187,6 +187,22 @@ class FirstWords(unittest.TestCase):
         self.assertEqual([finder.sum_in(t) for t in ('7.315.40', '12.,408.00', 'الصافي 7,340.40', 'شقه 32')], [7315.4, 12408.0, 7340.4, None])
 
 
+class Paper(unittest.TestCase):
+    def looked(self, *lines):
+        return Image.new('RGB', (500, 1000)), seen(*lines)
+
+    def test_unreadable(self):
+        self.assertTrue(finder.unreadable(self.looked()))
+        self.assertTrue(finder.unreadable(self.looked(*RECEIPT[:2])))
+        self.assertFalse(finder.unreadable(self.looked(*RECEIPT)))
+
+    def test_the_written_part(self):
+        left, top, right, bottom = finder.written(Image.new('RGB', (1000, 2000)), self.looked(*RECEIPT))
+        self.assertTrue(left < 200 and right > 800, (left, right))
+        self.assertTrue(100 < top < 200 and 800 < bottom < 900, (top, bottom))
+        self.assertIsNone(finder.written(Image.new('RGB', (1000, 2000)), self.looked()))
+
+
 class ByPlace(unittest.TestCase):
     """The customer's lines read again from their places, on the photo itself."""
 
@@ -262,6 +278,8 @@ class Prepare(unittest.TestCase):
         self.assertAlmostEqual(im.height / im.width, 2, places=1)
 
 
+@mock.patch.object(finder, 'unreadable', new=lambda _: False)
+@mock.patch.object(finder, 'written', new=lambda *_: None)
 class Once(unittest.TestCase):
     def run_with(self, data, answer='العنوان: شارع 9', note=lambda _: None):
         sent = []
@@ -332,6 +350,20 @@ class Once(unittest.TestCase):
         # note_receipt isn't there yet: the model's reading still arrives.
         sent = self.run_with(photo(), note=mock.Mock(side_effect=OSError))
         self.assertEqual(sent[0]['p_words'], 'العنوان: شارع 9')
+
+    def test_a_blurred_photo_is_said_at_once(self):
+        with mock.patch.object(finder, 'unreadable', new=lambda _: True), mock.patch.object(finder, 'look'), \
+             mock.patch.object(reader, 'post', side_effect=AssertionError):
+            self.assertEqual(reader.read(photo(), lambda _: None), 'UNCLEAR')
+
+    def test_something_when_the_model_does_not_answer(self):
+        with mock.patch.object(reader, 'post', side_effect=TimeoutError), mock.patch.object(finder, 'look'), \
+             mock.patch.object(finder, 'first_words', return_value=('', [])), mock.patch.object(finder, 'find', return_value=None):
+            with mock.patch.object(finder, 'by_place', return_value=['العنوان 9']):
+                self.assertEqual(reader.read(photo(), lambda _: None), 'العنوان 9')
+            # Nothing found there either: the receipt is given up, as before.
+            with mock.patch.object(finder, 'by_place', return_value=None), self.assertRaises(TimeoutError):
+                reader.read(photo(), lambda _: None)
 
     def test_bad_photo_is_given_up(self):
         self.assertEqual(self.run_with(b'\xff\xd8\xff junk')[0]['p_words'], None)

@@ -1224,6 +1224,13 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
   await expect(form.getByRole('alert')).toContainText('رقم موبايل');
   await form.getByLabel('رقم الموبايل').fill('٠١٠ ٠٠٠٠ ٠٠١٦');
   await form.getByLabel('المنطقة').fill('الهرم');
+  // A courier sends the motorcycle's number and their ID; the licence is their choice.
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(form.getByRole('alert')).toContainText('لوحة الموتوسيكل');
+  await form.getByLabel('رقم لوحة الموتوسيكل').fill('س ص ع 123');
+  await form.getByRole('button', { name: 'ابعت الطلب' }).click();
+  await expect(form.getByRole('alert')).toContainText('صورة البطاقة');
+  await form.getByLabel('صورة البطاقة').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: await drawReceipt(browser) });
   await shot(page, 'landing');
   await form.getByRole('button', { name: 'ابعت الطلب' }).click();
   await expect(page.locator('#join-done')).toBeVisible();
@@ -1235,6 +1242,9 @@ test('someone asks to join on the landing page and the admin accepts', async ({ 
   await request.getByRole('link', { name: 'اقبل' }).click();
   await expect(admin.getByLabel('رقم الموبايل')).toHaveValue('01000000016');
   await expect(admin.getByRole('checkbox')).not.toBeChecked();
+  await expect(admin.getByLabel('رقم لوحة الموتوسيكل')).toHaveValue('س ص ع 123');
+  await expect(admin.getByRole('img', { name: 'البطاقة' })).toBeVisible();
+  await shot(admin, 'signup-papers');
   await admin.getByLabel('المنطقة').selectOption({ label: 'الهرم' });
   await admin.getByRole('button', { name: 'ضيف الطيار' }).click();
   await expect(admin.locator('#waiting')).toContainText('سامي');

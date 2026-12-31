@@ -1,5 +1,5 @@
 import { getSupabase, logError, useLoad } from '@mashaweer/mobile';
-import { type ReceiptCustomer, type ReceiptDiffer, type ReceiptShop, errorMessageAr, mergeReads, normalizeEgyptPhone, readReceipt, tr } from '@mashaweer/shared';
+import { UNCLEAR, type ReceiptCustomer, type ReceiptDiffer, type ReceiptShop, errorMessageAr, mergeReads, normalizeEgyptPhone, readReceipt, tr } from '@mashaweer/shared';
 import { useEffect, useRef, useState } from 'react';
 import { getReceiptPhoto } from './receipt-photo';
 
@@ -9,6 +9,7 @@ const GIVE_UP_MS = 2 * 60_000;
 
 const NOTHING = tr('مش لاقيين بيانات العميل ولا المبلغ في الصورة. صوّر الريسيت كله من قريب، أو اكتبهم بنفسك.');
 const NOT_READ = tr('مقدرناش نقرا الصورة. جرّب تاني، أو اكتب البيانات بنفسك.');
+const BLURRED = tr('الصورة مش واضحة. صوّرها تاني من قريب وفي نور، أو اكتب البيانات بنفسك.');
 const NOT_ALL_READ = tr('مقدرناش نقرا الاسم والعنوان. اكتبهم بنفسك، وراجع الموبايل والمبلغ.');
 
 async function loadReady(): Promise<boolean> {
@@ -100,6 +101,7 @@ export function useReceiptReader(onRead: (c: ReceiptCustomer) => void, onPhoto: 
     if (!open.current) return;
     setBusy(false);
     if (err) return setError(errorMessageAr(err));
+    if (words === UNCLEAR) return setError(BLURRED);
     if (words == null) return setError(early.first ? NOT_ALL_READ : NOT_READ);
     const full = read(words);
     const both = early.first ? mergeReads(early.first, full) : { customer: full, differ: {} };

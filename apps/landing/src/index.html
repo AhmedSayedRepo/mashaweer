@@ -270,6 +270,9 @@ section{scroll-margin-top:84px}
 .seg input:checked+span{background:var(--glass-button);color:var(--color-on-sign)}
 .trap{position:absolute;inset-inline-start:-9999px;width:1px;height:1px;overflow:hidden}
 .join-msg{color:var(--color-danger);font-size:.9375rem}
+.courier-only{display:grid;gap:18px}
+.courier-only[hidden]{display:none}
+.fld input[type=file]{padding:11px 14px;font-size:.875rem}
 .app .release{margin:0;font-size:.75rem;color:var(--color-muted);text-align:center}
 @media (max-width:820px){.join{grid-template-columns:minmax(0,1fr)}}
 
@@ -506,7 +509,7 @@ footer p{flex-basis:100%}
     <div class="join-copy">
       <h2 id="join-h">انضم لمشاوير</h2>
       <p>سيب اسمك ورقمك، والإدارة هتكلمك وتجهّزلك حسابك. بعدها تنزّل التطبيق وتدخل بنفس الرقم.</p>
-      <p class="fine">بناخد الاسم والرقم والمنطقة بس، وبيشوفهم فريق مشاوير لحد ما يرد عليك. <a href="/privacy">سياسة الخصوصية</a></p>
+      <p class="fine">بناخد الاسم والرقم والمنطقة، ومن الطيار كمان رقم الموتوسيكل وصورة البطاقة (والرخصة لو حابب). بيشوفهم فريق مشاوير بس. <a href="/privacy">سياسة الخصوصية</a></p>
     </div>
     <form id="join-form" class="join-form" novalidate>
       <fieldset>
@@ -519,6 +522,11 @@ footer p{flex-basis:100%}
       <label class="fld"><span id="name-label">اسم المحل</span><input name="name" type="text" maxlength="80" required autocomplete="off"></label>
       <label class="fld"><span>رقم الموبايل</span><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" maxlength="20" required autocomplete="tel"></label>
       <label class="fld"><span>المنطقة</span><input name="area" type="text" maxlength="80" placeholder="حدائق الأهرام" autocomplete="off"></label>
+      <div class="courier-only" hidden>
+        <label class="fld"><span>رقم لوحة الموتوسيكل</span><input name="plate" type="text" maxlength="20" autocomplete="off"></label>
+        <label class="fld"><span>صورة البطاقة</span><input name="national_id" type="file" accept="image/*"></label>
+        <label class="fld"><span>صورة رخصة القيادة (اختياري)</span><input name="license" type="file" accept="image/*"></label>
+      </div>
       <label class="trap" aria-hidden="true">Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
       <p class="join-msg" role="alert" hidden></p>
       <button class="btn btn-primary" type="submit">ابعت الطلب</button>
@@ -601,7 +609,10 @@ footer p{flex-basis:100%}
   }).catch(function(){});
 
   var form=document.getElementById('join-form'),msg=form.querySelector('.join-msg'),btn=form.querySelector('button');
-  function nameLabel(role){document.getElementById('name-label').textContent=role==='shop'?'اسم المحل':'اسمك'}
+  function nameLabel(role){
+    document.getElementById('name-label').textContent=role==='shop'?'اسم المحل':'اسمك';
+    form.querySelector('.courier-only').hidden=role!=='courier';
+  }
   form.addEventListener('change',function(e){if(e.target.name==='role')nameLabel(e.target.value)});
   // The apps open the form with ?role=shop or ?role=courier.
   var asked=(location.search.match(/[?&]role=(shop|courier)(&|$)/)||[])[1];
@@ -616,6 +627,38 @@ footer p{flex-basis:100%}
     if(field){field.setAttribute('aria-invalid','true');field.focus()}
   }
   form.addEventListener('input',function(e){msg.hidden=true;e.target.removeAttribute('aria-invalid')});
+  /* A courier's papers: made small here, and sent to a private folder only the admin can open. */
+  function jpeg(file){
+    return new Promise(function(ok,no){
+      var url=URL.createObjectURL(file),img=new Image();
+      function bad(){URL.revokeObjectURL(url);no(new Error('photo'))}
+      img.onerror=bad;
+      img.onload=function(){
+        var k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+        c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){if(b)ok(b);else bad()},'image/jpeg',.8);
+      };
+      img.src=url;
+    });
+  }
+  function upload(path,file){
+    return jpeg(file).then(function(blob){
+      return fetch(SUPABASE_URL+'/storage/v1/object/courier-docs/'+path,{method:'POST',headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'image/jpeg'},body:blob});
+    }).then(function(r){if(!r.ok)throw new Error('upload')});
+  }
+  function uuid(){
+    return '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,function(c){return (c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)});
+  }
+  function send(f,name,num){
+    var area=f.namedItem('area').value,trap=f.namedItem('website').value;
+    if(f.namedItem('role').value!=='courier')return rpc('request_signup',{p_role:'shop',p_name:name,p_phone:num,p_area:area,p_website:trap});
+    var folder=uuid(),id=f.namedItem('national_id').files[0],license=f.namedItem('license').files[0];
+    return upload('signup/'+folder+'/national_id.jpg',id)
+      .then(function(){return license?upload('signup/'+folder+'/license.jpg',license):null})
+      .then(function(){return rpc('request_courier_signup',{p_name:name,p_phone:num,p_plate:f.namedItem('plate').value,p_upload:folder,p_license:!!license,p_area:area,p_website:trap})});
+  }
   form.addEventListener('submit',function(e){
     e.preventDefault();
     msg.hidden=true;
@@ -623,13 +666,19 @@ footer p{flex-basis:100%}
     var name=f.namedItem('name').value.trim(),num=phone(f.namedItem('phone').value);
     if(name.length<2)return fail('اكتب الاسم.',f.namedItem('name'));
     if(!num)return fail('اكتب رقم موبايل مصري صح، زي 01012345678.',f.namedItem('phone'));
+    if(f.namedItem('role').value==='courier'){
+      if(!f.namedItem('plate').value.trim())return fail('اكتب رقم لوحة الموتوسيكل.',f.namedItem('plate'));
+      if(!f.namedItem('national_id').files[0])return fail('ارفع صورة البطاقة.',f.namedItem('national_id'));
+    }
     btn.disabled=true;btn.textContent='بيتبعت…';
-    rpc('request_signup',{p_role:f.namedItem('role').value,p_name:name,p_phone:num,p_area:f.namedItem('area').value,p_website:f.namedItem('website').value})
+    send(f,name,num)
       .then(function(r){
         if(r.ok){form.hidden=true;document.getElementById('join-done').hidden=false;return}
         return r.json().then(function(b){fail(b.message==='too_many_signups'?'في طلبات كتير دلوقتي. جرّب بعد شوية.':'الطلب ما اتبعتش. راجع البيانات وجرّب تاني.')});
       })
-      .catch(function(){fail('مفيش نت دلوقتي. جرّب تاني.')})
+      .catch(function(err){
+        fail(err&&err.message==='photo'?'الصورة دي ما بتتفتحش. اختار صورة تانية.':err&&err.message==='upload'?'الصور ما اترفعتش. جرّب تاني بعد شوية.':'مفيش نت دلوقتي. جرّب تاني.');
+      })
       .then(function(){btn.disabled=false;btn.textContent='ابعت الطلب'});
   });
 })();

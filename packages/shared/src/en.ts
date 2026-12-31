@@ -1583,4 +1583,10 @@ export const EN: Record<string, string> = {
   "الرسايل للعملاء موقوفة دلوقتي.": "Messages to customers are off for now.",
   "مقدرناش نقرا الصورة. جرّب تاني.": "We couldn't read the photo. Try again.",
   "ابعت طلبك من صفحة الموقع بصورة البطاقة ورقم الموتوسيكل.": "Send your request from the website with your ID photo and motorcycle number.",
+  "الصورة مش واضحة. صوّرها تاني من قريب وفي نور، أو اكتب البيانات بنفسك.": "The photo isn't clear. Take it again, up close and in good light, or type the details yourself.",
+  "عشان تطلب طيار، العنوان بس هو المطلوب. الاسم والموبايل وقيمة الأوردر بتتكتب من الريسيت لما الطيار يصوّره.": "To call a courier you only need the address. The name, phone and order value are filled from the receipt when the courier photographs it.",
+  "لما تصوّر الريسيت، العنوان واسم العميل ورقمه بيتكتبوا في الأوردر لوحدهم.": "When you photograph the receipt, the customer's address, name and phone are written into the order by themselves.",
+  "في الطلعة الواحدة لحد 5 أوردرات عملاؤهم قريبين من بعض، وأوردر المطعم بيتوصّل لوحده.": "One trip takes up to 5 orders whose customers are close together. A restaurant order goes alone.",
+  "في «الإعدادات» رسوم التوصيل (ثابتة أو بالمسافة) وحدود الطلعة.": "Settings now has the delivery fee (fixed or by distance) and the trip limits.",
+  "في صفحة المحل زرار «مطعم».": "The shop page has a \"Restaurant\" switch.",
 };
