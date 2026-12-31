@@ -27,7 +27,7 @@ export function ReceiptReader({ busy, error, found, differ, start, address, onUs
         : tr('الريسيت فيه أجل، ومش متأكدين إنه المبلغ كله. اكتب اللي الطيار يحصّله.')
       : found.amount
       ? found.delivery
-        ? tr('قيمة الأوردر {0}، والتوصيل {1}.', formatEgp(found.amount), formatEgp(found.delivery))
+        ? tr('قيمة الأوردر {0}، من غير توصيل الريسيت.', formatEgp(found.amount))
         : tr('الإجمالي {0}.', formatEgp(found.amount))
       : early
         ? ''

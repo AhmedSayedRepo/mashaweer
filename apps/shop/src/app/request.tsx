@@ -35,10 +35,7 @@ async function loadShopPoint(): Promise<Point | null> {
   return row?.lat != null && row.lng != null ? { lat: row.lat, lng: row.lng } : null;
 }
 
-const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', customerEmail: '', fee: '', orderValue: '', location: '', note: '' };
-
-/** What the form suggested before the fee came from the settings. */
-const OLD_FEE = '25';
+const EMPTY: RequestForm = { address: '', customerPhone: '', customerName: '', customerEmail: '', orderValue: '', location: '', note: '' };
 
 type FeeQuote = { fee: number; how: string };
 
@@ -94,8 +91,8 @@ export default function Request() {
   const [refused, setRefused] = useState('');
   const guess = !pin && spot(located) !== refused ? located : null;
 
-  // The fee that the admin's settings give this door. Undefined while asked; null when there is no answer
-  // (a database that wasn't updated), and then the shop writes it.
+  // The price that the admin's settings give this door, for the shop to see. Undefined while asked; null
+  // when there is no answer. The database sets it on the order.
   const [quote, setQuote] = useState<FeeQuote | null | undefined>(undefined);
   const door = pin ?? guess;
   const doorAt = spot(door);
@@ -168,7 +165,6 @@ export default function Request() {
 
   // Whether the form holds what a receipt said. The next photo is another receipt, so that customer goes.
   const fromReceipt = useRef(false);
-  const feeFromReceipt = useRef(false);
   const lastSend = useRef<{ form: string; ref: string } | null>(null);
   // The sum that a reading wrote: the full reading may correct it, or find that it was on credit.
   const sumFromReceipt = useRef('');
@@ -176,10 +172,8 @@ export default function Request() {
     if (!fromReceipt.current) return;
     fromReceipt.current = false;
     sumFromReceipt.current = '';
-    // The note is the shop's own word, and so is the fee unless the receipt wrote it.
-    const fee = feeFromReceipt.current;
-    feeFromReceipt.current = false;
-    setForm((f) => ({ ...f, customerPhone: '', customerName: '', customerEmail: '', address: '', orderValue: '', location: '', fee: fee ? EMPTY.fee : f.fee }));
+    // The note is the shop's own word.
+    setForm((f) => ({ ...f, customerPhone: '', customerName: '', customerEmail: '', address: '', orderValue: '', location: '' }));
     setPin(null);
     setFilled(null);
     setFilledEmail('');
@@ -205,12 +199,11 @@ export default function Request() {
       sumFromReceipt.current = '';
       setForm((f) => ({ ...f, orderValue: '' }));
     }
-    // The two go together: with the delivery service taken out of the sum, it is the fee.
-    // On credit there is no amount to write, only the fee.
-    if ((read.amount || read.delivery) && (ours || !form.orderValue.trim())) {
-      if (read.delivery) feeFromReceipt.current = true;
-      if (read.amount) sumFromReceipt.current = String(read.amount);
-      setForm((f) => ({ ...f, ...(read.amount ? { orderValue: String(read.amount) } : {}), ...(read.delivery ? { fee: String(read.delivery) } : {}) }));
+    // The sum is without the receipt's delivery service, so the customer doesn't pay for delivery twice.
+    // The price of delivery is Mashaweer's: the receipt's line never sets it. On credit there is no sum.
+    if (read.amount && (ours || !form.orderValue.trim())) {
+      sumFromReceipt.current = String(read.amount);
+      setForm((f) => ({ ...f, orderValue: String(read.amount) }));
     }
     if (read.name) setForm((f) => ({ ...f, customerName: f.customerName || read.name }));
     if (read.address && !form.address.trim() && !saved?.address) takeAddress(read.address);
@@ -219,10 +212,6 @@ export default function Request() {
   async function submit() {
     const typed = form.customerPhone.trim();
     if (typed && !phone) return setError(tr('رقم موبايل العميل مش صحيح.'));
-    // The receipt's own delivery fee is what the customer was told. Otherwise the database works it out.
-    const writesFee = (feeFromReceipt.current && !!form.fee) || quote === null;
-    const fee = writesFee ? parseMoney(form.fee || OLD_FEE) : undefined;
-    if (fee === null) return setError(tr('اكتب رسوم التوصيل بالأرقام.'));
     // Left empty, the value isn't written yet. A receipt sold on credit has nothing to collect.
     const value = form.orderValue.trim() ? parseMoney(form.orderValue) : receipt.found?.credit === 'all' ? 0 : undefined;
     if (value === null) return setError(tr('اكتب قيمة الأوردر بالأرقام. لو العميل دافع قبل كده، اكتب 0.'));
@@ -245,14 +234,14 @@ export default function Request() {
     // Couriers read this before they accept, when they don't see the pin yet.
     if (door && !address) address = (await describePoint(door)) || tr('المكان متحدد على الخريطة');
     // Sent again unchanged, after an answer that never came, it is the same order.
-    const asked_for = JSON.stringify([phone, fee ?? '', value ?? '', form.customerName.trim(), form.note.trim(), form.address.trim()]);
+    const asked_for = JSON.stringify([phone, value ?? '', form.customerName.trim(), form.note.trim(), form.address.trim()]);
     if (lastSend.current?.form !== asked_for) lastSend.current = { form: asked_for, ref: newRequestRef() };
     const { error: err } = await getSupabase().rpc('request_courier', {
       p_request_ref: lastSend.current.ref,
       p_dropoff_address: address,
       p_customer_phone: phone ?? '',
       // Null is for the database to fill: the generated types don't know that an argument may be null.
-      p_delivery_fee: (fee ?? null) as number,
+      p_delivery_fee: null as unknown as number,
       p_order_value: (value ?? null) as number,
       p_customer_name: form.customerName.trim(),
       p_note: form.note.trim(),
@@ -309,7 +298,6 @@ export default function Request() {
       places={<PlaceSuggestions matches={placeMatches} onPick={pickPlace} />}
       messages={messages}
       quote={quote}
-      receiptFee={feeFromReceipt.current && !!form.fee}
       ask={{
         state: asked?.point ? 'arrived' : asked ? 'waiting' : 'idle',
         busy: location.asking,

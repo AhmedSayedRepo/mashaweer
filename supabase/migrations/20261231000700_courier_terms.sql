@@ -1,9 +1,9 @@
 -- The courier's terms. The text is in the apps and the website (packages/shared/src/courier-terms.ts); the
--- numbers in it are the admin's, so they are read from here. A late order's cost is
--- what a late order costs is written down by 20261231000800_late_cuts.sql.
+-- numbers in it are the admin's, so they are read from here. What a late order costs is written down by
+-- 20261231000800_late_cuts.sql.
 
--- `cut` is the share of a late restaurant order's delivery fee, `minutes` after how long from the courier's
--- pickup it is late (0: no deduction), and `accepted` whether the courier who asks has agreed to both.
+-- `cut` is the share of a late restaurant order's delivery fee, `minutes` how much of the courier's own
+-- time makes it late (0: no deduction), and `accepted` whether the courier who asks has agreed to both.
 create function public.courier_terms() returns table (cut integer, minutes integer, accepted boolean)
 language sql stable security definer set search_path = '' as $$
   select public.setting_int('late_restaurant_cut_pct'), public.setting_int('late_restaurant_min'),

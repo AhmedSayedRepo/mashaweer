@@ -56,7 +56,7 @@ test.beforeAll(async ({ browser }) => {
   await asServer(`/rest/v1/profiles?id=eq.${user.id}`, { method: 'PATCH', body: JSON.stringify({ role: 'admin' }) });
   // Messages to customers are off for now; these tests keep them on, as they will be again. Delivery costs a
   // fixed 30, and nothing keeps one courier's orders apart by distance (supabase/tests covers that).
-  for (const [key, value] of Object.entries({ customer_messages: 1, delivery_fee_fixed: 30, trip_range_m: 0, delivery_sla_min: 45, late_restaurant_min: 20 }))
+  for (const [key, value] of Object.entries({ customer_messages: 1, delivery_fee_fixed: 30, trip_range_m: 0, delivery_sla_min: 45, late_restaurant_min: 35, late_restaurant_warn_until: '2026-01-01' }))
     await asServer(`/rest/v1/app_settings?key=eq.${key}`, { method: 'PATCH', body: JSON.stringify({ value }) });
   shop = await open({ ...phone, geolocation: { latitude: 29.976, longitude: 31.085 } });
   employee = await open({ ...phone, geolocation: { latitude: 29.9712, longitude: 31.0921 } });
@@ -1699,8 +1699,8 @@ test('a restaurant’s order that was late with the courier leaves a deduction o
   const restaurant = (on: boolean) => asServer(`/rest/v1/shops?id=eq.${shopId}`, { method: 'PATCH', body: JSON.stringify({ is_restaurant: on }) });
   await restaurant(true);
   const id = await carryOrder('شارع 41، عمارة 1', '0', '01234567841');
-  // Picked up 25 minutes ago: the terms give 20.
-  await asServer(`/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ picked_up_at: new Date(Date.now() - 25 * 60_000).toISOString() }) });
+  // Picked up 40 minutes ago: the terms give the courier 35.
+  await asServer(`/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ picked_up_at: new Date(Date.now() - 40 * 60_000).toISOString() }) });
   await deliverOrder(id);
   await expect(courier.getByTestId(`late-cut-${shopId}`)).toContainText('15', { timeout: 30_000 });
   await courier.getByTestId(`late-cut-${shopId}`).scrollIntoViewIfNeeded();
@@ -1711,7 +1711,7 @@ test('a restaurant’s order that was late with the courier leaves a deduction o
   await shop.goto(`${SHOP}/cash`);
   await expect(shop.getByTestId(`late-cut-order-${id}`)).toContainText('15');
   await shot(shop, 'shop-late-cut');
-  await shop.getByTestId(/^late-cuts-receive-/).click();
+  await shop.getByTestId(/^cash-receive-/).first().click();
   await shop.getByTestId('ask-ok').click();
   await expect(shop.getByTestId(`late-cut-order-${id}`)).toHaveCount(0);
   await expect(courier.getByTestId(`late-cut-${shopId}`)).toHaveCount(0, { timeout: 30_000 });

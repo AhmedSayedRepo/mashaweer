@@ -6,7 +6,7 @@ import type { CourierCashRow, CourierCutRow } from '../lib/cash';
 
 type Props = {
   rows: CourierCashRow[];
-  /** Deductions for late restaurant orders, owed to those restaurants. */
+  /** Deductions for late restaurant orders: added to what the courier hands that restaurant. */
   cuts: CourierCutRow[];
   busy: string | null;
   error: string;
@@ -19,7 +19,9 @@ export function CourierCash({ rows, cuts, busy, error, onTransfer, onCall }: Pro
   // The shop whose orders show, or every shop's after a press on the total.
   const [open, setOpen] = useState<string | null>(null);
   if (!rows.length && !cuts.length) return null;
-  const cash = groupCash(rows.filter((r) => !isTransfer(r.transfer_state)), (r) => r.shop_id);
+  // What is handed to a shop: its orders' money, and on top the deductions for late ones.
+  type Due = CourierCashRow | (CourierCutRow & { late: true });
+  const cash = groupCash<Due>([...rows.filter((r) => !isTransfer(r.transfer_state)), ...cuts.map((c) => ({ ...c, late: true as const }))], (r) => r.shop_id);
   const transfers = rows.filter((r) => isTransfer(r.transfer_state));
   return (
     <Panel title={tr('فلوس المحلات')} tone="warning">
@@ -38,18 +40,28 @@ export function CourierCash({ rows, cuts, busy, error, onTransfer, onCall }: Pro
         const shop = g.rows[0]!;
         return (
           <View key={g.key} style={styles.shop} testID={`owed-${g.key}`}>
+            {g.rows.some((r) => 'late' in r) ? (
+              <Text testID={`late-cut-${g.key}`} style={styles.refused}>
+                {tr('فيهم خصم تأخير {0}', formatEgp(g.rows.reduce((n, r) => n + ('late' in r ? Number(r.amount_egp) : 0), 0)))}
+              </Text>
+            ) : null}
             <Pressable accessibilityRole="button" onPress={() => setOpen(open === g.key ? null : g.key)} style={styles.head}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{shop.shop_name}</Text>
                 <Text style={styles.meta}>
-                  {ordersCountAr(g.rows.length)} · {minutesAgoAr(g.since)}
+                  {ordersCountAr(new Set(g.rows.map((r) => r.order_id)).size)} · {minutesAgoAr(g.since)}
                 </Text>
               </View>
               <Text style={styles.amount}>{formatEgp(g.total)}</Text>
             </Pressable>
             {open === g.key || open === 'all' ? (
               <>
-                {g.rows.map((r) => (
+                {g.rows.map((r) => ('late' in r ? (
+                  <View key={`late-${r.order_id}`} style={[styles.order, styles.head]}>
+                    <Text style={[styles.meta, { flex: 1 }]}>{tr('خصم تأخير (من دليفري الأوردر)')}</Text>
+                    <Text style={styles.meta}>{formatEgp(r.amount_egp)}</Text>
+                  </View>
+                ) : (
                   <View key={r.order_id} style={styles.order}>
                     <View style={styles.head}>
                       <Text style={[styles.meta, { flex: 1 }]} numberOfLines={2}>
@@ -62,7 +74,7 @@ export function CourierCash({ rows, cuts, busy, error, onTransfer, onCall }: Pro
                       <Button testID={`late-transfer-${r.order_id}`} variant="secondary" icon="camera" title={r.paid_by ? tr('صوّر التحويل') : tr('العميل حوّلها؟ صوّر التحويل')} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
                     )}
                   </View>
-                ))}
+                )))}
                 <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالمحل')} onPress={() => onCall(shop.shop_phone)} />
               </>
             ) : (
@@ -83,24 +95,6 @@ export function CourierCash({ rows, cuts, busy, error, onTransfer, onCall }: Pro
           <Button variant="quiet" icon="camera" title={tr('صوّر التحويل تاني')} onPress={() => onTransfer(r.order_id)} loading={busy === r.order_id} />
         </View>
       ))}
-      {groupCash(cuts, (r) => r.shop_id).map((g) => {
-        const shop = g.rows[0]!;
-        return (
-          <View key={`late-${g.key}`} style={styles.shop} testID={`late-cut-${g.key}`}>
-            <View style={styles.head}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{tr('خصم تأخير لـ {0}', shop.shop_name)}</Text>
-                <Text style={styles.meta}>
-                  {ordersCountAr(g.rows.length)} · {minutesAgoAr(g.since)}
-                </Text>
-              </View>
-              <Text style={styles.amount}>{formatEgp(g.total)}</Text>
-            </View>
-            <Body muted>{tr('ادفعه للمطعم، وخليه يأكد الاستلام من تطبيقه.')}</Body>
-            <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالمحل')} onPress={() => onCall(shop.shop_phone)} />
-          </View>
-        );
-      })}
       <ErrorText>{error}</ErrorText>
     </Panel>
   );

@@ -8,7 +8,7 @@ type Client = Awaited<ReturnType<typeof getSupabase>>;
 /** Everything the admin screens read. The network is small, so one load serves every page. */
 export async function loadNetwork(supabase: Client) {
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, sla, campaign] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, tickets, ratings, staff, invites, signups, logins, customerRatings, cash, late, sla, campaign] = await Promise.all([
     supabase.from('shops').select('id, owner_id, name, category, status, address_text, zones(name), profiles(phone)').order('created_at'),
     supabase.from('couriers').select('id, plate_number, status, is_available, free_until, national_id_path, license_path, zones(name), profiles(full_name, phone), courier_locations(updated_at)').order('created_at'),
     supabase.from('subscriptions').select('shop_id, ends_on, with_relay').order('ends_on', { ascending: false }).order('created_at', { ascending: false }),
@@ -29,6 +29,7 @@ export async function loadNetwork(supabase: Client) {
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_customer_ratings'),
     supabase.rpc('admin_courier_cash'),
+    supabase.rpc('admin_late_orders'),
     supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
     supabase.from('app_settings').select('value').eq('key', 'launch_campaign').maybeSingle(),
   ]);
@@ -42,7 +43,7 @@ export async function loadNetwork(supabase: Client) {
     if (s.with_relay) relayPlan.add(s.shop_id);
   }
   const paidToday = new Set((passes.data ?? []).map((p) => p.courier_id));
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(customerRatings.error) ? null : customerRatings.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? tickets.error ?? ratings.error ?? staff.error ?? invites.error ?? signups.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(customerRatings.error) ? null : customerRatings.error) ?? (isMissingFunction(cash.error) ? null : cash.error) ?? (isMissingFunction(late.error) ? null : late.error);
 
   // Accounts that signed in but never registered a shop or a courier: usually someone who
   // opened the wrong app first. The admin can switch their type.
@@ -75,6 +76,8 @@ export async function loadNetwork(supabase: Client) {
     campaign: campaign.data?.value === true,
     /** The shops' money that couriers still hold. */
     cash: cash.data ?? [],
+    /** Restaurant orders that were late by the courier's time, warnings too. */
+    late: late.data ?? [],
     openTickets: tickets.count ?? 0,
     ratings: new Map((ratings.data ?? []).map((r) => [r.courier_id, r])),
     /** What the customers gave, from the tracking link. */

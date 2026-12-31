@@ -36,7 +36,7 @@ revoke execute on function public.admin_set_restaurant(uuid, boolean) from anon,
 grant execute on function public.admin_set_restaurant(uuid, boolean) to authenticated;
 
 -- ------------------------------------------------------ the rules
-insert into public.app_settings (key, value) values ('trip_range_m', '1500') on conflict (key) do nothing;
+insert into public.app_settings (key, value) values ('trip_range_m', '2000') on conflict (key) do nothing;
 insert into public.app_settings (key, value) values ('trip_time_from_pickup', '0') on conflict (key) do nothing;
 update public.app_settings set value = '40', updated_at = now() where key = 'delivery_sla_min';
 

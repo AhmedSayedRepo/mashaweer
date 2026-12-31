@@ -1,4 +1,4 @@
-import { Body, Button, Columns, ErrorText, Field, Panel, Screen, StatusNote, space, useWide } from '@mashaweer/mobile';
+import { Body, Button, Columns, ErrorText, Field, Panel, Screen, StatusNote, colors, space, useWide } from '@mashaweer/mobile';
 import { type Located, formatEgp } from '@mashaweer/shared';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +10,6 @@ export type RequestForm = {
   customerPhone: string;
   customerName: string;
   customerEmail: string;
-  fee: string;
   orderValue: string;
   location: string;
   note: string;
@@ -42,10 +41,8 @@ type Props = {
   places?: ReactNode;
   /** Whether anything goes to the customer: their email, and asking for their location. */
   messages: boolean;
-  /** The fee from the admin's settings. Undefined while asked, null when the shop writes it. */
+  /** The delivery price, Mashaweer's own. Undefined while asked, null when there is no answer. */
   quote: { fee: number; how: string } | null | undefined;
-  /** The fee in the form is the one the receipt prints. */
-  receiptFee: boolean;
   /** Asking the customer for their location by WhatsApp. */
   ask: { state: 'idle' | 'waiting' | 'arrived'; busy: boolean; error: string; onAsk: () => void };
   error: string;
@@ -54,7 +51,7 @@ type Props = {
   onBack: () => void;
 };
 
-export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, messages, quote, receiptFee, ask, error, busy, onSubmit, onBack }: Props) {
+export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, notFound, look, onPick, receipt, suggestions, suggestUnder, known, places, messages, quote, ask, error, busy, onSubmit, onBack }: Props) {
   const wide = useWide();
   const who = (
     <>
@@ -126,28 +123,16 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
   const money = (
     <>
       <Panel title={currentLang() === 'en' ? 'Amounts' : 'الحساب'}>
-        {quote === null ? null : (
-          <View style={styles.sums}>
-            <Body>{tr('رسوم التوصيل')}</Body>
-            <View style={styles.sum}>
-              <Body testID="fee-shown">
-                {receiptFee
-                  ? tr('{0}، من الريسيت', formatEgp(Number(form.fee)))
-                  : quote === undefined
-                    ? tr('بنحسب…')
-                    : quote.how === 'distance'
-                      ? tr('{0}، حسب المسافة', formatEgp(Number(quote.fee)))
-                      : formatEgp(Number(quote.fee))}
+        <View style={styles.sums}>
+          {/* Shown, not written: the price is Mashaweer's. */}
+          <View style={styles.sum}>
+            <Body muted>{tr('رسوم التوصيل')}</Body>
+            <View style={styles.fixed}>
+              <Body muted testID="fee-shown">
+                {quote === undefined ? tr('بنحسب…') : quote === null ? '—' : quote.how === 'distance' ? tr('{0}، حسب المسافة', formatEgp(Number(quote.fee))) : formatEgp(Number(quote.fee))}
               </Body>
             </View>
           </View>
-        )}
-        <View style={styles.sums}>
-          {quote === null ? (
-            <View style={styles.sum}>
-              <Field testID="fee-input" label={tr('رسوم التوصيل')} keyboardType="numeric" ltr value={form.fee} onChangeText={(v) => onChange({ fee: v })} />
-            </View>
-          ) : null}
           <View style={styles.sum}>
             <Field testID="order-value-input" label={tr('قيمة الأوردر (اختياري)')} keyboardType="numeric" ltr value={form.orderValue} onChangeText={(v) => onChange({ orderValue: v })} />
           </View>
@@ -179,5 +164,7 @@ export function RequestCourier({ form, onChange, pinFound, shop, pin, guess, not
 const styles = StyleSheet.create({
   // Bottom-aligned, so the boxes stay level if one label wraps.
   sums: { flexDirection: 'row', alignItems: 'flex-end', gap: space[3] },
-  sum: { flex: 1 },
+  sum: { flex: 1, gap: space[1] },
+  // A box like the one beside it, dimmed: it can't be written in.
+  fixed: { minHeight: 52, justifyContent: 'center', paddingHorizontal: space[3], borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.well, opacity: 0.6 },
 });

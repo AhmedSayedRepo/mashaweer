@@ -211,7 +211,7 @@ function DeliveryRules({ saved, onSaved }: { saved: SettingsData['delivery']; on
         <Input label={tr('الحد الأدنى بالجنيه (0 = من غير)')} value={min} onChange={setMin} keyboardType="decimal-pad" max={5} />
         <Input label={tr('سعر توصيل المطعم (0 = زي الباقي)')} value={restaurant} onChange={setRestaurant} keyboardType="decimal-pad" max={5} />
         <Input label={tr('خصم تأخير المطعم، % من دليفري الأوردر (0 = من غير)')} value={lateCut} onChange={setLateCut} keyboardType="decimal-pad" max={3} />
-        <Input label={tr('المطعم متأخر بعد كام دقيقة من استلام الطيار (0 = من غير خصم)')} value={lateMin} onChange={setLateMin} keyboardType="decimal-pad" max={3} />
+        <Input label={tr('أوردر المطعم: وقت الطيار من غير انتظار الأكل لو عدّى كام دقيقة (0 = من غير خصم)')} value={lateMin} onChange={setLateMin} keyboardType="decimal-pad" max={3} />
         <Input label={tr('أبعد مسافة بين عملاء الطلعة بالكم (0 = من غير حد)')} value={range} onChange={setRange} keyboardType="decimal-pad" max={5} />
         {form.result ? <Note tone={form.result.tone}>{form.result.text}</Note> : null}
         <Btn testID="save-delivery" title={tr('احفظ التوصيل')} busy={form.busy} onPress={submit} />

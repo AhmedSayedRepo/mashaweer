@@ -11,43 +11,33 @@ export default function Cash() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
 
-  async function receive(key: string, rows: ShopCashRow[]) {
-    const amount = formatEgp(rows.reduce((n, r) => n + Number(r.amount_egp), 0));
-    const courier = rows[0]!.courier_name || tr('الطيار');
-    const transfer = isTransfer(rows[0]!.transfer_state);
+  async function receive(key: string, rows: ShopCashRow[], late: LateCutRow[] = []) {
+    const amount = formatEgp([...rows, ...late].reduce((n, r) => n + Number(r.amount_egp), 0));
+    const courier = (rows[0] ?? late[0])!.courier_name || tr('الطيار');
+    const transfer = isTransfer(rows[0]?.transfer_state);
     const sure = await askSheet({
       icon: 'cash-check',
       title: transfer ? tr('{0} وصلت حسابك؟', amount) : tr('استلمت {0} من {1}؟', amount, courier),
-      lines: [transfer ? tr('اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.') : tr('فلوس {0}. عدّها قبل ما تأكد، لأن التأكيد مابيرجعش.', ordersCountAr(rows.length))],
+      lines: [
+        transfer
+          ? tr('اتأكد من رسالة البنك أو المحفظة، مش من صورة التحويل بس.')
+          : rows.length
+            ? tr('فلوس {0}. عدّها قبل ما تأكد، لأن التأكيد مابيرجعش.', ordersCountAr(rows.length))
+            : tr('ده خصم التأخير. التأكيد مابيرجعش.'),
+        ...(rows.length && late.length ? [tr('منهم خصم تأخير {0}.', formatEgp(late.reduce((n, r) => n + Number(r.amount_egp), 0)))] : []),
+      ],
       ok: transfer ? tr('أيوه، وصلت') : tr('أيوه، استلمتها'),
       later: tr('لسه'),
     });
     if (!sure) return false;
     setBusy(key);
     setError('');
-    const { error: err } = await getSupabase().rpc('shop_receive_cash', { p_orders: rows.map((r) => r.order_id) });
+    let { error: err } = rows.length ? await getSupabase().rpc('shop_receive_cash', { p_orders: rows.map((r) => r.order_id) }) : { error: null };
+    if (!err && late.length) ({ error: err } = await getSupabase().rpc('shop_receive_late_cuts', { p_orders: late.map((r) => r.order_id) }));
     if (err) setError(errorMessageAr(err));
-    await reload();
+    await Promise.all([reload(), reloadCuts()]);
     setBusy(null);
     return !err;
-  }
-
-  async function receiveCut(key: string, rows: LateCutRow[]) {
-    const amount = formatEgp(rows.reduce((n, r) => n + Number(r.amount_egp), 0));
-    const sure = await askSheet({
-      icon: 'cash-check',
-      title: tr('استلمت {0} من {1}؟', amount, rows[0]!.courier_name || tr('الطيار')),
-      lines: [tr('ده خصم التأخير. التأكيد مابيرجعش.')],
-      ok: tr('أيوه، استلمتها'),
-      later: tr('لسه'),
-    });
-    if (!sure) return;
-    setBusy(key);
-    setError('');
-    const { error: err } = await getSupabase().rpc('shop_receive_late_cuts', { p_orders: rows.map((r) => r.order_id) });
-    if (err) setError(errorMessageAr(err));
-    await reloadCuts();
-    setBusy(null);
   }
 
   async function refuse(row: ShopCashRow) {
@@ -75,7 +65,6 @@ export default function Cash() {
       error={error}
       busy={busy}
       onReceive={receive}
-      onReceiveCut={receiveCut}
       onRefuse={refuse}
       onCall={callPhone}
       onBack={() => router.back()}

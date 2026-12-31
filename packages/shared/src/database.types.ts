@@ -2174,6 +2174,21 @@ export type Database = {
           times: number;
         }[];
       };
+      admin_late_orders: {
+        Args: never
+        Returns: {
+          amount_egp: number
+          arrival_known: boolean
+          courier_id: string
+          courier_name: string
+          delivered_at: string
+          minutes: number
+          order_id: string
+          received_at: string
+          shop_name: string
+          warning: boolean
+        }[]
+      }
       admin_login_codes: {
         Args: Record<PropertyKey, never>;
         Returns: {

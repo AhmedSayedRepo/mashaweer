@@ -323,6 +323,23 @@ export function TodayScreen({
           </Section>
         ) : null}
 
+        {net.late.length > 0 ? (
+          <Folds>
+            <Fold title={tr('تأخيرات المطاعم (آخر 30 يوم)')} count={net.late.length}>
+              {net.late.map((l) => (
+                <Row
+                  key={l.order_id}
+                  testID="late-order"
+                  title={l.courier_name || tr('من غير اسم')}
+                  badge={<Badge tone={l.warning ? 'warn' : 'bad'}>{l.warning ? tr('تحذير') : tr('خصم {0}', formatEgp(l.amount_egp))}</Badge>}
+                  lines={[tr('{0}، {1} دقيقة', l.shop_name, l.minutes), l.arrival_known ? null : tr('وصوله للمطعم مش متسجّل'), minutesAgoAr(l.delivered_at, now)]}
+                  onPress={() => open.courier(l.courier_id)}
+                />
+              ))}
+            </Fold>
+          </Folds>
+        ) : null}
+
         {follow > 0 ? (
           <>
             <Heading>{tr('متابعة على مهلك')}</Heading>

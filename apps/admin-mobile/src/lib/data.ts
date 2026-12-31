@@ -31,7 +31,7 @@ const ORDER_COLUMNS =
 export async function loadNetwork() {
   const supabase = getSupabase();
   const today = cairoToday();
-  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, tickets, unserved, fees, sla, campaign] = await Promise.all([
+  const [shops, couriers, subs, passes, orders, profiles, staff, invites, signups, logins, cash, late, tickets, unserved, fees, sla, campaign] = await Promise.all([
     supabase
       .from('shops')
       .select('id, owner_id, name, category, status, address_text, phone, zones(name), profiles(phone)')
@@ -51,6 +51,7 @@ export async function loadNetwork() {
     supabase.from('signup_requests').select('id, role, name, phone, area, plate_number, national_id_path, license_path').order('created_at'),
     supabase.rpc('admin_login_codes'),
     supabase.rpc('admin_courier_cash'),
+    supabase.rpc('admin_late_orders'),
     supabase.from('support_tickets').select('id', { count: 'exact', head: true }).eq('status', 'open'),
     supabase.rpc('unserved_orders'),
     // Fee screenshots that wait for someone. A database without them yet counts none.
@@ -58,7 +59,7 @@ export async function loadNetwork() {
     supabase.from('app_settings').select('value').eq('key', 'delivery_sla_min').maybeSingle(),
     supabase.from('app_settings').select('value').eq('key', 'launch_campaign').maybeSingle(),
   ]);
-  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error);
+  const error = shops.error ?? couriers.error ?? subs.error ?? passes.error ?? orders.error ?? profiles.error ?? staff.error ?? invites.error ?? signups.error ?? tickets.error ?? (isMissingFunction(logins.error) ? null : logins.error) ?? (isMissingFunction(cash.error) ? null : cash.error) ?? (isMissingFunction(late.error) ? null : late.error);
   if (error) throw error;
 
   const latestSub = new Map<string, string>();
@@ -95,6 +96,8 @@ export async function loadNetwork() {
     orders: (orders.data ?? []).map((o): typeof o & { unserved?: boolean } => ({ ...o, unserved: nobody.has(o.id) })),
     /** The shops' money that couriers still hold. */
     cash: cash.data ?? [],
+    /** Restaurant orders that were late by the courier's time, warnings too. */
+    late: late.data ?? [],
     unregistered,
     latestSub,
     relayPlan,

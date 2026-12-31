@@ -105,7 +105,7 @@ export function DeliveryForm({ delivery }: { delivery: Delivery }) {
       <NumberField name="min" label="الحد الأدنى (0 = من غير)" unit="جنيه" value={v?.min ?? delivery.min} min={0} max={10000} step={1} />
       <NumberField name="restaurant" label="سعر توصيل المطعم (0 = زي الباقي)" unit="جنيه" value={v?.restaurant ?? delivery.restaurant} min={0} max={10000} step={1} />
       <NumberField name="lateCut" label="خصم تأخير المطعم من دليفري الأوردر (0 = من غير)" unit="%" value={v?.lateCut ?? delivery.lateCut} min={0} max={100} step={1} />
-      <NumberField name="lateMin" label="المطعم متأخر بعد كام دقيقة من استلام الطيار (0 = من غير خصم)" unit="دقيقة" value={v?.lateMin ?? delivery.lateMin} min={0} max={240} step={1} />
+      <NumberField name="lateMin" label="أوردر المطعم: وقت الطيار من غير انتظار الأكل لو عدّى كام دقيقة (0 = من غير خصم)" unit="دقيقة" value={v?.lateMin ?? delivery.lateMin} min={0} max={240} step={1} />
       <NumberField name="range" label="أبعد مسافة بين عملاء الطلعة (0 = من غير حد)" unit="كم" value={v?.range ?? delivery.range / 1000} min={0} max={50} step={0.1} />
       <div className="form-submit">
         <button className="btn btn-primary" disabled={pending}>

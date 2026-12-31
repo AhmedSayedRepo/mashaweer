@@ -6,9 +6,9 @@
 insert into public.app_settings (key, value) values
   ('delivery_fee_auto', '0'), ('delivery_fee_fixed', '25'), ('delivery_fee_full', '30'),
   ('delivery_span_m', '4250'), ('delivery_fee_min', '0'), ('restaurant_fee', '0'),
-  -- The share of a late restaurant order's delivery fee that the courier's terms take from them, and after
-  -- how many minutes from the courier's pickup it is late (0: no deduction).
-  ('late_restaurant_cut_pct', '50'), ('late_restaurant_min', '20')
+  -- The share of a late restaurant order's delivery fee that the courier's terms take from them, and how
+  -- many minutes of the courier's own time make it late (0: no deduction).
+  ('late_restaurant_cut_pct', '50'), ('late_restaurant_min', '35')
 on conflict (key) do nothing;
 
 create function public.delivery_fee_for(p_shop uuid, p_door extensions.geography) returns numeric
@@ -61,7 +61,7 @@ end $$;
 revoke execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer, integer) from anon, public;
 grant execute on function public.admin_save_delivery_rules(boolean, integer, integer, integer, integer, integer, integer, integer, integer) to authenticated;
 
--- A fee sent as null is worked out here. An app not updated yet, or a fee printed on a receipt, sends its own.
+-- The price is Mashaweer's, always: what a shop's app sends (typed, or printed on its receipt) is not used.
 do $$
 declare v_request regprocedure; v_old text; v_new text;
 begin
@@ -69,8 +69,8 @@ begin
   v_old := pg_get_functiondef(v_request);
   v_new := replace(v_old, 'public.create_order(v_lng, v_lat, p_dropoff_address, p_customer_phone, p_delivery_fee,',
     'public.create_order(v_lng, v_lat, p_dropoff_address, p_customer_phone,
-     coalesce(p_delivery_fee, public.delivery_fee_for(public.my_shop_id(),
-       case when v_pinned then extensions.st_setsrid(extensions.st_makepoint(v_lng, v_lat), 4326)::extensions.geography end)),');
+     public.delivery_fee_for(public.my_shop_id(),
+       case when v_pinned then extensions.st_setsrid(extensions.st_makepoint(v_lng, v_lat), 4326)::extensions.geography end),');
   if v_new = v_old then raise exception 'nothing to change in request_courier'; end if;
   execute v_new;
 end $$;

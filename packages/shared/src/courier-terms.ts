@@ -7,8 +7,8 @@ function tr(ar: string, ...values: unknown[]): string {
 
 /**
  * What a courier agrees to. `cut`: the share of a late restaurant order's delivery fee that is deducted,
- * and `minutes`: after how long from the courier's pickup it is late (0: no deduction). Both are the admin's
- * (the database's courier_terms).
+ * and `minutes`: how much of the courier's own time (to the restaurant, and from the food to the door)
+ * makes it late (0: no deduction). Both are the admin's (the database's courier_terms).
  */
 export function courierTerms(cut: number, minutes: number): string[] {
   return [
@@ -21,7 +21,10 @@ export function courierTerms(cut: number, minutes: number): string[] {
     tr('مكانك بيتسجّل وإنت في الوردية أو معاك أوردر، وبيشوفه الإدارة والمحل وعميل الأوردر.'),
     tr('رسوم الوردية بتتدفع للإدارة عشان تستقبل أوردرات.'),
     ...(cut > 0 && minutes > 0
-      ? [tr('لو أوردر مطعم اتسلّم بعد أكتر من {0} دقيقة من وقت ما استلمته من المطعم، بيتخصم منك {1}% من قيمة دليفري الأوردر المتأخر ده بس، مش من فلوس الدليفري عمومًا، وبتدفع المبلغ ده للمطعم.', minutes, cut)]
+      ? [
+          tr('في أوردر المطعم، وقتك إنت (من قبولك الأوردر لحد ما توصل المطعم، ومن استلامك الأكل لحد ما تسلّمه للعميل) لو عدّى {0} دقيقة، بيتخصم منك {1}% من قيمة دليفري الأوردر المتأخر ده بس، مش من فلوس الدليفري عمومًا، وبيتزوّد على الفلوس اللي بتسلّمها للمطعم. وقت انتظار الأكل مش محسوب.', minutes, cut),
+          tr('أول شهر من تشغيل القاعدة تحذير بس من غير خصم. وصولك للمطعم بيتعرف من مكان موبايلك، ولو ما اتسجّلش بيتحسب من استلام الأكل للتسليم بس.'),
+        ]
       : []),
     tr('الإدارة تقدر توقف حسابك لو خالفت الشروط.'),
     tr('لو الخصم أو مدته اتغيرت، بتوافق على الشروط من جديد.'),

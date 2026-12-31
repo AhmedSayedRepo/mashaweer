@@ -429,6 +429,32 @@ export default async function Dashboard() {
             )}
           </section>
 
+          {net.late.length > 0 && (
+            <section className="panel" aria-labelledby="late-h" data-testid="late-orders">
+              <div className="panel-head">
+                <h2 id="late-h">تأخيرات المطاعم (آخر 30 يوم)</h2>
+              </div>
+              <ul className="mini-list">
+                {net.late.map((l) => (
+                  <li key={l.order_id}>
+                    <div className="mini-main">
+                      <Link href={`/couriers/${l.courier_id}`}>
+                        <strong>{l.courier_name || 'من غير اسم'}</strong>
+                      </Link>
+                      <span className="muted">
+                        {l.shop_name} · {l.minutes} دقيقة{l.arrival_known ? '' : ' (وصوله للمطعم مش متسجّل)'}
+                      </span>
+                    </div>
+                    <div className="mini-end">
+                      <Badge tone={l.warning ? 'warn' : 'bad'}>{l.warning ? 'تحذير' : `خصم ${formatEgp(l.amount_egp)}`}</Badge>
+                      <span className="muted">{minutesAgoAr(l.delivered_at, now)}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className="panel" aria-labelledby="avail-h">
             <div className="panel-head">
               <h2 id="avail-h">متاحين دلوقتي</h2>

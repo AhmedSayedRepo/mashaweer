@@ -6,15 +6,14 @@ import { type LateCutRow, type ShopCashRow, splitCash } from '../lib/cash';
 
 type Props = {
   rows: ShopCashRow[] | null;
-  /** A restaurant's: what couriers owe it for late orders. */
+  /** A restaurant's: what couriers owe it for late orders, on top of its money. */
   cuts: LateCutRow[];
-  onReceiveCut: (key: string, rows: LateCutRow[]) => unknown;
   failed: boolean;
   error: string;
   /** The courier or the order being confirmed. */
   busy: string | null;
   /** False when the shop changed its mind or it failed. */
-  onReceive: (key: string, rows: ShopCashRow[]) => Promise<boolean>;
+  onReceive: (key: string, rows: ShopCashRow[], cuts?: LateCutRow[]) => Promise<boolean>;
   onRefuse: (row: ShopCashRow) => void;
   onCall: (phone: string) => void;
   onBack: () => void;
@@ -27,12 +26,13 @@ const paidByAr = (r: ShopCashRow) => (r.paid_by ? PAID_BY_AR[r.paid_by as PayMet
 const sum = (rows: { amount_egp: number }[]) => rows.reduce((n, r) => n + (Number(r.amount_egp) || 0), 0);
 
 /** The shop's money that couriers collected: who has it, since when, and the button that says it arrived. */
-export function ShopCash({ rows, cuts, failed, error, busy, onReceive, onReceiveCut, onRefuse, onCall, onBack, onRefresh }: Props) {
+export function ShopCash({ rows, cuts, failed, error, busy, onReceive, onRefuse, onCall, onBack, onRefresh }: Props) {
   // Orders the shop took out of the count, when the courier brought only part of the money.
   const [left, setLeft] = useState<string[]>([]);
   const { withCouriers, transfers, received } = splitCash(rows ?? []);
-  const couriers = groupCash(withCouriers, (r) => r.courier_id);
   const owedCuts = cuts.filter((c) => !c.received_at);
+  // One card for each courier: the orders' money, and what they were late by on top.
+  const couriers = groupCash<ShopCashRow | (LateCutRow & { late: true })>([...withCouriers, ...owedCuts.map((c) => ({ ...c, late: true as const }))], (r) => r.courier_id);
   const paidCuts = cuts.filter((c) => c.received_at);
   // On a computer what is still out is added up beside the list.
   const shell = useShell();
@@ -50,13 +50,16 @@ export function ShopCash({ rows, cuts, failed, error, busy, onReceive, onReceive
       {couriers.length ? <SectionTitle>{tr('مع الطيارين')}</SectionTitle> : null}
       <Grid min={380} fill>
       {couriers.map((c) => {
-        const chosen = c.rows.filter((r) => !left.includes(r.order_id));
+        const orders = c.rows.filter((r): r is ShopCashRow => !('late' in r));
+        const late = c.rows.filter((r): r is LateCutRow & { late: true } => 'late' in r);
+        const chosen = orders.filter((r) => !left.includes(r.order_id));
+        const due = sum(chosen) + sum(late);
         const { courier_name, courier_phone } = c.rows[0]!;
         return (
           <Panel key={c.key} title={courier_name || tr('الطيار')} aside={<Money>{formatEgp(c.total)}</Money>}>
             <Text testID={`cash-${c.key}`} style={styles.meta}>{tr('{0}، أقدمهم {1}', ordersCountAr(c.rows.length), minutesAgoAr(c.since))}</Text>
             <View>
-              {c.rows.map((r) => {
+              {orders.map((r) => {
                 const on = !left.includes(r.order_id);
                 return (
                   <Pressable
@@ -80,41 +83,30 @@ export function ShopCash({ rows, cuts, failed, error, busy, onReceive, onReceive
                   </Pressable>
                 );
               })}
+              {late.map((r) => (
+                <View key={`late-${r.order_id}`} testID={`late-cut-order-${r.order_id}`} style={styles.row}>
+                  <Icon name="clock-alert-outline" color={colors.warning} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.address} numberOfLines={2}>
+                      {r.dropoff_address}
+                    </Text>
+                    <Text style={styles.meta}>{tr('خصم تأخير على الطيار، فوق فلوسك')}</Text>
+                  </View>
+                  <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>
+                </View>
+              ))}
             </View>
             <Button
               testID={`cash-receive-${c.key}`}
               icon="cash-check"
-              title={chosen.length ? tr('استلمت الفلوس ({0})', formatEgp(sum(chosen))) : tr('اختار الأوردرات اللي استلمت فلوسها')}
-              disabled={!chosen.length}
+              title={chosen.length || late.length ? tr('استلمت الفلوس ({0})', formatEgp(due)) : tr('اختار الأوردرات اللي استلمت فلوسها')}
+              disabled={!chosen.length && !late.length}
               loading={busy === c.key}
               onPress={async () => {
                 // What stayed out this time is counted again next time.
-                if (await onReceive(c.key, chosen)) setLeft([]);
+                if (await onReceive(c.key, chosen, late)) setLeft([]);
               }}
             />
-            {courier_phone ? <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالطيار')} onPress={() => onCall(courier_phone)} /> : null}
-          </Panel>
-        );
-      })}
-      </Grid>
-
-      {owedCuts.length ? <SectionTitle>{tr('خصم تأخير على الطيارين')}</SectionTitle> : null}
-      <Grid min={380} fill>
-      {groupCash(owedCuts, (r) => r.courier_id).map((c) => {
-        const { courier_name, courier_phone } = c.rows[0]!;
-        const key = `late-${c.key}`;
-        return (
-          <Panel key={key} title={courier_name || tr('الطيار')} aside={<Money>{formatEgp(c.total)}</Money>}>
-            <Body muted>{tr('أوردرات اتأخرت مع الطيار، والخصم من دليفريها بيدفعهولك.')}</Body>
-            {c.rows.map((r) => (
-              <View key={r.order_id} testID={`late-cut-order-${r.order_id}`} style={styles.part}>
-                <Text style={[styles.address, { flex: 1 }]} numberOfLines={2}>
-                  {r.dropoff_address}
-                </Text>
-                <Text style={styles.amount}>{formatEgp(r.amount_egp)}</Text>
-              </View>
-            ))}
-            <Button testID={`late-cuts-receive-${c.key}`} icon="cash-check" title={tr('استلمت الخصم ({0})', formatEgp(c.total))} loading={busy === key} onPress={() => onReceiveCut(key, c.rows)} />
             {courier_phone ? <Button variant="quiet" icon="phone-outline" title={tr('اتصل بالطيار')} onPress={() => onCall(courier_phone)} /> : null}
           </Panel>
         );
@@ -209,10 +201,10 @@ export function ShopCash({ rows, cuts, failed, error, busy, onReceive, onReceive
     </>
   );
   const summary = (
-    <Panel title={tr('فلوسك لسه برا')} aside={<Money>{formatEgp(sum(withCouriers) + sum(transfers))}</Money>}>
+    <Panel title={tr('فلوسك لسه برا')} aside={<Money>{formatEgp(sum(withCouriers) + sum(owedCuts) + sum(transfers))}</Money>}>
       <Figures
         items={[
-          { label: tr('مع الطيارين'), value: formatEgp(sum(withCouriers)) },
+          { label: tr('مع الطيارين'), value: formatEgp(sum(withCouriers) + sum(owedCuts)) },
           { label: tr('تحويلات مستنية'), value: formatEgp(sum(transfers)) },
         ]}
       />
