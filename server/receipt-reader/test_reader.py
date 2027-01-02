@@ -61,6 +61,24 @@ class Find(unittest.TestCase):
         self.assertTrue(200 <= bottom <= 220, bottom)
         self.assertGreaterEqual(top, 360)
 
+    def test_the_name_at_the_top_and_the_address_under_the_sums(self):
+        # A pharmacy's receipt, its address label read one letter wrong.
+        texts = [
+            'صيدلية النور', 'Tel:', '01000000001', 'العميلمنى علي', 'البائعهدى', 'الوحدة الكمية', 'CREAM 320.00', 'CREAM',
+            'الإجمالى 320.00', 'م. التوصيل: 15.00', 'الصافى 335.00', 'المدفوع 0.00', '01/03/2026', 'طيار', 'العلوان 14 شارع النخيل',
+            'برجاء الحفظ', 'للشكاوى', 'شكرا', 'اسماء',
+        ]
+        at = {t: 100 + 40 * i for i, t in enumerate(texts)}
+        boxes, height = self.find(*(line(at[t], t) for t in texts), size=(500, 1000))
+        self.assertEqual(height, 20)
+        tops = [box[1] for box in boxes]
+        # The name, then the address right under it, then the sums, which are higher on the paper.
+        self.assertEqual(len(boxes), 3)
+        self.assertTrue(at['01000000001'] <= tops[0] <= at['العميلمنى علي'], tops)
+        self.assertGreater(tops[1], at['01/03/2026'])
+        self.assertTrue(at['CREAM'] <= tops[2] <= at['الإجمالى 320.00'], tops)
+        self.assertLess(boxes[1][3], at['اسماء'])
+
     def test_the_total(self):
         def total(*texts):
             found = finder.total([[0, 0, 0, 0, 0, t] for t in texts])

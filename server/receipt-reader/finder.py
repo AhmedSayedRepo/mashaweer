@@ -18,10 +18,13 @@ SIDE = 1600  # The photo is looked at no larger than this.
 SURE = 0.5  # Under this, what a reader says of a box is not believed.
 UNREADABLE = 3  # A receipt with fewer sure boxes than this is too blurred or dark for anyone.
 # As in packages/shared/src/receipt-text.ts, but anywhere in the line and with room for a misread letter.
-ADDRESS = re.compile(r'عنوان|address|deliver to', re.I)
-CUSTOMER = re.compile(r'اسم|العميل|تليفون|تلفون|موبايل|موبيل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
+# The label has been read "العلوان".
+ADDRESS = re.compile(r'عنوان|(?<!\S)العلوان(?!\S)|address|deliver to', re.I)
+CUSTOMER = re.compile(r'اسم(?![\u0621-\u064A])|العميل|تليفون|تلفون|موبايل|موبيل|محمول|هاتف|\bname\b|customer|phone|mobile|\btel', re.I)
 # A shop prints its own address too. These say whose an address is, and where the shop's own lines end.
 THEIRS = re.compile(r'العميل|الاسم|المستلم|\bname\b|customer|guest', re.I)
+# The customer's own line, also when the word runs into the name.
+CALLED = re.compile(r'(?<!\S)(?:اسم )?العميل')
 THEIR_ADDRESS = re.compile(r'عنوان (?:العميل|التوصيل)|(?:delivery|customer) address|deliver to', re.I)
 SHOP_ADDRESS = re.compile(r'عنواننا|عنوان (?:ال)?(?:فرع|محل|شركة|صيدلية|مطعم)|(?:shop|store|branch) address', re.I)
 BILL = re.compile(r'فاتورة|فاتوره|بون|تاريخ|كاشير|اوردر|أوردر|رقم الطلب|invoice|receipt|order|check|\bdate\b|cashier', re.I)
@@ -33,7 +36,9 @@ NOT_TOTAL = re.compile(
 ITEMS = re.compile(r'الصنف|الكمية|الكميه|السعر|البيان|\bqt[yv]\b|\bprice\b|\bitems?\b|description', re.I)
 # The courier collects الصافي, so it comes first. Without it: what is paid after the discount and the taxes.
 FINAL = (re.compile(r'الصاف[يى]'), re.compile(r'المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]', re.I))
-DELIVERY = re.compile(r'(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)?(?:توصي?ل|دليفر)|delivery (?:fee|charge|service)', re.I)
+# "م. التوصيل" is short for مصاريف التوصيل.
+DELIVERY = re.compile(
+    r'(?:(?:خدم[ةه]|رسوم|مصاريف|مصروفات) |(?<![\u0621-\u064A])م ?[./] ?)(?:ال)?(?:توصي?ل|دليفر)|delivery (?:fee|charge|service)', re.I)
 # "أجل 900" under the total: what was put on the customer's account, so it isn't collected.
 CREDIT = re.compile(r'(?<![^\W\d_])(?:ال)?[أإآا]جل[ةه]?(?![^\W\d_])')
 MORE = re.compile(
@@ -140,6 +145,9 @@ def owner(texts, at):
         sure -= 1
     if any(TOTAL.search(t) and not NOT_TOTAL.search(t) for t in texts[:at]):
         sure -= 1
+    # Some receipts name the customer at the top and print their address under the sums.
+    if any(CALLED.search(t) for t in texts[:max(0, at - 5)]):
+        sure += 1
     return sure
 
 
@@ -163,6 +171,14 @@ def customer(lines):
         last += 1
     last = max([last, *(i for i in range(at + 1, min(end, at + 6)) if CUSTOMER.search(texts[i]))])
     return first, last
+
+
+def named_above(lines, part):
+    """The customer's name line when it is far over the rest of their lines, or None."""
+    first, last = part
+    if any(CALLED.search(r[5]) or THEIRS.search(r[5]) for r in lines[first:last + 1]):
+        return None
+    return next((i for i in range(first) if CALLED.search(lines[i][5])), None)
 
 
 def total(lines):
@@ -285,6 +301,7 @@ def first_words(looked):
 ONE_LETTER = re.compile(r'^[\u0621-\u064A]ـ?$')
 # The name's label as it has been misread: "الامسم", "الالسم".
 NAME_LABEL = re.compile(r'^ال[اإأ]\w?سم(?!\w)')
+ADDRESS_LABEL = re.compile(r'^العلوان(?!\S)')
 
 
 def again(photo, boxes):
@@ -306,8 +323,9 @@ def by_place(image, looked):
     part = customer(lines)
     if part is None:
         return None
-    top, bottom = lines[part[0]][0], lines[part[1]][1]
-    at = [i for i, box in enumerate(seen.boxes) if top <= box[:, 1].mean() <= bottom]
+    name = named_above(lines, part)
+    spans = [(lines[part[0]][0], lines[part[1]][1]), *([] if name is None else [(lines[name][0], lines[name][1])])]
+    at = [i for i, box in enumerate(seen.boxes) if any(top <= box[:, 1].mean() <= bottom for top, bottom in spans)]
     photo = np.asarray(image)[:, :, ::-1]
     new = again(photo, (seen.boxes[at] * (image.width / small.width)).astype(np.float32))
     boxes, texts = [], []
@@ -317,7 +335,7 @@ def by_place(image, looked):
         if score >= SURE or A_NUMBER.match(text) or ONE_LETTER.match(text.strip()):
             boxes.append(seen.boxes[i])
             texts.append(text)
-    found = [NAME_LABEL.sub('الاسم', from_its_label(r[5])) for r in rows(boxes, texts, rtl=True)]
+    found = [ADDRESS_LABEL.sub('العنوان', NAME_LABEL.sub('الاسم', from_its_label(r[5]))) for r in rows(boxes, texts, rtl=True)]
     # An address label with nothing beside it: the model reads that receipt.
     return found if any(re.search(r'(?:عنوان|address)\W*\w', line, re.I) for line in found) else None
 
@@ -336,6 +354,9 @@ def find(image, looked=None, paid=False):
     pays = total(lines) or (max(part[1], len(lines) - 6), len(lines) - 1)
     missed = 0 if total(lines) else 2
     parts = [part] if paid else sorted([part, pays])
+    name = named_above(lines, part)
+    if name is not None:  # The name first and the address right under it: that is how they are told apart.
+        parts = [(name, name), part, *([] if paid else [pays])]
     k = image.width / small.width
     letters = float(np.median([r[4] for r in lines[part[0]:part[1] + 1]]))
     # The full width of the text: a word the finder missed must not be cut.
@@ -346,8 +367,8 @@ def find(image, looked=None, paid=False):
         top, bottom = min(r[0] for r in lines[a:b + 1]) - letters, max(r[1] for r in lines[a:b + 1]) + letters
         if (a, b) == pays:
             bottom += missed * letters * 1.5
-        if boxes and top <= boxes[-1][1]:
-            boxes[-1][1] = max(boxes[-1][1], bottom)
+        if boxes and top <= boxes[-1][1] and bottom >= boxes[-1][0]:
+            boxes[-1] = [min(boxes[-1][0], top), max(boxes[-1][1], bottom)]
         else:
             boxes.append([top, bottom])
     return [

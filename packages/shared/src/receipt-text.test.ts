@@ -293,3 +293,28 @@ describe('parseMoney', () => {
     expect(['', '-5', 'مية', '1 2', '5ج'].map(parseMoney)).toEqual([null, null, null, null, null]);
   });
 });
+
+describe('a receipt with the name at the top, the address under the sums and the mobile starred out', () => {
+  const head = 'صيدلية النور\nTel :\n01000000001\nالعميل : منى علي \\*\\*\\*123\\_\nالبائع : هدى\nفرع تجريبي ت: 01000000002';
+  const sums = 'الإجمالى 320.00\nم. التوصيل: 15.00\nالصافى : 335.00\nالمطلوب : 335.00';
+  const foot = 'العنوان : 14 شارع النخيل المعادي\nللشكاوى ت: 01000000003';
+  const found = { address: '14 شارع النخيل المعادي', name: 'منى علي', phone: '', amount: 320, delivery: 15, hidden: true };
+
+  it('takes nobody else’s number, and the delivery out of what is collected', () => {
+    expect(readReceipt(`${head}\nرقم الفاتورة : 7\n${sums}\nتاريخ الفاتورة : 01/03/2026\n${foot}`)).toEqual(found);
+  });
+  it('reads the parts that the reader cuts out of it', () => {
+    expect(readReceipt(`العميل : منى علي ***123_\n${foot}\n${sums}`)).toEqual(found);
+  });
+  it('doesn’t take the number at the head of the receipt in the quick reading', () => {
+    const words = 'صيدلية النور\nTel:\n01000000001\nالعميلمنى علي\nالبائعهدى\nالعلوان 14 شارع النخيل';
+    expect(readReceipt(words, undefined, true).phone).toBe('');
+  });
+  it('still takes a Tel that no shop name comes before', () => {
+    expect(readReceipt('Name: منى\nTel: 01012345678\nAddress: 9 شارع النيل').phone).toBe('+201012345678');
+  });
+  it('lets no quick number past a starred one', () => {
+    const first = { address: '', name: '', phone: '+201000000002', amount: 320, delivery: 15 };
+    expect(mergeReads(first, found)).toEqual({ customer: found, differ: {} });
+  });
+});

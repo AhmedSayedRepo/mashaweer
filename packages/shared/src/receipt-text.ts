@@ -17,6 +17,8 @@ export type ReceiptCustomer = {
   credit?: 'all' | 'part';
   /** A 1 in the address was taken back to the letter أ: worth a look. */
   fixed?: boolean;
+  /** The receipt prints their number with stars: any other number on it is someone else's. */
+  hidden?: boolean;
 };
 
 /** What the app knows about the shop that wrote the receipt, which prints its own address and number on it too. */
@@ -62,7 +64,7 @@ const NET = /الصاف[يى]/u;
 /** Without it: after the discount and the taxes comes what is really paid. */
 const FINAL = /المطلوب|المستحق|\bdue\b|\bfinal\b|\bgrand\b|النهائ[يى]/iu;
 /** The line that charges for delivery, not "عنوان التوصيل". One word may be read a letter short: "توصل". */
-const DELIVERY = /(?:خدم[ةه]|رسوم|مصاريف|مصروفات) (?:ال)?(?:توصي?ل|دليفر[يى])|^(?:ال)?(?:توصيل|دليفر[يى])(?!\p{L})|delivery (?:fee|charge|service)/iu;
+const DELIVERY = /(?:(?:خدم[ةه]|رسوم|مصاريف|مصروفات) |(?<!\p{L})م ?[./] ?)(?:ال)?(?:توصي?ل|دليفر[يى])|^(?:ال)?(?:توصيل|دليفر[يى])(?!\p{L})|delivery (?:fee|charge|service)/iu;
 /** The sum before delivery and discount. */
 const GROSS = /[إا]جمال[يى]|sub ?total/iu;
 /** An account statement: a previous balance, what was paid towards it, the new balance. */
@@ -70,6 +72,13 @@ const BALANCE = /الرصيد/u;
 /** "أجل 900" among the sums: put on the customer's account. */
 const CREDIT = /(?<!\p{L})(?:(?:ال)?(?:مبلغ|باقي|متبقي|متبقى|قيم[ةه]) )?(?:ال)?[أإآا]جل[ةه]?(?!\p{L})/u;
 const NOBODY = /^(?:نقد|كاش|cash|عميل)/iu;
+/** The line that names the customer, and not the items' own "الإسم". */
+const CALLED = /^(?:[اإأ]سم )?العميل(?!\p{L})/u;
+/** "***123": a number that the receipt hides. */
+const STARS = /\*(?:\\?\*)+/;
+/** A shop's name at the head of its receipt, and the "Tel" that follows it. */
+const BUSINESS = /صيدلي|pharmacy|مطعم|restaurant|ماركت|market|مخبز|حلواني|محل|\bstore\b|\bshop\b/iu;
+const TEL = /^tel(?!\p{L})/iu;
 
 /** The reader answers in Markdown, with tables as HTML. */
 const linesOf = (text: string) =>
@@ -328,6 +337,30 @@ function mobileIn(words: string, shop: ReceiptShop | undefined, labelled: boolea
   return '';
 }
 
+/** The customer's name, when this line or the one under its label says it. */
+function nameIn(l: string, under: string): string {
+  if (!NAME.test(l)) return '';
+  let who = l.replace(NAME, '').replace(/^[\s/\\|]+/, '').trim();
+  if (!who && !isLabel(under)) who = under;
+  // "منى ***123": the name ends where the hidden number starts.
+  if (STARS.test(who)) who = who.split(/[0-9٠-٩*_:\\]/)[0]!.trim();
+  return /\p{L}{2}/u.test(who) && !/[0-9٠-٩:]/.test(who) && !NOBODY.test(who) ? who : '';
+}
+
+/** The lines without the shop's own number at the head of the receipt, over the customer's lines. */
+function withoutHeader(lines: string[]): string[] {
+  const theirs = lines.findIndex((l) => THEIRS.test(l));
+  const out = [...lines];
+  lines.forEach((l, i) => {
+    if (!TEL.test(l) || (theirs >= 0 && i >= theirs)) return;
+    if (!lines.slice(Math.max(0, i - 4), i).some((above) => BUSINESS.test(above))) return;
+    out[i] = '';
+    // The number may be on its own line under the word.
+    if (!/\d/.test(toWesternDigits(l))) out[i + 1] = '';
+  });
+  return out;
+}
+
 /** Where the two readings of one receipt don't agree: what the first said, and the full one. */
 export type ReceiptDiffer = { amount?: [number, number]; phone?: [string, string] };
 
@@ -353,15 +386,16 @@ export function mergeReads(first: ReceiptCustomer, full: ReceiptCustomer): { cus
     if (short || holds(first, full)) ({ amount, delivery } = full);
     else if (!holds(full, first)) differ.amount = [first.amount, full.amount];
   }
-  if (first.phone && full.phone && first.phone !== full.phone) differ.phone = [first.phone, full.phone];
+  if (!full.hidden && first.phone && full.phone && first.phone !== full.phone) differ.phone = [first.phone, full.phone];
   const customer: ReceiptCustomer = {
     address: full.address,
     name: full.name,
-    phone: first.phone || full.phone,
+    phone: full.hidden ? full.phone : first.phone || full.phone,
     amount,
     ...(delivery ? { delivery } : {}),
     ...(credit ? { credit } : {}),
     ...(full.fixed ? { fixed: true } : {}),
+    ...(full.hidden ? { hidden: true } : {}),
   };
   return { customer, differ };
 }
@@ -389,32 +423,34 @@ export function readReceipt(text: string, shop?: ReceiptShop, quick = false): Re
   }
 
   // Near the address or the name, so that the shop's own number at the end isn't taken.
-  const phones = lines.flatMap((l, i) => (PHONE.test(l) ? [i] : []));
+  // Where their number is starred out, only a whole one on that same line can be theirs.
+  const starred = lines.find((l) => THEIRS.test(l) && STARS.test(l));
+  const theirs = withoutHeader(lines);
+  const phones = theirs.flatMap((l, i) => (PHONE.test(l) ? [i] : []));
   const near = at >= 0 ? at : named >= 0 ? named : quick && phones.length === 1 ? phones[0]! : -1;
-  const block = near >= 0 ? lines.slice(Math.max(0, near - 5), near + 6) : [];
+  const block = near >= 0 ? theirs.slice(Math.max(0, near - 5), near + 6) : [];
   // From the name down first: above it may be the shop's.
   const from = Math.max(0, block.findIndex((l) => NAME.test(l)));
-  let phone = '';
+  let phone = starred === undefined ? '' : mobileIn(starred, shop, false);
   let name = '';
   const ordered = [...block.slice(from), ...block.slice(0, from)].filter((l) => l);
   ordered.forEach((l, i) => {
     const under = ordered[i + 1] ?? '';
-    if (!phone && PHONE.test(l)) {
+    if (starred === undefined && !phone && PHONE.test(l)) {
       const beside = l.replace(PHONE, '');
       // The label may stand over its numbers.
       phone = mobileIn(/\d/.test(toWesternDigits(beside)) ? beside : under, shop, true);
     }
-    if (name || !NAME.test(l)) return;
-    let who = l.replace(NAME, '').replace(/^[\s/\\|]+/, '').trim();
-    if (!who && !isLabel(under)) who = under;
-    if (/\p{L}{2}/u.test(who) && !/[0-9٠-٩:]/.test(who) && !NOBODY.test(who)) name = who;
+    if (!name) name = nameIn(l, under);
   });
+  // Some receipts name the customer at the top, far over their address.
+  if (!name) name = nameIn(lines.find((l) => CALLED.test(l)) ?? '', '');
   // A number with no label: from the customer's name or address down, not up into the shop's header.
   const top = [named, at].filter((i) => i >= 0);
-  if (!phone && top.length) {
+  if (starred === undefined && !phone && top.length) {
     const first = Math.min(...top);
     // With the name's label lost, the mobile is over the address.
-    for (const l of lines.slice(quick && named < 0 ? Math.max(0, first - 3) : first, first + 7)) {
+    for (const l of theirs.slice(quick && named < 0 ? Math.max(0, first - 3) : first, first + 7)) {
       if (phone) break;
       // The quick reading misspells labels, so there any mobile under the name or about the address will do.
       if (quick || NUMBERS_ONLY.test(toWesternDigits(l))) phone = mobileIn(l, shop, false);
@@ -422,5 +458,5 @@ export function readReceipt(text: string, shop?: ReceiptShop, quick = false): Re
   }
   const alef = shop?.blocks ? alefBack(address) : address;
   const meant = shop?.blocks ? districtBeside(alef) : alef;
-  return { address: meant, phone, name, ...toCollect(lines), ...(alef === address ? {} : { fixed: true }) };
+  return { address: meant, phone, name, ...toCollect(lines), ...(alef === address ? {} : { fixed: true }), ...(starred === undefined ? {} : { hidden: true }) };
 }
